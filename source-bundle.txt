@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T14:39:45.052Z）
+HARD ENTRY ソース一式（2026-12-03T15:09:49.011Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 208917
+@@@@ FILE DESIGN.md text 209858
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -484,6 +484,11 @@ HARD ENTRY ソース一式（2026-12-03T14:39:45.052Z）
   - ボットの発煙弾の間（1 人 60 秒）は、死んで出撃し直しても残す（前は出直した直後に前の命の 59 秒後に投げていた。テストで見つかった）
 - 12-03 WAR BIT 0.1.81（12-03 23:05「マップ作りは実際にある場所のような作り込みを意識」。電波塔の丘 E）: 丘の上を、実在の無線の中継所の作りにした（それを兵が陣地にした形）。16×16m の金網の囲い（3m ごとの柱・上下の管・細い針金・上に有刺鉄線。南に門と開いた扉）、格子の鉄塔（4 本の脚・4m ごとの枠・はしご・上の台・板と皿のアンテナ。前は 1 本の棒）、機器の小屋 2 つ（扉・室外機）、非常用の発電機、小屋から塔へのケーブルの台。囲いの外の北と南に土のうの U の字の銃座 4 つ。北西と南東の見張りの塔はそのまま（props.js の chainFence・latticeTower・shelter）
 - 12-03 WAR BIT 0.1.82（農場 A。実在の農家の庭先の作り込み）: トラクターと荷車・燃料のタンク（台の上）・家畜の水槽・堆肥の山・干し草の山 3 つ・パレット・ドラム缶・薪の山を、農家の建物と道を避けて置く（置けなければ少しずつずらして探す。10 か所すべて置ける）。旗の 40m 以内の遮蔽物の部品 9 → 20（干し草は別に 20）。（0.1.81 にも最初の形が入っていたが、半分は置けていなかった）（props.js の tractor・trailer・fuelTank・trough・dungHeap）
+- 12-03 WAR BIT 0.1.83（12-03 23:57「スポットの仕様は bf からとるか」。本家はミニマップ・壁越しの決まりが資料にないため。research の 88）:
+  - スポットの印は 7 秒（BF3 の歩兵の印）。チーム全員に見える（前は分隊だけ・10 秒）
+  - 頭の上の赤い菱形は、自分から見通しがある時だけ（壁・地形・煙の向こうでは消える）。ミニマップには赤い菱形で出続ける（壁の向こうでも）。BF6 の「見通しが切れると頭の上の印は消え、ミニマップには残る」
+  - 撃つと見つかる: 敵が消音器なしで撃つと 2.5 秒ミニマップに赤い菱形。フラッシュハイダー・マズルブレーキ（炎が小さい）でなければ、60m までは頭の上にも。消音器は 25m より近い時だけミニマップに
+  - 煙の中の敵はスポットできない（前から）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -638,7 +643,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 203308
+@@@@ FILE src/app/game.js text 205696
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -1775,6 +1780,9 @@ export class Match {
         } break;
         case 'end': hud.showBanner(e.res === 'fail' ? '作戦失敗' : e.res === 'abort' ? '撤収' : '作戦完了', 0, e.res === 'fail' ? 'bad' : 'ok'); au.ui(e.res === 'fail' ? 'lose' : 'win'); break;
         case 'spot': if (e.by === me) { if (e.id < 0) au.ui('back'); else au.ui('spot'); } break;
+        // 撃つと見つかる（BF の仕様。12-03 23:57）: 敵が消音器なしで撃つと 2.5 秒ミニマップに出る。フラッシュハイダー・マズルブレーキ
+        //  （炎が小さい）でなければ、60m までは頭の上にも。消音器は 25m より近い時だけミニマップに
+        case 'shot': if (S.war && e.id !== me) { const a = S.byId[e.id]; if (a && a.team !== p.team) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (!e.supp || d < 25) { const R = this._reveal || (this._reveal = new Map()); R.set(a.id, { until: this.time + 2.5, world: !e.supp && (e.fl ?? 1) > 0.2 && d < 60 }); } } } break;
         // 要請（11-27 16:51。requests.js）: 出来事の欄に言葉と、応えたボットの返事（無線の音）。味方の頭の上に印
         case 'req': if (S.war && e.team === p.team) this._onReq(e); break;
         case 'reqDone': if (S.war && e.to === me) { const b = S.byId[e.id]; hud.feed(`<b style="color:#8fe08a">${nm(b)}</b>: ${e.k === 'ammo' ? '弾薬箱を置いたぞ' : '治療完了'}`, 'ok'); au.ui('radio'); } break;
@@ -2453,6 +2461,8 @@ export class Match {
       if (mate) { marks.push({ x: a.x, z: a.z, col: a.alive ? (a.down ? '#ffaa33' : TC.ally) : '#666' }); continue; }
       // 見えている・印のついた相手
       const seenRecently = a.spot > 0 && (!S.pvp || a.spotTeam === p.team);
+      // 大規模戦（BF の仕様）: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
+      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: '#ff3b2f', r: 3.4, dia: true }); continue; }
       const vis = this._visCache(a);
       if (seenRecently || vis) marks.push({ x: a.x, z: a.z, col: a.kind === 'civ' ? '#7be07b' : a.cuffed || a.comply ? '#ffd24a' : '#ff4a3a', r: 3 });
     }
@@ -2552,10 +2562,16 @@ export class Match {
       list.push({ k: sq ? 'squad' : 'ally', x: q[0], y: q[1], col: a.down ? '#ffaa33' : sq ? '#6ee07a' : TC.ally, t: sq ? a.name : '', d });
     }
     // 印をつけた敵（分隊の誰かがつけた。10 秒。頭の上の赤い印と距離）
-    for (const q of this.app.settings.showPings === false ? [] : S.m.spots || []) {
-      if (q.team !== my || q.sq !== p.squad || q.until <= S.t) continue;
-      const a = S.byId[q.id]; if (!a || !a.alive || a.down) continue;
-      const d = Math.hypot(a.x - cam.x, a.z - cam.z);
+    // 12-03 23:57「スポットの仕様は BF から」: 印はチーム全員に見える（7 秒）。頭の上の赤い菱形は、自分から見通しがある時だけ
+    //  （壁・地形・煙の向こうでは消え、ミニマップの菱形だけ残る。BF6: 見通しが切れると頭の上の印は消え、ミニマップには残る）。
+    //  撃って見えた敵（消音器もフラッシュハイダーもない銃で撃った・60m まで）も、同じ形で短く出る
+    const spotIds = new Map();
+    for (const q of this.app.settings.showPings === false ? [] : S.m.spots || []) if (q.team === my && q.until > S.t) spotIds.set(q.id, 'spot');
+    if (this._reveal) for (const [id, r] of this._reveal) if (r.until > this.time && r.world && !spotIds.has(id)) spotIds.set(id, 'fire');
+    for (const [id] of spotIds) {
+      const a = S.byId[id]; if (!a || !a.alive || a.down) continue;
+      const d = Math.hypot(a.x - cam.x, a.z - cam.z), hy = a.y + bodyH(a) * 0.85;
+      if (!this._spotSeen(a, cam, hy)) continue;
       const pr = proj(a.x, a.y + bodyH(a) + 0.55, a.z); if (!pr || pr[0] < -20 || pr[0] > W + 20 || pr[1] < -20 || pr[1] > H + 20) continue;
       list.push({ k: 'spot', x: pr[0], y: pr[1], col: '#ff3b2f', d });
     }
@@ -2589,6 +2605,13 @@ export class Match {
     if (!P.war || typeof P.war !== 'object') P.war = {};
     const W = P.war; if (!W.guns) W.guns = {}; if (!W.secs) W.secs = {}; if (!W.att) W.att = {};
     return W;
+  }
+  // スポットの頭の上の印を出してよいか: 自分（カメラ）から相手の胸まで見通しがあり、煙で隠れていない（0.15 秒ごとに調べ直す）
+  _spotSeen(a, cam, hy) {
+    const C = this._spotVis || (this._spotVis = new Map()), c = C.get(a.id);
+    if (c && this.time - c.t < 0.15) return c.v;
+    const v = warLos(this.w, cam.x, cam.y, cam.z, a.x, hy, a.z) && smokeBetween(this.S, cam.x, cam.y, cam.z, a.x, hy, a.z) < 0.6;
+    C.set(a.id, { t: this.time, v }); return v;
   }
   // LOADOUT のタブ（メイン pri・サブ sec・道具 gad）。前の名前（gun・att → メイン、att2 → サブ）も読む
   _loTab() { const t = this.dloTab; return t === 'sec' || t === 'att2' ? 'sec' : t === 'gad' ? 'gad' : 'pri'; }
@@ -8574,7 +8597,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.82';
+export const VERSION = '0.1.83';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -14107,7 +14130,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 41078
+@@@@ FILE src/engine/modes/war.js text 41242
 // 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -14353,8 +14376,9 @@ function redeploy(S, w, a, at) {
   if (m.mode === 'conquest') m.tickets[a.team] = Math.max(0, m.tickets[a.team] - 1);
 }
 
-// 印: S.m.spots = [{ id, team, sq, by, until }]（10 秒。付け直すと延びる）。分隊のボットも場所を知る（ai の intel）
-export const SPOT_T = 10;
+// 印: S.m.spots = [{ id, team, sq, by, until }]（7 秒。付け直すと延びる。BF と同じくチーム全員に見える）。チームのボットも場所を知る（ai の intel）
+// 12-03 23:57「スポットの仕様は bf からとる」: BF3 の歩兵の印は 7 秒まで（research の 88）
+export const SPOT_T = 7;
 // 分隊長の目標（BattleBit: 分隊長が拠点に印をつけると分隊の目標。research §26）
 // 印の向きに敵がいなければ、狙っている向きの拠点（左右 6° か、拠点の範囲が見える角度の内）を分隊の目標にする。分隊長（分隊の1人目）だけ
 // 分隊ポイント: 目標を中立に戻す・奪うと 1000、目標の範囲で敵を倒すと 50（分隊みんなで1つ）
@@ -26642,7 +26666,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 70374
+@@@@ FILE src/ui/hud.js text 70756
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS } from './hudlayout.js';
 import { onTap } from './input.js';
@@ -27404,8 +27428,9 @@ export class Hud {
     ctx.drawImage(this.plan.levels[L], -px, -pz);
     ctx.globalAlpha = 1;
     // 印
-    const dot = (x, z, col, r = 3.2, sq = false) => { ctx.fillStyle = col; const X = x / CS * s - px, Z = z / CS * s - pz; ctx.beginPath(); if (sq) ctx.rect(X - r, Z - r, r * 2, r * 2); else ctx.arc(X, Z, r, 0, Math.PI * 2); ctx.fill(); };
-    for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq);
+    // 印の形: 丸・四角（sq）・菱形（dia: スポットした敵・撃って見えた敵。BF のミニマップの赤い菱形）
+    const dot = (x, z, col, r = 3.2, sq = false, dia = false) => { ctx.fillStyle = col; const X = x / CS * s - px, Z = z / CS * s - pz; ctx.beginPath(); if (dia) { ctx.moveTo(X, Z - r * 1.3); ctx.lineTo(X + r, Z); ctx.lineTo(X, Z + r * 1.3); ctx.lineTo(X - r, Z); ctx.closePath(); } else if (sq) ctx.rect(X - r, Z - r, r * 2, r * 2); else ctx.arc(X, Z, r, 0, Math.PI * 2); ctx.fill(); if (dia) { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke(); } };
+    for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq, m.dia);
     ctx.restore();
     // 自分（真ん中の矢印）
     ctx.fillStyle = '#ffd34a';
