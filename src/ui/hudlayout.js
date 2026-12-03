@@ -32,6 +32,9 @@ export const BTN = {
   // 要請（11-27 16:51）: タップ・ずらす・長押しで円を開き、弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとうを選ぶ
   comm: { name: '要請（弾薬・衛生兵など。円で選ぶ）', ax: 'l', ay: 't', x: 170, y: 90, s: 40, icon: 'comm', warOnly: true },
   rally: { name: 'ビーコンを置く（分隊長・分隊ポイント 200）', ax: 'l', ay: 't', x: 218, y: 40, s: 40, icon: 'rally', warOnly: true },
+  // 乗り物（12-04）: 近くに乗れる車がある間「乗る」、乗っている間「降りる」と「席」（空いた次の席へ）
+  veh: { name: '乗る・降りる（近くに味方の車がある間）', ax: 'r', ay: 'b', x: 300, y: 200, s: 52, icon: 'veh', warOnly: true },
+  seat: { name: '席を替える（車に乗っている間）', ax: 'r', ay: 'b', x: 300, y: 262, s: 44, icon: 'seat', warOnly: true },
   zoom: { name: 'スコープの倍率', ax: 'r', ay: 't', x: 258, y: 92, s: 36, icon: 'zoom', zoomOnly: true },
   light: { name: 'ライト', ax: 'r', ay: 't', x: 170, y: 92, s: 36, icon: 'light' },
   nvg: { name: '暗視装置', ax: 'r', ay: 't', x: 126, y: 92, s: 36, icon: 'nvg', noWar: true },
@@ -95,6 +98,8 @@ export const ICONS = {
   pick: '<path d="M12 3v9M8.5 8.5 12 12l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="14" width="12" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/>',
   gad: '<rect x="3" y="8" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8V5h6v3M3 13h18" fill="none" stroke="currentColor" stroke-width="2"/>',
   // 敵に印: 目と小さな菱形
+  veh: '<path d="M3 15v-3.5L5.2 7h9.6l2.6 4.5H21V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11.3h8.6M10.5 7.2v4" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/>',
+  seat: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね

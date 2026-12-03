@@ -282,6 +282,63 @@ function lockPick(sr, seed) { const r = rng(seed), out = buf(sr, 0.8); for (let 
 function wedge(sr, seed) { const r = rng(seed), out = buf(sr, 0.4); const n = S(sr, 0.25); const z = noise(n, r); bp(z, 1200, 1.2, sr); mulEnv(z, env(n, sr, 0.03, 0.2, 1.5)); mixInto(out, z, 0, 0.6); mixInto(out, woodBang(sr, r, 0.4, 0.3), S(sr, 0.18), 1); return fadeEdges(normalize(out, 0.65), sr); }
 
 // ---- 爆発物・投げ物
+// 輪（ループ）の音の後始末: 直流を引き、いちばん静かな所が終わり（と始まり）になるように回す（輪なのでつなぎ目は変わらない）
+function loopTidy(x) {
+  const n = x.length; let m = 0; for (let i = 0; i < n; i++) m += x[i]; m /= n; for (let i = 0; i < n; i++) x[i] -= m;
+  let best = 0, bv = 1e9;
+  for (let i = 0; i < n; i += 8) { let mx = 0; for (let k = 1; k <= 48; k++) { const v = Math.abs(x[(i - k + n) % n]); if (v > mx) mx = v; if (mx >= bv) break; } if (mx < bv) { bv = mx; best = i; } }
+  const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = x[(best + i) % n];
+  return o;
+}
+// ---- 乗り物（12-04）
+// ディーゼルの V8（HUMVEE の 6.5L・ガスタイガーも同じ大きさのディーゼル）のアイドリング 750 回転: 爆発は 1 秒に 50 回。
+//  8 つの筒で強さと間が少しずつ違う（V8 の「ドロドロ」）。1 回の爆発は低い雑音の塊と圧の山（正弦の鳴りではない）。
+//  ディーゼルの噴射のカタカタ（高い所の短い音）・低いうなり。1.2 秒で 60 回ちょうど（つなぎ目が分からない輪）
+//  回転が上がると再生の速さを上げる（audio.js の veh）
+function vehEngine(sr, seed) {
+  const r = rng(seed), L = 1.2, n = S(sr, L), out = new Float32Array(n), N = 60, per = L / N;
+  const cyl = Array.from({ length: 8 }, () => ({ g: 0.72 + r() * 0.4, dt: (r() - 0.5) * 0.0007, k: 0.85 + r() * 0.3 }));
+  const addWrap = (src, at, g) => { for (let i = 0; i < src.length; i++) out[(at + i) % n] += src[i] * g; };
+  for (let k = 0; k < N; k++) {
+    const c = cyl[k % 8], at = S(sr, k * per + c.dt);
+    // 圧の山（半周期 3ms）と、低い雑音の塊（6ms で消える）
+    const m = S(sr, 0.03), p = new Float32Array(m), w = S(sr, 0.003);
+    for (let i = 0; i < m; i++) p[i] = i < w ? Math.sin(Math.PI * i / w) : 0;
+    const z = noise(m, r); lp(z, 520 * c.k, sr); lp(z, 900, sr); mulEnv(z, expEnv(m, sr, 0.0004, 0.006));
+    addWrap(p, at, 0.55 * c.g); addWrap(z, at, 1.6 * c.g);
+    // 噴射のカタカタ
+    const q = S(sr, 0.006), t = noise(q, r); hp(t, 2400, sr); mulEnv(t, expEnv(q, sr, 0.0001, 0.0011));
+    addWrap(t, at - S(sr, 0.0018), 0.16 * (0.7 + r() * 0.6));
+  }
+  // 排気の管の鳴り（広い帯）と、低いうなり（雑音）。フィルタは 3 周つないでかけ、真ん中の 1 周を使う（つなぎ目が切れない輪）
+  const rb0 = noise(n, r);
+  const tri = (a) => { const t = new Float32Array(n * 3); t.set(a, 0); t.set(a, n); t.set(a, n * 2); return t; };
+  const P3 = tri(out), ex = tri(out), R3 = tri(rb0);
+  bp(ex, 95, 1.2, sr); lp(R3, 140, sr); lp(R3, 140, sr);
+  for (let i = 0; i < P3.length; i++) P3[i] += ex[i] * 0.5 + R3[i] * 0.9;
+  lp(P3, 2600, sr);
+  for (let i = 0; i < n; i++) out[i] = P3[n + i];
+  return loopTidy(normalize(out, 0.8));
+}
+// タイヤと路面の音（速さで大きく）: 300〜900Hz の雑音（ゴロゴロ）と、低い揺れ。1 秒の輪
+function vehRoad(sr, seed) {
+  const r = rng(seed), n = S(sr, 1.0), a = noise(n, r), b = noise(n, r);
+  const tri = (q) => { const t = new Float32Array(n * 3); t.set(q, 0); t.set(q, n); t.set(q, n * 2); return t; };
+  const X = tri(a), LO = tri(b);
+  bp(X, 420, 0.6, sr); lp(X, 1400, sr); lp(LO, 90, sr); lp(LO, 90, sr);
+  const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = X[n + i] + LO[n + i] * 2.2;
+  return loopTidy(normalize(x, 0.7));
+}
+// 重い鉄の扉（乗る・降りる）: 低いドンと、かんぬきのカチャ
+function vehDoor(sr, seed) { const r = rng(seed), out = buf(sr, 0.45); mixInto(out, boomBody(sr, r, 95, 50, 0.16, 1), 0, 1); const n = S(sr, 0.08); const z = noise(n, r); bp(z, 900, 1.1, sr); mulEnv(z, expEnv(n, sr, 0.0006, 0.014)); mixInto(out, z, 0, 0.8); mixInto(out, clack(sr, r, 1700, 0.05, 0.8), S(sr, 0.012), 1); mixInto(out, clack(sr, r, 2600, 0.03, 0.4), S(sr, 0.06), 1); return fadeEdges(normalize(sat(out, 1.3), 0.8), sr); }
+// ぶつかる（鉄がへこむ・ゆがむ）: ドンと、ガシャ（いくつもの金属の高い音）
+function vehCrash(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.9);
+  mixInto(out, boomBody(sr, r, 70, 34, 0.35, 1.5), 0, 1);
+  const n = S(sr, 0.4); const z = noise(n, r); bp(z, 1200, 0.8, sr); mulEnv(z, expEnv(n, sr, 0.0005, 0.06)); mixInto(out, z, 0, 0.9);
+  for (let k = 0; k < 9; k++) mixInto(out, clack(sr, r, 900 + r() * 2600, 0.12 + r() * 0.2, 0.3 + r() * 0.5), S(sr, r() * 0.25), 1);
+  return fadeEdges(normalize(sat(out, 1.6), 0.92), sr);
+}
 function boom(sr, seed, big) {
   const r = rng(seed), out = buf(sr, big ? 2.4 : 1.6);
   mixInto(out, blast(sr, r, 0.6, 5000, big ? 0.08 : 0.05), 0, 1);
@@ -617,6 +674,7 @@ export const SFX = {
   ui_go: [(sr) => tones(sr, [[660, 0, 0.12], [990, 0.12, 0.2]], 0.45), 1], ui_win: [(sr) => tones(sr, [[523, 0, 0.18], [659, 0.15, 0.18], [784, 0.3, 0.4]], 0.5), 1], ui_lose: [(sr) => tones(sr, [[392, 0, 0.25], [330, 0.22, 0.25], [262, 0.44, 0.5]], 0.5), 1],
   ui_pickup: [(sr) => tones(sr, [[1000, 0, 0.05], [1500, 0.05, 0.07]], 0.35), 1], ui_tick: [(sr) => tones(sr, [[1250, 0, 0.06]], 0.35), 1],
   amb_out: [(sr) => ambOut(sr, 1), 1], amb_in: [(sr) => ambIn(sr, 2), 1],
+  vehEng: [(sr) => vehEngine(sr, 11), 1], vehRoad: [(sr) => vehRoad(sr, 12), 1], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2],
 };
 export function renderSfx(name, i, sr) { const d = SFX[name]; if (!d) return new Float32Array(1); return d[0](sr, i); }
 // 銃の音の種類 → 近い音・遠い音・消音器の音

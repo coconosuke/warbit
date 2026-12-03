@@ -21,6 +21,7 @@ import { pickMags } from '../weapon.js';
 import { stepAmmo, placeAmmo } from '../ammobox.js';
 import { stepMines } from '../mines.js';
 import { request, stepRequests } from '../../war/requests.js';
+import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh } from '../../war/vehicles.js';
 
 export const OUT_LIMIT = 10;
 // 落ちた弾倉の落ちる先（11-20）: 前は落とした人の足の高さに置いていて、坂や段の上では地面に埋まった。
@@ -115,6 +116,7 @@ export function standOK(S, w, x, z, y, o = {}) {
   // 足もとの段差（隙間にはまる）: まわり 0.5m の地面の高さが大きく違わない
   for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { const g = groundAt(w, x + dx, z + dz, y + 0.6); if (!isFinite(g) || Math.abs(g - y) > 0.45) return false; }
   for (const b of S.actors) if (b.alive && b.id !== o.skip && Math.hypot(b.x - x, b.z - z) < 0.8 && Math.abs(b.y - y) < 1.5) return false;
+  if (S.veh && hitsVeh(S, x, z, 0.6)) return false;
   return true;
 }
 // (x, z) のまわりで立って出られる所を探す（まず r の中を乱数で、なければ外へ渦巻きに 40m まで）
@@ -206,6 +208,7 @@ export function deployLost(S, a, at) {
   return f && !canSpawnAt(S, f, a.team) ? 'flag' : null;
 }
 // 兵科を選べるか（分隊長は分隊の1人目だけ）
+const m0over = (S) => !!(S.m && S.m.over);
 export function canPick(a, cls) { return !!CLASSES[cls] && (cls !== 'leader' || a.sqIdx === 0); }
 
 // 兵科と銃を決める（次の出撃から）
@@ -232,7 +235,7 @@ function redeploy(S, w, a, at) {
   const C = CLASSES[a.warCls] || CLASSES.assault;
   Object.assign(a, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, alive: true, dead: false, down: false, dbno: 0, dbnoCount: 0, hp: C.hp, maxHp: C.hp, oob: 0,
     stun: 0, flash: 0, gas: 0, tased: 0, deaf: 0, supp: 0, bleed: 0, flinch: 0, act: null, st: 0, stance: 0, vault: null, air: false, airTop: null, lean: 0, ads: 0, low: 0, adsOn: false, lowOn: false, sprint: false, sprT: 0, fat: 0, peek: null, melee: null, gest: null, spot: 0,
-    inj: { arm: 0, leg: 0, head: 0 }, spawnProt: 2, stateT: 0, dmgBy: {}, lastHit: null, deployAt: null, deployed: true, drag: null, dragBy: null, dragOff: null });
+    inj: { arm: 0, leg: 0, head: 0 }, spawnProt: 2, stateT: 0, dmgBy: {}, lastHit: null, deployAt: null, deployed: true, drag: null, dragBy: null, dragOff: null, veh: null, seatK: 0 });
   // 向き: 敵の本陣の方（仲間の上に出た時は仲間と同じ向き）
   const eh = m.hq[1 - a.team]; a.yaw = onMate ? p.yaw : Math.atan2(eh[0] - a.x, eh[1] - a.z);
   const lo = a.warLo || classLoadout('assault');
@@ -451,6 +454,8 @@ export default {
     }
     // ボットの目で使う表（木の葉・茂み・道）を最初に作る（11-26: 前は最初に敵を見つけた時に作って、そのステップが 25〜50ms 止まった）
     if (S.m.mode !== 'range') warPrep(S, w);
+    // 乗り物（コンクエストだけ。本家のドミネーション・チームデスマッチは乗り物なし）: 本陣のそばの道に、武器のない車
+    if (mode === 'conquest' && o.vehicles !== false) spawnVehicles(S, w);
   },
   canDown() { return true; },
   think(S, w, dt, ev) { return S.m.mode === 'range' ? {} : warThink(S, w, dt, ev); },
@@ -462,6 +467,10 @@ export default {
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
+    // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
+    if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
+    if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }
+    if (ac.a === 'vehSeat') { if (a.veh) vehSeat(S, a, ev, ac.seat); return true; }
     if (ac.a === 'warRedeploy') {
       if (!a.alive) return true;
       // 射撃場: その場で出撃の画面へ（倒されたことにはしない）

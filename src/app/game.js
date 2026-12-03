@@ -41,6 +41,8 @@ const CAM_CLR = 0.16;
 import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel, canSpawnOn } from '../engine/modes/war.js';
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
+import { WarVehicles } from '../render/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, kmh } from '../war/vehicles.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
 import { WAR_MAPS } from '../war/maps/index.js';
 
@@ -121,9 +123,11 @@ export class Match {
       this.r.setWar(this.w, v); this.r.warmWar(this.p.x, this.p.z);
       if (this.wf) this.wf.dispose();
       this.wf = new WarFlags(this.r); this.wf.set(this.S.m.flags, this.w, this.p.team); this.wf.S = this.S;
+      if (this.wv) this.wv.dispose();
+      this.wv = this.S.veh ? new WarVehicles(this.r) : null;
     } else this.r.setMap(this.w, this.def, this.S);
   }
-  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
+  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
   rebind(r) {
     if (r) { if (this.av) { this.av.dispose(); this.fx.dispose(); this.vm.dispose(); } this.r = r; this.av = new ActorView(r); this.fx = new FX(r); this.vm = new ViewModel(r, this.av); this.fx.blood = this.app.settings.blood !== false; { const g = gfxOf(this.app.settings); this.fx.amount = { low: 0.5, normal: 1, high: 1.5 }[g.fx] || 1; this.fx.shells = g.shells !== false; } this.av.hidden.add(this.p.id); this.vm.setColors(this.av.look(this.p).pal.slice(3, 6), [0.02, 0.02, 0.025]); this.fx.onClink = (x, y, z) => this.au.sfx('shell', [x, y, z], { vol: 0.35 }); }
     this._setWorld();
@@ -139,6 +143,7 @@ export class Match {
     this.time += dt;
     const app = this.app, st = app.settings;
     const inp = fo.input === false ? { mx: 0, mz: 0, lookDX: 0, lookDY: 0, gyroX: 0, gyroY: 0, fire: false, sprint: false, hold: new Set(), edges: [] } : app.input.take();
+    this.app.input.noSprint = !!(this.S.war && this.p && this.p.veh);
     this._look(inp, dt);
     this._edges(inp);
     // エンジンを進める（1/60秒ずつ。遅れたら最大4回）
@@ -283,6 +288,7 @@ export class Match {
       }
     }
     this.yaw += dYaw;
+    if (dx || dy) this._lookAt = this.time; // 乗り物: 見回した時（しばらく放すとカメラが車の後ろへ戻る）
     // 反動の押さえ（大規模戦。BattleBit の 2024 の手直し・research の 19）: 反動で上がっている間に下へ引いた分は、
     //  まず反動の分から引く（体の向きは下げない）。あとで反動が戻るときに二重に下がらない。エンジンへは cmd.rc（度）で渡す
     if (this.S.war && dP < 0 && p.ws && p.alive) {
@@ -474,6 +480,9 @@ export class Match {
         // 要請（11-27 16:51）: タップで円を開いて選ぶ（画面のまん中）・ずらすか長押しでその指で選ぶ（投げ物の円と同じ）
         case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._commMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
+        // 乗り物（12-04）: 乗る・降りる・席を替える
+        case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
+        case 'seat': if (k === 'down' && this.S.war && p.alive && p.veh) { this.acts.push({ a: 'vehSeat' }); } break;
         case 'light': if (k === 'down') this.acts.push({ a: 'light' }); break;
         case 'nvg': if (k === 'down' && p.armor.head === 'nvg') { this.nvgOn = !this.nvgOn; p.nvgOn = this.nvgOn; this.au.sfx('nvg', null, { vol: 0.5 }); } break;
         case 'map': if (k === 'tap' || (k === 'longup' && !e.key)) this.app.openTablet(); break;
@@ -1058,6 +1067,22 @@ export class Match {
           let ks = e.ks || [];
           if (this.w && this.w.war && (this.w._carveN || 0) < (e.cn || 0)) { ks = carve(this.w, e.x, e.y, e.z, e.r || 1.3, e.o || (e.ham ? { force: true, w: 1.1, h: 1.3, floor: 1.1 } : {})); this.w._carveN = e.cn; }
           this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); const mat = [0.36, 0.31, 0.26]; if (fx.debris) for (let i = 0; i < (e.ham || e.shot ? 1 : 3); i++) fx.debris(e.x + (Math.random() - 0.5) * (e.shot ? 0.5 : 1.2), e.y + (Math.random() - 0.5) * (e.shot ? 0.4 : 1.0), e.z + (Math.random() - 0.5) * (e.shot ? 0.5 : 1.2), mat); au.sfx(e.shot ? 'wallBreak' : 'barricade', [e.x, e.y, e.z], { vol: e.shot ? 0.7 : 1, rate: e.shot ? 1.1 : 0.7 }); break; }
+        // 乗り物（12-04）
+        case 'vehIn': { const v = vehById(S, e.v); au.sfx('vehDoor', [e.x, e.y, e.z], { vol: 0.75, i: 0 }); if (e.id === me && v) { const s = VEH[v.type].seats[e.seat]; this.yaw = v.yaw + (s ? s.yaw : 0); this.pitch = -0.05; this._lookAt = this.time; } break; }
+        case 'vehOut': au.sfx('vehDoor', [e.x, e.y, e.z], { vol: 0.75, i: 1 }); if (e.id === me) this.pitch = 0; break;
+        case 'vehSeat': if (e.id === me) { au.ui('tap'); const v = vehById(S, e.v); if (v) { const s = VEH[v.type].seats[e.seat]; this.yaw = v.yaw + (s ? s.yaw : 0); this.pitch = -0.05; } } break;
+        case 'vehHit': case 'vehLand': { const k = Math.max(0, Math.min(1, (e.k - 2) / 10)); if (Math.hypot(e.x - this.cam.x, e.z - this.cam.z) < 150) au.sfx('vehCrash', [e.x, e.y, e.z], { vol: (e.e === 'vehLand' ? 0.15 : 0.25) + 0.7 * k, rate: 1.08 - 0.22 * k }); if (p.veh && p.veh.id === e.v) this.shake = Math.max(this.shake, 0.25 + 0.6 * k); break; }
+        case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
+        case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
+        case 'vehBoom': {
+          const v = vehById(S, e.v), D = v ? VEH[v.type] : null;
+          fx.explosion(e.x, e.y, e.z, 5, 'c4'); au.boom([e.x, e.y, e.z], { size: 1.6 });
+          const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / 30));
+          const k = S.byId[e.by];
+          hud.feed(`${k ? `<b class="${k.team === p.team ? 'ally' : 'enemy'}">${nm(k)}</b> <i>撃破</i> ` : ''}<b class="${e.team === p.team ? 'ally' : 'enemy'}">${D ? D.name : '車'}</b>`, k === p ? 'mine' : '');
+          if (e.by === me && e.team !== p.team) hud.hit('kill');
+          break;
+        }
         case 'boom': case 'c2': { fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / 18)); this._heatUp(0.5 * Math.max(0, 1 - d / 40)); break; }
         case 'flashed': if (e.id === me) { this.flashW = Math.max(this.flashW, Math.min(1, 0.4 + e.k * 1.2)); au.deafen(2 + 4 * e.k); } break;
         case 'stung': if (e.id === me) { this.shake = 1; this.blurK = Math.max(this.blurK, 0.8); } break;
@@ -1315,10 +1340,76 @@ export class Match {
   }
 
   // ステップの前の位置（描くときの補間に使う）
+  // 乗り物: 補間した様子（描く・カメラ）
+  _vehLerp(v) {
+    const q = this._prevVeh && this._prevVeh.get(v.id), k = 1 - (this._alpha ?? 1);
+    if (!q || k <= 0.001 || Math.hypot(q[0] - v.x, q[2] - v.z) > 3) return v;
+    const ang = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    let wh = q[6] - v.wheel; if (wh > Math.PI) wh -= Math.PI * 2; if (wh < -Math.PI) wh += Math.PI * 2;
+    return { ...v, x: v.x + (q[0] - v.x) * k, y: v.y + (q[1] - v.y) * k, z: v.z + (q[2] - v.z) * k, yaw: ang(v.yaw, q[3]), pitch: ang(v.pitch, q[4]), roll: ang(v.roll, q[5]), wheel: v.wheel + wh * k };
+  }
+  _vehCam(p, dt) {
+    const v0 = vehById(this.S, p.veh.id); if (!v0) return null;
+    const v = this._vehLerp(v0), D = VEH[v.type], s = seatOf(this.S, p);
+    // 運転中に見回していない（1.2 秒）: 車の後ろへゆっくり戻す
+    if (s && s.drive && this.time - (this._lookAt ?? -9) > 1.2 && Math.abs(v.spd) > 1.5) {
+      const d = Math.atan2(Math.sin(v.yaw - this.yaw), Math.cos(v.yaw - this.yaw));
+      this.yaw += d * Math.min(1, dt * 2.2);
+      this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 1.5);
+    }
+    this.pitch = Math.max(-0.75, Math.min(0.55, this.pitch));
+    const yaw = this.yaw, pt = this.pitch - 0.1, dist = D.L * 1.55 + 0.5;
+    const tx = v.x, ty = v.y + D.H + 0.35, tz = v.z;
+    let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
+    // 地面・壁に入らない
+    cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.5);
+    const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
+    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 66 * DEG };
+  }
+  // 乗り物の音（エンジン・タイヤ）と、壊れた車の火と煙
+  _vehFx(dt) {
+    const S = this.S, R = this._rpm || (this._rpm = new Map());
+    this._vfxT = (this._vfxT || 0) - dt;
+    const puff = this._vfxT <= 0; if (puff) this._vfxT = 0.09;
+    for (const v of S.veh) {
+      const D = VEH[v.type], dc = Math.hypot(v.x - this.cam.x, v.z - this.cam.z);
+      if (v.dead) {
+        if (puff && dc < 300 && v.deadT < 24) { const f = v.deadT < 14 ? 1 : Math.max(0, (24 - v.deadT) / 10); if (f > 0) { this.fx.flame(v.x, v.y + 1.1, v.z, 0.9 * f); this.fx.smoke(v.x, v.y + 1.8, v.z, 1.3, [0.12, 0.11, 0.1], 0.5 * f, 6); } }
+        continue;
+      }
+      // 傷んだ車: ボンネットから煙（3 割5 分より下）
+      if (puff && dc < 250 && v.hp < v.hp0 * 0.35) { const p = [v.x + Math.sin(v.yaw) * D.L * 0.32, v.y + 1.3, v.z + Math.cos(v.yaw) * D.L * 0.32]; this.fx.smoke(p[0], p[1], p[2], 0.7, v.hp < v.hp0 * 0.15 ? [0.2, 0.19, 0.18] : [0.6, 0.6, 0.6], 0.35, 3); }
+      const on = v.seats[0] != null;
+      if (!on || dc > 400) { R.delete(v.id); continue; }
+      // エンジンの回り: 4 段の自動変速（段が上がると回転が下がる）。踏み込むと少し上がる
+      const f = Math.min(1, Math.abs(v.spd) / D.vmax), g = Math.min(3, Math.floor(f * 4)), x = f * 4 - g;
+      let rk = Math.abs(v.spd) < 0.3 ? 0 : 0.2 + 0.65 * x * (g === 3 ? 0.85 : 1);
+      rk += 0.16 * Math.abs(v.thr || 0);
+      let rpm = R.get(v.id) ?? rk; rpm += (rk - rpm) * Math.min(1, dt * 6); R.set(v.id, rpm);
+      const fwd = [Math.sin(v.yaw), Math.cos(v.yaw)];
+      this.au.veh('e' + v.id, 'vehEng', [v.x + fwd[0] * D.L * 0.3, v.y + 0.9, v.z + fwd[1] * D.L * 0.3], 1 + 1.7 * rpm, 0.32 + 0.3 * Math.abs(v.thr || 0) + 0.25 * rpm);
+      if (Math.abs(v.spd) > 0.5) this.au.veh('r' + v.id, 'vehRoad', [v.x, v.y + 0.3, v.z], 0.8 + f * 0.5, Math.min(1, Math.abs(v.spd) / 12) * 0.5);
+    }
+    this.au.vehSweep();
+  }
+  // HUD: 乗る・降りるのボタンと、乗っている車の様子
+  _vehView() {
+    const S = this.S, p = this.p;
+    if (!p || !p.alive || p.down) return null;
+    if (p.veh) {
+      const v = vehById(S, p.veh.id); if (!v) return null;
+      const D = VEH[v.type], s = D.seats[p.veh.seat];
+      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), kind: p.seatK, seatOK: v.seats.some(q => q == null) };
+    }
+    const v = vehNear(S, p);
+    return v ? { state: 'near', lb: '乗る', name: VEH[v.type].name } : null;
+  }
   _savePrev() {
     const P = this._prev || (this._prev = new Map());
     for (const a of this.S.actors) { let q = P.get(a.id); if (!q) P.set(a.id, q = [0, 0, 0]); q[0] = a.x; q[1] = a.y; q[2] = a.z; }
     // 自分の照準の揺れと反動も、ステップの間を補間して描く（こまとステップのずれで、スコープの像が小さく跳ねないように）
+    // 乗り物の位置・向き（描くときに補間）
+    if (this.S.veh) { const V = this._prevVeh || (this._prevVeh = new Map()); for (const v of this.S.veh) { let q = V.get(v.id); if (!q) V.set(v.id, q = [0, 0, 0, 0, 0, 0, 0]); q[0] = v.x; q[1] = v.y; q[2] = v.z; q[3] = v.yaw; q[4] = v.pitch; q[5] = v.roll; q[6] = v.wheel; } }
     const ws = this.p && this.p.ws;
     if (ws) { const A = this._prevAim || (this._prevAim = [0, 0, 0, 0]); A[0] = ws.sx || 0; A[1] = ws.sy || 0; A[2] = ws.ry || 0; A[3] = ws.rp || 0; }
   }
@@ -1366,6 +1457,9 @@ export class Match {
         const zs = attackZones(this.w, this.def), z = zs[p.zone ?? 0] || zs[0], tx = this.w.W * CS / 2, tz = this.w.D * CS / 2;
         cam = { x: z.x, y: 2.6, z: z.z, yaw: Math.atan2(tx - z.x, tz - z.z), pitch: -0.1, roll: 0, fov: 62 * DEG };
       }
+      this.av.hidden.delete(p.id);
+    } else if (S.war && p.alive && !p.down && p.veh && p.seatK !== 3 && (cam = this._vehCam(p, dt))) {
+      // 車の中（運転・中の席）: 車の後ろの上から（見回しは指で。運転中は放すと車の後ろへ戻る）
       this.av.hidden.delete(p.id);
     } else if (p.alive && !(p.down && !S.pvp)) {
       const e0 = eyeOf(S, p), q = this._prev && this._prev.get(p.id), kk = 1 - (this._alpha ?? 1);
@@ -1436,7 +1530,9 @@ export class Match {
       this.au.ambience(true, this._ind);
     }
     // 人と効果（ステップの間を補間した位置で）
+    if (S.veh) this._vehFx(dt);
     const keep = this._lerpActors();
+    if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
     // 大規模戦: 遠すぎる人・画面の横より後ろの人は描かない（構えた倍率の分だけ遠くまで描く）
     let cull = null;
     if (S.war) {
@@ -1447,7 +1543,7 @@ export class Match {
     this.av.prepare(S, this.w, { cull });
     this._unlerp(keep);
     this.av.hideCam = this.camView; // 見ているカメラ自身は描かない
-    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam;
+    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && p.seatK !== 3);
     if (fp) this.vm.update(p, cam, dt, { pip: !!this._pipMode, vmFov: (st.vmFov || 54) * DEG, aspect: r.canvas.width / Math.max(1, r.canvas.height) }); else this.vm.on = false;
     // スコープの中の像: レンズの画面の上の位置と大きさ。像の向きは銃の向き（揺れ・反動の跳ねも映る）
     this._pip = null;
@@ -1745,6 +1841,7 @@ export class Match {
     // 射撃の指: 投げ物を持っている間は、ずらすと下投げ（見回さない）
     this.app.input.nadeHeld = nadeHeld;
     const v = {
+      veh: S.war && S.veh ? this._vehView() : null,
       p, wi, pvp: S.pvp, war: !!S.war, yaw: this.cam ? this.cam.yaw : p.yaw, adsOn: this.adsOn, slots: S.war ? this._slotView() : null, pick: S.war ? this._ctxView() : null, nadeHeld, underArm: nadeHeld && !!this.app.input.underArm,
       // ダッシュを押しているが、ほかの操作（構える・リーン・撃つ・リロード）が先で走っていない
       sprWait: !!(p.alive && !p.sprint && this.app.input && (this.app.input.sprintArm || this.app.input.sprintLock)), leanL: this.leanSide < 0, leanR: this.leanSide > 0, nvgOn: this.nvgOn, hasNvg: p.armor.head === 'nvg',
@@ -1824,6 +1921,8 @@ export class Match {
     if (S.m && S.m.sites && S.pvp) for (const s2 of S.m.sites) if (S.m.target == null || s2.id === S.m.target) marks.push({ x: s2.x, z: s2.z, col: 'rgba(255,255,255,0.9)', r: 5, sq: true });
     // 味方の置いた物（置ける盾・有刺鉄線）
     if (S.rallies) for (const r of S.rallies) if (r.team === p.team && r.sq === p.squad) marks.push({ x: r.x, z: r.z, col: '#9be37a', r: 3.4, sq: true });
+    // 味方の乗り物（12-04）: 四角
+    if (S.veh) for (const vv of S.veh) if (!vv.dead && vv.team === p.team && !(p.veh && p.veh.id === vv.id)) marks.push({ x: vv.x, z: vv.z, col: TC.ally, r: 4, sq: true });
     if (S.deps) for (const d of S.deps) if (d.team === p.team && Math.abs(d.y - p.y) < 1.6) marks.push({ x: d.x, z: d.z, col: d.k === 'wire' ? 'rgba(190,190,180,0.85)' : 'rgba(120,160,140,0.95)', r: d.k === 'wire' ? 2.4 : 2.8, sq: true });
     v.marks = marks;
     hud.update(v);
@@ -2287,7 +2386,7 @@ function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : e.kind === 'melee' ? '近接' : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = e.kind === 'oob' ? '範囲の外' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? '近接' : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }

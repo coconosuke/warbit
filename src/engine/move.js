@@ -507,9 +507,9 @@ function land(S, w, a, h, v, ev) {
 export function separateActors(S, w) {
   const A = S.actors;
   for (let i = 0; i < A.length; i++) {
-    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged) continue;
+    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged || a.veh) continue;
     for (let j = i + 1; j < A.length; j++) {
-      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged) continue;
+      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged || b.veh) continue;
       if (Math.abs(a.y - b.y) > 1.4) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, R = RADIUS * 2 - 0.04;
       if (d2 >= R * R || d2 < 1e-8) continue;

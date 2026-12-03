@@ -704,3 +704,14 @@
 - WAR BIT（0.1.83）: 7 秒・チーム全員・頭の上は自分から見通しがある時だけ・ミニマップは菱形で残る・撃つとミニマップに 2.5 秒（60m までは頭の上にも。消音器は 25m まで）。距離や秒は BF3・BF6 の文から決めた（BF6 は秒が書かれていない）。
 - 出典: https://www.gamesradar.com/games/battlefield/battlefield-6-spot-spotting ・ https://battlefield.fandom.com/wiki/Spotting ・ https://www.gamepressure.com/newsroom/target-detector-in-battlebit-remastered-explained/z564f5 ・ https://steamcommunity.com/app/671860/discussions/4/3814034622526253716
 
+## 89. 乗り物（BattleBit Wiki の Vehicles・HUMVEE。2026-12-04）
+- 地上: HUMVEE（US）とガスタイガー（RU）は武器なしで 6 席（運転・助手・後ろの 2 席・荷台に後ろ向きの 2 席）。M2 つき（上に機関銃。5 席）・7M（上に熱線の照準の機関砲。4 席・US）もある。四輪バギーは 2 席で武器なし。
+- 戦車: M1 エイブラムス・T-90A。3 人（運転・砲手・車長）。主砲（105mm・125mm）は徹甲と榴弾、上に M2。車長は熱線の照準。
+- 装甲車: LAV-25A1・BTR-82。9 席。機関砲（25mm・30mm）は運転する人が撃つ。水に浮く。
+- ヘリ: ブラックホーク・KA-60（12 席・横に M134 が 2 つ）。リトルバード・ハーミット（小さい）。
+- ボート: 水上バイク（2）・RHIB（5・M134）・RCB-90（9）。
+- 出直し（Wiki にあるのはヘリだけ）: 武器のないヘリは本陣で 3 分・争っていない拠点で 2 分、武器のあるヘリは 5 分・3 分。ヘリは本陣と、マップによっては拠点にも置かれる。
+- Wiki に地上の車の出直し・体力・壊れる弾の数・速さ・修理の値はない。
+- WAR BIT（0.1.84）第 1 段: 武器のない HUMVEE・ガスタイガー。席・荷台の向きは本家どおり。本陣で 3 分はヘリの武器なしの値を地上の車にも使った（推測）。体力 1000（RPG 2 発・C4 2 個で壊れる）、弾は 1 発で 1 ほど、最高 80km/h、坂・段差 0.55m・横の加速度 1g までの曲がり、中の席は車体と防弾ガラスで守られ荷台は撃てる・撃たれる、敵だけはねる、は実物（M1151 の大きさ・重さ）と遊びやすさからの推測。
+- 出典: https://battlebit.wiki.gg/wiki/Vehicles ・ https://battlebit.wiki.gg/wiki/HUMVEE
+

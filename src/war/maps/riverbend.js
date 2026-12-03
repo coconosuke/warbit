@@ -229,6 +229,15 @@ export function buildRiverbend(seed = 7) {
   for (const [x, z] of HQS) occRect(x - 22, z - 22, x + 22, z + 22);
   for (const A of Object.values(MODE_AREAS)) { for (const [x, z] of A.hq) occRect(x - 4, z - 4, x + 4, z + 4); for (const L of A.spawns || []) for (const [x, z] of L) occRect(x - 4, z - 4, x + 4, z + 4); }
   for (const f of FL) occRect(f.x - f.r * 0.45, f.z - f.r * 0.45, f.x + f.r * 0.45, f.z + f.r * 0.45);
+  // 本陣の車の置き場（12-04 乗り物）: コンクエストの本陣の後ろ（戦場と反対）の大通りの上。2 車線に互い違いに 3 台まで、戦場の向き。
+  //  道の上の残骸・がれき・電柱は置かない（出る道をふさがない）
+  ww.motor = [];
+  for (const sz of ['small', 'medium', 'large']) AREAS[sz].hq.forEach(([x, z], t) => {
+    const tw = AREAS[sz].hq[1 - t][0] > x ? 1 : -1;
+    const spots = [[-18, 2.3], [-25.5, -2.3], [-33, 2.3]].map(([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 }));
+    ww.motor.push({ hq: [x, z], spots });
+    occRect(Math.min(x + tw * -40, x + tw * -10), z - 6, Math.max(x + tw * -40, x + tw * -10), z + 6);
+  });
 
   // ---- 建物を置く（中心と向き。下の地面をならし、まわり 6m はなだらかにつなぐ）。置けなければ null
   const place = (kind, cx, cz, rot, o = {}) => {
@@ -694,8 +703,9 @@ export function buildRiverbend(seed = 7) {
     container(ww, x - 12, z - 8, 0, gy(x - 12, z - 8) - 0.05, '#56604a'); container(ww, x + 12, z + 8, 0, gy(x + 12, z + 8) - 0.05, '#56604a');
     sandbags(ww, x - 8, z + 14, x + 8, z + 14, gy(x, z + 14) - 0.05);
     P.hesco(ww, x - 18, z - 16, x - 4, z - 16); P.hesco(ww, x + 4, z + 18, x + 18, z + 18);
-    P.truck(ww, x + 14, z - 12, x < 700 ? 0 : 2, { rnd, col: '#56604a', cab: '#4a5440' });
-    P.tent(ww, x - 14, z + 10, 0); P.tent(ww, x + 16, z - 2, 1, { col: '#666b50' });
+    // 12-04: テント 2 つ目は道の上にあった（車が通れない）。路肩の外へ。トラックはその後ろ
+    P.truck(ww, x + 14, z - 15, x < 700 ? 0 : 2, { rnd, col: '#56604a', cab: '#4a5440' });
+    P.tent(ww, x - 14, z + 10, 0); P.tent(ww, x + 16, z - 10, 1, { col: '#666b50' });
     P.crates(ww, x - 4, z - 12, 4, { rnd });
   }
   // ---- 前哨（拠点の間）: ヘスコと土のうの囲い・テント・木箱

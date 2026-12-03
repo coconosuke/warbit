@@ -225,8 +225,24 @@ export class AudioSys {
     if (!o.loop) this.active.add(h);
     const at = c.currentTime + (o.delay || 0);
     if (o.offset != null) src.start(at, o.offset, o.dur); else src.start(at);
-    return { src, gain: g, stop: (t = 0.1) => { try { g.gain.setTargetAtTime(0, c.currentTime, t); src.stop(c.currentTime + t * 4); } catch (e) { /* 止まっている */ } } };
+    return { src, gain: g, pan: o.pos ? nodes.find(nd => nd && (nd.positionX || nd.setPosition)) || null : null, stop: (t = 0.1) => { try { g.gain.setTargetAtTime(0, c.currentTime, t); src.stop(c.currentTime + t * 4); } catch (e) { /* 止まっている */ } } };
   }
+  // 乗り物（12-04）: 車ごとの続く音（エンジン・タイヤ）。毎こま呼ぶ。rate 再生の速さ（回転）・vol 大きさ。呼ばれなくなった音は vehSweep で止める
+  veh(key, name, pos, rate, vol, o = {}) {
+    if (!this.ok || !this.ctx || this.ctx.state !== 'running') return;
+    const M = this._veh || (this._veh = new Map()), c = this.ctx, t = c.currentTime;
+    let h = M.get(key);
+    if (!h) { const s = this.play(name, { loop: true, pos, vol: 0.0001, rate, ref: o.ref || 7, maxD: o.maxD || 420, verb: 0.2 }); if (!s) return; h = { s }; M.set(key, h); }
+    h.seen = t;
+    try {
+      h.s.src.playbackRate.setTargetAtTime(Math.max(0.3, rate), t, 0.07);
+      h.s.gain.gain.setTargetAtTime(Math.max(0, vol), t, 0.08);
+      const P = h.s.pan;
+      if (P && pos) { if (P.positionX) { P.positionX.setTargetAtTime(pos[0], t, 0.02); P.positionY.setTargetAtTime(pos[1], t, 0.02); P.positionZ.setTargetAtTime(pos[2], t, 0.02); } else P.setPosition(pos[0], pos[1], pos[2]); }
+    } catch (e) { /* 止まっている */ }
+  }
+  vehSweep() { const M = this._veh; if (!M || !this.ctx) return; const t = this.ctx.currentTime; for (const [k, h] of M) if (t - h.seen > 0.3) { h.s.stop(0.12); M.delete(k); } }
+  vehStopAll() { const M = this._veh; if (!M) return; for (const h of M.values()) h.s.stop(0.08); M.clear(); }
   _dist(pos) { const L = this.L; return pos ? Math.hypot(pos[0] - L.x, pos[1] - L.y, pos[2] - L.z) : 0; }
   // 効果音（位置があれば立体音響）
   sfx(name, pos, o = {}) {

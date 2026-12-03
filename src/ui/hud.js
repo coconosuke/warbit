@@ -75,6 +75,8 @@ export class Hud {
     this.dmg = el('div', 'hud-dmg'); r.appendChild(this.dmg);
     this.prog = el('div', 'hud-prog', '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg"/></svg><div class="lb"></div>'); r.appendChild(this.prog);
     this.prompt = el('div', 'hud-prompt'); r.appendChild(this.prompt);
+    // 乗り物の表示（12-04）: 車の名前・席・速さ・車の傷み
+    this.vehEl = el('div', 'hud-veh', '<div class="nm"><b></b><span></span></div><div class="row"><span class="sp"></span><div class="bar"><i></i></div></div>'); r.appendChild(this.vehEl);
     this.banner = el('div', 'hud-banner'); r.appendChild(this.banner);
     this.mirror = el('div', 'hud-mirror'); r.appendChild(this.mirror);
     // のぞいている間（ミラー・オプティワンド）
@@ -483,6 +485,28 @@ export class Hud {
           this.cache['sl_' + id] = key;
           e.querySelector('.lb').textContent = o.lb; e.querySelector('.ct').textContent = o.n == null ? '' : o.n;
           e.classList.toggle('dis', !!o.dis); e.classList.toggle('on', !!o.on);
+        }
+      }
+      // 乗り物（12-04）: 乗る・降りるのボタンと席のボタン。乗っている間は、席に合わせて歩く・撃つボタンを隠す
+      {
+        const V = v.veh, vk = V ? V.state + '|' + V.lb + '|' + (V.seatOK ? 1 : 0) : '';
+        if (this.cache.veh !== vk) {
+          this.cache.veh = vk;
+          if (this.btn.veh) { this.btn.veh.classList.toggle('na', !V || !V.state); const lb = this.btn.veh.querySelector('.lb'); if (lb) lb.textContent = V ? V.lb : ''; }
+          if (this.btn.seat) { this.btn.seat.classList.toggle('na', !V || V.state !== 'in'); this.btn.seat.classList.toggle('dis', !V || !V.seatOK); const lb = this.btn.seat.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? '席' : ''; }
+        }
+        const rk = V && V.state === 'in' ? (V.kind === 3 ? 'open' : 'in') : '';
+        if (this.cache.vehRoot !== rk) { this.cache.vehRoot = rk; this.root.classList.toggle('inveh', rk === 'in'); this.root.classList.toggle('openveh', rk === 'open'); }
+        const on = !!(V && V.state === 'in');
+        if (this.cache.vehOn !== on) { this.cache.vehOn = on; this.vehEl.classList.toggle('on', on); }
+        if (on) {
+          const t = V.name + '|' + V.seat + '|' + V.kmh + '|' + Math.round(V.hp * 100);
+          if (this.cache.vehT !== t) {
+            this.cache.vehT = t;
+            this.vehEl.querySelector('.nm b').textContent = V.name; this.vehEl.querySelector('.nm span').textContent = V.seat;
+            this.vehEl.querySelector('.sp').textContent = V.kmh + ' km/h';
+            const bi = this.vehEl.querySelector('.bar i'); bi.style.width = Math.round(V.hp * 100) + '%'; bi.classList.toggle('low', V.hp < 0.35);
+          }
         }
       }
       if (this.btn.rally) { const rk = (v.rally ? 1 : 0) + '|' + (v.rally && v.rally.ok ? 1 : 0) + '|' + (v.rally ? v.rally.lb : ''); if (this.cache.rally !== rk) { this.cache.rally = rk; this.btn.rally.classList.toggle('na', !v.rally); this.btn.rally.classList.toggle('dis', !!v.rally && !v.rally.ok); this.btn.rally.querySelector('.lb').textContent = v.rally ? v.rally.lb : ''; } }

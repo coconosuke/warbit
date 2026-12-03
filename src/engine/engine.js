@@ -19,6 +19,7 @@ import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
 import { restoreWorld } from '../war/destruct.js';
 import { stepDrag } from './drag.js';
+import { stepVehicles, vehBlocks, seatOf } from '../war/vehicles.js';
 
 const worldCache = new Map();
 // マップの組み立ては重いので1回だけ。試合ごとに壊れる物（ブロック）だけ写す
@@ -107,6 +108,8 @@ export function step(G, inputs = {}) {
     else if (a.pid == null && a.act && !a.act.quick && a.act.kind !== 'self' && a.act.k !== 'report') inp = actingInput(a, inp, dt);
     a._inp = inp;
     if (inp.act) for (const ac of inp.act) {
+      // 車に乗っている間: 乗り越え・近接・調べるなどはできない（降りる・席を替える・リロード・印などだけ）
+      if (a.veh && vehBlocks(S, a, ac)) continue;
       // 乗り越え（越える物がなければ、大規模戦では跳ぶ。人の操作だけ jump が付く）
       // 乗り越え（jump 付き: 越える物がなければ跳ぶ。over: 乗り越えだけ＝ジャンプのボタンを分けた時）。ジャンプ: 跳んで乗れる物があれば乗る、なければ跳ぶ
       if (ac.a === 'vault') { if (!tryVault(S, w, a, ev, ac.over ? { noHop: true } : undefined) && ac.jump && S.war) tryJump(S, w, a, ev); }
@@ -115,6 +118,8 @@ export function step(G, inputs = {}) {
       else doAction(S, w, a, ac, ev);
     }
   }
+  // 乗り物（大規模戦）: 運転する人の入力で動かし、乗っている人を席へ
+  if (S.veh) stepVehicles(S, w, dt, ev);
   // 状態（怯み・閃光・ガス・出血など）
   stepStatus(S, w, dt, ev);
   // 動き・銃
@@ -122,6 +127,8 @@ export function step(G, inputs = {}) {
     if (a.isDrone) { if (mod.stepDrone) mod.stepDrone(S, w, a, a.pid != null ? inputs[a.id] : null, dt, ev); continue; }
     // 倒れた味方を引きずっている（大規模戦）: 走れず、撃てず、構えられない
     const inp = a.drag != null ? { ...a._inp, sprint: false, fire: false, ads: false } : a._inp;
+    // 車に乗っている: 体は席（vehicles.js が置く）。撃てるのは荷台の席だけ
+    if (a.veh) { const s = seatOf(S, a); stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev); continue; }
     moveActor(S, w, a, inp, dt, ev);
     // 近接で振っている間は撃てず、構えられない
     stepWeapon(S, w, a, a.melee ? { ...inp, fire: false, ads: false } : inp, dt, ev);

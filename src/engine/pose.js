@@ -139,6 +139,9 @@ export function computePose(p, out) {
   if (act === 'kick') torsoBend -= 0.16 * kickExt;
   // 引きずる: 腰を少し落として前かがみ（低い所の襟をつかむ）
   if (act === 'drag') { torsoBend += 0.3; pelvisY -= 0.1 * s; }
+  // 車の席に座る（12-04）: 腰は床から 0.47m（座面）。背すじは少し後ろへ（荷台で銃を持つ席は少し前へ）
+  const seat = state === 'normal' || state === 'shield' ? (p.seat | 0) : 0;
+  if (seat) { pelvisY = 0.47 * s; torsoBend = seat === 3 ? 0.12 : -0.06; }
   // ローカルでの関節
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
@@ -203,7 +206,11 @@ export function computePose(p, out) {
     const lift = Math.max(0, sn) * (0.09 + runAmt * 0.12) * s * walkAmt;
     return add(mul(mdir, c * stride * 0.5), v3(0, lift, 0));
   };
-  if (prone > 0.01) {
+  if (seat) {
+    // 座った足: ひざを曲げて足を前の床に
+    ankL = v3(D.hipW * s * 1.25, footY, 0.44 * s); ankR = v3(-D.hipW * s * 1.25, footY, 0.44 * s);
+    kneeHintL = v3(0.1, 0.6, 1); kneeHintR = v3(-0.1, 0.6, 1);
+  } else if (prone > 0.01) {
     ankL = madd(madd(P, tUp, -0.95 * s), pelLeft, 0.16 * s); ankL[1] = 0.1 * s;
     ankR = madd(madd(P, tUp, -0.95 * s), pelLeft, -0.16 * s); ankR[1] = 0.1 * s;
     const crawl = Math.sin(ph) * 0.12 * s * clamp(spd / 0.4, 0, 1);
@@ -405,7 +412,15 @@ export function computePose(p, out) {
     }
   } else {
     // 素手の状態
-    if (state === 'hands') {
+    if (seat === 1) {
+      // 運転: 両手でハンドル（胸の前・少し下。ハンドルの 10 時 10 分）
+      wristL = v3(0.18 * s, 0.9 * s, 0.4 * s); wristR = v3(-0.18 * s, 0.9 * s, 0.4 * s);
+      handDirL = norm(v3(-0.3, 0.5, 1)); handDirR = norm(v3(0.3, 0.5, 1)); elbowHintL = v3(0.8, -1, -0.1); elbowHintR = v3(-0.8, -1, -0.1);
+    } else if (seat === 2) {
+      // 車の中: 手はひざの上
+      wristL = v3(0.12 * s, 0.56 * s, 0.3 * s); wristR = v3(-0.12 * s, 0.56 * s, 0.3 * s);
+      handDirL = norm(v3(-0.2, -0.3, 1)); handDirR = norm(v3(0.2, -0.3, 1)); elbowHintL = v3(0.7, -1, -0.4); elbowHintR = v3(-0.7, -1, -0.4);
+    } else if (state === 'hands') {
       const k = sm(T / 0.45);
       const hiL = madd(madd(Hc, chestLeft, 0.24 * s), chestUp, 0.22 * s), hiR = madd(madd(Hc, chestLeft, -0.24 * s), chestUp, 0.22 * s);
       const relL = madd(madd(shL, chestUp, -0.5 * s), chestFwd, 0.05), relR = madd(madd(shR, chestUp, -0.5 * s), chestFwd, 0.05);

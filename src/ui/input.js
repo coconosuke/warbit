@@ -296,7 +296,8 @@ export class Input {
     let dx = (sx - st.ox) / R, dy = (sy - st.oy) / R;
     const l = Math.hypot(dx, dy);
     // スティックを上へ押し込む（ダッシュの印より上）とダッシュ（CODM・PUBGM）。作戦・対戦とも。少し斜めでもよい（stick.js）
-    const arm = this.S.stickSprint !== false && sprintZone(dx, dy, spr, this.sprintArm);
+    // 乗り物に乗っている間（noSprint）は、押し込んでも走らない（アクセルとハンドルのまま）
+    const arm = !this.noSprint && this.S.stickSprint !== false && sprintZone(dx, dy, spr, this.sprintArm);
     if (arm && !this.sprintArm) this.sprPress++;
     this.sprintArm = arm;
     if (l > 1) { dx /= l; dy /= l; }
@@ -376,6 +377,7 @@ export class Input {
     const r = this.radial;
     if (r && ((r.pid != null && !this.ptr.has(r.pid)) || (r.pid == null && performance.now() - (r.t0 || 0) > 4000 && ![...this.ptr.values()].some(q => q.kind === 'radialTap')))) this.closeRadial();
     let mx = this.mx, mz = this.mz;
+    if (this.noSprint && (this.sprintLock || this.sprintArm)) { this.sprintLock = false; this.sprintArm = false; if (this.onStick) this.onStick(null); }
     if (this.sprintLock) { mx = 0; mz = 1; }
     const K = this.keys;
     if (K.size) {

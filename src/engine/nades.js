@@ -10,6 +10,7 @@ import { blastRallies } from './rally.js';
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
+import { rayVeh, blastVeh, covered } from '../war/vehicles.js';
 
 const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
 
@@ -93,6 +94,8 @@ export function stepNades(S, w, dt, ev) {
       for (const x of raycast(w, n.x, n.y, n.z, dx, dy, dz, L + 0.06, S.doors, _rc)) { if (x.mat === M.GLASSBROKEN) continue; if (x.mat === M.GLASS) { breakGlass(S, w, x, ev); continue; } tHit = x.t0; break; }
       const tA = rocketHitsActor(S, n, dx, dy, dz, L);
       if (tA >= 0 && (tHit < 0 || tA < tHit)) tHit = tA;
+      // 乗り物の車体（撃った人の乗っている車は 0.3 秒まで素通り）
+      if (S.veh && S.veh.length) { const sh = S.byId[n.by], hv = rayVeh(S, n.x, n.y, n.z, dx, dy, dz, L + 0.06, sh && sh.veh && n.t < ROCKET.arm ? sh.veh.id : -1); if (hv && (tHit < 0 || hv.t < tHit)) tHit = hv.t; }
       if (tHit >= 0 && tHit <= L + 0.06) { const t = Math.max(0, tHit - 0.05); n.x += dx * t; n.y += dy * t; n.z += dz * t; n.t = n.fuse; }
       else { n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; }
       if (n.t >= n.fuse) { detonate(S, w, n, ev); S.nades.splice(i, 1); }
@@ -250,9 +253,13 @@ export function stepBlasts(S, w, dt, ev) {
     S.blasts.splice(i, 1);
     const by = S.byId[b.by];
     if (b.kind !== 'c2') ev.push({ e: 'boom', x: b.x, y: b.y, z: b.z, kind: b.kind, r: b.r });
+    // 乗り物（大規模戦）: 車体からの距離で傷む
+    if (S.veh && S.veh.length) blastVeh(S, b, ev);
     for (const a of S.actors) {
       if (!a.alive) continue;
       if (b.only != null && a.id !== b.only) continue;
+      // 車の中の人は車が守る（車が壊れれば中の人も助からない）
+      if (a.veh && covered(S, a)) continue;
       const d = Math.hypot(a.x - b.x, a.y + 0.9 - b.y, a.z - b.z);
       if (d > b.r) continue;
       // クレイモア: 前の扇の中だけ

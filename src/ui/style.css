@@ -459,6 +459,20 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 #hud.peeking .hud-cross, #hud.peeking .hud-reticle, #hud.peeking .hud-scope, #hud.peeking .hud-prompt, #hud.peeking .hud-ammo { display: none !important; }
 /* 倒れている間: 這うスティック・一時停止・GIVE UP・倒れている表示だけ（11-27 14:22: スティックも出す） */
 #hud.downed .hb:not([data-btn="pause"]):not([data-btn="comm"]), #hud.downed .hud-cross, #hud.downed .hud-reticle, #hud.downed .hud-scope, #hud.downed .hud-ammo, #hud.downed .hud-breath, #hud.downed .hud-prompt { visibility: hidden !important; pointer-events: none !important; }
+/* 乗り物（12-04）: 車の中（運転・中の席）は撃つ・歩くボタンを隠す（降りる・席・印・要請・リロードは残す）。荷台（撃てる席）は体を動かすボタンだけ隠す */
+#hud.inveh .hb:not([data-btn="pause"]):not([data-btn="comm"]):not([data-btn="veh"]):not([data-btn="seat"]):not([data-btn="spot"]):not([data-btn="reload"]), #hud.inveh .hud-cross, #hud.inveh .hud-reticle, #hud.inveh .hud-scope, #hud.inveh .hud-breath, #hud.inveh .hud-prompt, #hud.inveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
+#hud.openveh .hb[data-btn="crouch"], #hud.openveh .hb[data-btn="vault"], #hud.openveh .hb[data-btn="jump"], #hud.openveh .hb[data-btn="melee"], #hud.openveh .hb[data-btn="pick"], #hud.openveh .hb[data-btn="leanL"], #hud.openveh .hb[data-btn="leanR"], #hud.openveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
+.hud-veh { position: absolute; left: 50%; bottom: calc(var(--sb) + 14px); transform: translateX(-50%); display: none; padding: 4px 10px; border-radius: 5px; background: rgba(8,12,18,.5); font-family: var(--f-body); color: #e8ecef; pointer-events: none; white-space: nowrap; }
+.hud-veh.on { display: flex; gap: 10px; align-items: center; }
+#hud.openveh .hud-veh { bottom: calc(var(--sb) + 52px); }
+.hud-veh .nm { display: flex; gap: 6px; align-items: baseline; font-size: 11px; }
+.hud-veh .nm b { letter-spacing: .06em; }
+.hud-veh .nm span { opacity: .8; }
+.hud-veh .row { display: flex; gap: 8px; align-items: center; }
+.hud-veh .sp { font-size: 13px; font-weight: 700; min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
+.hud-veh .bar { width: 72px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+.hud-veh .bar i { display: block; height: 100%; background: #8fd16a; }
+.hud-veh .bar i.low { background: #ff6a4a; }
 .hud-downp { position: absolute; left: 50%; bottom: calc(var(--sb) + 196px); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 4px; min-width: 190px; padding: 6px 14px 7px; background: rgba(8,12,18,.62); border-radius: 6px; font-family: var(--f-body); color: #fff; pointer-events: none; z-index: 3; }
 .hud-downp.on { display: flex; }
 .hud-downw { position: absolute; left: calc(max(var(--sl), 10px) + 14px); top: calc(var(--st) + 150px); display: none; flex-direction: column; gap: 1px; padding: 5px 10px 6px; background: rgba(8,10,12,.55); border-left: 2px solid #c8463a; border-radius: 2px; text-shadow: 0 1px 2px #000; }
