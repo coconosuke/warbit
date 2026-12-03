@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T12:50:03.032Z）
+HARD ENTRY ソース一式（2026-12-03T13:19:24.177Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 204804
+@@@@ FILE DESIGN.md text 206113
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -471,6 +471,12 @@ HARD ENTRY ソース一式（2026-12-03T12:50:03.032Z）
   - 作るのは試合にいる人の銃だけ（3 秒ごとに見て新しい銃を、ふつうの音ができてから 8ms ずつ）。できるまでは口径の音で鳴らす（全部前もって作ると 53 丁 × 2 種類で重い）
   - テスト（tests/unit/sfx_guns）: 銃ごとに自分の音がある・どの 2 丁も同じ音ではない・実物の傾き（短い銃身とブースターは大きく明るい・7.62×51 は低い帯が強い・短機関銃は拳銃より静か・散弾銃は低い）・ぽこにならない
 - 12-03 WAR BIT 0.1.77（「動きと銃」を本家と 3.0 に寄せる 1 つ目。research の 85）: 立ち・しゃがみから伏せる途中（と伏せから起きる途中）に、胴を前へ落としてひざをつき、左手を体の左前の地面について支える（途中の山 sin(π·伏せの進み)。右手は銃のまま）。前は胴が棒のように前へ倒れるだけだった。しゃがみ・伏せ終わりの形は前のまま（tests/unit/pose_air）
+- 12-03 WAR BIT 0.1.78（「動きと銃」を本家に寄せる 2 つ目。research の 86）: 大規模戦の銃の連射・構える時間・走る速さ・リロード・ダメージを BattleBit Wiki の数字に。
+  - 本家にある 16 丁（M4A1・SCAR-H・AUG A3・G36C・FAL＝SA58・G3・MP7・UMP-45・Vector・MP5・P90・Scorpion EVO・M249・Glock 18・Desert Eagle・M9＝Beretta 92FS）はその数字。例: M4A1 700 発/分・構え 0.24 秒・リロード 3.79 秒、Vector 1200 発/分・ダメージ 22
+  - 本家にない銃は、同じ種類の本家の銃と前の数字の比をかける（小銃 構え 0.68 倍・リロード 1.34 倍、短機関銃 0.87・1.47、拳銃 0.46・1.68）。本家は前より構えが速く、リロードが遅い。散弾銃・狙撃銃・回転式・RPK は前のまま
+  - 走る速さは本家の倍率（小銃 1.00 は前と同じ、7.62×51 0.95、短機関銃 1.05〜1.10、拳銃 1.10、機関銃 0.93）。歩く速さにも同じ倍率
+  - ダメージは本家の表に AUG・FAL・G3・PP19・Vector・P90・EVO・M9・USP・Glock 18 を足した
+  - 大規模戦の人（兵科がある）だけ。前のモードの数字は変えない（weapons.js の warW。actor.js の curW が使い分ける）。LOADOUT の数字もこの値
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -625,7 +631,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 203283
+@@@@ FILE src/app/game.js text 203308
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -648,7 +654,7 @@ function beamOf(wi) { const x = wi && wi.att && ATTACH.side[wi.att.side]; return
 function binocZoom(p) { const ws = p && p.ws; return ws && ws.slot === 2 && ws.gear === 'binoc' && GEAR.binoc ? (p.ads > 0.5 ? GEAR.binoc.zooms[ws.bz ?? GEAR.binoc.zi] : 1) : 0; }
 const AA_WAR = { off: [1], weak: [0.85], mid: [0.75], strong: [0.65], max: [0.55] };
 import { sideOf, isOpen } from '../engine/doors.js';
-import { WEAPONS, ATTACH, attachOptions, zoomOf, opticOf, zoomsOf, swayCamK, scopePip, BOOST_OK, cantOK } from '../engine/data/weapons.js';
+import { WEAPONS, warW, ATTACH, attachOptions, zoomOf, opticOf, zoomsOf, swayCamK, scopePip, BOOST_OK, cantOK } from '../engine/data/weapons.js';
 import { GEAR, LONG } from '../engine/data/equipment.js';
 import { MAPS } from '../engine/maps/index.js';
 import { MISSIONS } from '../engine/data/missions.js';
@@ -2706,7 +2712,7 @@ export class Match {
   }
   // LOADOUT の付属品の欄に出す銃の数字（本家のロードアウトの能力の棒）: 付属品を付けた値と、付けていない値（差を色で）
   _gunStats(gun, A, sec) {
-    const W = WEAPONS[gun]; if (!W) return null;
+    const W = this.S.war ? warW(gun) : WEAPONS[gun]; if (!W) return null;
     const cls = this.dcls || 'assault', lo = sec ? classLoadout(cls, null, gun, { [gun]: A || {} }) : classLoadout(cls, gun, null, { [gun]: A || {} }), wi = makeWeapon(sec ? lo.secondary : lo.primary); if (!wi) return null;
     const m = attMods(wi), g = warGun(gun), rc = W.rc || {};
     const row = (lb, base, v, max, lo2, fmt) => ({ lb, base, v, max, lo: !!lo2, t: fmt(v) });
@@ -2757,10 +2763,10 @@ export class Match {
     if (opts.length && !opts.some(o => o.id === this.dsel)) this.dsel = this._dpick ? null : 'hq';
     const W = this._warPrefs(), cls = this.dcls || 'assault', C = CLASSES[cls];
     const CAT = { rifle: 'RIFLE', sniper: 'SNIPER', smg: 'SMG', shotgun: 'SHOTGUN', pistol: 'PISTOL' };
-    const gi = (id) => { const x = WEAPONS[id]; return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
+    const gi = (id) => { const x = warW(id); return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
     // 銃の行（メイン・サブのいちばん上）: 右の説明の欄に、種類・口径・連射の速さ・装弾数と説明
     const CAL = { '556': '5.56×45mm', '545': '5.45×39mm', '762x39': '7.62×39mm', '762x51': '7.62×51mm', '9mm': '9×19mm', '45': '.45 ACP', '46': '4.6×30mm', '57': '5.7×28mm', '357': '.357 Magnum', '12g': '12 ゲージ', '50ae': '.50 AE', '9x18': '9×18mm', '32': '.32 ACP', 'saw': '5.56×45mm' };
-    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = WEAPONS[g.id]; return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
+    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
     const guns = classGuns(cls).map(gi), secs = classSecs(cls).map(gi);
     const gun = guns.some(g => g.id === W.guns[cls]) ? W.guns[cls] : guns[0].id, sec = secs.some(g => g.id === W.secs[cls]) ? W.secs[cls] : secs[0].id;
     const GN = { frag: '破片', impact: '衝撃', smoke: '発煙', flash: '閃光', bandage: '包帯' };
@@ -5001,9 +5007,9 @@ export function gunKeys(snd) {
 }
 export { GUNS };
 
-@@@@ FILE src/engine/actor.js text 6690
+@@@@ FILE src/engine/actor.js text 6817
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
-import { WEAPONS, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
+import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
 
 export const KIND = { SWAT: 'swat', SUS: 'sus', CIV: 'civ', BOT: 'bot' };
@@ -5080,7 +5086,8 @@ export function createActor(S, o) {
 }
 
 export function curWeapon(a) { const s = a.ws.slot; return s >= 0 ? a.inv.w[s] : null; }
-export function curW(a) { const w = curWeapon(a); return w ? WEAPONS[w.id] : null; }
+// 大規模戦の人（兵科がある）は本家の扱いの数字（weapons.js の warW）
+export function curW(a) { const w = curWeapon(a); return w ? (a.warCls ? warW(w.id) : WEAPONS[w.id]) : null; }
 export function holdOf(a) {
   if (a.cuffed || a.comply || a.down || a.dead) return 'none';
   // 手に持った物（投げ物・道具）: 大規模戦は両手を胸の前に（拳銃と同じ構え。持った物が前に見える）
@@ -8560,11 +8567,11 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.77';
+export const VERSION = '0.1.78';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
-@@@@ FILE src/engine/data/weapons.js text 68473
+@@@@ FILE src/engine/data/weapons.js text 70527
 // 銃のデータ（実銃の諸元＋ゲームの扱い）。資料室はここから作る。
 // rpm: 発射速度（毎分）、vel: 銃口の弾の速さ m/s、kg: 重さ、mag: 装弾数、spare: 予備の弾倉の数
 // ads/draw: 構える・持ち替えの時間（秒）、move: 移動の速さの倍率
@@ -9001,6 +9008,29 @@ function rifleSights(wid, W) {
   if (['m4a1', 'hk416', 'aug', 'tavor', 'scarh', 'hk417'].includes(wid)) out.push('lpvo8');
   if (W.cal === '762x51' && ['scarh', 'hk417'].includes(wid)) out.push('scope6');
   return out;
+}
+// ---- 大規模戦の扱い（12-03「動きと銃を本家に寄せる」。research の 86）
+//  BattleBit Wiki の各銃の数字（連射・構える時間・走る速さ・リロード）。本家にある銃はその数字、ない銃は同じ種類の本家の銃と
+//  WAR BIT の前の数字の比（小銃: 構え 0.68 倍・リロード 1.34 倍、短機関銃 0.87・1.47、拳銃 0.46・1.68）。本家は構えが速くリロードが遅い。
+//  走る速さは本家の倍率（小銃 1.00・7.62×51 は 0.95・短機関銃 1.05〜1.10・拳銃 1.10・機関銃 0.93）。散弾銃・狙撃銃・回転式は前のまま
+const BB = {
+  m4a1: [700, 0.24, 1.0, 3.79], scarh: [500, 0.2, 0.95, 4.0], aug: [600, 0.15, 1.0, 2.83], g36c: [750, 0.23, 1.0, 3.73], sa58: [650, 0.22, 1.0, 3.37], g3: [500, 0.3, 0.95, 4.2],
+  mp7: [950, 0.15, 1.1, 4.0], ump45: [600, 0.2, 1.1, 3.1], vector: [1200, 0.25, 1.1, 3.4], mp5: [800, 0.2, 1.05, 4.17], p90: [800, 0.2, 1.05, 3.83], evo3: [1200, 0.2, 1.0, 3.43],
+  m249: [700, 0.3, 0.93, 6.67], g18: [1100, 0.08, 1.1, 3.03], deagle: [150, 0.1, 1.06, 2.77], m92: [600, 0.08, 1.1, 2.9],
+};
+const CATK = { rifle: [0.68, 1.34], smg: [0.87, 1.47], pistol: [0.46, 1.68] };
+export const WAR_BB = BB;
+const _ww = new Map();
+export function warW(id) {
+  let r = _ww.get(id); if (r) return r;
+  const W = WEAPONS[id]; if (!W) return W;
+  const b = BB[id], k = W.revolver || id === 'rpk' ? null : CATK[W.cat];
+  const run = b ? b[2] : W.cat === 'smg' ? 1.08 : W.cat === 'pistol' ? (W.cal === '50ae' ? 1.06 : 1.1) : W.cat === 'rifle' ? (id === 'rpk' ? 0.93 : W.cal === '762x51' ? 0.95 : 1.0) : Math.min(1, W.move + 0.03) / 0.975;
+  const ads = b ? b[1] : k ? +(W.ads * k[0]).toFixed(3) : W.ads;
+  const rk = b ? b[3] / W.rl.tac : k ? k[1] : 1, rl = { ...W.rl };
+  if (rk !== 1) { if (rl.tac) rl.tac = +(rl.tac * rk).toFixed(2); if (rl.fast) rl.fast = +(rl.fast * rk).toFixed(2); }
+  r = { ...W, rpm: b ? b[0] : W.rpm, ads, move: +(0.945 * run).toFixed(4), runBB: run, rl, war: true };
+  _ww.set(id, r); return r;
 }
 export function attachOptions(wid) {
   const W = WEAPONS[wid];
@@ -14662,7 +14692,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 37351
+@@@@ FILE src/engine/move.js text 37520
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
@@ -14740,7 +14770,8 @@ function warSpeed(S, a, st) {
   let v = st === 0 ? P.walk : st === 1 ? P.crouch : P.prone;
   if (W) v *= W.move * attMods(curWeapon(a)).move;
   if (a.ads > 0.3) v *= 1 - (1 - P.ads) * a.ads;
-  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? Math.min(1, W.move + 0.03) : 1);
+  // 走る速さは銃の本家の倍率（小銃 1.00 で前と同じ 0.975 倍。短機関銃・拳銃は速く、機関銃は遅い）
+  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runBB ? W.runBB * 0.975 : Math.min(1, W.move + 0.03)) : 1);
   v *= 1 - 0.04 * Math.min(4, a.inj.leg);
   if (a.stun > 0 || a.flash > 0.5) v *= 0.45;
   if (a.down || a.dead) v = a.down && a.dbno && a.dragBy == null ? 0.35 : 0;
@@ -32116,7 +32147,7 @@ function fixItems(ww, gone, made, hid) {
   for (const d of hid) { let x = 0, z = 0; for (const p of d.pts) { x += p[0]; z += p[2]; } drop(C.it[ck(x / d.pts.length, z / d.pts.length)].decos, d); }
 }
 
-@@@@ FILE src/war/guns.js text 2118
+@@@@ FILE src/war/guns.js text 2378
 // 大規模戦の銃の効き方（BattleBit 寄り。research/WARBIT.md の 5）
 // 体力 100。頭の倍率: SMG・拳銃 1.2（重い拳銃は 1.5）、狙撃 1.9、ほか 1.5（BattleBit Wiki の Stats）。手足 0.75（独自）。
 // 距離の減衰: 連射の速い銃ほど早く落ちる。DMR はほとんど落ちず、狙撃は遠いほど上がる（800m で胴1発。BattleBit の偵察兵の説明）。
@@ -32124,7 +32155,8 @@ function fixItems(ww, gone, made, hid) {
 import { WEAPONS } from '../engine/data/weapons.js';
 
 const CAL = { '556': 30, '545': 31, '762x39': 34, '762x51': 40, '9mm': 27, '46': 25, '45': 33, '57': 24, '9x18': 24, '32': 21, '357': 48, '50ae': 70, '12g': 13, saw: 13 };
-const BY_ID = { m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31 };
+// 12-03: Wiki の武器の表から足した（AUG A3 31・FAL 40・G3 37・PP19 25・Kriss Vector 22・P90 28・Scorpion EVO 26・M9 32・USP 30・Glock 18 19）
+const BY_ID = { m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31, aug: 31, sa58: 40, g3: 37, bizon: 25, vector: 22, p90: 28, evo3: 26, m92: 32, usp: 30, g18: 19 };
 const cache = new Map();
 export function warGun(id) {
   let g = cache.get(id);
@@ -39295,6 +39327,39 @@ test('照準器をのぞく線に面がない（上・横のドット、横の�
       ok(front > 0, s + ': 筒の中の面（軸を向いた面）がある');
     }
   }
+});
+
+@@@@ FILE tests/unit/war_bbstats.test.mjs text 2275
+// 12-03「動きと銃を本家に寄せる」: 大規模戦の銃は BattleBit Wiki の数字（連射・構える時間・走る速さ・リロード・ダメージ）
+import { test, ok, eq } from '../lib/t.mjs';
+import { WEAPONS, warW, WAR_BB } from '../../src/engine/data/weapons.js';
+import { warGun } from '../../src/war/guns.js';
+import { createGame, step } from '../../src/engine/engine.js';
+import { curW } from '../../src/engine/actor.js';
+
+test('本家にある銃は Wiki の数字: M4A1 700 発/分・構え 0.24 秒・リロード 3.79 秒・ダメージ 30。Vector 22・P90 28・Glock 18 19', () => {
+  const m = warW('m4a1');
+  eq(m.rpm, 700); eq(m.ads, 0.24); ok(Math.abs(m.rl.tac - 3.79) < 0.01, 'リロード ' + m.rl.tac); ok(m.rl.fast < m.rl.tac, '落とす方が速い');
+  eq(warGun('m4a1').dmg, 30); eq(warGun('vector').dmg, 22); eq(warGun('p90').dmg, 28); eq(warGun('g18').dmg, 19); eq(warGun('aug').dmg, 31);
+  for (const id of Object.keys(WAR_BB)) ok(WEAPONS[id], '銃がある ' + id);
+});
+
+test('本家にない銃も同じ種類の傾き: 構えは速く・リロードは遅い（前の数字より）。散弾銃・狙撃銃・回転式は前のまま', () => {
+  for (const id of ['mk18', 'hk416', 'mpx', 'mp9', 'g17', 'm1911']) {
+    const W = WEAPONS[id], X = warW(id);
+    ok(X.ads < W.ads && X.rl.tac > W.rl.tac, `${id}: 構え ${W.ads}→${X.ads}・リロード ${W.rl.tac}→${X.rl.tac}`);
+  }
+  for (const id of ['r870', 'at308', 'python']) { const W = WEAPONS[id], X = warW(id); ok(X.ads === W.ads && X.rl.tac === W.rl.tac, id + ' 前のまま'); }
+});
+
+test('走る速さは本家の倍率: 短機関銃・拳銃は小銃より速く、7.62×51・機関銃は遅い。大規模戦の人だけ（ほかのモードは前のまま）', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false });
+  step(G, {});
+  const me = G.S.actors[0];
+  const speed = (id) => { me.inv.w[0] = { ...me.inv.w[0], id }; me.ws.slot = 0; const W = curW(me); return W.runBB; };
+  ok(me.warCls, '大規模戦の兵科');
+  const ar = speed('m4a1'), smg = speed('mp7'), lmg = speed('m249'), br = speed('scarh');
+  ok(smg > ar && ar > br && br > lmg, `MP7 ${smg} > M4A1 ${ar} > SCAR-H ${br} > M249 ${lmg}`);
 });
 
 @@@@ FILE tests/unit/war_binoc.test.mjs text 2770

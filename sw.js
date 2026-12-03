@@ -1,5 +1,5 @@
-// ビルド ae7854d80c
-const CACHE = 'hardentry-ae7854d80c';
+// ビルド cd0090d6ef
+const CACHE = 'hardentry-cd0090d6ef';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
