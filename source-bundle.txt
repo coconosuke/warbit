@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T12:37:11.791Z）
+HARD ENTRY ソース一式（2026-12-03T12:50:03.032Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 204316
+@@@@ FILE DESIGN.md text 204804
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -470,6 +470,7 @@ HARD ENTRY ソース一式（2026-12-03T12:37:11.791Z）
   - 遠くの音は 4 種類（小銃・7.62×51 と .50 の重い音・拳銃・散弾銃）、消音器は 3 種類（小銃・重い小銃・拳銃）。鳴らす大きさ・速さは銃ごと
   - 作るのは試合にいる人の銃だけ（3 秒ごとに見て新しい銃を、ふつうの音ができてから 8ms ずつ）。できるまでは口径の音で鳴らす（全部前もって作ると 53 丁 × 2 種類で重い）
   - テスト（tests/unit/sfx_guns）: 銃ごとに自分の音がある・どの 2 丁も同じ音ではない・実物の傾き（短い銃身とブースターは大きく明るい・7.62×51 は低い帯が強い・短機関銃は拳銃より静か・散弾銃は低い）・ぽこにならない
+- 12-03 WAR BIT 0.1.77（「動きと銃」を本家と 3.0 に寄せる 1 つ目。research の 85）: 立ち・しゃがみから伏せる途中（と伏せから起きる途中）に、胴を前へ落としてひざをつき、左手を体の左前の地面について支える（途中の山 sin(π·伏せの進み)。右手は銃のまま）。前は胴が棒のように前へ倒れるだけだった。しゃがみ・伏せ終わりの形は前のまま（tests/unit/pose_air）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -8559,7 +8560,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.76';
+export const VERSION = '0.1.77';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -15538,7 +15539,7 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 35839
+@@@@ FILE src/engine/pose.js text 36828
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -15696,6 +15697,10 @@ export function computePose(p, out) {
     tUp = norm(lerp3(tUp, proneUp, sm(prone)));
     P = lerp3(P, v3(0, 0.16 * s, -0.55 * s), sm(prone));
   }
+  // 伏せへ（と伏せから）の途中（12-03。本家 3.0 の試遊「立ちから伏せ・しゃがみから伏せの新しい動き」）: 胴をさらに前へ落として
+  //  ひざをつき、左手を前の地面につく（体を支える）。途中の山 pb = sin(π·伏せの進み)。這っている時・倒れている時は使わない
+  const pb = state === 'normal' && !ck && prone > 0.02 && prone < 0.98 ? Math.sin(Math.PI * prone) : 0;
+  if (pb > 0) { tUp = norm(rotAxis(tUp, left, 0.55 * pb)); P = madd(P, v3(0, 1, 0), -0.18 * s * pb); }
   // 伏せたままのリーン: 腰を中心に胴を横へ振り、少し転がる（頭が横へ 0.3m ほど出る）
   if (prone > 0 && lean) {
     const pk = sm(prone);
@@ -15988,6 +15993,12 @@ export function computePose(p, out) {
     wristL = lerp3(wristL, tgtA(shL, 1, rL), ck); wristR = lerp3(wristR, tgtA(shR, -1, rR), ck);
     handDirL = norm(lerp3(handDirL, v3(0.1, 0.6, 0.8), ck)); handDirR = norm(lerp3(handDirR, v3(-0.1, 0.6, 0.8), ck));
     elbowHintL = norm(lerp3(elbowHintL, v3(1, -0.2, 0.8), ck)); elbowHintR = norm(lerp3(elbowHintR, v3(-1, -0.2, 0.8), ck));
+  }
+  // 伏せへの途中: 左手を胸の前の地面へ（指先を前へ）。拳銃・銃とも右手は銃のまま
+  if (pb > 0.05) {
+    const plant = v3(D.hipW * s * 1.3, 0.05 * s, Math.max(0.2 * s, P[2] + 0.62 * s));
+    const k = Math.min(1, pb * 1.25);
+    wristL = lerp3(wristL, plant, k); handDirL = norm(lerp3(handDirL, v3(0.05, -0.4, 1), k)); elbowHintL = norm(lerp3(elbowHintL, v3(0.8, 0.2, -0.6), k));
   }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
@@ -37954,7 +37965,7 @@ test('止まっていた後の動き出し: 止まっていた時間に動きを
   ok(d > 9.9, '2こまで出る ' + d.toFixed(2));
 });
 
-@@@@ FILE tests/unit/pose_air.test.mjs text 1472
+@@@@ FILE tests/unit/pose_air.test.mjs text 2548
 // 11-27: ほかの人から見た体: 跳んでいる間は足を引き上げる・乗り越えは片手を物の上につき、足をそろえて振り上げる
 import { test, ok } from '../lib/t.mjs';
 import { computePose, NBONE } from '../../src/engine/pose.js';
@@ -37973,6 +37984,18 @@ test('乗り越え: 越える間は足を振り上げ、左手を物の上（前
   ok(Y(v, 13) > Y(g, 13) + 0.15, '足 ' + Y(g, 13).toFixed(2) + '→' + Y(v, 13).toFixed(2));
   const hx = v[7 * 12], hy = Y(v, 7), hz = v[7 * 12 + 2];
   ok(Math.hypot(hx - 0, hy - 0.9, hz - 0.5) < 0.25, '手が物の上 ' + [hx, hy, hz].map(n => n.toFixed(2)).join(','));
+});
+
+// 12-03（本家 3.0 の試遊「立ちから伏せ・しゃがみから伏せの新しい動き」）: 伏せへの途中は胴を前へ落とし、左手を前の地面につく。
+//  しゃがみ・伏せ終わりの形は変えない
+test('伏せへの途中: 左手を前の地面につく（しゃがみ・伏せの形は前のまま）', () => {
+  const mid = pose(Object.assign(base(), { stance: 1.5 })), cr = pose(Object.assign(base(), { stance: 1 })), pr = pose(Object.assign(base(), { stance: 2 }));
+  const hy = Y(mid, 7), hz = mid[7 * 12 + 2], py = Y(mid, 0);
+  ok(hy < 0.2, '左手が地面の近く ' + hy.toFixed(2));
+  ok(hz > mid[0 * 12 + 2] + 0.3, '左手は腰より前 ' + hz.toFixed(2));
+  ok(Y(cr, 7) > 0.5, 'しゃがみの左手は銃に ' + Y(cr, 7).toFixed(2));
+  ok(pr[7 * 12] < 0 && mid[7 * 12] > 0.05, '伏せ終わりの左手は銃（体の前の真ん中寄り）、途中は体の左の地面 ' + pr[7 * 12].toFixed(2) + ' / ' + mid[7 * 12].toFixed(2));
+  ok(py < Y(cr, 0), '途中は腰がしゃがみより低い ' + py.toFixed(2));
 });
 
 @@@@ FILE tests/unit/rail.test.mjs text 1349
