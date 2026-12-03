@@ -234,8 +234,9 @@ export function buildRiverbend(seed = 7) {
   ww.motor = [];
   for (const sz of ['small', 'medium', 'large']) AREAS[sz].hq.forEach(([x, z], t) => {
     const tw = AREAS[sz].hq[1 - t][0] > x ? 1 : -1;
-    const spots = [[-18, 2.3], [-25.5, -2.3], [-33, 2.3]].map(([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 }));
-    ww.motor.push({ hq: [x, z], spots });
+    const at = ([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 });
+    // 車は 2 車線に互い違い、バギー（small）は路肩の草の上（テントの手前）
+    ww.motor.push({ hq: [x, z], spots: [[-18, 2.3], [-25.5, -2.3], [-33, 2.3]].map(at), small: [[-10, 6], [-13.5, 6]].map(at) });
     occRect(Math.min(x + tw * -40, x + tw * -10), z - 6, Math.max(x + tw * -40, x + tw * -10), z + 6);
   });
 

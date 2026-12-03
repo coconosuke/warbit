@@ -6,7 +6,7 @@ import { WEAPONS } from '../engine/data/weapons.js';
 
 const CAL = { '556': 30, '545': 31, '762x39': 34, '762x51': 40, '9mm': 27, '46': 25, '45': 33, '57': 24, '9x18': 24, '32': 21, '357': 48, '50ae': 70, '12g': 13, saw: 13 };
 // 12-03: Wiki の武器の表から足した（AUG A3 31・FAL 40・G3 37・PP19 25・Kriss Vector 22・P90 28・Scorpion EVO 26・M9 32・USP 30・Glock 18 19）
-const BY_ID = { m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31, aug: 31, sa58: 40, g3: 37, bizon: 25, vector: 22, p90: 28, evo3: 26, m92: 32, usp: 30, g18: 19 };
+const BY_ID = { m2hb: 60, kord: 60, m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31, aug: 31, sa58: 40, g3: 37, bizon: 25, vector: 22, p90: 28, evo3: 26, m92: 32, usp: 30, g18: 19 };
 const cache = new Map();
 export function warGun(id) {
   let g = cache.get(id);
@@ -17,6 +17,8 @@ export function warGun(id) {
   if (W.cat === 'smg') { f0 = 25; f1 = 75; fm = 0.6; head = 1.2; }
   else if (W.cat === 'pistol') { f0 = 15; f1 = 50; fm = 0.55; head = W.cal === '50ae' || W.cal === '357' ? 1.5 : 1.2; }
   else if (W.cat === 'shotgun') { f0 = 10; f1 = 40; fm = 0.3; }
+  // 銃座の 12.7mm（12-04）: 2 発で倒れる（60）。遠くでもあまり弱まらない（推測）
+  else if (W.mount) { f0 = 250; f1 = 900; fm = 0.85; head = 1.5; }
   else if (W.cat === 'sniper') { f0 = 1e9; f1 = 1e9; fm = 1; head = 1.9; gain = 0.54; }
   else if (W.cat === 'rifle') {
     const semiOnly = (W.modes || []).length && !(W.modes || []).includes('auto');

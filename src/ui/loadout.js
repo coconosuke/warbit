@@ -68,7 +68,7 @@ export class LoadoutEditor {
     const lo = this.cur(), side = this.side();
     const P = lo.primary || {}, W = WEAPONS[P.id];
     const S2 = lo.secondary || {}, W2 = WEAPONS[S2.id];
-    const allowedP = this.kind === 'pvp' ? PVP_ALLOWED[side].primary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return (x.side === 'swat' || x.side === 'both') && x.cat !== 'pistol' && id !== 'taser'; });
+    const allowedP = this.kind === 'pvp' ? PVP_ALLOWED[side].primary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return !x.mount && (x.side === 'swat' || x.side === 'both') && x.cat !== 'pistol' && id !== 'taser'; });
     const allowedS = this.kind === 'pvp' ? PVP_ALLOWED[side].secondary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return (x.side === 'swat' || x.side === 'both') && (x.cat === 'pistol' || id === 'taser'); });
     const att = (spec, k) => { const cur = curAtt(spec, k); return (attachOptions(spec.id)[k] || []).map(v => ({ v, label: ATTACH[k][v].name, sub: attSub(k, v, spec.id), on: cur === v })); };
     const ak = slot.replace(/2$/, '');

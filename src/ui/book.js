@@ -69,7 +69,7 @@ export class Book {
     return MAP_LIST.map(id => { const m = MAPS[id]; return `<h3>${esc(m.name)} <small>${esc(m.en)}</small></h3><p>${esc(m.desc)}</p><p class="note">${{ day: '昼', dusk: '夕方', night: '夜', dawn: '明け方' }[m.time] || ''} · ${m.levels.length}階 · 突入口: ${(m.spawn.swat || []).map(s => s.name).join('、')}</p>`; }).join('');
   }
   guns() {
-    const ids = Object.keys(WEAPONS);
+    const ids = Object.keys(WEAPONS).filter(id => !WEAPONS[id].mount);
     const cur = this.sub && WEAPONS[this.sub] ? this.sub : ids[0];
     const groups = {};
     for (const id of ids) { const W = WEAPONS[id]; const k = (W.side === 'sus' ? '容疑者側の' : '') + CAT_NAME[W.cat]; (groups[k] = groups[k] || []).push(id); }

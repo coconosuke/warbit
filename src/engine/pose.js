@@ -140,8 +140,10 @@ export function computePose(p, out) {
   // 引きずる: 腰を少し落として前かがみ（低い所の襟をつかむ）
   if (act === 'drag') { torsoBend += 0.3; pelvisY -= 0.1 * s; }
   // 車の席に座る（12-04）: 腰は床から 0.47m（座面）。背すじは少し後ろへ（荷台で銃を持つ席は少し前へ）
+  //  番号: 1 車の運転・2 車の中・3 荷台（銃）・4 バギーの運転（またがって前かがみ）・5 バギーの後ろ（またがって銃）・6 銃座（立つ）
   const seat = state === 'normal' || state === 'shield' ? (p.seat | 0) : 0;
-  if (seat) { pelvisY = 0.47 * s; torsoBend = seat === 3 ? 0.12 : -0.06; }
+  const sitting = seat > 0 && seat !== 6, straddle = seat === 4 || seat === 5;
+  if (sitting) { pelvisY = 0.47 * s; torsoBend = seat === 3 || seat === 5 ? 0.12 : seat === 4 ? 0.28 : -0.06; }
   // ローカルでの関節
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
@@ -206,7 +208,11 @@ export function computePose(p, out) {
     const lift = Math.max(0, sn) * (0.09 + runAmt * 0.12) * s * walkAmt;
     return add(mul(mdir, c * stride * 0.5), v3(0, lift, 0));
   };
-  if (seat) {
+  if (straddle) {
+    // またがる: 足は左右の足台（少し前）。ひざは外と前へ
+    ankL = v3(0.3 * s, footY, 0.1 * s); ankR = v3(-0.3 * s, footY, 0.1 * s);
+    kneeHintL = v3(1, 0.5, 1); kneeHintR = v3(-1, 0.5, 1);
+  } else if (sitting) {
     // 座った足: ひざを曲げて足を前の床に
     ankL = v3(D.hipW * s * 1.25, footY, 0.44 * s); ankR = v3(-D.hipW * s * 1.25, footY, 0.44 * s);
     kneeHintL = v3(0.1, 0.6, 1); kneeHintR = v3(-0.1, 0.6, 1);
@@ -416,6 +422,15 @@ export function computePose(p, out) {
       // 運転: 両手でハンドル（胸の前・少し下。ハンドルの 10 時 10 分）
       wristL = v3(0.18 * s, 0.9 * s, 0.4 * s); wristR = v3(-0.18 * s, 0.9 * s, 0.4 * s);
       handDirL = norm(v3(-0.3, 0.5, 1)); handDirR = norm(v3(0.3, 0.5, 1)); elbowHintL = v3(0.8, -1, -0.1); elbowHintR = v3(-0.8, -1, -0.1);
+    } else if (seat === 4) {
+      // バギーの運転: 広いハンドルの左右の握り
+      wristL = v3(0.31 * s, 0.84 * s, 0.4 * s); wristR = v3(-0.31 * s, 0.84 * s, 0.4 * s);
+      handDirL = norm(v3(0.2, 0, 1)); handDirR = norm(v3(-0.2, 0, 1)); elbowHintL = v3(1, -0.6, -0.3); elbowHintR = v3(-1, -0.6, -0.3);
+    } else if (seat === 6) {
+      // 銃座: 両手で銃の後ろの取っ手（銃の上下の向きで動く）
+      const gp = p.pitch || 0, gy = 1.33 * s - Math.sin(gp) * 0.22, gz = 0.5 * s - Math.cos(gp) * 0.22;
+      wristL = v3(0.11 * s, gy, gz); wristR = v3(-0.11 * s, gy, gz);
+      handDirL = norm(v3(0, Math.sin(gp), Math.cos(gp))); handDirR = handDirL; elbowHintL = v3(0.9, -1, -0.2); elbowHintR = v3(-0.9, -1, -0.2);
     } else if (seat === 2) {
       // 車の中: 手はひざの上
       wristL = v3(0.12 * s, 0.56 * s, 0.3 * s); wristR = v3(-0.12 * s, 0.56 * s, 0.3 * s);

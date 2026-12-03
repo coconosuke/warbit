@@ -14,7 +14,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
-import { rayVeh, bulletVeh, VH } from '../war/vehicles.js';
+import { rayVeh, bulletVeh, VH, holdsGun } from '../war/vehicles.js';
 
 const G = 9.81;
 // モードのきまり（engine が入れる）: canDown(S, a)
@@ -28,7 +28,7 @@ const _bones = new Float32Array(NBONE * 12);
 export function poseInput(a, o = {}) {
   o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = a.yaw; o.pitch = a.pitch + (a.ws ? a.ws.rp * Math.PI / 180 : 0); o.h = a.h;
   o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase;
-  o.hold = a.veh && a.seatK !== 3 ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
+  o.hold = a.veh && !holdsGun(a.seatK) ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
   o.crawlK = a.down ? (a.crawlK || 0) : 0;
   // 動作（拘束・作業・拾う・無線…）とその進み、手の行き先（体の向きの座標）
@@ -179,7 +179,7 @@ function stepBullet(S, w, b, dt, ev) {
     const hx = b.x + dx * h.t0, hy = b.y + dy * h.t0, hz = b.z + dz * h.t0;
     if (h.kind === 'veh') {
       ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.METAL, k: 'veh', pen: false, o: b.owner, w: b.wid });
-      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev); }
+      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal); }
       return false;
     }
     if (h.kind === 'mine') { shootMine(S, h.m, b); ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }

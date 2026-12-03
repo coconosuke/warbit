@@ -28,6 +28,8 @@ export const AMMO = {
   '12g': { buck: { dmg: 25, limb: 0.6, head: 3, pen: 150, apen: 1, pellets: 8, spread: 3.2 }, slug: { dmg: 156, limb: 0.6, head: 4, pen: 750, apen: 3 } },
   'saw': { buck: { dmg: 18.75, limb: 0.6, head: 3, pen: 68, apen: 0, pellets: 8, spread: 5.5 } },
   '50ae': { ap: { dmg: 112, limb: 0.4, head: 6, pen: 520, apen: 3 }, jhp: { dmg: 125, limb: 0.8, head: 6, pen: 200, apen: 1 } },
+  // 12.7mm（銃座の機関銃 M2・コルド。12-04）: 車も傷める
+  '50bmg': { ap: { dmg: 160, limb: 0.4, head: 6, pen: 2600, apen: 6 } },
   '32': { ap: { dmg: 33, limb: 0.3, head: 6, pen: 160, apen: 1 }, jhp: { dmg: 38, limb: 0.7, head: 6, pen: 70, apen: 0 } },
   'bean': { bean: { dmg: 6, limb: 1, head: 4, pen: 0, apen: 0, less: { stun: 1.6, morale: 0.42 } } },
   'pepper': { pepper: { dmg: 1, limb: 1, head: 1, pen: 0, apen: 0, less: { stun: 0.35, morale: 0.12, gas: 1 } } },
@@ -36,6 +38,11 @@ export const AMMO = {
 
 const W = (o) => o;
 export const WEAPONS = {
+  // ---------- 乗り物の銃座（12-04）。持ち物の銃の一覧には出さない（mount） ----------
+  m2hb: W({ name: 'M2', cat: 'mg', side: 'swat', mount: true, cal: '50bmg', ammo: ['ap'], mag: 100, spare: 0, chamber: false, modes: ['auto'], rpm: 550, vel: 890, kg: 38, len: 1.65,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.3, ads: 0.3, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
+  kord: W({ name: 'コルド', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 650, vel: 860, kg: 25, len: 1.62,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.34, ads: 0.34, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
   // ---------- SWAT: 小銃 ----------
   mk18: W({ name: 'Mk18 Mod 0', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 680, kg: 2.9, len: 0.76,
     ads: 0.28, draw: 0.55, move: 0.95, rc: { v: 0.78, h: 0.42, bias: 0.08, first: 1.5, ctrl: 9, kick: 1 }, sp: { hip: 2.4, ads: 0.1, move: 1.8 }, rl: { tac: 2.5, fast: 1.9, empty: 0.45 },

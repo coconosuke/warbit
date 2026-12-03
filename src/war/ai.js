@@ -17,6 +17,7 @@ import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
 import { hrand } from '../engine/rng.js';
 import { smokeBetween, ROCKET } from '../engine/nades.js';
+import { VEH, vehById, seatOf } from './vehicles.js';
 
 export const SQUAD = 8;           // 分隊の人数（BattleBit: research/WARBIT.md の 3）
 const SCAN_EVERY = 6;             // 見回す間隔（ステップ）
@@ -205,6 +206,8 @@ function think(S, w, a, dt, ctx) {
   const inp = baseInput(a);
   inp.stance = 0;
   if (a.down) return downThink(S, w, a, inp, ctx, sk, dt);
+  // 乗り物（12-04 第 2 段）: 乗っている間は席で（銃座・荷台なら撃つ）。降りる時を決める
+  if (a.veh) return rideThink(S, w, a, inp, ctx, sk, dt);
   if (a.act) { inp.mx = 0; inp.mz = 0; inp.stance = a.act.k === 'revive' ? 1 : a.stance; return inp; }
   // 地雷を置いた: 銃へ戻す
   if (ai.mineBack && S.t >= ai.mineBack) { ai.mineBack = 0; pushAct(inp, { a: 'switch', slot: 0 }); }
@@ -251,9 +254,65 @@ function think(S, w, a, dt, ctx) {
   else if (ai.tgtPos && S.t - (ai.seenT ?? -1e9) < SEC(S, ai.clearing != null ? 22 : 9) && ai.tgtId != null) { if (lost(S, w, a, inp, ctx, sk, dt)) return inp; }
   else if (ai.look && S.t - ai.lookT < SEC(S, 1.5)) { const e = eyeAI(S, a); inp.yaw = turnToward(a.yaw, yawTo(ai.look[0] - e[0], ai.look[2] - e[2]), sk.turn * Math.PI / 180 * dt); inp.pitch = a.pitch * 0.9; ai.lookLock = true; }
 
+  // ---- 味方の運転する車が近くに止まっていれば乗る（目標の拠点が遠い時）
+  if (!tgt && boardThink(S, w, a, inp, ctx, sk, dt)) return inp;
   // ---- 目標の拠点へ（または拠点で守る）。音の方へ振り向いている間は、向きを変えずに歩く（振り向きを道の向きで消さない）
   objective(S, w, a, inp, ctx, sk, dt);
   ai.lookLock = false;
+  return inp;
+}
+
+// ---- 乗り物（12-04 第 2 段。本家ではボットが運転しないので、ここでも乗るだけ）
+// 乗る: 味方が運転席にいて、ゆっくり（2m/s まで）、空いた席がある車が 30m 以内。目標の拠点が車から 90m より遠い。
+//  銃座が空いていれば銃座、なければ運転席のほかの空いた席。降りてから 20 秒は乗らない
+function boardThink(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai;
+  if (!S.veh || !S.veh.length || S.t - (ai.vehOutT ?? -1e9) < SEC(S, 20)) return false;
+  if (ai.board == null || (S.t + a.id) % 30 === 0) {
+    ai.board = null;
+    const g = goalOf(S, a);
+    let best = null, bd = 30;
+    for (const v of S.veh) {
+      if (v.dead || v.team !== a.team || v.seats[0] == null || Math.abs(v.spd) > 2) continue;
+      // 空いた席の数より多くは向かわない（みんなで 1 台へ走らない）
+      const free = v.seats.filter((q, i) => i > 0 && q == null).length;
+      if (free <= 0 || S.actors.filter(b => b.ai && b.ai.board === v.id).length >= free) continue;
+      if (g && Math.hypot(g.x - v.x, g.z - v.z) < 90) continue;
+      const d = Math.hypot(v.x - a.x, v.z - a.z); if (d < bd) { bd = d; best = v; }
+    }
+    if (best) ai.board = best.id;
+  }
+  const v = ai.board != null ? vehById(S, ai.board) : null;
+  if (!v || v.dead || v.seats[0] == null || Math.abs(v.spd) > 2) { ai.board = null; return false; }
+  const D = VEH[v.type];
+  let seat = D.seats.findIndex((s, i) => s.gun && v.seats[i] == null);
+  if (seat < 0) seat = D.seats.findIndex((s, i) => i > 0 && v.seats[i] == null);
+  if (seat < 0) { ai.board = null; return false; }
+  const s = D.seats[seat], dx = s.door[0], dz = s.door[1];
+  const px = v.x + dz * Math.sin(v.yaw) + dx * Math.cos(v.yaw), pz = v.z + dz * Math.cos(v.yaw) - dx * Math.sin(v.yaw);
+  if (Math.hypot(px - a.x, pz - a.z) < 1.6 || Math.hypot(v.x - a.x, v.z - a.z) < D.L / 2 + 0.9) { pushAct(inp, { a: 'vehIn', id: v.id, seat }); ai.board = null; return true; }
+  moveToPoint(S, w, a, inp, [px, pz, v.y], ctx, sk, dt, { sprint: Math.hypot(px - a.x, pz - a.z) > 8, face: true });
+  return true;
+}
+// 乗っている間: 降りる（車がひどく傷んだ・運転する人がいない・止まったまま・目標の拠点の近くで止まった）。銃座と荷台は敵を撃つ
+function rideThink(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai, v = vehById(S, a.veh.id), s = seatOf(S, a);
+  inp.mx = 0; inp.mz = 0; inp.stance = 0;
+  if (!v || !s) return inp;
+  ai.vehStill = Math.abs(v.spd) < 1 ? (ai.vehStill || 0) + dt : 0;
+  const g = goalOf(S, a), dGoal = g ? Math.hypot(g.x - v.x, g.z - v.z) : 1e9;
+  if (v.hp < v.hp0 * 0.25 || (v.seats[0] == null && ai.vehStill > 1.5) || (ai.vehStill > 1.2 && dGoal < 70) || ai.vehStill > 15) {
+    pushAct(inp, { a: 'vehOut' }); ai.vehOutT = S.t; return inp;
+  }
+  if (!s.gun && !s.fire) return inp;
+  // 撃つ: 見回して敵を見つけ、狙えたら撃つ（銃座は 350m まで）
+  if ((S.t + a.id) % SCAN_EVERY === 0) scan(S, w, a, ctx, sk);
+  let tgt = ai.tgt != null ? S.byId[ai.tgt] : null;
+  if (tgt && (!tgt.alive || tgt.down || S.t - (ai.seenT ?? -1e9) >= SEC(S, 3))) { ai.tgt = null; tgt = null; }
+  if (!tgt) { inp.yaw = a.yaw; inp.pitch = a.pitch * 0.95; return inp; }
+  const d = Math.hypot(tgt.x - a.x, tgt.z - a.z), visible = S.t - ai.seenT < SCAN_EVERY * 2;
+  const err = aimAtTgt(S, a, inp, visible ? tgt : null, sk, dt, visible);
+  if (visible && S.t >= (ai.reactAt || 0) && d < (s.gun ? 350 : 220)) trigger(S, a, inp, s.gun ? { ...sk, burst: [4, 9] } : sk, err < (d > 60 ? 0.025 : 0.07));
   return inp;
 }
 

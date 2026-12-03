@@ -852,6 +852,27 @@ try {
     const bar = await page.evaluate(() => ({ fl: [...document.querySelectorAll('#hud .hud-obj .wb .fl')].map(e => e.textContent).join(''), tk: document.querySelectorAll('#hud .hud-obj .wb .tk').length, hidden: ['use', 'shout', 'cmd', 'team', 'nvg', 'loadout'].filter(b => { const e = document.querySelector('#hud .hb[data-btn="' + b + '"]'); return !e || e.classList.contains('hidden'); }).length }));
     rec('WAR BIT', '上の帯に拠点（A から順）と両チームのチケット・旧モードのボタン（調べる・警告・命令・暗視）と射撃場のボタンは出さない', bar.fl === 'BCDE' && bar.tk === 2 && bar.hidden === 6, JSON.stringify(bar));
     await shot('WAR-HUD');
+    // 乗り物（12-04）: 本陣の車のそばで「乗る」→ 運転（W で進む）→ 席 → 降りる。乗っている間は乗り物の HUD（歩兵と別の配置）
+    {
+      const near = await page.evaluate(() => { const g = window.__app.game, p = g.p, v = g.S.veh.find(q => q.team === p.team && q.type !== 'quad'); p.x = v.x + Math.cos(v.yaw) * 2; p.z = v.z - Math.sin(v.yaw) * 2; p.y = v.y + 0.1; return { id: v.id, x: v.x, z: v.z }; });
+      await page.waitForTimeout(600);
+      const b0 = await page.evaluate(() => { const b = document.querySelector('#hud .hb[data-btn="veh"]'); const r = b.getBoundingClientRect(); return { na: b.classList.contains('na'), lb: b.textContent, x: r.left, y: r.top }; });
+      await tapAt(await center('#hud .hb[data-btn="veh"]'), 81);
+      await page.waitForTimeout(700);
+      const in1 = await page.evaluate(() => { const g = window.__app.game, b = document.querySelector('#hud .hb[data-btn="veh"]'), r = b.getBoundingClientRect(); return { veh: g.p.veh, cls: document.querySelector('#hud').className, panel: document.querySelector('#hud .hud-veh.on') ? document.querySelector('#hud .hud-veh').textContent : '', fire: getComputedStyle(document.querySelector('#hud .hb[data-btn="fire"]')).visibility, lb: b.textContent, x: r.left, y: r.top }; });
+      await page.keyboard.down('KeyW'); await page.waitForTimeout(2200); await page.keyboard.up('KeyW');
+      const mv = await page.evaluate((n) => { const v = window.__app.game.S.veh.find(q => q.id === n.id); return Math.hypot(v.x - n.x, v.z - n.z); }, near);
+      await shot('WAR-乗り物-運転');
+      const seatsTxt = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-seats .st')].map(e => e.textContent).join('/'));
+      await tapAt(await center('#hud .hud-seats .st[data-btn="seat1"]'), 82); await page.waitForTimeout(300);
+      const seat = await page.evaluate(() => window.__app.game.p.veh && window.__app.game.p.veh.seat);
+      await page.waitForTimeout(1500);
+      await tapAt(await center('#hud .hb[data-btn="veh"]'), 83); await page.waitForTimeout(600);
+      const out = await page.evaluate(() => ({ veh: window.__app.game.p.veh, cls: document.querySelector('#hud').className }));
+      rec('WAR BIT', '乗り物: 車のそばで「乗る」→ 運転席・乗り物の HUD（降りるの場所が歩兵と別・撃つボタンを隠す・車の様子・席の一覧）→ W で進む → 席の一覧で助手席へ → 降りる',
+        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1運転/.test(seatsTxt) && /2助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
+        `乗る ${JSON.stringify(b0)}・中 ${JSON.stringify({ ...in1, cls: undefined })}・進んだ ${mv.toFixed(1)}m・席の一覧 ${seatsTxt}・席 ${seat}・降りた ${!out.veh}`);
+    }
     // 点（11-19）: 倒した点が照準の下に出る（合計と内訳。続けて入ると足す）。スコア表に点の列
     {
       const pt = await page.evaluate(async () => {

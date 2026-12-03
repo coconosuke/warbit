@@ -2,7 +2,8 @@
 //  置き場・乗る・運転（加速・曲がる・ブレーキ・壁）・席・降りる・弾と爆発・壊れて出直し・はねる・座った体
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
-import { VEH, VDMG, vehFits, vehById, rayVeh } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, vehFits, vehById, rayVeh, bulletVeh, covered } from '../../src/war/vehicles.js';
+import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
 import { poseInput, eyeOf } from '../../src/engine/combat.js';
@@ -19,17 +20,22 @@ const side = (v, d) => [v.x + Math.cos(v.yaw) * d, v.z - Math.sin(v.yaw) * d]; /
 function putBy(G, a, v, d = 1.9) { const [x, z] = side(v, d); a.x = x; a.z = z; a.y = heightAt(G.w, x, z); a.vx = a.vz = 0; }
 const run = (G, n, inp) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(G, inp())); return ev; };
 
-test('置き場: コンクエストは本陣の後ろの道の上に、小 1・中 2・大 3 台ずつ。戦場の向き・平ら・何にもめり込まない。ドミネーション・TDM はなし', () => {
-  for (const [size, n] of [['small', 1], ['medium', 2], ['large', 3]]) {
+test('置き場: コンクエストの本陣の後ろ。車は道の上（小 1・中 2（機関銃 1）・大 3（機関銃 1））、バギーは路肩（小 1・中 2・大 2）。戦場の向き・平ら・めり込まない。ドミネーション・TDM はなし', () => {
+  const want = { small: { car: 1, armed: 0, quad: 1 }, medium: { car: 1, armed: 1, quad: 2 }, large: { car: 2, armed: 1, quad: 2 } };
+  for (const size of ['small', 'medium', 'large']) {
     const G = createGame({ map: 'riverbend', mode: 'war', size, seed: 3, bots: false }); const S = G.S;
     for (let t = 0; t < 2; t++) {
       const L = S.veh.filter(v => v.team === t);
-      eq(L.length, n, `${size} チーム${t} の台数`);
+      const car = t === 0 ? 'humvee' : 'tigr', armed = t === 0 ? 'humvee_m2' : 'tigr_mg';
+      eq(L.filter(v => v.type === car).length, want[size].car, `${size} チーム${t} 車`);
+      eq(L.filter(v => v.type === armed).length, want[size].armed, `${size} チーム${t} 機関銃の車`);
+      eq(L.filter(v => v.type === 'quad').length, want[size].quad, `${size} チーム${t} バギー`);
       const [hx, hz] = S.m.hq[t], ex = S.m.hq[1 - t][0];
       for (const v of L) {
-        eq(v.type, t === 0 ? 'humvee' : 'tigr', '車の種類');
+        const q = v.type === 'quad';
         ok(Math.sign(Math.sin(v.yaw)) === Math.sign(ex - hx), `${size}: 戦場の向き yaw=${(v.yaw * DEG).toFixed(0)}`);
-        ok(Math.abs(v.x - hx) > 14 && Math.abs(v.x - hx) < 40 && Math.abs(v.z - hz) < 4, `${size}: 本陣の後ろの道 (${v.x.toFixed(0)},${v.z.toFixed(0)})`);
+        ok(Math.abs(v.x - hx) > 8 && Math.abs(v.x - hx) < 40 && Math.abs(v.z - hz) < (q ? 7 : 4), `${size} ${v.type}: 本陣の後ろ (${v.x.toFixed(0)},${v.z.toFixed(0)})`);
+        if (q) ok(Math.abs(v.z - hz) > 5, 'バギーは路肩'); else ok(Math.abs(v.z - hz) < 3, '車は道の上');
         ok(Math.sign(hx - v.x) === Math.sign(ex - hx), `${size}: 戦場と反対の側`);
         ok(Math.abs(v.pitch) < 8 / DEG && Math.abs(v.roll) < 8 / DEG, `${size}: 平ら p=${(v.pitch * DEG).toFixed(1)} r=${(v.roll * DEG).toFixed(1)}`);
         ok(vehFits({ ...S, veh: S.veh.filter(u => u !== v) }, G.w, v.type, v.x, v.z, v.yaw, { people: false }), `${size}: めり込まない`);
@@ -172,9 +178,9 @@ test('爆発: RPG（車体の真上で 620）2 発で壊れる。中の人も助
   ok(!me.veh, '席から外れる');
   run(G, Math.round(26 / S.dt), () => ({}));
   ok(!vehById(S, id), '残骸は消えた');
-  ok(!S.veh.some(q => q.team === me.team), 'まだ出直していない');
+  ok(!S.veh.some(q => q.team === me.team && q.type === v.type), 'まだ出直していない');
   run(G, Math.round((VEH[v.type].respawn - 26 + 1) / S.dt), () => ({}));
-  const nv = S.veh.find(q => q.team === me.team);
+  const nv = S.veh.find(q => q.team === me.team && q.type === v.type);
   ok(nv && Math.hypot(nv.x - home.x, nv.z - home.z) < 0.5 && nv.hp === nv.hp0, '3 分後に本陣で新しい車');
   ok(VDMG.rpg * 2 >= VEH.humvee.hp && VDMG.rpg < VEH.humvee.hp, 'RPG 2 発（1 発では壊れない）');
 });
@@ -212,3 +218,75 @@ test('座った体: 腰は床から 0.47m、足は前へ曲がる。運転は両
   for (let k = 0; k < 4; k++) step(G, { [me.id]: idle(me, { act: [{ a: 'vehSeat' }] }) });
   const p2 = poseInput(me); eq(p2.seat, 3, '荷台'); ok(p2.hold !== 'none', '銃を持つ ' + p2.hold);
 });
+
+test('機関銃の車（第 2 段）: 5 席（銃座 1）。銃座は撃つ人の向きへ回り（速さに上限）、550 発/分で撃つ。撃ち続けると 9 秒ほどで焼けて止まり、冷めると撃てる', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], v = S.veh.find(q => q.type === (me.team === 0 ? 'humvee_m2' : 'tigr_mg'));
+  eq(VEH[v.type].seats.length, 5, '5 席');
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn', seat: 4 }] }) });
+  eq(me.veh && me.veh.seat, 4, '銃座'); eq(me.seatK, 6, '立って取っ手');
+  const want = v.yaw + 1.5;
+  step(G, { [me.id]: idle(me, { yaw: want, pitch: 0.1 }) });
+  ok(Math.abs(v.tYaw) < 0.1, '一気には回らない ' + v.tYaw.toFixed(2));
+  run(G, 60, () => ({ [me.id]: idle(me, { yaw: want, pitch: 0.1 }) }));
+  ok(Math.abs(v.tYaw - 1.5) < 0.02 && Math.abs(v.tPitch - 0.1) < 0.02, `1 秒で向く ${v.tYaw.toFixed(2)} ${v.tPitch.toFixed(2)}`);
+  ok(Math.abs(me.yaw - (v.yaw + v.tYaw)) < 1e-6, '撃つ人も同じ向き');
+  let shots = 0, hotAt = -1, coolAt = -1;
+  for (let i = 0; i < 60 * 16; i++) {
+    const ev = step(G, { [me.id]: idle(me, { yaw: want, pitch: 0.1, fire: true }) });
+    for (const e of ev) { if (e.e === 'shot' && e.mount === v.id) { shots++; ok(e.wid === VEH[v.type].turret.gun, '銃座の銃'); } if (e.e === 'mountHot' && hotAt < 0) hotAt = i / 60; if (e.e === 'mountCool' && coolAt < 0) coolAt = i / 60; }
+  }
+  ok(hotAt > 6 && hotAt < 12, '焼けて止まる ' + hotAt.toFixed(1) + '秒');
+  ok(coolAt > hotAt + 2 && coolAt < hotAt + 5, '冷めると撃てる ' + (coolAt - hotAt).toFixed(1) + '秒');
+  const rate = shots / (hotAt + (16 - coolAt));
+  ok(Math.abs(rate - VEH[v.type].turret && MOUNTS[VEH[v.type].turret.gun].rpm / 60) < 1.5 || Math.abs(rate - MOUNTS[VEH[v.type].turret.gun].rpm / 60) < 1.5, '発射の速さ ' + rate.toFixed(1) + '/秒');
+  eq(me.inv.w[0].mag, me.inv.w[0].cap, '自分の銃の弾は減らない');
+});
+
+test('12.7mm: 人は 2 発で倒れ（60）、車は 5.56mm の 3 倍傷む。銃座の盾は前からの弾を止める', () => {
+  ok(warGun('m2hb').dmg === 60 && warGun('kord').dmg === 60, '60');
+  const G = game(), S = G.S, v = S.veh.find(q => q.type !== 'quad');
+  const h0 = v.hp; bulletVeh(S, v, 30, -1, [], '556'); const d556 = h0 - v.hp; bulletVeh(S, v, 30, -1, [], '50bmg'); const d50 = h0 - d556 - v.hp;
+  ok(Math.abs(d50 / d556 - 3) < 0.01, `3 倍 ${d556.toFixed(2)} / ${d50.toFixed(2)}`);
+  const G2 = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G2, {});
+  const m = G2.S.veh.find(q => q.type === 'humvee_m2'), T = VEH.humvee_m2.turret;
+  m.tYaw = 0; m.tPitch = 0;
+  // 車の前 20m から、盾の真ん中へ
+  const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+  const tx = m.x + fz * 0 + fx * (T.z + 0.6), tz = m.z + fz * (T.z + 0.6), ty = m.y + T.y + 0.3;
+  const ox = m.x + fx * 20, oz = m.z + fz * 20, oy = ty, L = Math.hypot(tx - ox, tz - oz);
+  const hv = rayVeh(G2.S, ox, oy, oz, (tx - ox) / L, 0, (tz - oz) / L, 30);
+  ok(hv && hv.shield, '盾に当たる ' + JSON.stringify(hv && { t: hv.t.toFixed(2), shield: hv.shield }));
+});
+
+test('四輪バギー（第 2 段）: 2 席（運転・後ろ）どちらも外。速い（最高 90km/h）が弱い（RPG 1 発）。後ろの人は撃てる', () => {
+  const G = game(), S = G.S, me = S.actors[0], mate = S.actors.find(b => b !== me && b.team === me.team), v = S.veh.find(q => q.type === 'quad' && q.team === me.team);
+  eq(VEH.quad.seats.length, 2, '2 席');
+  putBy(G, me, v, 1.4); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  eq(me.veh && me.veh.seat, 0, '運転'); eq(me.seatK, 4, 'またがって運転');
+  ok(!covered(S, me), '運転の人は外');
+  putBy(G, mate, v, -1.4); step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehIn' }] }) });
+  eq(mate.veh && mate.veh.seat, 1, '後ろ'); eq(mate.seatK, 5, 'またがって銃');
+  run(G, 360, () => ({ [me.id]: idle(me, { mz: 1 }), [mate.id]: idle(mate) }));
+  ok(v.spd > 18, '6 秒で ' + (v.spd * 3.6).toFixed(0) + 'km/h');
+  ok(VDMG.rpg >= VEH.quad.hp, 'RPG 1 発で壊れる');
+});
+
+test('ボットの同乗（第 2 段）: 味方が運転して止まっている車へ、近くのボットが乗る（空いた席の数まで・銃座が先）。止まったまま 15 秒・目標の近くで止まると降りる', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true }); step(G, {});
+  const S = G.S, me = S.actors[0], v = S.veh.find(q => q.type === (me.team === 0 ? 'humvee_m2' : 'tigr_mg'));
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  eq(me.veh && me.veh.seat, 0, '運転');
+  const going = () => S.actors.filter(b => b.ai && b.ai.board === v.id).length;
+  let maxGo = 0, gunAt = -1;
+  for (let i = 0; i < 60 * 8; i++) { step(G, { [me.id]: idle(me) }); maxGo = Math.max(maxGo, going()); if (gunAt < 0 && v.seats[4] != null) gunAt = i; }
+  ok(v.seats.slice(1).filter(q => q != null).length >= 3, 'ボットが乗る ' + JSON.stringify(v.seats));
+  ok(maxGo <= 4, '空いた席の数まで向かう ' + maxGo);
+  ok(gunAt >= 0, '銃座に乗った');
+  const g = S.byId[v.seats[4]];
+  ok(g && g.ai && g.seatK === 6, '銃座はボット');
+  for (let i = 0; i < 60 * 16; i++) step(G, { [me.id]: idle(me) });
+  ok(v.seats.slice(1).some(q => q == null) || v.seats.slice(1).some(q => q != null && S.byId[q].ai && S.byId[q].ai.vehStill < 15), '止まったままだと降りる（入れ替わる）');
+});
+

@@ -5,6 +5,7 @@
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
 import { groundAt, heightAt, pushOut } from './world.js';
+import { hrand } from '../engine/rng.js';
 // 倒す・傷つける関数は combat.js が入れる（combat.js がこのファイルを読むので、ここからは読まない）
 export const VH = { kill: null, dmg: null };
 const killActor = (...a) => VH.kill(...a), pvpDamage = (...a) => VH.dmg(...a);
@@ -13,8 +14,8 @@ const DEG = Math.PI / 180;
 const G = 9.81;
 // 席: x,y,z（座面の下の床の高さ y）・向き yaw（車の向きから）・降りる所 door（車の向きの x,z）。drive 運転・open 荷台（外）・fire 撃てる・arc 向けられる幅（片側）
 const SEATS6 = (zf, zr, zb, yIn, yBed, side) => [
-  { x: 0.5, y: yIn, z: zf, yaw: 0, drive: true, door: [side, zf], nm: '運転席' },
-  { x: -0.5, y: yIn, z: zf, yaw: 0, door: [-side, zf], nm: '助手席' },
+  { x: 0.5, y: yIn, z: zf, yaw: 0, drive: true, door: [side, zf], nm: '運転' },
+  { x: -0.5, y: yIn, z: zf, yaw: 0, door: [-side, zf], nm: '助手' },
   { x: 0.5, y: yIn, z: zr, yaw: 0, door: [side, zr], nm: '後ろ左' },
   { x: -0.5, y: yIn, z: zr, yaw: 0, door: [-side, zr], nm: '後ろ右' },
   { x: 0.46, y: yBed, z: zb, yaw: Math.PI, open: true, fire: true, arc: 110 * DEG, door: [0.65, zb - 1.3], nm: '荷台左' },
@@ -22,8 +23,9 @@ const SEATS6 = (zf, zr, zb, yIn, yBed, side) => [
 ];
 export const VEH = {
   // HUMVEE（M1151 の大きさ: 長さ 4.9・幅 2.2・高さ 1.9・軸距 3.3m。37 インチのタイヤ）
+  // cat: 大まかな種類（ground 地上・water 水上・air 空）。HUD の組を分ける（水上は地上と同じ HUD）
   humvee: {
-    name: 'HUMVEE', jp: 'ハンヴィー', L: 4.9, W: 2.2, H: 1.92, wb: 3.3, tr: 1.84, wr: 0.46,
+    name: 'HUMVEE', jp: 'ハンヴィー', cat: 'ground', L: 4.9, W: 2.2, H: 1.92, wb: 3.3, tr: 1.84, wr: 0.46,
     hp: 1000, vmax: 22, vrev: 6.5, acc: 4.4, brk: 10, steer: 0.54, lat: 10, respawn: 180,
     // 弾の当たる箱（車体の下・車室）。荷台（後ろ 1.1m）の上は空いている
     hull: [[-1.1, 0.38, -2.45, 1.1, 1.25, 2.45], [-1.06, 1.25, -1.38, 1.06, 1.92, 0.88]],
@@ -32,14 +34,43 @@ export const VEH = {
   },
   // ガスタイガー（本家の RU の車。GAZ ティーグルの大きさ: 長さ 5.3・幅 2.3・高さ 2.15m。背が高く、窓が小さい）
   tigr: {
-    name: 'GAS TIGER', jp: 'ガスタイガー', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
+    name: 'GAS TIGER', jp: 'ガスタイガー', cat: 'ground', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
     hp: 1050, vmax: 22, vrev: 6.5, acc: 4.2, brk: 10, steer: 0.54, lat: 10, respawn: 180,
     hull: [[-1.15, 0.4, -2.65, 1.15, 1.3, 2.65], [-1.1, 1.3, -1.5, 1.1, 2.15, 0.95]],
     circ: [[-1.5, 1.15], [0, 1.15], [1.5, 1.15]],
     seats: SEATS6(0.16, -0.88, -2.1, 0.62, 0.82, 1.8),
   },
 };
+// 武器のある車（本家: HUMVEE に M2 の機関銃をのせた物は 5 席）。上の銃座の人が撃つ。中の 4 席は同じ。荷台の 2 席はない
+//  RU の物はガスタイガーにコルド（12.7mm）。本家の名前・席は資料がないので、US の物に合わせた（推測）
+const gunner = (zr, y) => ({ x: 0, y, z: zr, yaw: 0, open: true, gun: true, turret: true, door: [1.75, zr], nm: '銃座' });
+VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 300,
+  seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
+  // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
+  turret: { gun: 'm2hb', x: 0, y: 1.93, z: -0.42, gy: 0.42, gz: 0.5, len: 1.62, pitch: [-0.21, 0.7], rate: 2.6 } };
+VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 300,
+  seats: [...VEH.tigr.seats.slice(0, 4), gunner(-0.5, 1.2)],
+  turret: { gun: 'kord', x: 0, y: 2.15, z: -0.5, gy: 0.4, gz: 0.5, len: 1.68, pitch: [-0.21, 0.7], rate: 2.6 } };
+// 四輪バギー（本家: 2 席・武器なし）。運転も後ろの席も外（撃たれる）。後ろの人は銃を撃てる。軽くて速いが弱い
+VEH.quad = {
+  name: 'QUAD BIKE', jp: '四輪バギー', cat: 'ground', small: true, L: 2.05, W: 1.18, H: 1.15, wb: 1.28, tr: 0.96, wr: 0.3,
+  hp: 320, vmax: 25, vrev: 6, acc: 6.8, brk: 10, steer: 0.62, lat: 11, respawn: 180,
+  hull: [[-0.55, 0.22, -1.0, 0.55, 0.72, 1.0]],
+  circ: [[-0.5, 0.62], [0.5, 0.62]],
+  seats: [
+    { x: 0, y: 0.36, z: 0.0, yaw: 0, drive: true, open: true, straddle: true, door: [1.05, 0.05], nm: '運転' },
+    { x: 0, y: 0.5, z: -0.52, yaw: 0, open: true, fire: true, straddle: true, arc: 150 * DEG, door: [-1.05, -0.45], nm: '後ろ' },
+  ],
+};
 export const VEH_OF_TEAM = ['humvee', 'tigr'];
+export const ARMED_OF_TEAM = ['humvee_m2', 'tigr_mg'];
+// 銃座の銃（撃つ人の銃は使わない）: 1 分の発射数・弾の速さ・口径・ばらつき（度）・1 発で上がる熱（1 で焼けて止まる）・冷める速さ（/秒）
+//  本家の値は資料がない。弾は尽きず、撃ち続けると熱で止まる（推測。M2 は 550 発/分・890m/s、コルドは 650 発/分・860m/s が実物）
+export const MOUNTS = {
+  // 撃ち続けると 9 秒ほどで焼けて止まり、3 秒ほど冷ます
+  m2hb: { name: 'M2', rpm: 550, vel: 890, cal: '50bmg', spread: 0.3, heat: 0.025, cool: 0.12 },
+  kord: { name: 'コルド', rpm: 650, vel: 860, cal: '50bmg', spread: 0.34, heat: 0.0213, cool: 0.12 },
+};
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。HUMVEE は RPG 2 発・C4 2 個（推測。本家の wiki に値はない）
 export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60 };
 // 弾の、車への強さ（人への強さ × この値）。5.56mm 1 発で 1 ほど
@@ -77,7 +108,13 @@ function toLocal(v, x, y, z, out) { return dirToLocal(v, x - v.x, y - v.y, z - v
 export const seatOf = (S, a) => { const v = a && a.veh ? vehById(S, a.veh.id) : null; return v ? VEH[v.type].seats[a.veh.seat] : null; };
 export function vehById(S, id) { if (!S.veh) return null; for (const v of S.veh) if (v.id === id) return v; return null; }
 // 人の座り方（体の形 computePose の p.seat）: 1 運転・2 車の中・3 荷台（撃てる）
-export function seatKind(S, a) { const s = seatOf(S, a); return !s ? 0 : s.drive ? 1 : s.open ? 3 : 2; }
+// 座り方の番号（体の形・見え方）: 1 車の運転・2 車の中・3 荷台（銃を持つ）・4 バギーの運転（またがる）・5 バギーの後ろ（またがって銃）・6 銃座（立って銃座の取っ手）
+export const seatCode = (s) => !s ? 0 : s.turret ? 6 : s.straddle ? (s.drive ? 4 : 5) : s.drive ? 1 : s.open ? 3 : 2;
+export function seatKind(S, a) { return seatCode(seatOf(S, a)); }
+// 見え方: 'third' 車の後ろの上から（運転・中の席）・'arms' 自分の目で自分の銃・'gun' 自分の目で銃座の銃
+export function seatView(S, a) { const s = seatOf(S, a); return !s ? null : s.gun ? 'gun' : s.fire ? 'arms' : 'third'; }
+// 自分の銃を持つ席か（体の形で銃を持つ）
+export const holdsGun = (code) => code === 3 || code === 5;
 // 弾・爆発を車体で受ける席か（車の中）
 export const covered = (S, a) => { const s = seatOf(S, a); return !!(s && !s.open); };
 
@@ -143,7 +180,8 @@ export function vehHome(S, w, t, k, type) {
   }
   // マップに車の置き場があれば、そこ（本陣の後ろの道の上）
   const mp = (w.motor || []).find(q => Math.hypot(q.hq[0] - hx, q.hq[1] - hz) < 1);
-  if (mp && mp.spots[k] && vehFits(S, w, type, mp.spots[k].x, mp.spots[k].z, mp.spots[k].yaw, { people: false })) return mp.spots[k];
+  const L = mp && (VEH[type].small ? mp.small : mp.spots);
+  if (L && L[k] && vehFits(S, w, type, L[k].x, L[k].z, L[k].yaw, { people: false })) return L[k];
   const found = [];
   const tryAt = (x, z, yaw) => { if (!inRect(x, z) || !vehFits(S, w, type, x, z, yaw)) return false; for (const f of found) if (Math.hypot(f.x - x, f.z - z) < 6.5) return false; found.push({ x, z, yaw }); return true; };
   if (best) {
@@ -167,13 +205,19 @@ export function vehHome(S, w, t, k, type) {
   }
   return found[k] || null;
 }
-// 試合の始め: 本陣ごとに車を置く（大きさで台数。小 1・中 2・大 3）
+// 試合の始め: 本陣ごとに車を置く（大きさで台数）。車は道の上、バギーは路肩
+//  小: 車 1・バギー 1 / 中: 車 1・機関銃の車 1・バギー 2 / 大: 車 2・機関銃の車 1・バギー 2
+export const VEH_LIST = { small: [['car', 1], ['quad', 1]], medium: [['car', 1], ['armed', 1], ['quad', 2]], large: [['car', 2], ['armed', 1], ['quad', 2]] };
 export function spawnVehicles(S, w) {
   S.veh = []; S.vehQ = []; S.vehN = 0;
-  const n = { small: 1, medium: 2, large: 3 }[S.m.size] ?? 1;
+  const list = VEH_LIST[S.m.size] || VEH_LIST.small;
   for (let t = 0; t < 2; t++) {
-    const type = VEH_OF_TEAM[t];
-    for (let k = 0; k < n; k++) { const h = vehHome(S, w, t, k, type); if (h) makeVehicle(S, type, t, h.x, h.z, h.yaw, w); }
+    let kc = 0, kq = 0;
+    for (const [kind, n] of list) for (let i = 0; i < n; i++) {
+      const type = kind === 'car' ? VEH_OF_TEAM[t] : kind === 'armed' ? ARMED_OF_TEAM[t] : 'quad';
+      const h = vehHome(S, w, t, kind === 'quad' ? kq++ : kc++, type);
+      if (h) makeVehicle(S, type, t, h.x, h.z, h.yaw, w);
+    }
   }
 }
 
@@ -195,6 +239,8 @@ export function vehEnter(S, w, a, ev, o = {}) {
   const v = o.id != null ? vehById(S, o.id) : vehNear(S, a);
   if (!v || v.dead || v.team !== a.team || a.veh || !a.alive || a.down || a.drag != null) return false;
   const D = VEH[v.type];
+  // 車を名指しした時も、近く（車体から 2.6m）・ゆっくり（4m/s まで）でなければ乗れない
+  if (o.id != null) { toLocal(v, a.x, v.y, a.z, _l0); const ex = Math.max(0, Math.abs(_l0[0]) - D.W / 2), ez = Math.max(0, Math.abs(_l0[2]) - D.L / 2); if (Math.hypot(ex, ez) > 2.6 || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) return false; }
   let seat = o.seat != null && v.seats[o.seat] == null ? o.seat : -1;
   if (seat < 0 && v.seats[0] == null) seat = 0;
   if (seat < 0) {
@@ -233,7 +279,7 @@ export function vehExit(S, w, a, ev, o = {}) {
   if (!spot && !o.force) return false;
   if (!spot) { const p = vehToWorld(v, 0, D.H + 0.05, 0, _l1); spot = { x: p[0], y: p[1], z: p[2] }; }
   v.seats[s0] = null;
-  a.veh = null; a.seatK = 0;
+  a.veh = null; a.seatK = 0; a.mountW = null;
   a.x = spot.x; a.y = spot.y; a.z = spot.z; a.yaw = v.yaw + D.seats[s0].yaw;
   a.vx = Math.sin(v.yaw) * v.spd * 0.5; a.vz = Math.cos(v.yaw) * v.spd * 0.5; a.vy = 0; a.ground = true;
   a.st = 0; a.stance = 0;
@@ -264,11 +310,13 @@ function placeSeat(S, v, i, a, inp, dt) {
     let d = Math.atan2(Math.sin(inp.yaw - base), Math.cos(inp.yaw - base));
     d = clamp(d, -s.arc, s.arc);
     a.yaw = base + d; a.pitch = clamp(inp.pitch || 0, -0.9, 1.1);
-  } else if (!s.fire) { a.yaw = base; a.pitch = s.drive ? 0 : clamp((inp && inp.pitch) || 0, -0.5, 0.5); }
+  } else if (s.gun) { a.yaw = v.yaw + (v.tYaw || 0); a.pitch = v.tPitch || 0; }
+  else if (!s.fire) { a.yaw = base; a.pitch = s.drive ? 0 : clamp((inp && inp.pitch) || 0, -0.5, 0.5); }
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
   a.vx = fx * v.spd; a.vz = fz * v.spd; a.vy = 0; a.mvx = 0; a.mvz = 0;
   a.st = 0; a.stance = 0; a.lean = 0; a.sprint = false; a.ground = true; a.air = false; a.vault = null; a.spd = 0;
-  a.seatK = s.drive ? 1 : s.open ? 3 : 2;
+  a.seatK = seatCode(s);
+  a.mountW = s.gun ? VEH[v.type].turret.gun : null;
 }
 export function hitsVeh(S, x, z, r) {
   for (const v of S.veh || []) {
@@ -288,10 +336,10 @@ export function stepVehicles(S, w, dt, ev) {
     const a = S.byId[id];
     if (!a || !a.veh || a.veh.id !== v.id || a.veh.seat !== i) { v.seats[i] = null; continue; }
     if (!a.alive || a.down) {
-      if (a.alive && a.down) vehExit(S, w, a, ev, { force: true }); else { v.seats[i] = null; a.veh = null; a.seatK = 0; }
+      if (a.alive && a.down) vehExit(S, w, a, ev, { force: true }); else { v.seats[i] = null; a.veh = null; a.seatK = 0; a.mountW = null; }
     }
   }
-  for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; }
+  for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; a.mountW = null; }
   for (const v of S.veh) stepOne(S, w, v, dt, ev);
   // 車どうし
   for (let i = 0; i < S.veh.length; i++) for (let j = i + 1; j < S.veh.length; j++) bump(S.veh[i], S.veh[j], ev);
@@ -467,7 +515,7 @@ export function damageVeh(S, v, d, by, ev, why) {
     const a = v.seats[i] != null ? S.byId[v.seats[i]] : null;
     v.seats[i] = null;
     if (!a) continue;
-    a.veh = null; a.seatK = 0;
+    a.veh = null; a.seatK = 0; a.mountW = null;
     if (a.alive) { a.lastHit = { by: killer ? killer.id : -1, t: S.t, part: 'chest', kind: 'vehboom' }; killActor(S, a, killer && killer.team !== a.team ? killer : null, ev, 'vehboom', 'chest'); }
   }
   // 車の爆発（まわりの人へ。壊した人の手柄）
@@ -495,9 +543,20 @@ export function rayVeh(S, ox, oy, oz, dx, dy, dz, maxT, skip = -1) {
         best = { v, t: h.t, nx: n[0], ny: n[1], nz: n[2] };
       }
     }
+    // 銃座の盾（銃と一緒に回る）: 銃座の向きの座標で
+    if (D.turret && !v.dead) {
+      const T = D.turret, c = Math.cos(v.tYaw || 0), s = Math.sin(v.tYaw || 0);
+      const qx = _ro[0] - T.x, qy = _ro[1] - T.y, qz = _ro[2] - T.z;
+      _tq[0] = qx * c - qz * s; _tq[1] = qy; _tq[2] = qx * s + qz * c;
+      _td[0] = _rd[0] * c - _rd[2] * s; _td[1] = _rd[1]; _td[2] = _rd[0] * s + _rd[2] * c;
+      for (const b of SHIELD) { const h = slab(_tq, _td, b, maxT); if (h && (!best || h.t < best.t)) best = { v, t: h.t, nx: -dx, ny: -dy, nz: -dz, shield: true }; }
+    }
   }
   return best;
 }
+// 銃座の盾（銃座の向きの座標。前の板と左右の斜めの板）。上は目の高さの下まで（銃の上から狙える）
+export const SHIELD = [[-0.5, 0.04, 0.56, 0.5, 0.54, 0.62], [0.5, 0.04, 0.2, 0.62, 0.5, 0.6], [-0.62, 0.04, 0.2, -0.5, 0.5, 0.6]];
+const _tq = [0, 0, 0], _td = [0, 0, 0];
 function slab(o, d, b, maxT) {
   let t0 = 0, t1 = maxT, ax = -1, sg = 0;
   for (let k = 0; k < 3; k++) {
@@ -541,13 +600,56 @@ export function blastVeh(S, b, ev) {
   }
 }
 // 弾が車に当たった
-export function bulletVeh(S, v, dmg, by, ev) {
+export function bulletVeh(S, v, dmg, by, ev, cal) {
   const sh = S.byId[by];
   if (sh && sh.team === v.team && S.war && !S.rules.ff) return;
-  damageVeh(S, v, dmg * VBULLET, by, ev, 'bullet');
+  // 12.7mm（銃座の機関銃）は車を 3 倍傷める
+  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1), by, ev, 'bullet');
 }
 // 描く・HUD 用: 車の速さ km/h
 export const kmh = (v) => Math.round(Math.abs(v.spd) * 3.6);
 // 車の中でできる動作（ほかの動作は捨てる）
 const VEH_OK = new Set(['vehOut', 'vehSeat', 'reload', 'gear', 'long', 'switch', 'mode', 'light', 'zoom', 'spot', 'req', 'warRedeploy', 'warClass', 'cancel', 'det', 'm320', 'fmode']);
 export function vehBlocks(S, a, ac) { return !VEH_OK.has(ac.a); }
+
+// ---- 銃座（12-04 第 2 段）: 撃つ人の向きへ銃を回し（速さに上限）、引き金で撃つ。弾は尽きないが、撃ち続けると熱で止まる
+export function turretMuzzle(v, out = [0, 0, 0], dir = [0, 0, 0]) {
+  const T = VEH[v.type].turret, ty = v.tYaw || 0, tp = v.tPitch || 0;
+  const px = T.x + Math.sin(ty) * T.gz, pz = T.z + Math.cos(ty) * T.gz, py = T.y + T.gy;
+  vehToWorld(v, px, py, pz, out);
+  const wy = v.yaw + ty;
+  dir[0] = Math.sin(wy) * Math.cos(tp); dir[1] = Math.sin(tp); dir[2] = Math.cos(wy) * Math.cos(tp);
+  out[0] += dir[0] * T.len; out[1] += dir[1] * T.len; out[2] += dir[2] * T.len;
+  return out;
+}
+const _mz = [0, 0, 0], _md = [0, 0, 0];
+export function stepMount(S, w, a, v, inp, dt, ev) {
+  const D = VEH[v.type], T = D.turret, M = MOUNTS[T.gun];
+  if (!T || !M) return;
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  // 向き（撃つ人の見ている向きへ。車の向きからの角度）
+  const want = inp && Number.isFinite(inp.yaw) ? wrap(inp.yaw - v.yaw) : (v.tYaw || 0);
+  const wp = clamp(inp && Number.isFinite(inp.pitch) ? inp.pitch : 0, T.pitch[0], T.pitch[1]);
+  v.tYaw = wrap((v.tYaw || 0) + clamp(wrap(want - (v.tYaw || 0)), -T.rate * dt, T.rate * dt));
+  v.tPitch = (v.tPitch || 0) + clamp(wp - (v.tPitch || 0), -T.rate * dt, T.rate * dt);
+  a.yaw = v.yaw + v.tYaw; a.pitch = v.tPitch;
+  const g = v.gun || (v.gun = { heat: 0, lock: false, cd: 0, n: 0 });
+  g.heat = Math.max(0, g.heat - (g.lock ? M.cool * 1.6 : M.cool) * dt);
+  if (g.lock && g.heat < 0.35) { g.lock = false; ev.push({ e: 'mountCool', id: a.id, v: v.id }); }
+  if (g.cd > 0) g.cd -= dt;
+  if (!(inp && inp.fire) || g.lock) { if (g.cd < 0) g.cd = 0; return; }
+  while (g.cd <= 0) {
+    g.cd += 60 / M.rpm; g.n++;
+    g.heat += M.heat;
+    turretMuzzle(v, _mz, _md);
+    // ばらつき（車が速いほど広い）
+    const sp = (M.spread + Math.min(1.2, Math.abs(v.spd) * 0.05)) * Math.PI / 180;
+    const ry = (hrand(a.id, S.t, 501 + g.n) - 0.5) * 2 * sp, rp = (hrand(a.id, S.t, 777 + g.n) - 0.5) * 2 * sp;
+    const yy = v.yaw + v.tYaw + ry, pp = v.tPitch + rp;
+    const dx = Math.sin(yy) * Math.cos(pp), dy = Math.sin(pp), dz = Math.cos(yy) * Math.cos(pp);
+    S.bullets.push({ x: _mz[0], y: _mz[1], z: _mz[2], vx: dx * M.vel, vy: dy * M.vel, vz: dz * M.vel, pen: 2600, pen0: 2600, k: 1, owner: a.id, team: a.team, wid: T.gun, cal: M.cal, am: 'ap', t: 0, dist: 0, pellet: false, tr: g.n % 3 === 0, lag: 0, skip: a.id, less: false });
+    a.stats && (a.stats.sh = (a.stats.sh || 0) + 1);
+    ev.push({ e: 'shot', id: a.id, wid: T.gun, mount: v.id, x: _mz[0], y: _mz[1], z: _mz[2], dx, dy, dz, n: g.n });
+    if (g.heat >= 1) { g.heat = 1; g.lock = true; ev.push({ e: 'mountHot', id: a.id, v: v.id }); break; }
+  }
+}
