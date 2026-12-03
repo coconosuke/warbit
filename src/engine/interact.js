@@ -874,7 +874,7 @@ function gearInHand(S, w, a, dt, ev) {
   //  信管の時間を過ぎても握っていると手の中で爆発する。下投げ（inp.under: 下投げのボタンの上で離す）は近くへ軽く放る。
   //  衝撃手榴弾は当たると爆発するので、握っても時間は進まない。ボット（pid なし）は今までどおり押した時に投げる
   if (GEAR[id].kind === 'nade' && a.pid != null) {
-    const G = GEAR[id], cookable = !G.impact;
+    const G = GEAR[id], cookable = !G.impact && !(S.war && G.noCookWar);
     // 前のこまから続いていない（持ち替えた・倒れた・出撃し直した）握りは取り消す（ピンを戻す）
     if (ws.cook != null && (ws.cookAt !== S.t - 1 || ws.cookId !== id)) ws.cook = null;
     if (ws.cook == null) {

@@ -797,29 +797,44 @@ try {
     await tapAt(await center('#hud .dps-c[data-sub="support"]'), 72);
     await page.waitForFunction(() => window.__app.game.dcls === 'support', null, { timeout: 15000 }).catch(() => {});
     await tapAt(await center('#hud .dps-lo'), 73);
-    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-o'), null, { timeout: 15000 }).catch(() => {});
-    const guns = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-card .dps-o[data-btn="dgun"]')].map(e => e.dataset.sub));
+    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-ar.gun'), null, { timeout: 15000 }).catch(() => {});
+    const guns = await page.evaluate(() => window.__app.game._warDeployData().guns.map(g => g.id));
     await shot('WAR-装備');
     // 11-27 15:08: LOADOUT を開くと、地図の代わりに選んだ兵科・銃の兵士の見本。付属品の欄では銃の大写しと、本家の名前（英語の正式名）
     { await page.waitForTimeout(400);
       const pv = await page.evaluate(() => { const g = window.__app.game; return { lo: !!document.querySelector('#hud .hud-deploy.lo'), a: !!g._pvA, draws: g.r.stats.draws, cap: (document.querySelector('#hud .dps-pvcap b') || {}).textContent || '' }; });
-      await tapAt(await center('#hud .dps-tab[data-sub="att"]'), 98);
-      await page.waitForFunction(() => window.__app.game.dloTab === 'att', null, { timeout: 8000 }).catch(() => {});
+      await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 98);
+      await page.waitForFunction(() => window.__app.game._loTab() === 'pri', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
       // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
       const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
       const b0 = await box();
-      const nx = await center('#hud .dps-ar .dps-ab[aria-label="次"]');
+      const nx = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="次"]');
       if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
       const b1 = await box();
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
       pv2.box = b0 + '→' + b1;
       await shot('WAR-装備-付属品');
-      const pv3 = await center('#hud .dps-ar .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
-      await tapAt(await center('#hud .dps-tab[data-sub="gun"]'), 99);
+      const pv3 = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
+      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 行目で銃を替え、その下が付属品。サブも同じ
+      const tabs = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-tab')].map(e => e.textContent).join('/'));
+      const g0 = await page.evaluate(() => window.__app.game._warDeployData().gun);
+      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="次"]'), 95);
+      await page.waitForTimeout(300);
+      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent }));
+      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="前"]'), 94);
+      await page.waitForTimeout(300);
+      const g2 = await page.evaluate(() => window.__app.game._warDeployData().gun);
+      await tapAt(await center('#hud .dps-tab[data-sub="sec"]'), 93);
+      await page.waitForTimeout(400);
+      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-ar.gun .dps-an b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
+      await shot('WAR-装備-サブ');
+      rec('WAR BIT', 'LOADOUT のタブはメイン・サブ・道具。メインは 1 行目で銃を替え（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun !== g0 && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
+        `${tabs}・${g0}→${g1.gun}→${g2}・行 ${g1.rows}・サブ ${JSON.stringify(s1)}`);
+      await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 99);
       await page.waitForTimeout(200);
-      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
+      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);

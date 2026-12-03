@@ -17,8 +17,6 @@ const CLS_ICON = {
 };
 export const clsIcon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CLS_ICON[id] || ''}</svg>`;
 
-// 「RIFLE · 700 RPM · 30」→ 1 行目に種類、2 行目に連射の速さと弾数（「…」で切らない。12-03）
-function infoHTML(t) { const q = String(t || '').split(' · '); return `<i>${esc(q[0] || '')}</i><i>${esc(q.slice(1).join(' · '))}</i>`; }
 
 // 兵科の名前の字幅（字の大きさを 1 とした幅）を測って --w に入れる。CSS がボタンの幅（cqi）に合わせて、入らない時だけ字を小さくする（「…」で切らない。12-03）
 let _fitCtx = null;
@@ -76,35 +74,34 @@ export class DeployScreen {
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
-        const tabs = `<div class="dps-tabs"><div class="dps-tab${d.loTab !== 'att' && d.loTab !== 'att2' && d.loTab !== 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gun" role="button">銃</div><div class="dps-tab${d.loTab === 'att' ? ' on' : ''}" data-btn="dlotab" data-sub="att" role="button">付属品</div>${(d.att2 || []).length ? `<div class="dps-tab${d.loTab === 'att2' ? ' on' : ''}" data-btn="dlotab" data-sub="att2" role="button">拳銃</div>` : ''}${d.gad ? `<div class="dps-tab${d.loTab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
+        // 12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」:
+        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行で銃を選び、その下の行で付属品を付ける
+        const tab = d.loTab === 'sec' || d.loTab === 'gad' ? d.loTab : 'pri';
+        const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
         // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
         //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
         //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
         const attRows = (rows, btn) => {
           rows = rows || []; if (!rows.length) return '';
           const fr = rows.find(r => r.k === d.attF) || rows[0];
-          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-            return `<div class="dps-ar${r === fr ? ' on' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+          // 行ごとのボタン（銃の行は dgunr・dsecr で、sub は銃の id だけ。付属品の行は 種類:物）
+          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v, bb = r.btn || btn, pre = r.btn ? '' : r.k + ':';
+            return `<div class="dps-ar${r === fr ? ' on' : ''}${r.btn ? ' gun' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
           const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
           const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
           return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
         };
-        if (d.loTab === 'gad' && d.gad) {
+        if (tab === 'gad' && d.gad) {
           // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
           const r = d.gad, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
           const fixed = (c.long || '').split('・').filter(x => x && !r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0]))).join('・');
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
             `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>` +
             (fixed ? `<div class="dps-kv"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
-        } else if (d.loTab === 'att2' && (d.att2 || []).length) {
-          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.secName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` + attRows(d.att2, 'datt2');
-        } else if (d.loTab === 'att') {
-          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            attRows(d.att, 'datt');
         } else {
-        this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}
-          <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>
-          <div class="dps-sub">SECONDARY　拳銃</div><div class="dps-g">${d.secs.map(g => `<div class="dps-o${g.id === d.sec ? ' on' : ''}" data-btn="dsec" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>`;
+          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []).filter(Boolean);
+          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(sec ? d.secName : d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
+            attRows(rows, sec ? 'datt2' : 'datt');
         }
       } else {
         this.card.className = 'dps-card';
@@ -140,7 +137,7 @@ export class DeployScreen {
     }
     // LOADOUT: 地図と分隊の欄を隠し、後ろに描く見本（兵士・銃）を見せる（11-27 15:08「本家みたいにプレビュー」）
     if (C.lo !== !!d.lo) { C.lo = !!d.lo; this.root.classList.toggle('lo', !!d.lo); if (this.root.parentElement) this.root.parentElement.classList.toggle('dps-lo-on', !!d.lo); }
-    { const cap = d.lo ? `<b>${esc(d.loTab === 'att2' ? d.secName : d.gunName)}</b><span>${esc(d.loTab === 'att' ? '付属品' : d.loTab === 'att2' ? '拳銃' : (d.classes.find(q => q.id === d.cls) || {}).en || '')}</span>` : '';
+    { const cap = d.lo ? `<b>${esc(d.loTab === 'sec' ? d.secName : d.loTab === 'gad' ? ((d.classes.find(q => q.id === d.cls) || {}).en || '') : d.gunName)}</b><span>${esc(d.loTab === 'sec' ? 'サブ' : d.loTab === 'gad' ? '道具' : 'メイン')}</span>` : '';
       if (C.cap !== cap) { C.cap = cap; this.pvcap.innerHTML = cap; }
       if (d.lo) { const r = this.previewRect(); if (r) { const R0 = this.root.getBoundingClientRect(), l = Math.round(r.left - R0.left) + 'px', w = Math.round(r.width) + 'px', tp = Math.round(r.bottom - R0.top - 34) + 'px'; if (this.pvcap.style.left !== l) this.pvcap.style.left = l; if (this.pvcap.style.width !== w) this.pvcap.style.width = w; if (this.pvcap.style.top !== tp) this.pvcap.style.top = tp;
         const T = this.pvt.style, t2 = Math.round(r.top - R0.top) + 'px', h2 = Math.round(r.height) + 'px'; if (T.left !== l) T.left = l; if (T.width !== w) T.width = w; if (T.top !== t2) T.top = t2; if (T.height !== h2) T.height = h2; } } }

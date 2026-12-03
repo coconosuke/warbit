@@ -78,3 +78,16 @@ test('持ち替えると握りは取り消し（ピンを戻す。次に持っ�
   ok(me.ws.cook != null && me.ws.cook < 0.1, '握り直しは 0 から ' + me.ws.cook);
   eq(S.nades.length, 0, '何も投げていない');
 });
+
+// 12-03「原作と同じ」: 本家の発煙弾は投げてから数秒で煙が出る（握っても信管は進まない）。破片手榴弾の握り（11-26 の要望）はそのまま
+test('発煙弾は握っても信管が進まない（手の中で煙が出ない）。投げてから 2 秒で煙', () => {
+  const G = game(), me = G.S.actors[0], S = hold(G, me, 'smoke', 2);
+  eq(fuseOf(S, 'smoke'), 2.0, '大規模戦の発煙弾の信管');
+  for (let i = 0; i < Math.round(5 / S.dt); i++) step(G, { [me.id]: idle(me, { fire: true }) });
+  eq(S.nades.length, 0, '5 秒握ってもまだ持っている');
+  eq(me.inv.gear.find(q => q.id === 'smoke').n, 2, '減っていない');
+  step(G, { [me.id]: idle(me, { fire: false }) });
+  eq(S.nades.length, 1, '離すと投げる');
+  const n = S.nades[0];
+  ok(Math.abs(n.fuse - 2.0) < 0.05, '信管は投げてから 2 秒（握った分を引かない） ' + n.fuse);
+});
