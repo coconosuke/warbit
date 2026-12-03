@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T09:21:34.858Z）
+HARD ENTRY ソース一式（2026-12-03T12:24:09.409Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 201056
+@@@@ FILE DESIGN.md text 202227
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -461,6 +461,9 @@ HARD ENTRY ソース一式（2026-12-03T09:21:34.858Z）
   - 兵科のボタンの名前: 下の帯が狭い時（700px まで）はまわり（LOADOUT・DEPLOY の幅・すき間）を詰めて、iPhone SE でも 11px のまま全部入る。それでも入らない名前だけ、名前の字幅（deployscreen.js が測る --w）とボタンの幅（cqi）から字を小さくする
   - 銃の名前は折り返し、下は 1 行目に種類・2 行目に連射の速さと弾数。PC・iPad の装備の板は 260px に固定されていた（大きい画面の幅の決まりが上書きしていた）のを 560px までに。出撃の画面の上の帯は、狭いと地図の名前とモードを 2 行にする（得点の板に重ねない）。結果の副題も区切りごとに折り返す。小さい画面の板の見出しは「LOADOUT」の札を省いて名前を全部出す
   - ほかの「…」の切り方（設定の見出しの説明・メニューの説明・名前・頭の上の名前・キルの欄・分隊の欄・操作の案内・成績表の名前・HUD の編集の欄・出撃の画面の上の帯と分隊の名前）も、すべて折り返しにした（CSS に text-overflow: ellipsis は無い）
+- 12-03 WAR BIT 0.1.75:
+  - LOADOUT のタブ（12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」）: 前は「銃（主と拳銃の一覧）」「付属品（主の銃）」「拳銃（拳銃の付属品）」「道具」。いまは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行「武器」の ◀ ▶ で銃を替え、その下の行で付属品を付ける（付属品の行と同じ形。名前をタップすると右の欄に種類・口径・連射の速さ・装弾数・説明）。左の見本は、メイン・サブではその銃の大写しと数字。本家は装備の画面で銃を選び、その銃の部品を押して付ける（research の 83）
+  - 発煙弾（12-03 の回答「原作と同じ」）: 大規模戦では握っても信管が進まない（手の中で煙が出ない。射撃のボタンの進みの輪も出さない）。投げてから 2 秒で煙。破片手榴弾の握り（11-26 の要望）はそのまま（research の 82）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -615,7 +618,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 201234
+@@@@ FILE src/app/game.js text 202747
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -1103,7 +1106,9 @@ export class Match {
         case 'loadout': if (k === 'down' && this.S.war && this.S.m.mode === 'range' && p.alive) { this.acts.push({ a: 'warRedeploy' }); this.au.ui('tap'); } break;
         case 'dgun': case 'dsec': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (b === 'dgun' ? W.guns : W.secs)[this.dcls] = e.sub; this._warPickSave(); } break;
         // 付属品（LOADOUT）: sub = 種類:物（例 grip:vert）。今の主の銃に付ける
-        case 'dlotab': if (k === 'down' && this.S.war && !p.alive) { this.dloTab = e.sub; this.au.ui('tap'); } break;
+        case 'dlotab': if (k === 'down' && this.S.war && !p.alive) { this.dloTab = e.sub; this.dattF = null; this.au.ui('tap'); } break;
+        // 銃の行（メイン・サブのいちばん上。12-03 21:09）: ◀ ▶ で銃を替える。行は指で送れるので離した時に決める
+        case 'dgunr': case 'dsecr': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (b === 'dgunr' ? W.guns : W.secs)[this.dcls || 'assault'] = e.sub; this.dattF = 'gun'; this._warPickSave(); this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
         case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
         // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
@@ -2383,7 +2388,7 @@ export class Match {
     if (!c && this.depHint) prompt = this.depHint;
     if (p.act) { v.prog = Math.min(1, p.act.t / p.act.dur); v.progLabel = S.war && p.act.k === 'revive' ? '起こす' : OP_NAME[p.act.k] || ''; prompt = ''; }
     // 投げ物を握っている（ピンを抜いた）: 信管の残りを輪で（離すと投げる。0 で手の中で爆発）
-    else if (nadeHeld && p.ws.cook != null && !GEAR[p.ws.gear].impact) { const fz = fuseOf(S, p.ws.gear), left = Math.max(0, fz - p.ws.cook); v.prog = Math.min(1, p.ws.cook / fz); v.progLabel = `${left.toFixed(1)}秒`; }
+    else if (nadeHeld && p.ws.cook != null && !GEAR[p.ws.gear].impact && !(S.war && GEAR[p.ws.gear].noCookWar)) { const fz = fuseOf(S, p.ws.gear), left = Math.max(0, fz - p.ws.cook); v.prog = Math.min(1, p.ws.cook / fz); v.progLabel = `${left.toFixed(1)}秒`; }
     if (this.droneId != null) prompt = S.m && S.m.phase === 'prep' && p.staged ? 'ドローン ― 射撃: 敵にマーク／乗り越え: ジャンプ（準備が終わると出現地点に出る）' : 'ドローン ― 射撃: マーク／乗り越え: ジャンプ／ドローン: 戻る';
     else if (p.staged) prompt = '準備中 ― ドローンで偵察できる' + (v.zoneOK ? '（出現地点のボタンで出る場所を選ぶ）' : '');
     if (this.camView != null) prompt = `監視カメラ ${this.camView + 1}/${(S.cams || []).length} ― 射撃: 印をつける／カメラ: 次（長押し・動く: 戻る）`;
@@ -2563,6 +2568,8 @@ export class Match {
     const W = P.war; if (!W.guns) W.guns = {}; if (!W.secs) W.secs = {}; if (!W.att) W.att = {};
     return W;
   }
+  // LOADOUT のタブ（メイン pri・サブ sec・道具 gad）。前の名前（gun・att → メイン、att2 → サブ）も読む
+  _loTab() { const t = this.dloTab; return t === 'sec' || t === 'att2' ? 'sec' : t === 'gad' ? 'gad' : 'pri'; }
   _warPick() { const W = this._warPrefs(), c = this.dcls || 'assault'; return { cls: c, gun: W.guns[c], sec: W.secs[c], att: W.att, gad: (W.gad || {})[c] }; }
   _warPickSave() {
     const W = this._warPrefs(); W.cls = this.dcls;
@@ -2641,13 +2648,13 @@ export class Match {
       if (dr) { if (this._pvLX != null) { this._pvU = (this._pvU || 0) + (dr.x - this._pvLX) * 0.011; this._pvV = Math.max(-0.35, Math.min(0.6, (this._pvV || 0) + (dr.y - this._pvLY) * 0.006)); } this._pvLX = dr.x; this._pvLY = dr.y; this._pvDT = this.time; }
       else this._pvLX = null;
       if (this.time - (this._pvDT ?? -99) > 4) this._pvT += dt; }
-    const y0 = 0.6, T = this._pvT, gunTab = this.dloTab === 'att' || this.dloTab === 'att2', U = this._pvU || 0, V = this._pvV || 0;
+    const y0 = 0.6, T = this._pvT, gunTab = this._loTab() !== 'gad', U = this._pvU || 0, V = this._pvV || 0;
     const cx = fa.x, cz = fa.z, gy = fa.y;
     let cam, draw;
     const look = (px, py, pz, tx, ty, tz, fov) => ({ x: px, y: py, z: pz, yaw: Math.atan2(tx - px, tz - pz), pitch: Math.atan2(ty - py, Math.hypot(tx - px, tz - pz)), fov });
     if (gunTab) {
       // 銃だけを横から（銃口が右）。銃の長さに合わせて離れる
-      const wi = this.dloTab === 'att2' ? fa.inv.w[1] : curWeapon(fa); if (!wi) return false;
+      const wi = this._loTab() === 'sec' ? fa.inv.w[1] : curWeapon(fa); if (!wi) return false;
       const bb = this.av.gunBox(wi.id, wi.att) || { z0: -0.4, z1: 0.5, y0: -0.15, y1: 0.12 };
       //  離れる距離: 長さが横に、高さ（上に数字の棒を重ねるので 1.7 倍）が縦に収まる方（拳銃は高さで決まる）
       const L = bb.z1 - bb.z0, Hh = bb.y1 - bb.y0, asp = R[2] / R[3], fov = 0.5, tf = 2 * Math.tan(fov / 2), D = Math.max(0.35, (L * 1.45) / (tf * Math.min(1.6, asp)), (Hh * 2.2) / tf);
@@ -2742,6 +2749,9 @@ export class Match {
     const W = this._warPrefs(), cls = this.dcls || 'assault', C = CLASSES[cls];
     const CAT = { rifle: 'RIFLE', sniper: 'SNIPER', smg: 'SMG', shotgun: 'SHOTGUN', pistol: 'PISTOL' };
     const gi = (id) => { const x = WEAPONS[id]; return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
+    // 銃の行（メイン・サブのいちばん上）: 右の説明の欄に、種類・口径・連射の速さ・装弾数と説明
+    const CAL = { '556': '5.56×45mm', '545': '5.45×39mm', '762x39': '7.62×39mm', '762x51': '7.62×51mm', '9mm': '9×19mm', '45': '.45 ACP', '46': '4.6×30mm', '57': '5.7×28mm', '357': '.357 Magnum', '12g': '12 ゲージ', '50ae': '.50 AE', '9x18': '9×18mm', '32': '.32 ACP', 'saw': '5.56×45mm' };
+    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = WEAPONS[g.id]; return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
     const guns = classGuns(cls).map(gi), secs = classSecs(cls).map(gi);
     const gun = guns.some(g => g.id === W.guns[cls]) ? W.guns[cls] : guns[0].id, sec = secs.some(g => g.id === W.secs[cls]) ? W.secs[cls] : secs[0].id;
     const GN = { frag: '破片', impact: '衝撃', smoke: '発煙', flash: '閃光', bandage: '包帯' };
@@ -2761,7 +2771,7 @@ export class Match {
       img: this.hud.plan && this.hud.plan.img, rect: m.rect, m, myTeam: p.team, mapKey: tick + '|' + m.flags.map(f => f.owner).join(','),
       opts, sel: this.dsel, pick: !!(this._dpick && this.dsel == null), dots, squad: { name: squadEn(p.squad, p.team), list: squad },
       cls, classes: CLASS_LIST.map(id => ({ id, en: CLASSES[id].en, short: CLASSES[id].short, name: CLASSES[id].name, hp: CLASSES[id].hp, desc: CLASSES[id].desc, tools: CLASSES[id].tools.join('・'), long: toolTxt(CLASSES[id], id), ok: canPick(p, id) })),
-      lo: !!this.dlo, loTab: this.dloTab || 'gun', attF: this.dattF || null, guns, secs, gun, sec, att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this.dloTab === 'att' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this.dloTab === 'att2' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
+      lo: !!this.dlo, loTab: this._loTab(), attF: this.dattF || null, guns, secs, gun, sec, gunRow: gunRow(guns, gun, 'dgunr'), secRow: gunRow(secs, sec, 'dsecr'), att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this._loTab() === 'pri' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this._loTab() === 'sec' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
       left, queued: !!p.deployAt, canGo: !(m.mode === 'conquest' && m.tickets[p.team] <= 0) && !(this._dpick && this.dsel == null),
       msg: this._dpick && this.dsel == null ? this._dpickMsg() : p.deployAt && left > 0 ? 'もう一度押すとやめる' : m.mode === 'range' ? '射台から' : m.mode === 'conquest' && m.tickets[p.team] <= 0 ? 'NO TICKETS' : this.dsel === 'rally' ? 'ビーコンから' : String(this.dsel).startsWith('sq:') ? `${(S.byId[+String(this.dsel).slice(3)] || {}).name || '仲間'} のそばから` : m.mode === 'conquest' ? (this.dsel === 'hq' ? 'HQ から' : `拠点 ${this.dsel} から`) : '自陣の側から',
     };
@@ -8139,7 +8149,7 @@ export const ALIGN_T = { restrain: 0.45, def: 0.3 };
 // 拘束の段取り（動作の進み 0..1）: 寄る・ひざをつく → 相手の手を取る → 背中へ回す → 結束バンドを締める → 離す
 export const CUFF_PH = { grab: 0.2, back: 0.5, tie: 0.62, pull: 0.82, rel: 0.9 };
 
-@@@@ FILE src/engine/data/equipment.js text 11055
+@@@@ FILE src/engine/data/equipment.js text 11327
 // 装備: 防具・ヘルメット・頭の装備・投げ物・戦術装備（RoN のwikiの値を基準）
 export const VEST = {
   none: { name: 'なし', cover: [] },
@@ -8168,7 +8178,8 @@ export const GEAR = {
   flash: { name: '閃光弾', kind: 'nade', max: 4, fuse: 1.5, desc: '強い光と音で、まわりの人を数秒動けなくする。自分たちにも効く（防閃光ゴーグルで弱まる）。' },
   stinger: { name: 'スティンガー弾', kind: 'nade', max: 4, fuse: 1.5, desc: 'ゴムの小球をまき散らす。防具では防げず、まわりの人を怯ませて投降させやすくする。' },
   cs: { name: 'CSガス', kind: 'nade', max: 3, fuse: 1.6, desc: '催涙ガスの雲が約20秒残る。中の人は目と喉をやられ、戦う力が落ちる。ガスマスクで防げる。' },
-  smoke: { name: '発煙弾', kind: 'nade', max: 3, fuse: 1.4, desc: '濃い煙の壁が約16秒残る。煙の中と向こうは見えない（暗視装置でも）。弾は通る。' },
+  // 大規模戦（12-03「原作と同じ」）: 本家は「投げて数秒待つと煙が出る」（公式 Wiki）。握っても信管は進まない（noCookWar）。投げてから 2 秒（M18 の遅れ 0.7〜2 秒の長いほう）
+  smoke: { name: '発煙弾', kind: 'nade', max: 3, fuse: 1.4, warFuse: 2.0, noCookWar: true, desc: '濃い煙の壁が約16秒残る。煙の中と向こうは見えない（暗視装置でも）。弾は通る。' },
   // 大規模戦の投げ物（実在の型。research/WARBIT.md の 6）
   frag: { name: '破片手榴弾（M67）', kind: 'nade', max: 3, fuse: 4.0, warFuse: 5.0, desc: '押すとピンを抜き、離すと投げる。握っている間も信管が進む（大規模戦は5秒・ほかは4秒。過ぎると手の中で爆発）。大規模戦は半径8mまで（致命は約3.5m）。遮蔽物の陰には届かない。' },
   impact: { name: '衝撃手榴弾', kind: 'nade', max: 2, fuse: 9, impact: true, desc: '何かに当たった瞬間に爆発する。押して離すと投げる。破片手榴弾より小さい（大規模戦は半径6m・致命は約1.4m）。' },
@@ -8428,7 +8439,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.74';
+export const VERSION = '0.1.75';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -9643,7 +9654,7 @@ export function load(o) {
 }
 export { CS, LH };
 
-@@@@ FILE src/engine/interact.js text 69336
+@@@@ FILE src/engine/interact.js text 69363
 // 調べる・使う: 見ている物（扉・人・落ちている物・爆弾・壁）と、そのときできる操作。時間のかかる動作の進み。
 import { placeAmmo } from './ammobox.js';
 import { placeMine } from './mines.js';
@@ -10520,7 +10531,7 @@ function gearInHand(S, w, a, dt, ev) {
   //  信管の時間を過ぎても握っていると手の中で爆発する。下投げ（inp.under: 下投げのボタンの上で離す）は近くへ軽く放る。
   //  衝撃手榴弾は当たると爆発するので、握っても時間は進まない。ボット（pid なし）は今までどおり押した時に投げる
   if (GEAR[id].kind === 'nade' && a.pid != null) {
-    const G = GEAR[id], cookable = !G.impact;
+    const G = GEAR[id], cookable = !G.impact && !(S.war && G.noCookWar);
     // 前のこまから続いていない（持ち替えた・倒れた・出撃し直した）握りは取り消す（ピンを戻す）
     if (ws.cook != null && (ws.cookAt !== S.t - 1 || ws.cookId !== id)) ws.cook = null;
     if (ws.cook == null) {
@@ -26238,7 +26249,7 @@ export class Book {
 // 爆弾の制限時間（マップで違う）: 「10〜15分」
 function bombMin(M) { const ts = MAP_LIST.filter(id => MAPS[id].missions && MAPS[id].missions.bomb).map(id => MAPS[id].missions.bomb.time || M.time); if (!ts.length) ts.push(M.time); const a = Math.floor(Math.min(...ts) / 60), b = Math.floor(Math.max(...ts) / 60); return a === b ? `${a}分` : `${a}〜${b}分・マップによる`; }
 
-@@@@ FILE src/ui/deployscreen.js text 20746
+@@@@ FILE src/ui/deployscreen.js text 20065
 // 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -26258,8 +26269,6 @@ const CLS_ICON = {
 };
 export const clsIcon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CLS_ICON[id] || ''}</svg>`;
 
-// 「RIFLE · 700 RPM · 30」→ 1 行目に種類、2 行目に連射の速さと弾数（「…」で切らない。12-03）
-function infoHTML(t) { const q = String(t || '').split(' · '); return `<i>${esc(q[0] || '')}</i><i>${esc(q.slice(1).join(' · '))}</i>`; }
 
 // 兵科の名前の字幅（字の大きさを 1 とした幅）を測って --w に入れる。CSS がボタンの幅（cqi）に合わせて、入らない時だけ字を小さくする（「…」で切らない。12-03）
 let _fitCtx = null;
@@ -26317,35 +26326,34 @@ export class DeployScreen {
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
-        const tabs = `<div class="dps-tabs"><div class="dps-tab${d.loTab !== 'att' && d.loTab !== 'att2' && d.loTab !== 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gun" role="button">銃</div><div class="dps-tab${d.loTab === 'att' ? ' on' : ''}" data-btn="dlotab" data-sub="att" role="button">付属品</div>${(d.att2 || []).length ? `<div class="dps-tab${d.loTab === 'att2' ? ' on' : ''}" data-btn="dlotab" data-sub="att2" role="button">拳銃</div>` : ''}${d.gad ? `<div class="dps-tab${d.loTab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
+        // 12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」:
+        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行で銃を選び、その下の行で付属品を付ける
+        const tab = d.loTab === 'sec' || d.loTab === 'gad' ? d.loTab : 'pri';
+        const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
         // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
         //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
         //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
         const attRows = (rows, btn) => {
           rows = rows || []; if (!rows.length) return '';
           const fr = rows.find(r => r.k === d.attF) || rows[0];
-          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-            return `<div class="dps-ar${r === fr ? ' on' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+          // 行ごとのボタン（銃の行は dgunr・dsecr で、sub は銃の id だけ。付属品の行は 種類:物）
+          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v, bb = r.btn || btn, pre = r.btn ? '' : r.k + ':';
+            return `<div class="dps-ar${r === fr ? ' on' : ''}${r.btn ? ' gun' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
           const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
           const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
           return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
         };
-        if (d.loTab === 'gad' && d.gad) {
+        if (tab === 'gad' && d.gad) {
           // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
           const r = d.gad, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
           const fixed = (c.long || '').split('・').filter(x => x && !r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0]))).join('・');
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
             `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>` +
             (fixed ? `<div class="dps-kv"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
-        } else if (d.loTab === 'att2' && (d.att2 || []).length) {
-          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.secName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` + attRows(d.att2, 'datt2');
-        } else if (d.loTab === 'att') {
-          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            attRows(d.att, 'datt');
         } else {
-        this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}
-          <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>
-          <div class="dps-sub">SECONDARY　拳銃</div><div class="dps-g">${d.secs.map(g => `<div class="dps-o${g.id === d.sec ? ' on' : ''}" data-btn="dsec" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>`;
+          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []).filter(Boolean);
+          this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(sec ? d.secName : d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
+            attRows(rows, sec ? 'datt2' : 'datt');
         }
       } else {
         this.card.className = 'dps-card';
@@ -26381,7 +26389,7 @@ export class DeployScreen {
     }
     // LOADOUT: 地図と分隊の欄を隠し、後ろに描く見本（兵士・銃）を見せる（11-27 15:08「本家みたいにプレビュー」）
     if (C.lo !== !!d.lo) { C.lo = !!d.lo; this.root.classList.toggle('lo', !!d.lo); if (this.root.parentElement) this.root.parentElement.classList.toggle('dps-lo-on', !!d.lo); }
-    { const cap = d.lo ? `<b>${esc(d.loTab === 'att2' ? d.secName : d.gunName)}</b><span>${esc(d.loTab === 'att' ? '付属品' : d.loTab === 'att2' ? '拳銃' : (d.classes.find(q => q.id === d.cls) || {}).en || '')}</span>` : '';
+    { const cap = d.lo ? `<b>${esc(d.loTab === 'sec' ? d.secName : d.loTab === 'gad' ? ((d.classes.find(q => q.id === d.cls) || {}).en || '') : d.gunName)}</b><span>${esc(d.loTab === 'sec' ? 'サブ' : d.loTab === 'gad' ? '道具' : 'メイン')}</span>` : '';
       if (C.cap !== cap) { C.cap = cap; this.pvcap.innerHTML = cap; }
       if (d.lo) { const r = this.previewRect(); if (r) { const R0 = this.root.getBoundingClientRect(), l = Math.round(r.left - R0.left) + 'px', w = Math.round(r.width) + 'px', tp = Math.round(r.bottom - R0.top - 34) + 'px'; if (this.pvcap.style.left !== l) this.pvcap.style.left = l; if (this.pvcap.style.width !== w) this.pvcap.style.width = w; if (this.pvcap.style.top !== tp) this.pvcap.style.top = tp;
         const T = this.pvt.style, t2 = Math.round(r.top - R0.top) + 'px', h2 = Math.round(r.height) + 'px'; if (T.left !== l) T.left = l; if (T.width !== w) T.width = w; if (T.top !== t2) T.top = t2; if (T.height !== h2) T.height = h2; } } }
@@ -35448,7 +35456,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 121624
+@@@@ FILE tests/run_all.mjs text 123561
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（WAR BIT: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -36248,29 +36256,44 @@ try {
     await tapAt(await center('#hud .dps-c[data-sub="support"]'), 72);
     await page.waitForFunction(() => window.__app.game.dcls === 'support', null, { timeout: 15000 }).catch(() => {});
     await tapAt(await center('#hud .dps-lo'), 73);
-    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-o'), null, { timeout: 15000 }).catch(() => {});
-    const guns = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-card .dps-o[data-btn="dgun"]')].map(e => e.dataset.sub));
+    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-ar.gun'), null, { timeout: 15000 }).catch(() => {});
+    const guns = await page.evaluate(() => window.__app.game._warDeployData().guns.map(g => g.id));
     await shot('WAR-装備');
     // 11-27 15:08: LOADOUT を開くと、地図の代わりに選んだ兵科・銃の兵士の見本。付属品の欄では銃の大写しと、本家の名前（英語の正式名）
     { await page.waitForTimeout(400);
       const pv = await page.evaluate(() => { const g = window.__app.game; return { lo: !!document.querySelector('#hud .hud-deploy.lo'), a: !!g._pvA, draws: g.r.stats.draws, cap: (document.querySelector('#hud .dps-pvcap b') || {}).textContent || '' }; });
-      await tapAt(await center('#hud .dps-tab[data-sub="att"]'), 98);
-      await page.waitForFunction(() => window.__app.game.dloTab === 'att', null, { timeout: 8000 }).catch(() => {});
+      await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 98);
+      await page.waitForFunction(() => window.__app.game._loTab() === 'pri', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
       // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
       const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
       const b0 = await box();
-      const nx = await center('#hud .dps-ar .dps-ab[aria-label="次"]');
+      const nx = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="次"]');
       if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
       const b1 = await box();
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
       pv2.box = b0 + '→' + b1;
       await shot('WAR-装備-付属品');
-      const pv3 = await center('#hud .dps-ar .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
-      await tapAt(await center('#hud .dps-tab[data-sub="gun"]'), 99);
+      const pv3 = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
+      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 行目で銃を替え、その下が付属品。サブも同じ
+      const tabs = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-tab')].map(e => e.textContent).join('/'));
+      const g0 = await page.evaluate(() => window.__app.game._warDeployData().gun);
+      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="次"]'), 95);
+      await page.waitForTimeout(300);
+      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent }));
+      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="前"]'), 94);
+      await page.waitForTimeout(300);
+      const g2 = await page.evaluate(() => window.__app.game._warDeployData().gun);
+      await tapAt(await center('#hud .dps-tab[data-sub="sec"]'), 93);
+      await page.waitForTimeout(400);
+      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-ar.gun .dps-an b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
+      await shot('WAR-装備-サブ');
+      rec('WAR BIT', 'LOADOUT のタブはメイン・サブ・道具。メインは 1 行目で銃を替え（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun !== g0 && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
+        `${tabs}・${g0}→${g1.gun}→${g2}・行 ${g1.rows}・サブ ${JSON.stringify(s1)}`);
+      await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 99);
       await page.waitForTimeout(200);
-      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
+      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);
@@ -40865,7 +40888,7 @@ test('war modes: 射撃場（人形13体・弾は減らない・倒した人形�
   ok(p.alive && p.warCls === 'medic' && p.inv.w[0].id === 'mp5', `衛生の MP5 で出る ${p.warCls} ${p.inv.w[0] && p.inv.w[0].id}`);
 });
 
-@@@@ FILE tests/unit/war_nade_throw.test.mjs text 4288
+@@@@ FILE tests/unit/war_nade_throw.test.mjs text 5220
 // 11-26 の要望: 投げ物は押すとピンを抜き、離すと投げる（握っている間も信管が進む）。下投げのボタンの上で離すと近くへ軽く放る
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -40945,6 +40968,19 @@ test('持ち替えると握りは取り消し（ピンを戻す。次に持っ�
   step(G, { [me.id]: idle(me, { fire: true }) });
   ok(me.ws.cook != null && me.ws.cook < 0.1, '握り直しは 0 から ' + me.ws.cook);
   eq(S.nades.length, 0, '何も投げていない');
+});
+
+// 12-03「原作と同じ」: 本家の発煙弾は投げてから数秒で煙が出る（握っても信管は進まない）。破片手榴弾の握り（11-26 の要望）はそのまま
+test('発煙弾は握っても信管が進まない（手の中で煙が出ない）。投げてから 2 秒で煙', () => {
+  const G = game(), me = G.S.actors[0], S = hold(G, me, 'smoke', 2);
+  eq(fuseOf(S, 'smoke'), 2.0, '大規模戦の発煙弾の信管');
+  for (let i = 0; i < Math.round(5 / S.dt); i++) step(G, { [me.id]: idle(me, { fire: true }) });
+  eq(S.nades.length, 0, '5 秒握ってもまだ持っている');
+  eq(me.inv.gear.find(q => q.id === 'smoke').n, 2, '減っていない');
+  step(G, { [me.id]: idle(me, { fire: false }) });
+  eq(S.nades.length, 1, '離すと投げる');
+  const n = S.nades[0];
+  ok(Math.abs(n.fuse - 2.0) < 0.05, '信管は投げてから 2 秒（握った分を引かない） ' + n.fuse);
 });
 
 @@@@ FILE tests/unit/war_prone_lean.test.mjs text 1556
