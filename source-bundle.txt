@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T17:33:33.597Z）
+HARD ENTRY ソース一式（2026-12-03T17:53:56.189Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 213541
+@@@@ FILE DESIGN.md text 217380
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -502,6 +502,17 @@ HARD ENTRY ソース一式（2026-12-03T17:33:33.597Z）
   - HUD: 「乗る / 降りる」「席」のボタン（右、乗れる車がある間だけ）。乗っている間は下に車の名前・席・速さ・傷み。車の中は撃つ・歩くボタンを隠し、スティックを押し込んでも走らない。ミニマップに味方の車（四角）。傷んだ車（3 割 5 分より下）はボンネットから煙
   - 形: 実物の大きさ（HUMVEE 4.9×2.2×1.9m・ガスタイガー 5.3×2.3×2.15m）。HUMVEE は低く幅広い・平たいボンネット・4 枚の扉の窓・荷台に腰かけ。ガスタイガーは背の高い箱・寝た前の窓・小さい横の窓・縦の格子・丸い前照灯。車輪は回り、前は切れる。ロゴ・記号なし
   - ボットはまだ乗らない（第 2 段で: 四輪バギー・M2 つきの車の銃座・ボットの同乗）
+- 12-04 WAR BIT 0.1.85（乗り物 第 2 段。12-04 02:20「乗り物も原作準拠でね」「乗り物時の hud は歩兵とは別で編集できるように」）:
+  - 四輪バギー（本家: 2 席・武器なし）: 運転と後ろの席。どちらも外（撃たれる・爆発も受ける）。後ろの人は自分の銃を撃てる（前と左右 150° まで）。最高 90km/h・軽い（体力 320。RPG 1 発）。またがった体（足は左右の足台、運転は広いハンドル）
+  - 機関銃の車: US は HUMVEE M2（本家: 上に機関銃・5 席）、RU はガスタイガーにコルド（本家の資料がないので US に合わせた）。運転・助手・後ろ 2・銃座。銃座の人は屋根の穴から立って、銃の取っ手を握る
+  - 銃座: 撃つ人の向きへ回る（1 秒に 150° まで）。上下は -12°〜+40°。M2 550 発/分・コルド 650 発/分（実物）。12.7mm は人へ 60（2 発で倒れる）・遠くでもあまり弱まらない・車を 5.56mm の 3 倍傷める。弾は尽きないが、撃ち続けると 9 秒ほどで焼けて止まり、3 秒ほど冷ます（本家の値はないので推測）。銃の前に盾（前と左右の斜め）。見る向きは銃の向き（照準の真ん中に弾が飛ぶ）
+  - 台数: 小 = 車 1・バギー 1、中 = 車 1・機関銃の車 1・バギー 2、大 = 車 2・機関銃の車 1・バギー 2。バギーは本陣の後ろの路肩。機関銃の車の出直しは 5 分（本家の武器のあるヘリの値）
+  - ボットの同乗: 味方が運転席にいて止まっている車へ、30m 以内のボットが乗る（目標の拠点が車から 90m より遠い時・空いた席の数まで・銃座が先）。車がひどく傷んだ・運転する人がいなくなった・止まったまま 15 秒・目標の拠点の近くで止まった時に降りる。銃座・荷台・バギーの後ろでは敵を撃つ（銃座は 350m まで）。ボットは運転しない
+  - 窓（本家: 乗れる車は窓から中が見える）: 車の窓を透けるガラスにした。中に計器の台・ハンドル・席の背、乗っている人が見える
+  - 視点: 運転・車の中の席は「視点」のボタンで、車の外から ↔ 自分の目（窓から外を見る）。本家の視点の決まりは資料が見つからなかった（推測）
+  - 乗り物の HUD（02:20・02:37「地上・水上・空で個別に。運転席とそれ以外でも変わる」）: 乗っている間は、歩兵の HUD とは別の配置。大まかな種類（地上・空。水上は地上と同じ HUD）× 運転（操縦）とそれ以外の席で、別々に持つ（設定の hudVeh の「地上・運転」「地上・同乗」「空・操縦」「空・同乗」）。HUD の編集の欄の左のボタンを押すたびに、歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物ができたら）空・操縦 → 空・同乗 と切り替わる。乗り物で使うボタン（降りる・視点・撃つ・構える・リロード・印・要請など）と「乗り物の様子」（車の名前・席・速さ・傷み）「席の一覧」を動かせる。既定は降りるが右の真ん中、視点がその左
+  - 席の一覧（本家: 乗っている間、右下に席とキー F1〜F8 の一覧が出て、押し続けるとその席へ移る）: 席の番号と名前の札を並べ、押すとその席へ。自分の席は明るく、ほかの人の席は暗くて押せない（前の版の「席」のボタン（次の空いた席へ）はなくした）
+  - 本家にない物: 戦闘機はない（空はヘリだけ）。本家の乗り物は地上（車・バギー・装甲車・戦車）・水上（ボート）・空（ヘリ）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -656,7 +667,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 213970
+@@@@ FILE src/app/game.js text 215984
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -701,7 +712,8 @@ import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
-import { VEH, vehById, vehNear, seatOf, kmh } from '../war/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, seatView, kmh } from '../war/vehicles.js';
+import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
 import { WAR_MAPS } from '../war/maps/index.js';
 
@@ -1141,7 +1153,11 @@ export class Match {
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
-        case 'seat': if (k === 'down' && this.S.war && p.alive && p.veh) { this.acts.push({ a: 'vehSeat' }); } break;
+        // 席の一覧の札（本家の F1〜F8）: その席へ
+        case 'seat0': case 'seat1': case 'seat2': case 'seat3': case 'seat4': case 'seat5': case 'seat6': case 'seat7':
+          if (k === 'down' && this.S.war && p.alive && p.veh) { const i = +b.slice(4); if (i !== p.veh.seat) this.acts.push({ a: 'vehSeat', seat: i }); } break;
+        // 視点: 車の外から ↔ 自分の目（運転・車の中の席）
+        case 'view': if (k === 'down' && this.S.war && p.alive && p.veh) { this.vehFP = !this.vehFP; this.au.ui('tap'); } break;
         case 'light': if (k === 'down') this.acts.push({ a: 'light' }); break;
         case 'nvg': if (k === 'down' && p.armor.head === 'nvg') { this.nvgOn = !this.nvgOn; p.nvgOn = this.nvgOn; this.au.sfx('nvg', null, { vol: 0.5 }); } break;
         case 'map': if (k === 'tap' || (k === 'longup' && !e.key)) this.app.openTablet(); break;
@@ -1599,6 +1615,15 @@ export class Match {
       switch (e.e) {
         case 'shot': {
           const a = S.byId[e.id]; if (!a) break;
+          // 銃座の機関銃（12-04）: 銃口の光は銃の先、音は 12.7mm
+          if (e.mount) {
+            const far = Math.hypot(e.x - this.cam.x, e.z - this.cam.z);
+            if (far < 300) fx.muzzle(e.x, e.y, e.z, e.dx, e.dy, e.dz, 1.6, false);
+            if (far < 900) au.gun(e.wid, a === p ? null : [e.x, e.y, e.z], { local: a === p, n: e.n });
+            if (a === p) this.shake = Math.max(this.shake, 0.14);
+            this._heatUp(a === p ? 0.12 : 0.35 * Math.max(0, 1 - far / 60));
+            break;
+          }
           const W = WEAPONS[e.wid];
           let mz;
           if (a === p && this.vm.on) { mz = this.vm.out.muzzle; fx.muzzle(mz[0], mz[1], mz[2], this.vm.out.fwd[0], this.vm.out.fwd[1], this.vm.out.fwd[2], W.cat === 'pistol' ? 0.7 : 1, e.supp); const ej = this.vm.out.eject, r = this.vm.out.right; if (W.cat !== 'shotgun' && !W.revolver && !W.bolt) fx.shell(ej[0], ej[1], ej[2], -r[0] * 1.6 + this.vm.out.up[0], 1.4, -r[2] * 1.6 + this.vm.out.up[2], W.cal === '762x51' || W.cal === '762x39'); }
@@ -2017,7 +2042,7 @@ export class Match {
       this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 1.5);
     }
     this.pitch = Math.max(-0.75, Math.min(0.55, this.pitch));
-    const yaw = this.yaw, pt = this.pitch - 0.1, dist = D.L * 1.55 + 0.5;
+    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5.2, D.L * 1.55 + 0.5);
     const tx = v.x, ty = v.y + D.H + 0.35, tz = v.z;
     let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
     // 地面・壁に入らない
@@ -2058,7 +2083,9 @@ export class Match {
     if (p.veh) {
       const v = vehById(S, p.veh.id); if (!v) return null;
       const D = VEH[v.type], s = D.seats[p.veh.seat];
-      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), kind: p.seatK, seatOK: v.seats.some(q => q == null) };
+      const g = s && s.gun && v.gun;
+      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p), heat: g ? g.heat : null, hot: !!(g && g.lock), gunName: s && s.gun ? (WEAPONS[D.turret.gun] || {}).name : '',
+        prof: profOf(D.cat || 'ground', !!(s && s.drive)), seats: D.seats.map((q, i) => ({ n: q.nm, mine: i === p.veh.seat, taken: v.seats[i] != null && i !== p.veh.seat })) };
     }
     const v = vehNear(S, p);
     return v ? { state: 'near', lb: '乗る', name: VEH[v.type].name } : null;
@@ -2117,7 +2144,7 @@ export class Match {
         cam = { x: z.x, y: 2.6, z: z.z, yaw: Math.atan2(tx - z.x, tz - z.z), pitch: -0.1, roll: 0, fov: 62 * DEG };
       }
       this.av.hidden.delete(p.id);
-    } else if (S.war && p.alive && !p.down && p.veh && p.seatK !== 3 && (cam = this._vehCam(p, dt))) {
+    } else if (S.war && p.alive && !p.down && p.veh && seatView(S, p) === 'third' && !this.vehFP && (cam = this._vehCam(p, dt))) {
       // 車の中（運転・中の席）: 車の後ろの上から（見回しは指で。運転中は放すと車の後ろへ戻る）
       this.av.hidden.delete(p.id);
     } else if (p.alive && !(p.down && !S.pvp)) {
@@ -2128,7 +2155,10 @@ export class Match {
       // 大規模戦で倒れている間: 体は倒れた時の向きのまま回らず、目（頭）の位置も動かない。向きはまわりをぐるっと見渡せる
       //  （11-27 03:53: 前の版で見回す角度を左右 ±75° に絞ったが、要望は「目が大きく動く・めり込む」を直すことだけだった）
       const lookFree = !p.tased && !p.cuffed && !p.vault;
-      const cyaw = lookFree ? this.yaw : p.yaw, cpitch = lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
+      // 銃座: 見る向きは銃の向き（銃は回る速さに上限があるので、照準の真ん中と弾の向きをそろえる）。指の向きは銃の上下の範囲まで
+      const gv = S.war && p.veh && seatView(S, p) === 'gun' ? vehById(S, p.veh.id) : null;
+      if (gv) { const T = VEH[gv.type].turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch)); }
+      const cyaw = gv ? gv.yaw + (gv.tYaw || 0) : lookFree ? this.yaw : p.yaw, cpitch = gv ? gv.tPitch || 0 : lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
       const W = curW(p), wi = curWeapon(p);
       const zoom = binocZoom(p) || zoomOf(wi);
       const fov0 = vfovOf(st.hfov);
@@ -2202,7 +2232,7 @@ export class Match {
     this.av.prepare(S, this.w, { cull });
     this._unlerp(keep);
     this.av.hideCam = this.camView; // 見ているカメラ自身は描かない
-    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && p.seatK !== 3);
+    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && seatView(S, p) !== 'arms');
     if (fp) this.vm.update(p, cam, dt, { pip: !!this._pipMode, vmFov: (st.vmFov || 54) * DEG, aspect: r.canvas.width / Math.max(1, r.canvas.height) }); else this.vm.on = false;
     // スコープの中の像: レンズの画面の上の位置と大きさ。像の向きは銃の向き（揺れ・反動の跳ねも映る）
     this._pip = null;
@@ -2259,7 +2289,7 @@ export class Match {
     //  このこまだけの光（進めたあとに足すので、描くときに薄まらない）
     if (S.war) this._glints(dt);
     // 銃ごとの銃声（12-03 21:09）: 試合にいる人の銃の音を、少しずつ前もって作る（3 秒ごとに見て、新しい銃だけ）
-    if ((this._gwT = (this._gwT || 0) - dt) <= 0) { this._gwT = 3; const ids = new Set(); const W = this.S.war ? this._warPrefs() : null; if (W) { const c = this.dcls || 'assault'; if (W.guns[c]) ids.add(W.guns[c]); if (W.secs[c]) ids.add(W.secs[c]); } for (const a of S.actors) if (a.alive && a.inv) for (const w of a.inv.w) if (w) ids.add(w.id); this.au.warmGuns([...ids]); }
+    if ((this._gwT = (this._gwT || 0) - dt) <= 0) { this._gwT = 3; const ids = new Set(); const W = this.S.war ? this._warPrefs() : null; if (W) { const c = this.dcls || 'assault'; if (W.guns[c]) ids.add(W.guns[c]); if (W.secs[c]) ids.add(W.secs[c]); } for (const a of S.actors) if (a.alive && a.inv) for (const w of a.inv.w) if (w) ids.add(w.id); if (S.veh) for (const v of S.veh) if (VEH[v.type].turret) ids.add(VEH[v.type].turret.gun); this.au.warmGuns([...ids]); }
     // 集合地点の雑音（近くにいると聞こえる。この作品の短い電子音を低く、2.4 秒ごと）
     if (S.war && S.rallies && S.rallies.length) { this._rlT = (this._rlT || 0) - dt; if (this._rlT <= 0) { this._rlT = 2.4; for (const r of S.rallies) if (Math.hypot(r.x - this.cam.x, r.z - this.cam.z) < 22) this.au.sfx('beep', [r.x, r.y + 0.4, r.z], { vol: 0.22, rate: 0.62, maxD: 22, verb: 0.2 }); } }
     this._lasers(fp, cam);
@@ -3045,7 +3075,7 @@ function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? '近接' : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && e.kind === 'bullet' ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? '近接' : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }
@@ -3961,7 +3991,7 @@ export class TitleScene {
   }
 }
 
-@@@@ FILE src/app/settings.js text 8257
+@@@@ FILE src/app/settings.js text 8269
 // 設定の既定値と保存。sv: 設定の形の版（形を変えたら上げて、古い値を直す）
 import { load, save } from './save.js';
 import { LOADOUTS, PVP_LOADOUTS } from '../engine/data/npc.js';
@@ -3980,7 +4010,7 @@ export const DEFAULTS = {
   adsMode: 'tap', // tap（押すたび切替）| hold（押している間）| mixed（短く押すと切替・長く押すと押している間）
   leanMode: 'toggle', breathMode: 'toggle', adsBreath: true, adsBreathMode: 'hold', breathBtn: true, jumpBtn: false, fineAim: 'mid', stickMode: 'float', stickSprint: true, handed: 'right', leftFire: true, stickLock: false, radialScale: 1, confirm: 'auto',
   // HUD
-  hud: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, subtitles: true, subBg: 0.42, hitMarker: true,
+  hud: {}, hudVeh: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, subtitles: true, subBg: 0.42, hitMarker: true,
   // BattleBit のゲームの設定に合わせて足した物（11-20）: 照準の大きさ・濃さ、ヒットマーカーの色（体・頭・防具・倒した）、倒れたら自動で出撃、描画距離
   crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#4aa8ff', enemyCol: '#ff4b3e', flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
   // 11-20 続き（BattleBit の Friendly Name Tag Size・Show Pings・Screen Shake・2回押しのリロードの間）: 味方の名前の大きさ（文字の px）、
@@ -4526,7 +4556,7 @@ export const SPEAKERS = {
   s0: { who: 'sus' }, s1: { who: 'sus' }, s2: { who: 'sus' }, c0: { who: 'civ' }, c1: { who: 'civ' }, c2: { who: 'civ' }, toc: { who: 'toc' },
 };
 
-@@@@ FILE src/audio/synth.js text 72183
+@@@@ FILE src/audio/synth.js text 72498
 // 効果音を手続きで作る（外部の音素材は使わない）。DOMを使わないので Node でも書き出して検査できる。
 // 銃声は「銃口の爆風（広い帯域の破裂）」「胴の響き（低い山）」「超音速の弾のクラック（小銃）」「機関部の金属音」の重ね合わせ。
 // 残響（屋内・屋外）は再生側（audio.js）で付ける。
@@ -4675,6 +4705,8 @@ const CB = {
   c918: { b: 0.09, br: 6000, tau: 0.008, boom: [190, 74, 0.11, 0.62], crack: false, tail: 0.2, sat: 1.25, ref: 5, vol: 0.76, far: 'p', sup: 'p' },
   c357: { b: 0.15, br: 7000, tau: 0.016, boom: [120, 45, 0.22, 1.2], crack: true, tail: 0.38, sat: 2.0, ref: 5, vol: 1.0, far: 'p', sup: 'p' },
   c50: { b: 0.18, br: 6400, tau: 0.02, boom: [104, 40, 0.26, 1.35], crack: true, tail: 0.42, sat: 2.1, ref: 6, vol: 1.1, far: 'b', sup: 'b' },
+  // 12.7×99（M2）・12.7×108（コルド）: いちばん低く重い。遠くまで届く
+  c50b: { b: 0.24, br: 6000, tau: 0.026, boom: [78, 30, 0.38, 1.7], crack: true, tail: 0.65, sat: 2.3, ref: 24, vol: 1.3, far: 'b', sup: 'b' },
   c12: { b: 0.2, br: 5200, tau: 0.022, boom: [95, 38, 0.3, 1.4], crack: false, tail: 0.45, sat: 2.2, ref: 18, vol: 1.1, far: 's', sup: 'p' },
 };
 // [口径, 銃身（インチ）, 銃口（fh フラッシュハイダー・brake ブレーキ・comp コンペンセイター・boost ブースター・none）, 作動, ブルパップ]
@@ -4682,6 +4714,7 @@ const WP = {
   mk18: ['c556', 10.3, 'fh', 'di'], m4a1: ['c556', 14.5, 'fh', 'di'], hk416: ['c556', 14.5, 'fh', 'piston'], g36c: ['c556', 9, 'fh', 'piston'],
   scarl: ['c556', 10, 'fh', 'piston'], mcx: ['c556', 9, 'fh', 'piston'], aug: ['c556', 16, 'fh', 'piston', 1], tavor: ['c556', 13, 'fh', 'piston', 1],
   mini14: ['c556', 18.5, 'fh', 'battle'], m249: ['c556', 18, 'fh', 'belt'],
+  m2hb: ['c50b', 45, 'none', 'belt'], kord: ['c50b', 39, 'brake', 'belt'],
   sa58: ['c76251', 11, 'brake', 'battle'], scarh: ['c76251', 13, 'fh', 'piston'], hk417: ['c76251', 16, 'fh', 'piston'], g3: ['c76251', 17.7, 'fh', 'roller'], at308: ['c76251', 26, 'brake', 'bolt'],
   akm: ['c76239', 16.3, 'comp', 'ak'], rpk: ['c76239', 23.2, 'comp', 'ak'], sks: ['c76239', 20, 'none', 'battle'], vz58: ['c76239', 15.4, 'fh', 'battle'],
   aks74u: ['c545', 8.1, 'boost', 'ak'],
@@ -7828,7 +7861,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 37295
+@@@@ FILE src/engine/combat.js text 37317
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -7845,7 +7878,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
-import { rayVeh, bulletVeh, VH } from '../war/vehicles.js';
+import { rayVeh, bulletVeh, VH, holdsGun } from '../war/vehicles.js';
 
 const G = 9.81;
 // モードのきまり（engine が入れる）: canDown(S, a)
@@ -7859,7 +7892,7 @@ const _bones = new Float32Array(NBONE * 12);
 export function poseInput(a, o = {}) {
   o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = a.yaw; o.pitch = a.pitch + (a.ws ? a.ws.rp * Math.PI / 180 : 0); o.h = a.h;
   o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase;
-  o.hold = a.veh && a.seatK !== 3 ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
+  o.hold = a.veh && !holdsGun(a.seatK) ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
   o.crawlK = a.down ? (a.crawlK || 0) : 0;
   // 動作（拘束・作業・拾う・無線…）とその進み、手の行き先（体の向きの座標）
@@ -8010,7 +8043,7 @@ function stepBullet(S, w, b, dt, ev) {
     const hx = b.x + dx * h.t0, hy = b.y + dy * h.t0, hz = b.z + dz * h.t0;
     if (h.kind === 'veh') {
       ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.METAL, k: 'veh', pen: false, o: b.owner, w: b.wid });
-      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev); }
+      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal); }
       return false;
     }
     if (h.kind === 'mine') { shootMine(S, h.m, b); ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }
@@ -8796,11 +8829,11 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.84';
+export const VERSION = '0.1.85';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
-@@@@ FILE src/engine/data/weapons.js text 71486
+@@@@ FILE src/engine/data/weapons.js text 72494
 // 銃のデータ（実銃の諸元＋ゲームの扱い）。資料室はここから作る。
 // rpm: 発射速度（毎分）、vel: 銃口の弾の速さ m/s、kg: 重さ、mag: 装弾数、spare: 予備の弾倉の数
 // ads/draw: 構える・持ち替えの時間（秒）、move: 移動の速さの倍率
@@ -8831,6 +8864,8 @@ export const AMMO = {
   '12g': { buck: { dmg: 25, limb: 0.6, head: 3, pen: 150, apen: 1, pellets: 8, spread: 3.2 }, slug: { dmg: 156, limb: 0.6, head: 4, pen: 750, apen: 3 } },
   'saw': { buck: { dmg: 18.75, limb: 0.6, head: 3, pen: 68, apen: 0, pellets: 8, spread: 5.5 } },
   '50ae': { ap: { dmg: 112, limb: 0.4, head: 6, pen: 520, apen: 3 }, jhp: { dmg: 125, limb: 0.8, head: 6, pen: 200, apen: 1 } },
+  // 12.7mm（銃座の機関銃 M2・コルド。12-04）: 車も傷める
+  '50bmg': { ap: { dmg: 160, limb: 0.4, head: 6, pen: 2600, apen: 6 } },
   '32': { ap: { dmg: 33, limb: 0.3, head: 6, pen: 160, apen: 1 }, jhp: { dmg: 38, limb: 0.7, head: 6, pen: 70, apen: 0 } },
   'bean': { bean: { dmg: 6, limb: 1, head: 4, pen: 0, apen: 0, less: { stun: 1.6, morale: 0.42 } } },
   'pepper': { pepper: { dmg: 1, limb: 1, head: 1, pen: 0, apen: 0, less: { stun: 0.35, morale: 0.12, gas: 1 } } },
@@ -8839,6 +8874,11 @@ export const AMMO = {
 
 const W = (o) => o;
 export const WEAPONS = {
+  // ---------- 乗り物の銃座（12-04）。持ち物の銃の一覧には出さない（mount） ----------
+  m2hb: W({ name: 'M2', cat: 'mg', side: 'swat', mount: true, cal: '50bmg', ammo: ['ap'], mag: 100, spare: 0, chamber: false, modes: ['auto'], rpm: 550, vel: 890, kg: 38, len: 1.65,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.3, ads: 0.3, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
+  kord: W({ name: 'コルド', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 650, vel: 860, kg: 25, len: 1.62,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.34, ads: 0.34, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
   // ---------- SWAT: 小銃 ----------
   mk18: W({ name: 'Mk18 Mod 0', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 680, kg: 2.9, len: 0.76,
     ads: 0.28, draw: 0.55, move: 0.95, rc: { v: 0.78, h: 0.42, bias: 0.08, first: 1.5, ctrl: 9, kick: 1 }, sp: { hip: 2.4, ads: 0.1, move: 1.8 }, rl: { tac: 2.5, fast: 1.9, empty: 0.45 },
@@ -9859,7 +9899,7 @@ export function stepDrag(S, w, ev) {
   }
 }
 
-@@@@ FILE src/engine/engine.js text 10415
+@@@@ FILE src/engine/engine.js text 10718
 // エンジン: 状態（関数を含まないデータ）と1ステップの進め方。命令（入力）→ 出来事（イベント）。
 // 固定ステップ 1/60 秒（シミュレーションでは 1/30 も可）。乱数はシード付き。dump/load で丸ごと保存・復元。
 import { compileMap, CS, LH } from './world.js';
@@ -9881,7 +9921,7 @@ import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
 import { restoreWorld } from '../war/destruct.js';
 import { stepDrag } from './drag.js';
-import { stepVehicles, vehBlocks, seatOf } from '../war/vehicles.js';
+import { stepVehicles, vehBlocks, seatOf, stepMount, vehById } from '../war/vehicles.js';
 
 const worldCache = new Map();
 // マップの組み立ては重いので1回だけ。試合ごとに壊れる物（ブロック）だけ写す
@@ -9990,7 +10030,13 @@ export function step(G, inputs = {}) {
     // 倒れた味方を引きずっている（大規模戦）: 走れず、撃てず、構えられない
     const inp = a.drag != null ? { ...a._inp, sprint: false, fire: false, ads: false } : a._inp;
     // 車に乗っている: 体は席（vehicles.js が置く）。撃てるのは荷台の席だけ
-    if (a.veh) { const s = seatOf(S, a); stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev); continue; }
+    //  銃座: 自分の銃はしまったまま、車の銃を撃つ
+    if (a.veh) {
+      const s = seatOf(S, a);
+      if (s && s.gun) { stepWeapon(S, w, a, { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev); stepMount(S, w, a, vehById(S, a.veh.id), inp, dt, ev); }
+      else stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev);
+      continue;
+    }
     moveActor(S, w, a, inp, dt, ev);
     // 近接で振っている間は撃てず、構えられない
     stepWeapon(S, w, a, a.melee ? { ...inp, fire: false, ads: false } : inp, dt, ev);
@@ -15834,7 +15880,7 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 38022
+@@@@ FILE src/engine/pose.js text 39328
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -15977,8 +16023,10 @@ export function computePose(p, out) {
   // 引きずる: 腰を少し落として前かがみ（低い所の襟をつかむ）
   if (act === 'drag') { torsoBend += 0.3; pelvisY -= 0.1 * s; }
   // 車の席に座る（12-04）: 腰は床から 0.47m（座面）。背すじは少し後ろへ（荷台で銃を持つ席は少し前へ）
+  //  番号: 1 車の運転・2 車の中・3 荷台（銃）・4 バギーの運転（またがって前かがみ）・5 バギーの後ろ（またがって銃）・6 銃座（立つ）
   const seat = state === 'normal' || state === 'shield' ? (p.seat | 0) : 0;
-  if (seat) { pelvisY = 0.47 * s; torsoBend = seat === 3 ? 0.12 : -0.06; }
+  const sitting = seat > 0 && seat !== 6, straddle = seat === 4 || seat === 5;
+  if (sitting) { pelvisY = 0.47 * s; torsoBend = seat === 3 || seat === 5 ? 0.12 : seat === 4 ? 0.28 : -0.06; }
   // ローカルでの関節
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
@@ -16043,7 +16091,11 @@ export function computePose(p, out) {
     const lift = Math.max(0, sn) * (0.09 + runAmt * 0.12) * s * walkAmt;
     return add(mul(mdir, c * stride * 0.5), v3(0, lift, 0));
   };
-  if (seat) {
+  if (straddle) {
+    // またがる: 足は左右の足台（少し前）。ひざは外と前へ
+    ankL = v3(0.3 * s, footY, 0.1 * s); ankR = v3(-0.3 * s, footY, 0.1 * s);
+    kneeHintL = v3(1, 0.5, 1); kneeHintR = v3(-1, 0.5, 1);
+  } else if (sitting) {
     // 座った足: ひざを曲げて足を前の床に
     ankL = v3(D.hipW * s * 1.25, footY, 0.44 * s); ankR = v3(-D.hipW * s * 1.25, footY, 0.44 * s);
     kneeHintL = v3(0.1, 0.6, 1); kneeHintR = v3(-0.1, 0.6, 1);
@@ -16253,6 +16305,15 @@ export function computePose(p, out) {
       // 運転: 両手でハンドル（胸の前・少し下。ハンドルの 10 時 10 分）
       wristL = v3(0.18 * s, 0.9 * s, 0.4 * s); wristR = v3(-0.18 * s, 0.9 * s, 0.4 * s);
       handDirL = norm(v3(-0.3, 0.5, 1)); handDirR = norm(v3(0.3, 0.5, 1)); elbowHintL = v3(0.8, -1, -0.1); elbowHintR = v3(-0.8, -1, -0.1);
+    } else if (seat === 4) {
+      // バギーの運転: 広いハンドルの左右の握り
+      wristL = v3(0.31 * s, 0.84 * s, 0.4 * s); wristR = v3(-0.31 * s, 0.84 * s, 0.4 * s);
+      handDirL = norm(v3(0.2, 0, 1)); handDirR = norm(v3(-0.2, 0, 1)); elbowHintL = v3(1, -0.6, -0.3); elbowHintR = v3(-1, -0.6, -0.3);
+    } else if (seat === 6) {
+      // 銃座: 両手で銃の後ろの取っ手（銃の上下の向きで動く）
+      const gp = p.pitch || 0, gy = 1.33 * s - Math.sin(gp) * 0.22, gz = 0.5 * s - Math.cos(gp) * 0.22;
+      wristL = v3(0.11 * s, gy, gz); wristR = v3(-0.11 * s, gy, gz);
+      handDirL = norm(v3(0, Math.sin(gp), Math.cos(gp))); handDirR = handDirL; elbowHintL = v3(0.9, -1, -0.2); elbowHintR = v3(-0.9, -1, -0.2);
     } else if (seat === 2) {
       // 車の中: 手はひざの上
       wristL = v3(0.12 * s, 0.56 * s, 0.3 * s); wristR = v3(-0.12 * s, 0.56 * s, 0.3 * s);
@@ -25717,7 +25778,7 @@ function cutCards(out, N) {
   });
 }
 
-@@@@ FILE src/render/vehicles.js text 11958
+@@@@ FILE src/render/vehicles.js text 20943
 // 乗り物の形と描き方（12-04）。この作品の形（実物の大きさ・つくりに合わせた箱と押し出し。ロゴ・記号なし）
 //  HUMVEE: 低く幅広い。平たいボンネット・ほぼ立った前の窓・4 枚の扉の窓・後ろは荷台（低い囲いと後ろ向きの腰かけ）
 //  ガスタイガー: 背が高い箱。前へ下がるボンネット・寝た前の窓・小さい横の窓・縦の格子・丸い前照灯
@@ -25725,7 +25786,7 @@ function cutCards(out, N) {
 import { MeshBuilder, hex } from './build.js';
 import { LAYER } from './textures.js';
 import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
-import { VEH, vehRot } from '../war/vehicles.js';
+import { VEH, vehRot, SHIELD } from '../war/vehicles.js';
 
 const GLASS = '#252c31', DARK = '#26282a', TIRE = '#1c1d1e', LAMP = '#e9e2c4', TAIL = '#8a1f18';
 
@@ -25735,8 +25796,10 @@ function bodyHumvee(B, col, dk) {
   B.box(-1.02, 0.6, -2.42, 1.02, 0.8, 2.42, LAYER.metal, K);
   // ボンネットと車室の下（横から見た形を押し出す）
   B.prismX([[-1.38, 0.78], [2.45, 0.78], [2.45, 1.02], [2.36, 1.12], [0.85, 1.24], [-1.38, 1.26]], -1.1, 1.1, LAYER.paint, P, { bevel: 0.03 });
-  // 車室の上: 前の窓・横の窓（ガラス）・後ろの壁
-  B.prismX([[-1.38, 1.26], [0.8, 1.26], [0.7, 1.84], [-1.34, 1.86]], -1.04, 1.04, LAYER.paint, P, { edgeCols: [P, G, P, P], capCol: G });
+  // 車室の上: 窓は透けるガラス（別の形 glassHumvee。本家も乗れる車は窓から中が見える）。後ろの壁と中（計器の台・ハンドル・席の背）
+  B.box(-1.04, 1.26, -1.4, 1.04, 1.86, -1.33, LAYER.paint, P);
+  B.box(-1.04, 1.8, 0.64, 1.04, 1.87, 0.82, LAYER.paint, P); // 前の窓の上の枠
+  interior(B, 0.12, -0.86, 1.26, 0.56);
   // 屋根
   B.bbox(-1.08, 1.84, -1.42, 1.08, 1.93, 0.88, 0.03, LAYER.paint, P);
   // 柱（前・真ん中・後ろ）と窓の枠
@@ -25778,12 +25841,20 @@ function bodyTigr(B, col, dk) {
   const P = hex(col), D = hex(dk), K = hex(DARK), G = hex(GLASS);
   B.box(-1.08, 0.64, -2.62, 1.08, 0.84, 2.62, LAYER.metal, K);
   B.prismX([[-1.5, 0.82], [2.65, 0.82], [2.65, 1.14], [2.48, 1.36], [1.0, 1.44], [-1.5, 1.46]], -1.15, 1.15, LAYER.paint, P, { bevel: 0.05 });
-  // 車室: 寝た前の窓。横は鉄板に小さい窓
-  B.prismX([[-1.5, 1.46], [0.98, 1.44], [0.62, 2.04], [-1.46, 2.08]], -1.12, 1.12, LAYER.paint, P, { edgeCols: [P, G, P, P], bevel: 0.03 });
+  // 車室: 寝た前の窓。横は鉄板に小さい窓（窓の穴のまわりを板で組む。窓は透けるガラス glassTigr）
+  for (const sx of [1, -1]) {
+    const x0 = sx > 0 ? 1.08 : -1.12, x1 = sx > 0 ? 1.12 : -1.08;
+    B.box(x0, 1.44, -1.5, x1, 1.58, 0.9, LAYER.paint, P);
+    B.box(x0, 1.9, -1.5, x1, 2.06, 0.7, LAYER.paint, P);
+    for (const [z0, z1] of [[-1.5, -1.0], [-0.2, 0.12], [0.72, 0.9]]) B.box(x0, 1.58, z0, x1, 1.9, z1, LAYER.paint, P);
+    B.tube([sx * 1.08, 1.44, 0.96], [sx * 1.08, 2.05, 0.62], 0.045, 0.045, 6, LAYER.paint, P); // 前の窓の柱
+  }
+  B.box(-1.12, 1.44, -1.52, 1.12, 2.06, -1.45, LAYER.paint, P);
+  B.box(-1.1, 1.98, 0.56, 1.1, 2.06, 0.72, LAYER.paint, P);
+  interior(B, 0.16, -0.88, 1.46, 0.62);
   B.bbox(-1.14, 2.04, -1.54, 1.14, 2.15, 0.7, 0.04, LAYER.paint, P);
   for (const sx of [1, -1]) {
     const xa = sx > 0 ? 1.118 : -1.128, xb = sx > 0 ? 1.128 : -1.118;
-    for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) B.box(xa, 1.58, z0, xb, 1.9, z1, LAYER.plain, G);
     for (const z of [0.9, -0.08, -1.2]) B.box(Math.min(xa, xb) + (sx > 0 ? 0.03 : -0.02), 0.86, z - 0.008, Math.max(xa, xb) + (sx > 0 ? 0.03 : -0.02), 2.0, z + 0.008, LAYER.metal, K);
     for (const z of [1.7, -1.6]) B.box(sx > 0 ? 1.04 : -1.17, 0.62, z - 0.6, sx > 0 ? 1.17 : -1.04, 1.06, z + 0.6, LAYER.metal, hex('#1a1b1c'));
     B.box(sx > 0 ? 1.15 : -1.3, 1.5, 0.82, sx > 0 ? 1.3 : -1.15, 1.72, 0.86, LAYER.metal, K);
@@ -25806,6 +25877,35 @@ function bodyTigr(B, col, dk) {
   for (const sx of [1, -1]) B.box(sx * 0.98 - 0.07, 1.0, -2.67, sx * 0.98 + 0.07, 1.12, -2.64, LAYER.plain, hex(TAIL));
   B.tube([1.0, 2.15, -1.3], [1.0, 4.0, -1.4], 0.012, 0.006, 5, LAYER.metal, K);
 }
+// 車の中（窓から見える）: 計器の台・ハンドル（運転席の前）・4 つの席の背もたれ
+//  zf/zr: 前と後ろの席の位置、yb: 窓の下の縁（中の床に見える面）、yIn: 席の床
+function interior(B, zf, zr, yb, yIn) {
+  const K = hex('#2b2c2a'), S = hex('#3a3934');
+  B.box(-0.98, yb, zf + 0.42, 0.98, yb + 0.12, zf + 0.68, LAYER.plain, K);
+  // ハンドル: 運転席（左 +x）の前。少し傾いた輪（短い管 10 本）
+  const cx = 0.5, cy = yIn + 0.86, cz = zf + 0.4, r = 0.19;
+  for (let k = 0; k < 10; k++) {
+    const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2;
+    const p = (a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85, cz + Math.sin(a) * r * 0.5];
+    B.tube(p(a0), p(a1), 0.018, 0.018, 5, LAYER.rubber, K);
+  }
+  B.tube([cx, cy, cz], [cx, cy - 0.16, cz + 0.22], 0.025, 0.025, 6, LAYER.metal, K);
+  for (const z of [zf, zr]) for (const sx of [1, -1]) B.box(sx * 0.5 - 0.24, yb - 0.02, z - 0.3, sx * 0.5 + 0.24, yIn + 1.05, z - 0.2, LAYER.fabric, S);
+}
+// 窓のガラス（透ける。描くのは透明の段）
+function glassHumvee(G) {
+  const C = hex('#9fb2bd'), q = (a, b, c, d, n) => G.quad(a, b, c, d, n, [0, 0, 1, 0, 1, 1, 0, 1], LAYER.plain, C);
+  const nf = Math.hypot(0.1, 0.54);
+  q([-1.0, 1.3, 0.8], [1.0, 1.3, 0.8], [1.0, 1.82, 0.7], [-1.0, 1.82, 0.7], [0, 0.1 / nf, 0.54 / nf]);
+  for (const sx of [1, -1]) q([sx * 1.05, 1.32, -1.34], [sx * 1.05, 1.32, 0.78], [sx * 1.05, 1.84, 0.7], [sx * 1.05, 1.84, -1.34], [sx, 0, 0]);
+  q([-0.7, 1.4, -1.41], [0.7, 1.4, -1.41], [0.7, 1.75, -1.41], [-0.7, 1.75, -1.41], [0, 0, -1]);
+}
+function glassTigr(G) {
+  const C = hex('#9fb2bd'), q = (a, b, c, d, n) => G.quad(a, b, c, d, n, [0, 0, 1, 0, 1, 1, 0, 1], LAYER.plain, C);
+  const nf = Math.hypot(0.34, 0.6);
+  q([-1.06, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [-1.06, 2.03, 0.63], [0, 0.34 / nf, 0.6 / nf]);
+  for (const sx of [1, -1]) for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) q([sx * 1.1, 1.58, z0], [sx * 1.1, 1.58, z1], [sx * 1.1, 1.9, z1], [sx * 1.1, 1.9, z0], [sx, 0, 0]);
+}
 // 車輪（軸は x）: 溝のあるタイヤ・ホイール・ボルト（回って見える）
 function wheel(B, r, wd, hubCol) {
   const T = hex(TIRE), H = hex(hubCol), seg = 18;
@@ -25821,7 +25921,62 @@ function wheel(B, r, wd, hubCol) {
   // 溝（タイヤの外に小さな山）
   for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); B.tube([-wd / 2 + 0.03, c * r, s * r], [wd / 2 - 0.03, c * r, s * r], 0.018, 0.018, 4, LAYER.rubber, T); }
 }
-const LOOK = { humvee: { col: '#a3946a', dk: '#7d714f', hub: '#6f6a52', body: bodyHumvee }, tigr: { col: '#4f5b3b', dk: '#3c4630', hub: '#454d36', body: bodyTigr } };
+// 屋根の銃座の輪（動かない所）: 輪と、開いたハッチのふた
+function ring(B, T, col, dk) {
+  const P = hex(col), K = hex(DARK);
+  B.cyl(T.x, T.z, T.y - 0.02, T.y + 0.1, 0.62, 0.6, 20, LAYER.metal, P, { capT: false });
+  B.cyl(T.x, T.z, T.y + 0.1, T.y + 0.13, 0.6, 0.55, 20, LAYER.metal, hex(dk), { capT: false });
+  B.box(T.x - 0.34, T.y + 0.1, T.z - 0.98, T.x + 0.34, T.y + 0.14, T.z - 0.6, LAYER.paint, P); // 後ろへ開いたふた
+  B.cyl(T.x, T.z, T.y - 0.02, T.y + 0.005, 0.56, 0.56, 16, LAYER.metal, K, { capT: true });
+}
+// 回る所（銃座の向き。輪の中心が原点）: 盾（3 枚）と銃を支える柱
+function turretBody(B, col) {
+  const P = hex(col), K = hex(DARK);
+  for (const b of SHIELD) B.box(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.metal, P);
+  B.box(-0.1, 0.4, 0.6, 0.1, 0.54, 0.63, LAYER.metal, hex('#30343a')); // 盾ののぞき窓（暗い）
+  B.cyl(0, 0.5, 0.02, 0.42, 0.05, 0.05, 8, LAYER.metal, K);
+  B.box(-0.12, 0.36, 0.38, 0.12, 0.42, 0.62, LAYER.metal, K);
+}
+// 銃（軸が原点・前が +z）: 機関部・長い銃身・銃口・後ろの取っ手・左の弾の箱と帯
+function mgun(B, len, brake) {
+  const K = hex('#2a2c2e'), M = hex('#3c3f42'), A = hex('#4d5236');
+  B.box(-0.08, -0.07, -0.25, 0.08, 0.09, 0.32, LAYER.metal, M);
+  B.box(-0.06, 0.09, -0.2, 0.06, 0.12, 0.25, LAYER.metal, K);
+  B.tube([0, 0.01, 0.32], [0, 0.01, len], 0.035, 0.03, 10, LAYER.metal, K);
+  B.tube([0, 0.01, 0.32], [0, 0.01, 0.72], 0.055, 0.055, 10, LAYER.metal, M); // 銃身の付け根の覆い
+  if (brake) B.box(-0.05, -0.04, len - 0.12, 0.05, 0.06, len + 0.02, LAYER.metal, K);
+  else B.tube([0, 0.01, len - 0.1], [0, 0.01, len + 0.02], 0.045, 0.05, 10, LAYER.metal, K);
+  for (const sx of [1, -1]) B.tube([sx * 0.06, 0, -0.25], [sx * 0.07, -0.02, -0.4], 0.018, 0.018, 6, LAYER.rubber, K);
+  B.box(0.09, -0.16, -0.12, 0.26, 0.06, 0.16, LAYER.metal, A);
+  B.box(0.04, 0.02, -0.06, 0.1, 0.04, 0.1, LAYER.metal, hex('#a8873f'));
+}
+// 四輪バギー: 細い枠・前後の泥よけ・またがる席・広いハンドル・前後の荷台
+function bodyQuad(B, col, dk) {
+  const P = hex(col), D = hex(dk), K = hex(DARK);
+  B.box(-0.3, 0.26, -0.85, 0.3, 0.42, 0.85, LAYER.metal, K);
+  B.bbox(-0.36, 0.42, -0.25, 0.36, 0.7, 0.55, 0.06, LAYER.paint, P);         // 燃料タンクと機関の覆い
+  B.bbox(-0.2, 0.62, -0.75, 0.2, 0.76, 0.05, 0.05, LAYER.fabric, hex('#26272a')); // 席
+  for (const sx of [1, -1]) {
+    B.bbox(sx > 0 ? 0.3 : -0.6, 0.6, 0.38, sx > 0 ? 0.6 : -0.3, 0.68, 0.98, 0.03, LAYER.paint, P); // 前の泥よけ
+    B.bbox(sx > 0 ? 0.3 : -0.6, 0.6, -0.98, sx > 0 ? 0.6 : -0.3, 0.68, -0.36, 0.03, LAYER.paint, P); // 後ろの泥よけ
+    B.box(sx > 0 ? 0.2 : -0.42, 0.3, -0.1, sx > 0 ? 0.42 : -0.2, 0.34, 0.2, LAYER.metal, K); // 足台
+  }
+  // ハンドル（柱と横の棒・握り）
+  B.tube([0, 0.62, 0.48], [0, 0.88, 0.4], 0.025, 0.025, 6, LAYER.metal, K);
+  B.tube([0.34, 0.9, 0.4], [-0.34, 0.9, 0.4], 0.016, 0.016, 6, LAYER.metal, K);
+  for (const sx of [1, -1]) B.tube([sx * 0.26, 0.9, 0.4], [sx * 0.36, 0.9, 0.4], 0.024, 0.024, 6, LAYER.rubber, hex('#151618'));
+  // 前後の荷台（管の格子）
+  for (const [z0, z1, y] of [[0.62, 1.0, 0.76], [-1.02, -0.62, 0.78]]) { B.box(-0.38, y, z0, 0.38, y + 0.03, z1, LAYER.metal, D); }
+  B.box(-0.3, 0.58, 0.95, 0.3, 0.68, 1.02, LAYER.metal, K);
+  for (const sx of [1, -1]) B.box(sx * 0.16 - 0.06, 0.6, 1.0, sx * 0.16 + 0.06, 0.66, 1.03, LAYER.plain, hex(LAMP));
+}
+const LOOK = {
+  humvee: { col: '#a3946a', dk: '#7d714f', hub: '#6f6a52', body: bodyHumvee, glass: glassHumvee },
+  tigr: { col: '#4f5b3b', dk: '#3c4630', hub: '#454d36', body: bodyTigr, glass: glassTigr },
+  humvee_m2: { col: '#a3946a', dk: '#7d714f', hub: '#6f6a52', body: (B, c, d) => { bodyHumvee(B, c, d); ring(B, VEH.humvee_m2.turret, c, d); }, glass: glassHumvee },
+  tigr_mg: { col: '#4f5b3b', dk: '#3c4630', hub: '#454d36', body: (B, c, d) => { bodyTigr(B, c, d); ring(B, VEH.tigr_mg.turret, c, d); }, glass: glassTigr },
+  quad: { col: '#4b4f37', dk: '#34372a', hub: '#3a3d30', body: bodyQuad, wheelW: 0.24 },
+};
 
 export class WarVehicles {
   constructor(r) {
@@ -25830,18 +25985,24 @@ export class WarVehicles {
     for (const [type, L] of Object.entries(LOOK)) {
       const D = VEH[type], B = new MeshBuilder(), W = new MeshBuilder();
       L.body(B, L.col, L.dk);
-      wheel(W, D.wr, 0.34, L.hub);
+      wheel(W, D.wr, L.wheelW || 0.34, L.hub);
       this.mesh[type] = { body: makeWorldMesh(this.gl, B), wheel: makeWorldMesh(this.gl, W) };
+      if (L.glass) { const Gb = new MeshBuilder(); L.glass(Gb); this.mesh[type].glass = makeWorldMesh(this.gl, Gb); }
+      if (D.turret) {
+        const Tb = new MeshBuilder(), Gm = new MeshBuilder();
+        turretBody(Tb, L.col); mgun(Gm, D.turret.len, D.turret.gun === 'kord');
+        this.mesh[type].turret = makeWorldMesh(this.gl, Tb); this.mesh[type].gun = makeWorldMesh(this.gl, Gm);
+      }
     }
     this.M = new Float32Array(16); this.W = new Float32Array(16);
     this.list = [];
-    this._off = [r.hook('opaque', (rr, f) => this.draw(f)), r.hook('shadow', (rr, pl) => this.drawShadow(pl))];
+    this._off = [r.hook('opaque', (rr, f) => this.draw(f)), r.hook('shadow', (rr, pl) => this.drawShadow(pl)), r.hook('transparent', (rr, f) => this.drawGlass(f))];
   }
   // list: 描く車の様子（補間した位置）[{ type, x, y, z, yaw, pitch, roll, wheel, steer, dead }]
   set(list) { this.list = list || []; }
   dispose() {
     for (const f of this._off || []) f(); this._off = [];
-    for (const m of Object.values(this.mesh)) { try { delMesh(this.gl, m.body); delMesh(this.gl, m.wheel); } catch (e) { /* 消えている */ } }
+    for (const m of Object.values(this.mesh)) { try { delMesh(this.gl, m.body); delMesh(this.gl, m.wheel); if (m.turret) { delMesh(this.gl, m.turret); delMesh(this.gl, m.gun); } if (m.glass) delMesh(this.gl, m.glass); } catch (e) { /* 消えている */ } }
     this.mesh = {}; this.list = [];
   }
   _mat(v) {
@@ -25876,6 +26037,18 @@ export class WarVehicles {
     gl.uniformMatrix4fv(P.u.uModel, false, M);
     if (tint) { const k = v.dead ? 0.22 : 1; gl.uniform3f(P.u.uTint, k, k * 0.96, k * 0.92); }
     drawMesh(gl, m.body);
+    if (D.turret && m.turret) {
+      // 銃座: 車の行列 × 輪の中心 × 回り（y）。銃はさらに 軸 × 上下（x）
+      const T = D.turret, ty = v.tYaw || 0, tp = v.tPitch || 0, cy = Math.cos(ty), sy = Math.sin(ty), cp = Math.cos(tp), sp = Math.sin(tp);
+      const R = this.T || (this.T = new Float32Array(16)), Mt = this.U || (this.U = new Float32Array(16));
+      const put = (O, cols, o) => { for (let k = 0; k < 3; k++) { const a = cols[k]; for (let i = 0; i < 3; i++) O[k * 4 + i] = M[i] * a[0] + M[4 + i] * a[1] + M[8 + i] * a[2]; O[k * 4 + 3] = 0; } for (let i = 0; i < 3; i++) O[12 + i] = M[i] * o[0] + M[4 + i] * o[1] + M[8 + i] * o[2] + M[12 + i]; O[15] = 1; return O; };
+      gl.uniformMatrix4fv(P.u.uModel, false, put(R, [[cy, 0, -sy], [0, 1, 0], [sy, 0, cy]], [T.x, T.y, T.z]));
+      drawMesh(gl, m.turret);
+      // 銃の向き: Ry(ty)·Rx(-tp) の列
+      const gx = [cy, 0, -sy], gyv = [sy * -sp, cp, cy * -sp], gz = [sy * cp, sp, cy * cp];
+      gl.uniformMatrix4fv(P.u.uModel, false, put(Mt, [gx, gyv, gz], [T.x + sy * T.gz, T.y + T.gy, T.z + cy * T.gz]));
+      drawMesh(gl, m.gun);
+    }
     const hw = D.tr / 2, hl = D.wb / 2, st = -(v.steer || 0) * D.steer * 0.8;
     for (const [lx, lz, s] of [[hw, hl, st], [-hw, hl, st], [hw, -hl, 0], [-hw, -hl, 0]]) {
       gl.uniformMatrix4fv(P.u.uModel, false, this._wheelMat(M, lx, D.wr, lz, s, v.wheel || 0));
@@ -25890,6 +26063,16 @@ export class WarVehicles {
     if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
     this._each(v => this._drawOne(v, P, gl, true));
     gl.uniform3f(P.u.uTint, 1, 1, 1);
+    const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
+  }
+  // 窓のガラス（透明の段。壊れた車は割れてない）
+  drawGlass(f) {
+    if (!this.list.length) return;
+    const r = this.r, gl = this.gl, P = r.P.glass;
+    r._bindLight(P, f);
+    gl.uniformMatrix4fv(P.u.uVP, false, r.vp);
+    if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
+    this._each(v => { const m = this.mesh[v.type]; if (!m.glass || v.dead) return; gl.uniformMatrix4fv(P.u.uModel, false, this._mat(v)); drawMesh(gl, m.glass); });
     const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
   }
   drawShadow() {
@@ -26783,7 +26966,7 @@ WarFlags.prototype._drawMines = function (f, L) {
 };
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
-@@@@ FILE src/ui/book.js text 10680
+@@@@ FILE src/ui/book.js text 10713
 // 資料室（手順書と資料）。中身はゲームのデータ（id付き）から作るので、仕様とずれない。
 import { onTap } from './input.js';
 import { Scroller, esc } from './widgets.js';
@@ -26855,7 +27038,7 @@ export class Book {
     return MAP_LIST.map(id => { const m = MAPS[id]; return `<h3>${esc(m.name)} <small>${esc(m.en)}</small></h3><p>${esc(m.desc)}</p><p class="note">${{ day: '昼', dusk: '夕方', night: '夜', dawn: '明け方' }[m.time] || ''} · ${m.levels.length}階 · 突入口: ${(m.spawn.swat || []).map(s => s.name).join('、')}</p>`; }).join('');
   }
   guns() {
-    const ids = Object.keys(WEAPONS);
+    const ids = Object.keys(WEAPONS).filter(id => !WEAPONS[id].mount);
     const cur = this.sub && WEAPONS[this.sub] ? this.sub : ids[0];
     const groups = {};
     for (const id of ids) { const W = WEAPONS[id]; const k = (W.side === 'sus' ? '容疑者側の' : '') + CAT_NAME[W.cat]; (groups[k] = groups[k] || []).push(id); }
@@ -27090,9 +27273,10 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 72746
+@@@@ FILE src/ui/hud.js text 77287
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
-import { BTN, INFO, ICONS } from './hudlayout.js';
+import { BTN, INFO, ICONS, VEH_BTNS, VBTN, VEH_PROFILES } from './hudlayout.js';
+import { VEH } from '../war/vehicles.js';
 import { onTap } from './input.js';
 import { C, CS, LH, isWallish } from '../engine/world.js';
 import { M } from '../engine/data/materials.js';
@@ -27145,6 +27329,10 @@ export class Hud {
     this.info.vitals = el('div', 'hud-vitals', '<div class="sqp"><span>分隊ポイント</span><b>0</b><em></em></div><div class="hp"><i></i><b></b></div><div class="plates"></div><div class="st"></div>');
     this.info.ammo = el('div', 'hud-ammo', '<div class="mode"></div><div class="row"><div class="cnt"><b>0</b><span>/0</span></div></div><div class="mags"></div>');
     this.info.subs = el('div', 'hud-subs'); this.subs = this.info.subs;
+    // 乗り物の様子（12-04）: 車の名前・席・速さ（銃座は銃の熱）・車の傷み。乗り物の HUD で動かせる
+    this.info.vehp = el('div', 'hud-veh', '<div class="nm"><b></b><span></span></div><div class="row"><span class="sp"></span><div class="bar"><i></i></div></div>'); this.vehEl = this.info.vehp;
+    // 席の一覧（12-04 02:37。本家は右下に席の一覧・F1〜F8 でその席へ）: 押せる札（data-btn="seat0"〜）
+    this.info.seats = el('div', 'hud-seats'); this.seatsEl = this.info.seats;
     for (const [id, e] of Object.entries(this.info)) { e.dataset.info = id; r.appendChild(e); }
     // 中央の物
     this.cross = el('div', 'hud-cross', '<i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i>'); r.appendChild(this.cross);
@@ -27168,8 +27356,6 @@ export class Hud {
     this.dmg = el('div', 'hud-dmg'); r.appendChild(this.dmg);
     this.prog = el('div', 'hud-prog', '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg"/></svg><div class="lb"></div>'); r.appendChild(this.prog);
     this.prompt = el('div', 'hud-prompt'); r.appendChild(this.prompt);
-    // 乗り物の表示（12-04）: 車の名前・席・速さ・車の傷み
-    this.vehEl = el('div', 'hud-veh', '<div class="nm"><b></b><span></span></div><div class="row"><span class="sp"></span><div class="bar"><i></i></div></div>'); r.appendChild(this.vehEl);
     this.banner = el('div', 'hud-banner'); r.appendChild(this.banner);
     this.mirror = el('div', 'hud-mirror'); r.appendChild(this.mirror);
     // のぞいている間（ミラー・オプティワンド）
@@ -27190,7 +27376,7 @@ export class Hud {
     // リロードの進み（11-26 22:56）: ボタンのまわりの矢印の輪が、リロードが終わるまでに一周する（銃・リロードの種類ごとの時間どおり）
     this.btn.reload.insertAdjacentHTML('beforeend', '<svg class="rl-prog" viewBox="-3 -3 46 46" aria-hidden="true"><circle cx="20" cy="20" r="18" class="t"/><circle cx="20" cy="20" r="18" class="f" transform="rotate(-90 20 20)"/><g class="h"><path d="M24.6 2 L19.4 -1.6 L19.4 5.6z"/></g></svg>');
     // 編集の道具
-    this.editBar = el('div', 'hud-editbar', `<div class="r1"><div class="grip" role="button" aria-label="この欄を動かす"><i></i><i></i><i></i></div><div class="nm">項目を選択</div><button data-a="hide">隠す</button></div>
+    this.editBar = el('div', 'hud-editbar', `<div class="r1"><button class="prof" data-p="prof" hidden aria-label="編集する HUD（歩兵・乗り物）を切り替える">歩兵の HUD</button><div class="grip" role="button" aria-label="この欄を動かす"><i></i><i></i><i></i></div><div class="nm">項目を選択</div><button data-a="hide">隠す</button></div>
       <div class="r2"><label>大きさ <input type="range" min="0.6" max="1.8" step="0.05" data-k="s"></label>
       <label>濃さ <input type="range" min="0.15" max="1" step="0.05" data-k="o"></label></div>
       <label class="sprl" hidden>ダッシュの位置 <input type="range" min="1" max="2.4" step="0.05" data-k="spr"></label>
@@ -27227,14 +27413,21 @@ export class Hud {
     if (def.ay === 't') py = Math.max(sf.t, 6) + y * k; else if (def.ay === 'b') py = st.h - Math.max(sf.b, 4) - y * k; else py = st.h / 2 + y * k;
     return [px, py];
   }
+  // 乗り物の HUD の組（乗っている間・編集で選んだ間。'g.d' 地上・運転 など。歩兵なら null）。設定は hud（歩兵）と hudVeh[組]
+  get profL() { return this.editing ? (this.editProf && this.editProf !== 'inf' ? this.editProf : null) : (this.vehProf || null); }
+  get vehL() { return !!this.profL; }
   layout() {
     if (!this.stage.w) return;
-    const k = this.k(), H = this.S.hud || {};
+    const prof = this.profL, vehL = !!prof;
+    const k = this.k(), H = (vehL ? (this.S.hudVeh || {})[prof] : this.S.hud) || {};
     const op = this.S.hudOpacity ?? 0.85;
-    for (const [id, def] of Object.entries(BTN)) {
+    for (const [id, def0] of Object.entries(BTN)) {
       // 投げ物のボタン（大規模戦）は、前の「投げ物・装備」のボタンを動かしていればその場所を引き継ぐ
-      const e = this.btn[id], ov = H[id] || (id === 'nade' && H.gear) || {};
+      const e = this.btn[id], ov = H[id] || (id === 'nade' && !vehL && H.gear) || {};
+      const vb = vehL && VBTN[prof] && VBTN[prof][id], def = vb ? { ...def0, ...vb } : def0;
       let hide = !!ov.hide;
+      // 乗り物の HUD: 乗り物で使わないボタンは出さない。歩兵の HUD: 乗り物だけのボタン（席・視点）は出さない
+      if (vehL ? !VEH_BTNS.has(id) : def.vehOnly) hide = true;
       if (def.pve && !this.mode.pve) hide = true;
       if (def.pvpOnly && !this.mode.pvp) hide = true;
       if (def.pvp && !this.mode.drone) hide = true;
@@ -27247,7 +27440,7 @@ export class Hud {
       // 編集のときも、このモードで使わないボタン（大規模戦の 警告・調べる・暗視 など）は出さない（11-19 14:03）
       // 11-19 23:27: 編集の時もここで隠す（前は薄くなるだけで、監視カメラ・命令・警告などが出ていた）。
       // 編集は大規模戦の配置: 作り直す前の物（命令・警告・調べる・暗視・ドローン・監視カメラ・出現地点）は出さない。射撃場だけの物は置けるように出す
-      if (this.editing) hide = !!(def.pve || def.pvp || def.pvpOnly || def.noWar);
+      if (this.editing) hide = !!(def.pve || def.pvp || def.pvpOnly || def.noWar) || (vehL ? !VEH_BTNS.has(id) : !!def.vehOnly);
       e.classList.toggle('hidden', hide);
       const [x, y] = this.posOf(def, ov);
       const s = (ov.s || 1) * def.s * k;
@@ -27262,7 +27455,7 @@ export class Hud {
       const sc = (ov.s || 1) * k;
       e.style.left = x + 'px'; e.style.top = y + 'px';
       e.style.transform = `translate(-50%,-50%) scale(${sc})`;
-      e.classList.toggle('hidden', (!!ov.hide && !this.editing) || (id === 'squad' && !((this.mode.pve && !this.editing) || (this.mode.war && !this.mode.range && this.S.squadList))) || (id === 'minimap' && this.S.minimap === false) || (id === 'subs' && (this.mode.war || (this.S.subtitles === false && !this.editing))));
+      e.classList.toggle('hidden', (!!ov.hide && !this.editing) || (id === 'squad' && !((this.mode.pve && !this.editing) || (this.mode.war && !this.mode.range && this.S.squadList))) || (id === 'minimap' && this.S.minimap === false) || (id === 'subs' && (this.mode.war || (this.S.subtitles === false && !this.editing))) || ((id === 'vehp' || id === 'seats') && !vehL));
       if (this.editing) e.style.opacity = ov.hide ? 0.25 : 1; else e.style.opacity = '';
     }
     // 移動スティック: 位置（固定のとき・待っているときの場所）・大きさ・濃さ・ダッシュの判定位置は HUD の設定（H.stick）
@@ -27582,24 +27775,31 @@ export class Hud {
       }
       // 乗り物（12-04）: 乗る・降りるのボタンと席のボタン。乗っている間は、席に合わせて歩く・撃つボタンを隠す
       {
-        const V = v.veh, vk = V ? V.state + '|' + V.lb + '|' + (V.seatOK ? 1 : 0) : '';
+        const V = v.veh, vk = V ? V.state + '|' + V.lb + '|' + (V.view || '') : '';
         if (this.cache.veh !== vk) {
           this.cache.veh = vk;
           if (this.btn.veh) { this.btn.veh.classList.toggle('na', !V || !V.state); const lb = this.btn.veh.querySelector('.lb'); if (lb) lb.textContent = V ? V.lb : ''; }
-          if (this.btn.seat) { this.btn.seat.classList.toggle('na', !V || V.state !== 'in'); this.btn.seat.classList.toggle('dis', !V || !V.seatOK); const lb = this.btn.seat.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? '席' : ''; }
+          if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || V.view !== 'third'); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? '視点' : ''; }
         }
-        const rk = V && V.state === 'in' ? (V.kind === 3 ? 'open' : 'in') : '';
-        if (this.cache.vehRoot !== rk) { this.cache.vehRoot = rk; this.root.classList.toggle('inveh', rk === 'in'); this.root.classList.toggle('openveh', rk === 'open'); }
+        const rk = V && V.state === 'in' ? V.view : '';
+        const pk = V && V.state === 'in' ? V.prof : null;
+        if (this.vehProf !== pk) { this.vehProf = pk; if (!this.editing) this.layout(); }
+        if (this.cache.vehRoot !== rk) { this.cache.vehRoot = rk; this.root.classList.toggle('inveh', rk === 'third'); this.root.classList.toggle('openveh', rk === 'arms' || rk === 'gun'); this.root.classList.toggle('gunveh', rk === 'gun'); }
         const on = !!(V && V.state === 'in');
         if (this.cache.vehOn !== on) { this.cache.vehOn = on; this.vehEl.classList.toggle('on', on); }
         if (on) {
-          const t = V.name + '|' + V.seat + '|' + V.kmh + '|' + Math.round(V.hp * 100);
+          const t = V.name + '|' + V.seat + '|' + V.kmh + '|' + Math.round(V.hp * 100) + '|' + (V.heat == null ? '' : Math.round(V.heat * 20) + (V.hot ? 'h' : ''));
           if (this.cache.vehT !== t) {
             this.cache.vehT = t;
             this.vehEl.querySelector('.nm b').textContent = V.name; this.vehEl.querySelector('.nm span').textContent = V.seat;
-            this.vehEl.querySelector('.sp').textContent = V.kmh + ' km/h';
+            // 銃座: 速さの代わりに銃の熱（焼けて止まっている間は「冷却中」）
+            this.vehEl.querySelector('.sp').textContent = V.heat != null ? (V.hot ? `${V.gunName} 冷却中` : `${V.gunName} 熱 ${Math.round(V.heat * 100)}%`) : V.kmh + ' km/h';
+            this.vehEl.classList.toggle('hot', !!V.hot);
             const bi = this.vehEl.querySelector('.bar i'); bi.style.width = Math.round(V.hp * 100) + '%'; bi.classList.toggle('low', V.hp < 0.35);
           }
+          // 席の一覧: 番号・席の名前。自分の席は明るく、ほかの人の席は人の印で押せない
+          const sk = V.seats.map(q => q.n + (q.mine ? 'm' : q.taken ? 't' : 'f')).join('|');
+          if (this.cache.seatsT !== sk) { this.cache.seatsT = sk; this.seatsEl.innerHTML = V.seats.map((q, i) => `<div class="st${q.mine ? ' me' : q.taken ? ' tk' : ''}" data-btn="seat${i}" role="button" aria-label="${q.n}"><b>${i + 1}</b><span>${q.n}</span></div>`).join(''); }
         }
       }
       if (this.btn.rally) { const rk = (v.rally ? 1 : 0) + '|' + (v.rally && v.rally.ok ? 1 : 0) + '|' + (v.rally ? v.rally.lb : ''); if (this.cache.rally !== rk) { this.cache.rally = rk; this.btn.rally.classList.toggle('na', !v.rally); this.btn.rally.classList.toggle('dis', !!v.rally && !v.rally.ok); this.btn.rally.querySelector('.lb').textContent = v.rally ? v.rally.lb : ''; } }
@@ -27623,10 +27823,11 @@ export class Hud {
       if (this.cache.cmd !== ck) { this.cache.cmd = ck; this.btn.cmd.querySelector('.lb').textContent = ck; }
       const tk = v.team || 'gold';
       if (this.cache.team !== tk) { this.cache.team = tk; this.btn.team.style.color = TEAMCOL[tk]; this.btn.team.querySelector('.lb').textContent = TEAMJA[tk]; this.btn.cmd.style.color = TEAMCOL[tk]; }
-      this.btn.drone.classList.toggle('hidden', !v.droneOK && !this.editing);
-      if (this.btn.cams) { this.btn.cams.classList.toggle('hidden', !v.camsOK && !this.editing); this.btn.cams.classList.toggle('on', v.camOn === true); }
+      // 編集の間は配置（layout）の決めた見え方のまま（12-04: 編集の間に対戦のボタンが出ていた）
+      if (!this.editing) this.btn.drone.classList.toggle('hidden', !v.droneOK);
+      if (this.btn.cams) { if (!this.editing) this.btn.cams.classList.toggle('hidden', !v.camsOK); this.btn.cams.classList.toggle('on', v.camOn === true); }
       if (this.btn.zone) {
-        this.btn.zone.classList.toggle('hidden', !v.zoneOK && !this.editing);
+        if (!this.editing) this.btn.zone.classList.toggle('hidden', !v.zoneOK);
         const zl = v.zoneOK ? '出現: ' + (v.zoneLabel || '') : '出現地点';
         if (this.cache.zone !== zl) { this.cache.zone = zl; this.btn.zone.querySelector('.lb').textContent = zl; }
       }
@@ -27895,10 +28096,27 @@ export class Hud {
     // 編集は大規模戦の配置で見せる（タイトルの設定から開いても、作り直す前のモードのボタンを出さない）
     this._modeBak = this.mode; if (!this.mode || !this.mode.war) this.mode = { war: true, edit: true };
     this.root.classList.add('editing');
+    // 編集する HUD の組: 歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物があれば）空・操縦 → 空・同乗（押すたびに次へ）
+    const cats = new Set(Object.values(VEH).map(d => d.cat || 'ground'));
+    const PROFS = [{ id: 'inf', name: '歩兵' }, ...VEH_PROFILES.filter(q => cats.has(q.cat))];
+    this.editProf = 'inf';
     this.layout();
-    const H = settings.hud || (settings.hud = {});
+    const HH = () => { if (this.editProf === 'inf') return settings.hud || (settings.hud = {}); const V = settings.hudVeh || (settings.hudVeh = {}); return V[this.editProf] || (V[this.editProf] = {}); };
     const bar = this.editBar;
-    const defOf = (id) => id === 'stick' ? STICK_DEF : id.startsWith('i_') ? INFO[id.slice(2)] : BTN[id];
+    const prof = bar.querySelector('.prof');
+    const showProf = () => {
+      const q = PROFS.find(x => x.id === this.editProf) || PROFS[0], veh = q.id !== 'inf';
+      prof.textContent = q.name + 'の HUD'; prof.classList.toggle('on', veh); this.vehEl.classList.toggle('on', veh);
+      if (veh) {
+        const drive = !!q.drive;
+        this.vehEl.querySelector('.nm b').textContent = q.cat === 'air' ? 'HELICOPTER' : 'HUMVEE'; this.vehEl.querySelector('.nm span').textContent = drive ? '運転' : '助手';
+        this.vehEl.querySelector('.sp').textContent = '42 km/h'; this.vehEl.querySelector('.bar i').style.width = '80%';
+        this.seatsEl.innerHTML = ['運転', '助手', '後ろ左', '後ろ右', '荷台左', '荷台右'].map((n, i) => `<div class="st${(drive ? i === 0 : i === 1) ? ' me' : i === 2 ? ' tk' : ''}"><b>${i + 1}</b><span>${n}</span></div>`).join(''); this.cache.seatsT = null;
+      }
+    };
+    onTap(prof, () => { const i = PROFS.findIndex(x => x.id === this.editProf); this.editProf = PROFS[(i + 1) % PROFS.length].id; this.sel = null; for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel'); bar.querySelector('.nm').textContent = '項目を選択'; showProf(); this.layout(); placeBar(); });
+    prof.hidden = false;
+    const defOf = (id) => id === 'stick' ? STICK_DEF : id.startsWith('i_') ? INFO[id.slice(2)] : this.profL && VBTN[this.profL] && VBTN[this.profL][id] ? { ...BTN[id], ...VBTN[this.profL][id] } : BTN[id];
     const pick = (id) => {
       this.sel = id;
       for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel');
@@ -27906,7 +28124,7 @@ export class Hud {
       if (e) e.classList.add('sel');
       const def = defOf(id);
       bar.querySelector('.nm').textContent = def ? def.name : id;
-      const ov = H[id] || {};
+      const ov = HH()[id] || {};
       bar.querySelector('[data-k="s"]').value = ov.s || 1;
       bar.querySelector('[data-k="o"]').value = ov.o ?? (id === 'stick' ? 0.55 : (settings.hudOpacity ?? 0.85));
       bar.querySelector('[data-k="spr"]').value = ov.spr ?? 1.25;
@@ -27971,13 +28189,13 @@ export class Hud {
     let drag = null;
     this._editDown = (e) => {
       let t = e.target, id = null;
-      while (t && t !== this.root) { if (t.dataset && t.dataset.edit) { id = t.dataset.edit; break; } if (t.dataset && t.dataset.info) { id = 'i_' + t.dataset.info; break; } if (t.dataset && t.dataset.btn) { id = t.dataset.btn; break; } if (t === bar) return; t = t.parentNode; }
+      while (t && t !== this.root) { if (t.dataset && t.dataset.edit) { id = t.dataset.edit; break; } if (t.dataset && t.dataset.info) { id = 'i_' + t.dataset.info; break; } if (t.dataset && t.dataset.btn && BTN[t.dataset.btn]) { id = t.dataset.btn; break; } if (t === bar) return; t = t.parentNode; }
       if (!id) return;
       e.preventDefault(); e.stopPropagation();
       pick(id);
       const [sx, sy] = this.stage.toStage(e.clientX, e.clientY);
       const def = defOf(id);
-      const ov = H[id] || {};
+      const ov = HH()[id] || {};
       drag = { id, sx, sy, x0: ov.x ?? def.x, y0: ov.y ?? def.y, pid: e.pointerId, def };
       try { this.root.setPointerCapture(e.pointerId); } catch (er) { /* なし */ }
     };
@@ -27987,7 +28205,7 @@ export class Hud {
       const k = this.k(), d = drag.def;
       let dx = (sx - drag.sx) / k, dy = (sy - drag.sy) / k;
       const lr = this.S.handed === 'left' ? (d.ax === 'l' ? 'r' : d.ax === 'r' ? 'l' : 'c') : d.ax;
-      const ov = H[drag.id] || (H[drag.id] = {});
+      const H = HH(), ov = H[drag.id] || (H[drag.id] = {});
       ov.x = Math.round(drag.x0 + (lr === 'r' ? -dx : lr === 'c' && this.S.handed === 'left' ? -dx : dx));
       ov.y = Math.round(drag.y0 + ((ov.ay || d.ay) === 'b' ? -dy : dy));
       delete ov.preset;
@@ -27998,15 +28216,15 @@ export class Hud {
     this.root.addEventListener('pointermove', this._editMove, true);
     this.root.addEventListener('pointerup', this._editUp, true);
     const inputs = bar.querySelectorAll('input');
-    inputs.forEach(inp => { inp.oninput = () => { if (!this.sel) return; const ov = H[this.sel] || (H[this.sel] = {}); ov[inp.dataset.k] = +inp.value; this.layout(); onSave(settings); }; });
+    inputs.forEach(inp => { inp.oninput = () => { if (!this.sel) return; const H = HH(), ov = H[this.sel] || (H[this.sel] = {}); ov[inp.dataset.k] = +inp.value; this.layout(); onSave(settings); }; });
     const btns = {};
     bar.querySelectorAll('button').forEach(b => { btns[b.dataset.a] = b; });
-    onTap(btns.hide, () => { if (!this.sel) return; const ov = H[this.sel] || (H[this.sel] = {}); ov.hide = !ov.hide; pick(this.sel); this.layout(); onSave(settings); });
-    onTap(btns.reset1, () => { if (!this.sel) return; delete H[this.sel]; pick(this.sel); this.layout(); onSave(settings); });
+    onTap(btns.hide, () => { if (!this.sel) return; const H = HH(), ov = H[this.sel] || (H[this.sel] = {}); ov.hide = !ov.hide; pick(this.sel); this.layout(); onSave(settings); });
+    onTap(btns.reset1, () => { if (!this.sel) return; delete HH()[this.sel]; pick(this.sel); this.layout(); onSave(settings); });
     let armed = false;
-    onTap(btns.resetAll, () => { if (!armed) { armed = true; btns.resetAll.textContent = 'もう一度押して初期化'; setTimeout(() => { armed = false; btns.resetAll.textContent = 'すべて初期化'; }, 2500); return; } armed = false; btns.resetAll.textContent = 'すべて初期化'; for (const k of Object.keys(H)) delete H[k]; delete settings.hudBarPos; this.layout(); onSave(settings); });
+    onTap(btns.resetAll, () => { if (!armed) { armed = true; btns.resetAll.textContent = 'もう一度押して初期化'; setTimeout(() => { armed = false; btns.resetAll.textContent = 'すべて初期化'; }, 2500); return; } armed = false; btns.resetAll.textContent = 'すべて初期化'; const H = HH(); for (const k of Object.keys(H)) delete H[k]; delete settings.hudBarPos; this.layout(); onSave(settings); });
     onTap(btns.done, () => {
-      this.editing = false;
+      this.editing = false; this.editProf = 'inf'; this.vehEl.classList.toggle('on', !!this.vehProf); this.cache.seatsT = null;
       if (this._modeBak) { this.mode = this._modeBak; this._modeBak = null; }
       this.root.classList.remove('editing');
       for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel');
@@ -28061,7 +28279,7 @@ export function buildPlan(w, def, s = 4) {
   return { levels, s };
 }
 
-@@@@ FILE src/ui/hudlayout.js text 17337
+@@@@ FILE src/ui/hudlayout.js text 19535
 // HUD のボタンの既定の配置（CODモバイル／PUBGモバイルを参考）。基準は 844×390 の横画面。
 // ax: 'l'|'r'|'c'（左右の基準）、ay: 't'|'b'|'c'。x, y は基準からの距離（中心まで）、s は直径、o は濃さ。
 // 設定の hud[id] = { x, y, s, o, hide } で上書きする（HUD の編集）。
@@ -28098,7 +28316,8 @@ export const BTN = {
   rally: { name: 'ビーコンを置く（分隊長・分隊ポイント 200）', ax: 'l', ay: 't', x: 218, y: 40, s: 40, icon: 'rally', warOnly: true },
   // 乗り物（12-04）: 近くに乗れる車がある間「乗る」、乗っている間「降りる」と「席」（空いた次の席へ）
   veh: { name: '乗る・降りる（近くに味方の車がある間）', ax: 'r', ay: 'b', x: 300, y: 200, s: 52, icon: 'veh', warOnly: true },
-  seat: { name: '席を替える（車に乗っている間）', ax: 'r', ay: 'b', x: 300, y: 262, s: 44, icon: 'seat', warOnly: true },
+  // 見え方（車の外から・自分の目）。運転・車の中の席の間
+  view: { name: '視点（車の外から・自分の目）', ax: 'r', ay: 'b', x: 376, y: 262, s: 44, icon: 'view', warOnly: true, vehOnly: true },
   zoom: { name: 'スコープの倍率', ax: 'r', ay: 't', x: 258, y: 92, s: 36, icon: 'zoom', zoomOnly: true },
   light: { name: 'ライト', ax: 'r', ay: 't', x: 170, y: 92, s: 36, icon: 'light' },
   nvg: { name: '暗視装置', ax: 'r', ay: 't', x: 126, y: 92, s: 36, icon: 'nvg', noWar: true },
@@ -28120,7 +28339,25 @@ export const INFO = {
   vitals: { name: '体力', ax: 'c', ay: 'b', x: -230, y: 22, s: 30, w: 150 },
   ammo: { name: '弾', ax: 'c', ay: 'b', x: 210, y: 26, s: 38, w: 110 },
   subs: { name: '字幕', ax: 'c', ay: 'b', x: 0, y: 78, s: 30, w: 340 },
+  // 乗り物（12-04）: 乗っている間の車の名前・席・速さ・傷み（乗り物の HUD だけ）
+  vehp: { name: '乗り物の様子', ax: 'c', ay: 'b', x: 0, y: 72, s: 30, w: 300, vehOnly: true },
+  // 席の一覧（本家: 乗っている間、右下に席とキー F1〜F8 の一覧。押した席へ移る）。押せる札を横に並べる
+  seats: { name: '席の一覧（押すとその席へ）', ax: 'c', ay: 'b', x: 0, y: 112, s: 30, w: 330, vehOnly: true },
 };
+// 乗り物の HUD（12-04 02:20「乗り物時の hud は歩兵とは別で編集できるように」・02:37「地上・水上・空で個別に。運転席とそれ以外でも変わる」）:
+//  乗り物の大まかな種類（地上・空。水上は地上と同じ HUD）× 運転（操縦）とそれ以外の席で、別々に配置を持つ（設定の hudVeh[組]）
+export const VEH_PROFILES = [
+  { id: 'g.d', name: '地上・運転', cat: 'ground', drive: true },
+  { id: 'g.p', name: '地上・同乗', cat: 'ground', drive: false },
+  { id: 'a.d', name: '空・操縦', cat: 'air', drive: true },
+  { id: 'a.p', name: '空・同乗', cat: 'air', drive: false },
+];
+export const profOf = (cat, drive) => (cat === 'air' ? 'a' : 'g') + (drive ? '.d' : '.p');
+// 乗り物で使うボタンだけ出す（どの席で出るかは席の見え方で決める。運転・中の席は撃つ・歩くボタンを隠す。銃座・荷台は撃つボタンを出す）
+export const VEH_BTNS = new Set(['veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
+// 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
+const VB_G = { veh: { x: 250, y: 196, s: 54 }, view: { x: 318, y: 196 } };
+export const VBTN = { 'g.d': VB_G, 'g.p': VB_G, 'a.d': VB_G, 'a.p': VB_G };
 export const ICONS = {
   loadout: '<path d="M4 8h11l2-2h3v4h-3l-1 1H8l-1 3H5l1-3H4z" fill="currentColor"/><path d="M6 17h12M15 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   cams: '<path d="M3 8l12-3 2 6-12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="15.2" cy="9.2" r="1.3" fill="currentColor"/><path d="M8 13l1 4H5M17 9l4-1v4l-4 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -28163,7 +28400,8 @@ export const ICONS = {
   gad: '<rect x="3" y="8" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8V5h6v3M3 13h18" fill="none" stroke="currentColor" stroke-width="2"/>',
   // 敵に印: 目と小さな菱形
   veh: '<path d="M3 15v-3.5L5.2 7h9.6l2.6 4.5H21V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11.3h8.6M10.5 7.2v4" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/>',
-  seat: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  view: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>',
+  seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね
@@ -28602,7 +28840,7 @@ export class Input {
   }
 }
 
-@@@@ FILE src/ui/loadout.js text 16057
+@@@@ FILE src/ui/loadout.js text 16069
 // 装備の画面: 左に枠（主武器・照準・…）、右にその枠の候補と説明。作戦は自分とAI隊員4人、対戦は陣営ごと。
 import { onTap } from './input.js';
 import { Scroller, esc } from './widgets.js';
@@ -28673,7 +28911,7 @@ export class LoadoutEditor {
     const lo = this.cur(), side = this.side();
     const P = lo.primary || {}, W = WEAPONS[P.id];
     const S2 = lo.secondary || {}, W2 = WEAPONS[S2.id];
-    const allowedP = this.kind === 'pvp' ? PVP_ALLOWED[side].primary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return (x.side === 'swat' || x.side === 'both') && x.cat !== 'pistol' && id !== 'taser'; });
+    const allowedP = this.kind === 'pvp' ? PVP_ALLOWED[side].primary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return !x.mount && (x.side === 'swat' || x.side === 'both') && x.cat !== 'pistol' && id !== 'taser'; });
     const allowedS = this.kind === 'pvp' ? PVP_ALLOWED[side].secondary : Object.keys(WEAPONS).filter(id => { const x = WEAPONS[id]; return (x.side === 'swat' || x.side === 'both') && (x.cat === 'pistol' || id === 'taser'); });
     const att = (spec, k) => { const cur = curAtt(spec, k); return (attachOptions(spec.id)[k] || []).map(v => ({ v, label: ATTACH[k][v].name, sub: attSub(k, v, spec.id), on: cur === v })); };
     const ak = slot.replace(/2$/, '');
@@ -29611,7 +29849,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 85770
+@@@@ FILE src/ui/style.css text 87567
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
@@ -30074,11 +30312,13 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 倒れている間: 這うスティック・一時停止・GIVE UP・倒れている表示だけ（11-27 14:22: スティックも出す） */
 #hud.downed .hb:not([data-btn="pause"]):not([data-btn="comm"]), #hud.downed .hud-cross, #hud.downed .hud-reticle, #hud.downed .hud-scope, #hud.downed .hud-ammo, #hud.downed .hud-breath, #hud.downed .hud-prompt { visibility: hidden !important; pointer-events: none !important; }
 /* 乗り物（12-04）: 車の中（運転・中の席）は撃つ・歩くボタンを隠す（降りる・席・印・要請・リロードは残す）。荷台（撃てる席）は体を動かすボタンだけ隠す */
-#hud.inveh .hb:not([data-btn="pause"]):not([data-btn="comm"]):not([data-btn="veh"]):not([data-btn="seat"]):not([data-btn="spot"]):not([data-btn="reload"]), #hud.inveh .hud-cross, #hud.inveh .hud-reticle, #hud.inveh .hud-scope, #hud.inveh .hud-breath, #hud.inveh .hud-prompt, #hud.inveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
-#hud.openveh .hb[data-btn="crouch"], #hud.openveh .hb[data-btn="vault"], #hud.openveh .hb[data-btn="jump"], #hud.openveh .hb[data-btn="melee"], #hud.openveh .hb[data-btn="pick"], #hud.openveh .hb[data-btn="leanL"], #hud.openveh .hb[data-btn="leanR"], #hud.openveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
-.hud-veh { position: absolute; left: 50%; bottom: calc(var(--sb) + 14px); transform: translateX(-50%); display: none; padding: 4px 10px; border-radius: 5px; background: rgba(8,12,18,.5); font-family: var(--f-body); color: #e8ecef; pointer-events: none; white-space: nowrap; }
+#hud.inveh .hb:not([data-btn="pause"]):not([data-btn="comm"]):not([data-btn="veh"]):not([data-btn="view"]):not([data-btn="spot"]):not([data-btn="reload"]), #hud.inveh .hud-cross, #hud.inveh .hud-reticle, #hud.inveh .hud-scope, #hud.inveh .hud-breath, #hud.inveh .hud-prompt, #hud.inveh .hud-ammo, #hud.inveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
+#hud.openveh .hb[data-btn="view"], #hud.openveh .hb[data-btn="crouch"], #hud.openveh .hb[data-btn="vault"], #hud.openveh .hb[data-btn="jump"], #hud.openveh .hb[data-btn="melee"], #hud.openveh .hb[data-btn="pick"], #hud.openveh .hb[data-btn="leanL"], #hud.openveh .hb[data-btn="leanR"], #hud.openveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
+.hud-veh { position: absolute; display: none; padding: 4px 10px; border-radius: 5px; background: rgba(8,12,18,.5); font-family: var(--f-body); color: #e8ecef; pointer-events: none; white-space: nowrap; }
 .hud-veh.on { display: flex; gap: 10px; align-items: center; }
-#hud.openveh .hud-veh { bottom: calc(var(--sb) + 52px); }
+/* HUD の編集: 歩兵の HUD と乗り物の HUD の切り替え（押すたびに入れ替わる） */
+.hud-editbar .prof[hidden] { display: none; }
+.hud-editbar .prof.on { background: rgba(120,190,255,.28); outline: 1px solid rgba(160,210,255,.7); }
 .hud-veh .nm { display: flex; gap: 6px; align-items: baseline; font-size: 11px; }
 .hud-veh .nm b { letter-spacing: .06em; }
 .hud-veh .nm span { opacity: .8; }
@@ -30087,6 +30327,18 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-veh .bar { width: 72px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
 .hud-veh .bar i { display: block; height: 100%; background: #8fd16a; }
 .hud-veh .bar i.low { background: #ff6a4a; }
+.hud-veh.hot .sp { color: #ff8a5a; }
+/* 席の一覧（本家の右下の席の一覧・F1〜F8）: 押すとその席へ。自分の席は明るく、ほかの人の席は暗く押せない */
+.hud-seats { position: absolute; display: none; gap: 4px; pointer-events: none; font-family: var(--f-body); white-space: nowrap; }
+#hud.inveh .hud-seats, #hud.openveh .hud-seats, #hud.editing .hud-seats { display: flex; }
+.hud-seats .st { pointer-events: auto; display: flex; align-items: baseline; gap: 4px; padding: 4px 7px; border-radius: 5px; background: rgba(8,12,18,.55); color: #e8ecef; font-size: 11px; border: 1px solid rgba(255,255,255,.16); }
+.hud-seats .st b { font-size: 12px; opacity: .85; }
+.hud-seats .st.me { background: rgba(120,190,255,.38); border-color: rgba(170,215,255,.85); }
+.hud-seats .st.tk { opacity: .45; pointer-events: none; }
+.hud-seats .st.tk span::after { content: '●'; margin-left: 3px; font-size: 8px; vertical-align: middle; }
+.hud-seats .st.down { background: rgba(255,255,255,.3); }
+/* 銃座: 撃つボタンと照準は残す。構える・リロード・自分の銃・弾の数・投げ物などは隠す */
+#hud.gunveh .hb[data-btn="ads"], #hud.gunveh .hb[data-btn="reload"], #hud.gunveh .hb[data-btn="wpn1"], #hud.gunveh .hb[data-btn="wpn2"], #hud.gunveh .hb[data-btn="nade"], #hud.gunveh .hb[data-btn="gad"], #hud.gunveh .hb[data-btn="heal"], #hud.gunveh .hb[data-btn="fmode"], #hud.gunveh .hb[data-btn="breath"], #hud.gunveh .hb[data-btn="zoom"], #hud.gunveh .hb[data-btn="light"], #hud.gunveh .hud-ammo { visibility: hidden !important; pointer-events: none !important; }
 .hud-downp { position: absolute; left: 50%; bottom: calc(var(--sb) + 196px); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 4px; min-width: 190px; padding: 6px 14px 7px; background: rgba(8,12,18,.62); border-radius: 6px; font-family: var(--f-body); color: #fff; pointer-events: none; z-index: 3; }
 .hud-downp.on { display: flex; }
 .hud-downw { position: absolute; left: calc(max(var(--sl), 10px) + 14px); top: calc(var(--st) + 150px); display: none; flex-direction: column; gap: 1px; padding: 5px 10px 6px; background: rgba(8,10,12,.55); border-left: 2px solid #c8463a; border-radius: 2px; text-shadow: 0 1px 2px #000; }
@@ -30585,7 +30837,7 @@ export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
 
-@@@@ FILE src/war/ai.js text 79283
+@@@@ FILE src/war/ai.js text 83326
 // 大規模戦のボット（2: 11-13 の作り直し。research/WARBIT.md の 15）
 // 分隊: 目標の拠点へ、2人組ごとに少しずつ違う道で進む（ときどき横へ回り込む道）。仲間と 3m より近づかない。
 // 撃ち合い: 見えた敵へ、近くの遮蔽物の後ろへ移りながら撃つ。遮蔽物の後ろでは「のぞいて撃つ・隠れる」をくり返す
@@ -30605,6 +30857,7 @@ import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
 import { hrand } from '../engine/rng.js';
 import { smokeBetween, ROCKET } from '../engine/nades.js';
+import { VEH, vehById, seatOf } from './vehicles.js';
 
 export const SQUAD = 8;           // 分隊の人数（BattleBit: research/WARBIT.md の 3）
 const SCAN_EVERY = 6;             // 見回す間隔（ステップ）
@@ -30793,6 +31046,8 @@ function think(S, w, a, dt, ctx) {
   const inp = baseInput(a);
   inp.stance = 0;
   if (a.down) return downThink(S, w, a, inp, ctx, sk, dt);
+  // 乗り物（12-04 第 2 段）: 乗っている間は席で（銃座・荷台なら撃つ）。降りる時を決める
+  if (a.veh) return rideThink(S, w, a, inp, ctx, sk, dt);
   if (a.act) { inp.mx = 0; inp.mz = 0; inp.stance = a.act.k === 'revive' ? 1 : a.stance; return inp; }
   // 地雷を置いた: 銃へ戻す
   if (ai.mineBack && S.t >= ai.mineBack) { ai.mineBack = 0; pushAct(inp, { a: 'switch', slot: 0 }); }
@@ -30839,9 +31094,65 @@ function think(S, w, a, dt, ctx) {
   else if (ai.tgtPos && S.t - (ai.seenT ?? -1e9) < SEC(S, ai.clearing != null ? 22 : 9) && ai.tgtId != null) { if (lost(S, w, a, inp, ctx, sk, dt)) return inp; }
   else if (ai.look && S.t - ai.lookT < SEC(S, 1.5)) { const e = eyeAI(S, a); inp.yaw = turnToward(a.yaw, yawTo(ai.look[0] - e[0], ai.look[2] - e[2]), sk.turn * Math.PI / 180 * dt); inp.pitch = a.pitch * 0.9; ai.lookLock = true; }
 
+  // ---- 味方の運転する車が近くに止まっていれば乗る（目標の拠点が遠い時）
+  if (!tgt && boardThink(S, w, a, inp, ctx, sk, dt)) return inp;
   // ---- 目標の拠点へ（または拠点で守る）。音の方へ振り向いている間は、向きを変えずに歩く（振り向きを道の向きで消さない）
   objective(S, w, a, inp, ctx, sk, dt);
   ai.lookLock = false;
+  return inp;
+}
+
+// ---- 乗り物（12-04 第 2 段。本家ではボットが運転しないので、ここでも乗るだけ）
+// 乗る: 味方が運転席にいて、ゆっくり（2m/s まで）、空いた席がある車が 30m 以内。目標の拠点が車から 90m より遠い。
+//  銃座が空いていれば銃座、なければ運転席のほかの空いた席。降りてから 20 秒は乗らない
+function boardThink(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai;
+  if (!S.veh || !S.veh.length || S.t - (ai.vehOutT ?? -1e9) < SEC(S, 20)) return false;
+  if (ai.board == null || (S.t + a.id) % 30 === 0) {
+    ai.board = null;
+    const g = goalOf(S, a);
+    let best = null, bd = 30;
+    for (const v of S.veh) {
+      if (v.dead || v.team !== a.team || v.seats[0] == null || Math.abs(v.spd) > 2) continue;
+      // 空いた席の数より多くは向かわない（みんなで 1 台へ走らない）
+      const free = v.seats.filter((q, i) => i > 0 && q == null).length;
+      if (free <= 0 || S.actors.filter(b => b.ai && b.ai.board === v.id).length >= free) continue;
+      if (g && Math.hypot(g.x - v.x, g.z - v.z) < 90) continue;
+      const d = Math.hypot(v.x - a.x, v.z - a.z); if (d < bd) { bd = d; best = v; }
+    }
+    if (best) ai.board = best.id;
+  }
+  const v = ai.board != null ? vehById(S, ai.board) : null;
+  if (!v || v.dead || v.seats[0] == null || Math.abs(v.spd) > 2) { ai.board = null; return false; }
+  const D = VEH[v.type];
+  let seat = D.seats.findIndex((s, i) => s.gun && v.seats[i] == null);
+  if (seat < 0) seat = D.seats.findIndex((s, i) => i > 0 && v.seats[i] == null);
+  if (seat < 0) { ai.board = null; return false; }
+  const s = D.seats[seat], dx = s.door[0], dz = s.door[1];
+  const px = v.x + dz * Math.sin(v.yaw) + dx * Math.cos(v.yaw), pz = v.z + dz * Math.cos(v.yaw) - dx * Math.sin(v.yaw);
+  if (Math.hypot(px - a.x, pz - a.z) < 1.6 || Math.hypot(v.x - a.x, v.z - a.z) < D.L / 2 + 0.9) { pushAct(inp, { a: 'vehIn', id: v.id, seat }); ai.board = null; return true; }
+  moveToPoint(S, w, a, inp, [px, pz, v.y], ctx, sk, dt, { sprint: Math.hypot(px - a.x, pz - a.z) > 8, face: true });
+  return true;
+}
+// 乗っている間: 降りる（車がひどく傷んだ・運転する人がいない・止まったまま・目標の拠点の近くで止まった）。銃座と荷台は敵を撃つ
+function rideThink(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai, v = vehById(S, a.veh.id), s = seatOf(S, a);
+  inp.mx = 0; inp.mz = 0; inp.stance = 0;
+  if (!v || !s) return inp;
+  ai.vehStill = Math.abs(v.spd) < 1 ? (ai.vehStill || 0) + dt : 0;
+  const g = goalOf(S, a), dGoal = g ? Math.hypot(g.x - v.x, g.z - v.z) : 1e9;
+  if (v.hp < v.hp0 * 0.25 || (v.seats[0] == null && ai.vehStill > 1.5) || (ai.vehStill > 1.2 && dGoal < 70) || ai.vehStill > 15) {
+    pushAct(inp, { a: 'vehOut' }); ai.vehOutT = S.t; return inp;
+  }
+  if (!s.gun && !s.fire) return inp;
+  // 撃つ: 見回して敵を見つけ、狙えたら撃つ（銃座は 350m まで）
+  if ((S.t + a.id) % SCAN_EVERY === 0) scan(S, w, a, ctx, sk);
+  let tgt = ai.tgt != null ? S.byId[ai.tgt] : null;
+  if (tgt && (!tgt.alive || tgt.down || S.t - (ai.seenT ?? -1e9) >= SEC(S, 3))) { ai.tgt = null; tgt = null; }
+  if (!tgt) { inp.yaw = a.yaw; inp.pitch = a.pitch * 0.95; return inp; }
+  const d = Math.hypot(tgt.x - a.x, tgt.z - a.z), visible = S.t - ai.seenT < SCAN_EVERY * 2;
+  const err = aimAtTgt(S, a, inp, visible ? tgt : null, sk, dt, visible);
+  if (visible && S.t >= (ai.reactAt || 0) && d < (s.gun ? 350 : 220)) trigger(S, a, inp, s.gun ? { ...sk, burst: [4, 9] } : sk, err < (d > 60 ? 0.025 : 0.07));
   return inp;
 }
 
@@ -32659,7 +32970,7 @@ function fixItems(ww, gone, made, hid) {
   for (const d of hid) { let x = 0, z = 0; for (const p of d.pts) { x += p[0]; z += p[2]; } drop(C.it[ck(x / d.pts.length, z / d.pts.length)].decos, d); }
 }
 
-@@@@ FILE src/war/guns.js text 2378
+@@@@ FILE src/war/guns.js text 2576
 // 大規模戦の銃の効き方（BattleBit 寄り。research/WARBIT.md の 5）
 // 体力 100。頭の倍率: SMG・拳銃 1.2（重い拳銃は 1.5）、狙撃 1.9、ほか 1.5（BattleBit Wiki の Stats）。手足 0.75（独自）。
 // 距離の減衰: 連射の速い銃ほど早く落ちる。DMR はほとんど落ちず、狙撃は遠いほど上がる（800m で胴1発。BattleBit の偵察兵の説明）。
@@ -32668,7 +32979,7 @@ import { WEAPONS } from '../engine/data/weapons.js';
 
 const CAL = { '556': 30, '545': 31, '762x39': 34, '762x51': 40, '9mm': 27, '46': 25, '45': 33, '57': 24, '9x18': 24, '32': 21, '357': 48, '50ae': 70, '12g': 13, saw: 13 };
 // 12-03: Wiki の武器の表から足した（AUG A3 31・FAL 40・G3 37・PP19 25・Kriss Vector 22・P90 28・Scorpion EVO 26・M9 32・USP 30・Glock 18 19）
-const BY_ID = { m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31, aug: 31, sa58: 40, g3: 37, bizon: 25, vector: 22, p90: 28, evo3: 26, m92: 32, usp: 30, g18: 19 };
+const BY_ID = { m2hb: 60, kord: 60, m4a1: 30, g36c: 31, mp5: 29, mp7: 25, ump45: 35, scarh: 42, deagle: 72, at308: 65, m249: 31, aug: 31, sa58: 40, g3: 37, bizon: 25, vector: 22, p90: 28, evo3: 26, m92: 32, usp: 30, g18: 19 };
 const cache = new Map();
 export function warGun(id) {
   let g = cache.get(id);
@@ -32679,6 +32990,8 @@ export function warGun(id) {
   if (W.cat === 'smg') { f0 = 25; f1 = 75; fm = 0.6; head = 1.2; }
   else if (W.cat === 'pistol') { f0 = 15; f1 = 50; fm = 0.55; head = W.cal === '50ae' || W.cal === '357' ? 1.5 : 1.2; }
   else if (W.cat === 'shotgun') { f0 = 10; f1 = 40; fm = 0.3; }
+  // 銃座の 12.7mm（12-04）: 2 発で倒れる（60）。遠くでもあまり弱まらない（推測）
+  else if (W.mount) { f0 = 250; f1 = 900; fm = 0.85; head = 1.5; }
   else if (W.cat === 'sniper') { f0 = 1e9; f1 = 1e9; fm = 1; head = 1.9; gain = 0.54; }
   else if (W.cat === 'rifle') {
     const semiOnly = (W.modes || []).length && !(W.modes || []).includes('auto');
@@ -33058,7 +33371,7 @@ export function buildRange(seed = 3) {
   return finishWorld(ww);
 }
 
-@@@@ FILE src/war/maps/riverbend.js text 77031
+@@@@ FILE src/war/maps/riverbend.js text 77177
 // リバーベンド（独自のマップ）: 南北に曲がって流れる川（今は水のない川床）と、その東の町・西の工場・農場・電波塔の丘・東の村・石切り場・十字路。
 // 世界 1400m 四方（まわり 100m は山。遊べるのは内側）。人数で範囲が3つ（小 500m・中 800m・大 1200m）。
 // 2（11-13 の作り直し。research/WARBIT.md の 13）: 拠点のまわりを建物と遮蔽物で埋め、拠点の間にも遮蔽物を散らす。
@@ -33295,8 +33608,9 @@ export function buildRiverbend(seed = 7) {
   ww.motor = [];
   for (const sz of ['small', 'medium', 'large']) AREAS[sz].hq.forEach(([x, z], t) => {
     const tw = AREAS[sz].hq[1 - t][0] > x ? 1 : -1;
-    const spots = [[-18, 2.3], [-25.5, -2.3], [-33, 2.3]].map(([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 }));
-    ww.motor.push({ hq: [x, z], spots });
+    const at = ([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 });
+    // 車は 2 車線に互い違い、バギー（small）は路肩の草の上（テントの手前）
+    ww.motor.push({ hq: [x, z], spots: [[-18, 2.3], [-25.5, -2.3], [-33, 2.3]].map(at), small: [[-10, 6], [-13.5, 6]].map(at) });
     occRect(Math.min(x + tw * -40, x + tw * -10), z - 6, Math.max(x + tw * -40, x + tw * -10), z + 6);
   });
 
@@ -35663,7 +35977,7 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 31189
+@@@@ FILE src/war/vehicles.js text 39558
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。BattleBit の地上の乗り物（research/WARBIT.md の 89）
 //  第 1 段: 武器のない四輪の車。US は HUMVEE・RU はガスタイガー（本家の wiki: どちらも 6 席・後ろの 2 席は荷台で後ろ向き）
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
@@ -35671,6 +35985,7 @@ export function stepRequests(S, w, ev) {
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
 import { groundAt, heightAt, pushOut } from './world.js';
+import { hrand } from '../engine/rng.js';
 // 倒す・傷つける関数は combat.js が入れる（combat.js がこのファイルを読むので、ここからは読まない）
 export const VH = { kill: null, dmg: null };
 const killActor = (...a) => VH.kill(...a), pvpDamage = (...a) => VH.dmg(...a);
@@ -35679,8 +35994,8 @@ const DEG = Math.PI / 180;
 const G = 9.81;
 // 席: x,y,z（座面の下の床の高さ y）・向き yaw（車の向きから）・降りる所 door（車の向きの x,z）。drive 運転・open 荷台（外）・fire 撃てる・arc 向けられる幅（片側）
 const SEATS6 = (zf, zr, zb, yIn, yBed, side) => [
-  { x: 0.5, y: yIn, z: zf, yaw: 0, drive: true, door: [side, zf], nm: '運転席' },
-  { x: -0.5, y: yIn, z: zf, yaw: 0, door: [-side, zf], nm: '助手席' },
+  { x: 0.5, y: yIn, z: zf, yaw: 0, drive: true, door: [side, zf], nm: '運転' },
+  { x: -0.5, y: yIn, z: zf, yaw: 0, door: [-side, zf], nm: '助手' },
   { x: 0.5, y: yIn, z: zr, yaw: 0, door: [side, zr], nm: '後ろ左' },
   { x: -0.5, y: yIn, z: zr, yaw: 0, door: [-side, zr], nm: '後ろ右' },
   { x: 0.46, y: yBed, z: zb, yaw: Math.PI, open: true, fire: true, arc: 110 * DEG, door: [0.65, zb - 1.3], nm: '荷台左' },
@@ -35688,8 +36003,9 @@ const SEATS6 = (zf, zr, zb, yIn, yBed, side) => [
 ];
 export const VEH = {
   // HUMVEE（M1151 の大きさ: 長さ 4.9・幅 2.2・高さ 1.9・軸距 3.3m。37 インチのタイヤ）
+  // cat: 大まかな種類（ground 地上・water 水上・air 空）。HUD の組を分ける（水上は地上と同じ HUD）
   humvee: {
-    name: 'HUMVEE', jp: 'ハンヴィー', L: 4.9, W: 2.2, H: 1.92, wb: 3.3, tr: 1.84, wr: 0.46,
+    name: 'HUMVEE', jp: 'ハンヴィー', cat: 'ground', L: 4.9, W: 2.2, H: 1.92, wb: 3.3, tr: 1.84, wr: 0.46,
     hp: 1000, vmax: 22, vrev: 6.5, acc: 4.4, brk: 10, steer: 0.54, lat: 10, respawn: 180,
     // 弾の当たる箱（車体の下・車室）。荷台（後ろ 1.1m）の上は空いている
     hull: [[-1.1, 0.38, -2.45, 1.1, 1.25, 2.45], [-1.06, 1.25, -1.38, 1.06, 1.92, 0.88]],
@@ -35698,14 +36014,43 @@ export const VEH = {
   },
   // ガスタイガー（本家の RU の車。GAZ ティーグルの大きさ: 長さ 5.3・幅 2.3・高さ 2.15m。背が高く、窓が小さい）
   tigr: {
-    name: 'GAS TIGER', jp: 'ガスタイガー', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
+    name: 'GAS TIGER', jp: 'ガスタイガー', cat: 'ground', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
     hp: 1050, vmax: 22, vrev: 6.5, acc: 4.2, brk: 10, steer: 0.54, lat: 10, respawn: 180,
     hull: [[-1.15, 0.4, -2.65, 1.15, 1.3, 2.65], [-1.1, 1.3, -1.5, 1.1, 2.15, 0.95]],
     circ: [[-1.5, 1.15], [0, 1.15], [1.5, 1.15]],
     seats: SEATS6(0.16, -0.88, -2.1, 0.62, 0.82, 1.8),
   },
 };
+// 武器のある車（本家: HUMVEE に M2 の機関銃をのせた物は 5 席）。上の銃座の人が撃つ。中の 4 席は同じ。荷台の 2 席はない
+//  RU の物はガスタイガーにコルド（12.7mm）。本家の名前・席は資料がないので、US の物に合わせた（推測）
+const gunner = (zr, y) => ({ x: 0, y, z: zr, yaw: 0, open: true, gun: true, turret: true, door: [1.75, zr], nm: '銃座' });
+VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 300,
+  seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
+  // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
+  turret: { gun: 'm2hb', x: 0, y: 1.93, z: -0.42, gy: 0.42, gz: 0.5, len: 1.62, pitch: [-0.21, 0.7], rate: 2.6 } };
+VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 300,
+  seats: [...VEH.tigr.seats.slice(0, 4), gunner(-0.5, 1.2)],
+  turret: { gun: 'kord', x: 0, y: 2.15, z: -0.5, gy: 0.4, gz: 0.5, len: 1.68, pitch: [-0.21, 0.7], rate: 2.6 } };
+// 四輪バギー（本家: 2 席・武器なし）。運転も後ろの席も外（撃たれる）。後ろの人は銃を撃てる。軽くて速いが弱い
+VEH.quad = {
+  name: 'QUAD BIKE', jp: '四輪バギー', cat: 'ground', small: true, L: 2.05, W: 1.18, H: 1.15, wb: 1.28, tr: 0.96, wr: 0.3,
+  hp: 320, vmax: 25, vrev: 6, acc: 6.8, brk: 10, steer: 0.62, lat: 11, respawn: 180,
+  hull: [[-0.55, 0.22, -1.0, 0.55, 0.72, 1.0]],
+  circ: [[-0.5, 0.62], [0.5, 0.62]],
+  seats: [
+    { x: 0, y: 0.36, z: 0.0, yaw: 0, drive: true, open: true, straddle: true, door: [1.05, 0.05], nm: '運転' },
+    { x: 0, y: 0.5, z: -0.52, yaw: 0, open: true, fire: true, straddle: true, arc: 150 * DEG, door: [-1.05, -0.45], nm: '後ろ' },
+  ],
+};
 export const VEH_OF_TEAM = ['humvee', 'tigr'];
+export const ARMED_OF_TEAM = ['humvee_m2', 'tigr_mg'];
+// 銃座の銃（撃つ人の銃は使わない）: 1 分の発射数・弾の速さ・口径・ばらつき（度）・1 発で上がる熱（1 で焼けて止まる）・冷める速さ（/秒）
+//  本家の値は資料がない。弾は尽きず、撃ち続けると熱で止まる（推測。M2 は 550 発/分・890m/s、コルドは 650 発/分・860m/s が実物）
+export const MOUNTS = {
+  // 撃ち続けると 9 秒ほどで焼けて止まり、3 秒ほど冷ます
+  m2hb: { name: 'M2', rpm: 550, vel: 890, cal: '50bmg', spread: 0.3, heat: 0.025, cool: 0.12 },
+  kord: { name: 'コルド', rpm: 650, vel: 860, cal: '50bmg', spread: 0.34, heat: 0.0213, cool: 0.12 },
+};
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。HUMVEE は RPG 2 発・C4 2 個（推測。本家の wiki に値はない）
 export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60 };
 // 弾の、車への強さ（人への強さ × この値）。5.56mm 1 発で 1 ほど
@@ -35743,7 +36088,13 @@ function toLocal(v, x, y, z, out) { return dirToLocal(v, x - v.x, y - v.y, z - v
 export const seatOf = (S, a) => { const v = a && a.veh ? vehById(S, a.veh.id) : null; return v ? VEH[v.type].seats[a.veh.seat] : null; };
 export function vehById(S, id) { if (!S.veh) return null; for (const v of S.veh) if (v.id === id) return v; return null; }
 // 人の座り方（体の形 computePose の p.seat）: 1 運転・2 車の中・3 荷台（撃てる）
-export function seatKind(S, a) { const s = seatOf(S, a); return !s ? 0 : s.drive ? 1 : s.open ? 3 : 2; }
+// 座り方の番号（体の形・見え方）: 1 車の運転・2 車の中・3 荷台（銃を持つ）・4 バギーの運転（またがる）・5 バギーの後ろ（またがって銃）・6 銃座（立って銃座の取っ手）
+export const seatCode = (s) => !s ? 0 : s.turret ? 6 : s.straddle ? (s.drive ? 4 : 5) : s.drive ? 1 : s.open ? 3 : 2;
+export function seatKind(S, a) { return seatCode(seatOf(S, a)); }
+// 見え方: 'third' 車の後ろの上から（運転・中の席）・'arms' 自分の目で自分の銃・'gun' 自分の目で銃座の銃
+export function seatView(S, a) { const s = seatOf(S, a); return !s ? null : s.gun ? 'gun' : s.fire ? 'arms' : 'third'; }
+// 自分の銃を持つ席か（体の形で銃を持つ）
+export const holdsGun = (code) => code === 3 || code === 5;
 // 弾・爆発を車体で受ける席か（車の中）
 export const covered = (S, a) => { const s = seatOf(S, a); return !!(s && !s.open); };
 
@@ -35809,7 +36160,8 @@ export function vehHome(S, w, t, k, type) {
   }
   // マップに車の置き場があれば、そこ（本陣の後ろの道の上）
   const mp = (w.motor || []).find(q => Math.hypot(q.hq[0] - hx, q.hq[1] - hz) < 1);
-  if (mp && mp.spots[k] && vehFits(S, w, type, mp.spots[k].x, mp.spots[k].z, mp.spots[k].yaw, { people: false })) return mp.spots[k];
+  const L = mp && (VEH[type].small ? mp.small : mp.spots);
+  if (L && L[k] && vehFits(S, w, type, L[k].x, L[k].z, L[k].yaw, { people: false })) return L[k];
   const found = [];
   const tryAt = (x, z, yaw) => { if (!inRect(x, z) || !vehFits(S, w, type, x, z, yaw)) return false; for (const f of found) if (Math.hypot(f.x - x, f.z - z) < 6.5) return false; found.push({ x, z, yaw }); return true; };
   if (best) {
@@ -35833,13 +36185,19 @@ export function vehHome(S, w, t, k, type) {
   }
   return found[k] || null;
 }
-// 試合の始め: 本陣ごとに車を置く（大きさで台数。小 1・中 2・大 3）
+// 試合の始め: 本陣ごとに車を置く（大きさで台数）。車は道の上、バギーは路肩
+//  小: 車 1・バギー 1 / 中: 車 1・機関銃の車 1・バギー 2 / 大: 車 2・機関銃の車 1・バギー 2
+export const VEH_LIST = { small: [['car', 1], ['quad', 1]], medium: [['car', 1], ['armed', 1], ['quad', 2]], large: [['car', 2], ['armed', 1], ['quad', 2]] };
 export function spawnVehicles(S, w) {
   S.veh = []; S.vehQ = []; S.vehN = 0;
-  const n = { small: 1, medium: 2, large: 3 }[S.m.size] ?? 1;
+  const list = VEH_LIST[S.m.size] || VEH_LIST.small;
   for (let t = 0; t < 2; t++) {
-    const type = VEH_OF_TEAM[t];
-    for (let k = 0; k < n; k++) { const h = vehHome(S, w, t, k, type); if (h) makeVehicle(S, type, t, h.x, h.z, h.yaw, w); }
+    let kc = 0, kq = 0;
+    for (const [kind, n] of list) for (let i = 0; i < n; i++) {
+      const type = kind === 'car' ? VEH_OF_TEAM[t] : kind === 'armed' ? ARMED_OF_TEAM[t] : 'quad';
+      const h = vehHome(S, w, t, kind === 'quad' ? kq++ : kc++, type);
+      if (h) makeVehicle(S, type, t, h.x, h.z, h.yaw, w);
+    }
   }
 }
 
@@ -35861,6 +36219,8 @@ export function vehEnter(S, w, a, ev, o = {}) {
   const v = o.id != null ? vehById(S, o.id) : vehNear(S, a);
   if (!v || v.dead || v.team !== a.team || a.veh || !a.alive || a.down || a.drag != null) return false;
   const D = VEH[v.type];
+  // 車を名指しした時も、近く（車体から 2.6m）・ゆっくり（4m/s まで）でなければ乗れない
+  if (o.id != null) { toLocal(v, a.x, v.y, a.z, _l0); const ex = Math.max(0, Math.abs(_l0[0]) - D.W / 2), ez = Math.max(0, Math.abs(_l0[2]) - D.L / 2); if (Math.hypot(ex, ez) > 2.6 || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) return false; }
   let seat = o.seat != null && v.seats[o.seat] == null ? o.seat : -1;
   if (seat < 0 && v.seats[0] == null) seat = 0;
   if (seat < 0) {
@@ -35899,7 +36259,7 @@ export function vehExit(S, w, a, ev, o = {}) {
   if (!spot && !o.force) return false;
   if (!spot) { const p = vehToWorld(v, 0, D.H + 0.05, 0, _l1); spot = { x: p[0], y: p[1], z: p[2] }; }
   v.seats[s0] = null;
-  a.veh = null; a.seatK = 0;
+  a.veh = null; a.seatK = 0; a.mountW = null;
   a.x = spot.x; a.y = spot.y; a.z = spot.z; a.yaw = v.yaw + D.seats[s0].yaw;
   a.vx = Math.sin(v.yaw) * v.spd * 0.5; a.vz = Math.cos(v.yaw) * v.spd * 0.5; a.vy = 0; a.ground = true;
   a.st = 0; a.stance = 0;
@@ -35930,11 +36290,13 @@ function placeSeat(S, v, i, a, inp, dt) {
     let d = Math.atan2(Math.sin(inp.yaw - base), Math.cos(inp.yaw - base));
     d = clamp(d, -s.arc, s.arc);
     a.yaw = base + d; a.pitch = clamp(inp.pitch || 0, -0.9, 1.1);
-  } else if (!s.fire) { a.yaw = base; a.pitch = s.drive ? 0 : clamp((inp && inp.pitch) || 0, -0.5, 0.5); }
+  } else if (s.gun) { a.yaw = v.yaw + (v.tYaw || 0); a.pitch = v.tPitch || 0; }
+  else if (!s.fire) { a.yaw = base; a.pitch = s.drive ? 0 : clamp((inp && inp.pitch) || 0, -0.5, 0.5); }
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
   a.vx = fx * v.spd; a.vz = fz * v.spd; a.vy = 0; a.mvx = 0; a.mvz = 0;
   a.st = 0; a.stance = 0; a.lean = 0; a.sprint = false; a.ground = true; a.air = false; a.vault = null; a.spd = 0;
-  a.seatK = s.drive ? 1 : s.open ? 3 : 2;
+  a.seatK = seatCode(s);
+  a.mountW = s.gun ? VEH[v.type].turret.gun : null;
 }
 export function hitsVeh(S, x, z, r) {
   for (const v of S.veh || []) {
@@ -35954,10 +36316,10 @@ export function stepVehicles(S, w, dt, ev) {
     const a = S.byId[id];
     if (!a || !a.veh || a.veh.id !== v.id || a.veh.seat !== i) { v.seats[i] = null; continue; }
     if (!a.alive || a.down) {
-      if (a.alive && a.down) vehExit(S, w, a, ev, { force: true }); else { v.seats[i] = null; a.veh = null; a.seatK = 0; }
+      if (a.alive && a.down) vehExit(S, w, a, ev, { force: true }); else { v.seats[i] = null; a.veh = null; a.seatK = 0; a.mountW = null; }
     }
   }
-  for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; }
+  for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; a.mountW = null; }
   for (const v of S.veh) stepOne(S, w, v, dt, ev);
   // 車どうし
   for (let i = 0; i < S.veh.length; i++) for (let j = i + 1; j < S.veh.length; j++) bump(S.veh[i], S.veh[j], ev);
@@ -36133,7 +36495,7 @@ export function damageVeh(S, v, d, by, ev, why) {
     const a = v.seats[i] != null ? S.byId[v.seats[i]] : null;
     v.seats[i] = null;
     if (!a) continue;
-    a.veh = null; a.seatK = 0;
+    a.veh = null; a.seatK = 0; a.mountW = null;
     if (a.alive) { a.lastHit = { by: killer ? killer.id : -1, t: S.t, part: 'chest', kind: 'vehboom' }; killActor(S, a, killer && killer.team !== a.team ? killer : null, ev, 'vehboom', 'chest'); }
   }
   // 車の爆発（まわりの人へ。壊した人の手柄）
@@ -36161,9 +36523,20 @@ export function rayVeh(S, ox, oy, oz, dx, dy, dz, maxT, skip = -1) {
         best = { v, t: h.t, nx: n[0], ny: n[1], nz: n[2] };
       }
     }
+    // 銃座の盾（銃と一緒に回る）: 銃座の向きの座標で
+    if (D.turret && !v.dead) {
+      const T = D.turret, c = Math.cos(v.tYaw || 0), s = Math.sin(v.tYaw || 0);
+      const qx = _ro[0] - T.x, qy = _ro[1] - T.y, qz = _ro[2] - T.z;
+      _tq[0] = qx * c - qz * s; _tq[1] = qy; _tq[2] = qx * s + qz * c;
+      _td[0] = _rd[0] * c - _rd[2] * s; _td[1] = _rd[1]; _td[2] = _rd[0] * s + _rd[2] * c;
+      for (const b of SHIELD) { const h = slab(_tq, _td, b, maxT); if (h && (!best || h.t < best.t)) best = { v, t: h.t, nx: -dx, ny: -dy, nz: -dz, shield: true }; }
+    }
   }
   return best;
 }
+// 銃座の盾（銃座の向きの座標。前の板と左右の斜めの板）。上は目の高さの下まで（銃の上から狙える）
+export const SHIELD = [[-0.5, 0.04, 0.56, 0.5, 0.54, 0.62], [0.5, 0.04, 0.2, 0.62, 0.5, 0.6], [-0.62, 0.04, 0.2, -0.5, 0.5, 0.6]];
+const _tq = [0, 0, 0], _td = [0, 0, 0];
 function slab(o, d, b, maxT) {
   let t0 = 0, t1 = maxT, ax = -1, sg = 0;
   for (let k = 0; k < 3; k++) {
@@ -36207,16 +36580,59 @@ export function blastVeh(S, b, ev) {
   }
 }
 // 弾が車に当たった
-export function bulletVeh(S, v, dmg, by, ev) {
+export function bulletVeh(S, v, dmg, by, ev, cal) {
   const sh = S.byId[by];
   if (sh && sh.team === v.team && S.war && !S.rules.ff) return;
-  damageVeh(S, v, dmg * VBULLET, by, ev, 'bullet');
+  // 12.7mm（銃座の機関銃）は車を 3 倍傷める
+  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1), by, ev, 'bullet');
 }
 // 描く・HUD 用: 車の速さ km/h
 export const kmh = (v) => Math.round(Math.abs(v.spd) * 3.6);
 // 車の中でできる動作（ほかの動作は捨てる）
 const VEH_OK = new Set(['vehOut', 'vehSeat', 'reload', 'gear', 'long', 'switch', 'mode', 'light', 'zoom', 'spot', 'req', 'warRedeploy', 'warClass', 'cancel', 'det', 'm320', 'fmode']);
 export function vehBlocks(S, a, ac) { return !VEH_OK.has(ac.a); }
+
+// ---- 銃座（12-04 第 2 段）: 撃つ人の向きへ銃を回し（速さに上限）、引き金で撃つ。弾は尽きないが、撃ち続けると熱で止まる
+export function turretMuzzle(v, out = [0, 0, 0], dir = [0, 0, 0]) {
+  const T = VEH[v.type].turret, ty = v.tYaw || 0, tp = v.tPitch || 0;
+  const px = T.x + Math.sin(ty) * T.gz, pz = T.z + Math.cos(ty) * T.gz, py = T.y + T.gy;
+  vehToWorld(v, px, py, pz, out);
+  const wy = v.yaw + ty;
+  dir[0] = Math.sin(wy) * Math.cos(tp); dir[1] = Math.sin(tp); dir[2] = Math.cos(wy) * Math.cos(tp);
+  out[0] += dir[0] * T.len; out[1] += dir[1] * T.len; out[2] += dir[2] * T.len;
+  return out;
+}
+const _mz = [0, 0, 0], _md = [0, 0, 0];
+export function stepMount(S, w, a, v, inp, dt, ev) {
+  const D = VEH[v.type], T = D.turret, M = MOUNTS[T.gun];
+  if (!T || !M) return;
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  // 向き（撃つ人の見ている向きへ。車の向きからの角度）
+  const want = inp && Number.isFinite(inp.yaw) ? wrap(inp.yaw - v.yaw) : (v.tYaw || 0);
+  const wp = clamp(inp && Number.isFinite(inp.pitch) ? inp.pitch : 0, T.pitch[0], T.pitch[1]);
+  v.tYaw = wrap((v.tYaw || 0) + clamp(wrap(want - (v.tYaw || 0)), -T.rate * dt, T.rate * dt));
+  v.tPitch = (v.tPitch || 0) + clamp(wp - (v.tPitch || 0), -T.rate * dt, T.rate * dt);
+  a.yaw = v.yaw + v.tYaw; a.pitch = v.tPitch;
+  const g = v.gun || (v.gun = { heat: 0, lock: false, cd: 0, n: 0 });
+  g.heat = Math.max(0, g.heat - (g.lock ? M.cool * 1.6 : M.cool) * dt);
+  if (g.lock && g.heat < 0.35) { g.lock = false; ev.push({ e: 'mountCool', id: a.id, v: v.id }); }
+  if (g.cd > 0) g.cd -= dt;
+  if (!(inp && inp.fire) || g.lock) { if (g.cd < 0) g.cd = 0; return; }
+  while (g.cd <= 0) {
+    g.cd += 60 / M.rpm; g.n++;
+    g.heat += M.heat;
+    turretMuzzle(v, _mz, _md);
+    // ばらつき（車が速いほど広い）
+    const sp = (M.spread + Math.min(1.2, Math.abs(v.spd) * 0.05)) * Math.PI / 180;
+    const ry = (hrand(a.id, S.t, 501 + g.n) - 0.5) * 2 * sp, rp = (hrand(a.id, S.t, 777 + g.n) - 0.5) * 2 * sp;
+    const yy = v.yaw + v.tYaw + ry, pp = v.tPitch + rp;
+    const dx = Math.sin(yy) * Math.cos(pp), dy = Math.sin(pp), dz = Math.cos(yy) * Math.cos(pp);
+    S.bullets.push({ x: _mz[0], y: _mz[1], z: _mz[2], vx: dx * M.vel, vy: dy * M.vel, vz: dz * M.vel, pen: 2600, pen0: 2600, k: 1, owner: a.id, team: a.team, wid: T.gun, cal: M.cal, am: 'ap', t: 0, dist: 0, pellet: false, tr: g.n % 3 === 0, lag: 0, skip: a.id, less: false });
+    a.stats && (a.stats.sh = (a.stats.sh || 0) + 1);
+    ev.push({ e: 'shot', id: a.id, wid: T.gun, mount: v.id, x: _mz[0], y: _mz[1], z: _mz[2], dx, dy, dz, n: g.n });
+    if (g.heat >= 1) { g.heat = 1; g.lock = true; ev.push({ e: 'mountHot', id: a.id, v: v.id }); break; }
+  }
+}
 
 @@@@ FILE src/war/world.js text 21676
 // WAR BIT の世界: 地形（hs m ごとの高さの格子）＋箱（壁・床・屋根・塀・岩など。材質と耐久つき）＋坂の板（階段）＋円柱（木・柱）。
@@ -36829,7 +37245,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 123561
+@@@@ FILE tests/run_all.mjs text 126578
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（WAR BIT: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -37684,6 +38100,27 @@ try {
     const bar = await page.evaluate(() => ({ fl: [...document.querySelectorAll('#hud .hud-obj .wb .fl')].map(e => e.textContent).join(''), tk: document.querySelectorAll('#hud .hud-obj .wb .tk').length, hidden: ['use', 'shout', 'cmd', 'team', 'nvg', 'loadout'].filter(b => { const e = document.querySelector('#hud .hb[data-btn="' + b + '"]'); return !e || e.classList.contains('hidden'); }).length }));
     rec('WAR BIT', '上の帯に拠点（A から順）と両チームのチケット・旧モードのボタン（調べる・警告・命令・暗視）と射撃場のボタンは出さない', bar.fl === 'BCDE' && bar.tk === 2 && bar.hidden === 6, JSON.stringify(bar));
     await shot('WAR-HUD');
+    // 乗り物（12-04）: 本陣の車のそばで「乗る」→ 運転（W で進む）→ 席 → 降りる。乗っている間は乗り物の HUD（歩兵と別の配置）
+    {
+      const near = await page.evaluate(() => { const g = window.__app.game, p = g.p, v = g.S.veh.find(q => q.team === p.team && q.type !== 'quad'); p.x = v.x + Math.cos(v.yaw) * 2; p.z = v.z - Math.sin(v.yaw) * 2; p.y = v.y + 0.1; return { id: v.id, x: v.x, z: v.z }; });
+      await page.waitForTimeout(600);
+      const b0 = await page.evaluate(() => { const b = document.querySelector('#hud .hb[data-btn="veh"]'); const r = b.getBoundingClientRect(); return { na: b.classList.contains('na'), lb: b.textContent, x: r.left, y: r.top }; });
+      await tapAt(await center('#hud .hb[data-btn="veh"]'), 81);
+      await page.waitForTimeout(700);
+      const in1 = await page.evaluate(() => { const g = window.__app.game, b = document.querySelector('#hud .hb[data-btn="veh"]'), r = b.getBoundingClientRect(); return { veh: g.p.veh, cls: document.querySelector('#hud').className, panel: document.querySelector('#hud .hud-veh.on') ? document.querySelector('#hud .hud-veh').textContent : '', fire: getComputedStyle(document.querySelector('#hud .hb[data-btn="fire"]')).visibility, lb: b.textContent, x: r.left, y: r.top }; });
+      await page.keyboard.down('KeyW'); await page.waitForTimeout(2200); await page.keyboard.up('KeyW');
+      const mv = await page.evaluate((n) => { const v = window.__app.game.S.veh.find(q => q.id === n.id); return Math.hypot(v.x - n.x, v.z - n.z); }, near);
+      await shot('WAR-乗り物-運転');
+      const seatsTxt = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-seats .st')].map(e => e.textContent).join('/'));
+      await tapAt(await center('#hud .hud-seats .st[data-btn="seat1"]'), 82); await page.waitForTimeout(300);
+      const seat = await page.evaluate(() => window.__app.game.p.veh && window.__app.game.p.veh.seat);
+      await page.waitForTimeout(1500);
+      await tapAt(await center('#hud .hb[data-btn="veh"]'), 83); await page.waitForTimeout(600);
+      const out = await page.evaluate(() => ({ veh: window.__app.game.p.veh, cls: document.querySelector('#hud').className }));
+      rec('WAR BIT', '乗り物: 車のそばで「乗る」→ 運転席・乗り物の HUD（降りるの場所が歩兵と別・撃つボタンを隠す・車の様子・席の一覧）→ W で進む → 席の一覧で助手席へ → 降りる',
+        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1運転/.test(seatsTxt) && /2助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
+        `乗る ${JSON.stringify(b0)}・中 ${JSON.stringify({ ...in1, cls: undefined })}・進んだ ${mv.toFixed(1)}m・席の一覧 ${seatsTxt}・席 ${seat}・降りた ${!out.veh}`);
+    }
     // 点（11-19）: 倒した点が照準の下に出る（合計と内訳。続けて入ると足す）。スコア表に点の列
     {
       const pt = await page.evaluate(async () => {
@@ -43467,12 +43904,13 @@ test('構えを変えると音の知らせが 1 回だけ出る（立つ→伏�
   ok(evs[0].pose === 2 && evs[1].pose === 1, `順番 ${evs.map(e => e.pose).join(',')}`);
 });
 
-@@@@ FILE tests/unit/war_vehicles.test.mjs text 16768
+@@@@ FILE tests/unit/war_vehicles.test.mjs text 23239
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）第 1 段: HUMVEE・ガスタイガー（BattleBit と同じ 6 席・後ろ 2 席は荷台で後ろ向き）
 //  置き場・乗る・運転（加速・曲がる・ブレーキ・壁）・席・降りる・弾と爆発・壊れて出直し・はねる・座った体
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
-import { VEH, VDMG, vehFits, vehById, rayVeh } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, vehFits, vehById, rayVeh, bulletVeh, covered } from '../../src/war/vehicles.js';
+import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
 import { poseInput, eyeOf } from '../../src/engine/combat.js';
@@ -43489,17 +43927,22 @@ const side = (v, d) => [v.x + Math.cos(v.yaw) * d, v.z - Math.sin(v.yaw) * d]; /
 function putBy(G, a, v, d = 1.9) { const [x, z] = side(v, d); a.x = x; a.z = z; a.y = heightAt(G.w, x, z); a.vx = a.vz = 0; }
 const run = (G, n, inp) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(G, inp())); return ev; };
 
-test('置き場: コンクエストは本陣の後ろの道の上に、小 1・中 2・大 3 台ずつ。戦場の向き・平ら・何にもめり込まない。ドミネーション・TDM はなし', () => {
-  for (const [size, n] of [['small', 1], ['medium', 2], ['large', 3]]) {
+test('置き場: コンクエストの本陣の後ろ。車は道の上（小 1・中 2（機関銃 1）・大 3（機関銃 1））、バギーは路肩（小 1・中 2・大 2）。戦場の向き・平ら・めり込まない。ドミネーション・TDM はなし', () => {
+  const want = { small: { car: 1, armed: 0, quad: 1 }, medium: { car: 1, armed: 1, quad: 2 }, large: { car: 2, armed: 1, quad: 2 } };
+  for (const size of ['small', 'medium', 'large']) {
     const G = createGame({ map: 'riverbend', mode: 'war', size, seed: 3, bots: false }); const S = G.S;
     for (let t = 0; t < 2; t++) {
       const L = S.veh.filter(v => v.team === t);
-      eq(L.length, n, `${size} チーム${t} の台数`);
+      const car = t === 0 ? 'humvee' : 'tigr', armed = t === 0 ? 'humvee_m2' : 'tigr_mg';
+      eq(L.filter(v => v.type === car).length, want[size].car, `${size} チーム${t} 車`);
+      eq(L.filter(v => v.type === armed).length, want[size].armed, `${size} チーム${t} 機関銃の車`);
+      eq(L.filter(v => v.type === 'quad').length, want[size].quad, `${size} チーム${t} バギー`);
       const [hx, hz] = S.m.hq[t], ex = S.m.hq[1 - t][0];
       for (const v of L) {
-        eq(v.type, t === 0 ? 'humvee' : 'tigr', '車の種類');
+        const q = v.type === 'quad';
         ok(Math.sign(Math.sin(v.yaw)) === Math.sign(ex - hx), `${size}: 戦場の向き yaw=${(v.yaw * DEG).toFixed(0)}`);
-        ok(Math.abs(v.x - hx) > 14 && Math.abs(v.x - hx) < 40 && Math.abs(v.z - hz) < 4, `${size}: 本陣の後ろの道 (${v.x.toFixed(0)},${v.z.toFixed(0)})`);
+        ok(Math.abs(v.x - hx) > 8 && Math.abs(v.x - hx) < 40 && Math.abs(v.z - hz) < (q ? 7 : 4), `${size} ${v.type}: 本陣の後ろ (${v.x.toFixed(0)},${v.z.toFixed(0)})`);
+        if (q) ok(Math.abs(v.z - hz) > 5, 'バギーは路肩'); else ok(Math.abs(v.z - hz) < 3, '車は道の上');
         ok(Math.sign(hx - v.x) === Math.sign(ex - hx), `${size}: 戦場と反対の側`);
         ok(Math.abs(v.pitch) < 8 / DEG && Math.abs(v.roll) < 8 / DEG, `${size}: 平ら p=${(v.pitch * DEG).toFixed(1)} r=${(v.roll * DEG).toFixed(1)}`);
         ok(vehFits({ ...S, veh: S.veh.filter(u => u !== v) }, G.w, v.type, v.x, v.z, v.yaw, { people: false }), `${size}: めり込まない`);
@@ -43642,9 +44085,9 @@ test('爆発: RPG（車体の真上で 620）2 発で壊れる。中の人も助
   ok(!me.veh, '席から外れる');
   run(G, Math.round(26 / S.dt), () => ({}));
   ok(!vehById(S, id), '残骸は消えた');
-  ok(!S.veh.some(q => q.team === me.team), 'まだ出直していない');
+  ok(!S.veh.some(q => q.team === me.team && q.type === v.type), 'まだ出直していない');
   run(G, Math.round((VEH[v.type].respawn - 26 + 1) / S.dt), () => ({}));
-  const nv = S.veh.find(q => q.team === me.team);
+  const nv = S.veh.find(q => q.team === me.team && q.type === v.type);
   ok(nv && Math.hypot(nv.x - home.x, nv.z - home.z) < 0.5 && nv.hp === nv.hp0, '3 分後に本陣で新しい車');
   ok(VDMG.rpg * 2 >= VEH.humvee.hp && VDMG.rpg < VEH.humvee.hp, 'RPG 2 発（1 発では壊れない）');
 });
@@ -43682,6 +44125,78 @@ test('座った体: 腰は床から 0.47m、足は前へ曲がる。運転は両
   for (let k = 0; k < 4; k++) step(G, { [me.id]: idle(me, { act: [{ a: 'vehSeat' }] }) });
   const p2 = poseInput(me); eq(p2.seat, 3, '荷台'); ok(p2.hold !== 'none', '銃を持つ ' + p2.hold);
 });
+
+test('機関銃の車（第 2 段）: 5 席（銃座 1）。銃座は撃つ人の向きへ回り（速さに上限）、550 発/分で撃つ。撃ち続けると 9 秒ほどで焼けて止まり、冷めると撃てる', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], v = S.veh.find(q => q.type === (me.team === 0 ? 'humvee_m2' : 'tigr_mg'));
+  eq(VEH[v.type].seats.length, 5, '5 席');
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn', seat: 4 }] }) });
+  eq(me.veh && me.veh.seat, 4, '銃座'); eq(me.seatK, 6, '立って取っ手');
+  const want = v.yaw + 1.5;
+  step(G, { [me.id]: idle(me, { yaw: want, pitch: 0.1 }) });
+  ok(Math.abs(v.tYaw) < 0.1, '一気には回らない ' + v.tYaw.toFixed(2));
+  run(G, 60, () => ({ [me.id]: idle(me, { yaw: want, pitch: 0.1 }) }));
+  ok(Math.abs(v.tYaw - 1.5) < 0.02 && Math.abs(v.tPitch - 0.1) < 0.02, `1 秒で向く ${v.tYaw.toFixed(2)} ${v.tPitch.toFixed(2)}`);
+  ok(Math.abs(me.yaw - (v.yaw + v.tYaw)) < 1e-6, '撃つ人も同じ向き');
+  let shots = 0, hotAt = -1, coolAt = -1;
+  for (let i = 0; i < 60 * 16; i++) {
+    const ev = step(G, { [me.id]: idle(me, { yaw: want, pitch: 0.1, fire: true }) });
+    for (const e of ev) { if (e.e === 'shot' && e.mount === v.id) { shots++; ok(e.wid === VEH[v.type].turret.gun, '銃座の銃'); } if (e.e === 'mountHot' && hotAt < 0) hotAt = i / 60; if (e.e === 'mountCool' && coolAt < 0) coolAt = i / 60; }
+  }
+  ok(hotAt > 6 && hotAt < 12, '焼けて止まる ' + hotAt.toFixed(1) + '秒');
+  ok(coolAt > hotAt + 2 && coolAt < hotAt + 5, '冷めると撃てる ' + (coolAt - hotAt).toFixed(1) + '秒');
+  const rate = shots / (hotAt + (16 - coolAt));
+  ok(Math.abs(rate - VEH[v.type].turret && MOUNTS[VEH[v.type].turret.gun].rpm / 60) < 1.5 || Math.abs(rate - MOUNTS[VEH[v.type].turret.gun].rpm / 60) < 1.5, '発射の速さ ' + rate.toFixed(1) + '/秒');
+  eq(me.inv.w[0].mag, me.inv.w[0].cap, '自分の銃の弾は減らない');
+});
+
+test('12.7mm: 人は 2 発で倒れ（60）、車は 5.56mm の 3 倍傷む。銃座の盾は前からの弾を止める', () => {
+  ok(warGun('m2hb').dmg === 60 && warGun('kord').dmg === 60, '60');
+  const G = game(), S = G.S, v = S.veh.find(q => q.type !== 'quad');
+  const h0 = v.hp; bulletVeh(S, v, 30, -1, [], '556'); const d556 = h0 - v.hp; bulletVeh(S, v, 30, -1, [], '50bmg'); const d50 = h0 - d556 - v.hp;
+  ok(Math.abs(d50 / d556 - 3) < 0.01, `3 倍 ${d556.toFixed(2)} / ${d50.toFixed(2)}`);
+  const G2 = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G2, {});
+  const m = G2.S.veh.find(q => q.type === 'humvee_m2'), T = VEH.humvee_m2.turret;
+  m.tYaw = 0; m.tPitch = 0;
+  // 車の前 20m から、盾の真ん中へ
+  const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+  const tx = m.x + fz * 0 + fx * (T.z + 0.6), tz = m.z + fz * (T.z + 0.6), ty = m.y + T.y + 0.3;
+  const ox = m.x + fx * 20, oz = m.z + fz * 20, oy = ty, L = Math.hypot(tx - ox, tz - oz);
+  const hv = rayVeh(G2.S, ox, oy, oz, (tx - ox) / L, 0, (tz - oz) / L, 30);
+  ok(hv && hv.shield, '盾に当たる ' + JSON.stringify(hv && { t: hv.t.toFixed(2), shield: hv.shield }));
+});
+
+test('四輪バギー（第 2 段）: 2 席（運転・後ろ）どちらも外。速い（最高 90km/h）が弱い（RPG 1 発）。後ろの人は撃てる', () => {
+  const G = game(), S = G.S, me = S.actors[0], mate = S.actors.find(b => b !== me && b.team === me.team), v = S.veh.find(q => q.type === 'quad' && q.team === me.team);
+  eq(VEH.quad.seats.length, 2, '2 席');
+  putBy(G, me, v, 1.4); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  eq(me.veh && me.veh.seat, 0, '運転'); eq(me.seatK, 4, 'またがって運転');
+  ok(!covered(S, me), '運転の人は外');
+  putBy(G, mate, v, -1.4); step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehIn' }] }) });
+  eq(mate.veh && mate.veh.seat, 1, '後ろ'); eq(mate.seatK, 5, 'またがって銃');
+  run(G, 360, () => ({ [me.id]: idle(me, { mz: 1 }), [mate.id]: idle(mate) }));
+  ok(v.spd > 18, '6 秒で ' + (v.spd * 3.6).toFixed(0) + 'km/h');
+  ok(VDMG.rpg >= VEH.quad.hp, 'RPG 1 発で壊れる');
+});
+
+test('ボットの同乗（第 2 段）: 味方が運転して止まっている車へ、近くのボットが乗る（空いた席の数まで・銃座が先）。止まったまま 15 秒・目標の近くで止まると降りる', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true }); step(G, {});
+  const S = G.S, me = S.actors[0], v = S.veh.find(q => q.type === (me.team === 0 ? 'humvee_m2' : 'tigr_mg'));
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  eq(me.veh && me.veh.seat, 0, '運転');
+  const going = () => S.actors.filter(b => b.ai && b.ai.board === v.id).length;
+  let maxGo = 0, gunAt = -1;
+  for (let i = 0; i < 60 * 8; i++) { step(G, { [me.id]: idle(me) }); maxGo = Math.max(maxGo, going()); if (gunAt < 0 && v.seats[4] != null) gunAt = i; }
+  ok(v.seats.slice(1).filter(q => q != null).length >= 3, 'ボットが乗る ' + JSON.stringify(v.seats));
+  ok(maxGo <= 4, '空いた席の数まで向かう ' + maxGo);
+  ok(gunAt >= 0, '銃座に乗った');
+  const g = S.byId[v.seats[4]];
+  ok(g && g.ai && g.seatK === 6, '銃座はボット');
+  for (let i = 0; i < 60 * 16; i++) step(G, { [me.id]: idle(me) });
+  ok(v.seats.slice(1).some(q => q == null) || v.seats.slice(1).some(q => q != null && S.byId[q].ai && S.byId[q].ai.vehStill < 15), '止まったままだと降りる（入れ替わる）');
+});
+
 
 @@@@ FILE tests/unit/war_vision.test.mjs text 4188
 // ボットの目（11-20）: 木の葉のかさの向こうは見えにくい・胸が隠れていても頭が出ていれば見つける・視野の端は走る相手にだけ気づく
