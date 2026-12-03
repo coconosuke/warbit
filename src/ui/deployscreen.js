@@ -57,16 +57,26 @@ export class DeployScreen {
       this.sq.innerHTML = `<div class="dps-h"><span>SQUAD</span><b>${esc(d.squad.name)}</b><em>${d.squad.list.filter(m => m.st !== 'dead').length}/${d.squad.list.length}</em></div>` +
         d.squad.list.map(m => `<div class="dps-m ${m.st}${m.me ? ' me' : ''}"><i>${clsIcon(m.cls)}</i><span>${esc(m.name)}</span><small>${m.st === 'dead' ? 'KIA' : m.st === 'down' ? 'DOWN' : m.st === 'wait' ? 'READY' : ''}</small></div>`).join('');
     }
-    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + d.classes.map(c => c.long).join(',');
+    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
     if (C.card !== k3) {
       C.card = k3;
+      const al0 = this.card.querySelector('.dps-al'), alTop = al0 ? al0.scrollTop : 0;
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
         const tabs = `<div class="dps-tabs"><div class="dps-tab${d.loTab !== 'att' && d.loTab !== 'att2' && d.loTab !== 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gun" role="button">銃</div><div class="dps-tab${d.loTab === 'att' ? ' on' : ''}" data-btn="dlotab" data-sub="att" role="button">付属品</div>${(d.att2 || []).length ? `<div class="dps-tab${d.loTab === 'att2' ? ' on' : ''}" data-btn="dlotab" data-sub="att2" role="button">拳銃</div>` : ''}${d.gad ? `<div class="dps-tab${d.loTab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
-        // 付属品の行（主の銃 datt・拳銃 datt2）: 1行ずつ「◀ 名前 ▶」で切り替える。下に効き目と説明（折り返して全部）
-        const attRows = (rows, btn) => (rows || []).map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-          return `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b>${cur.en ? `<em>${esc(cur.en)}</em>` : ''}${cur.fx ? `<small>${esc(cur.fx)}</small>` : ''}${cur.desc ? `<p>${esc(cur.desc)}</p>` : ''}</div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+        // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
+        //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
+        //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
+        const attRows = (rows, btn) => {
+          rows = rows || []; if (!rows.length) return '';
+          const fr = rows.find(r => r.k === d.attF) || rows[0];
+          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
+            return `<div class="dps-ar${r === fr ? ' on' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+          const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
+          const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
+          return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
+        };
         if (d.loTab === 'gad' && d.gad) {
           // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
           const r = d.gad, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
@@ -78,9 +88,7 @@ export class DeployScreen {
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.secName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` + attRows(d.att2, 'datt2');
         } else if (d.loTab === 'att') {
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            // 1行ずつ「◀ 名前 ▶」で切り替える（小さい画面でも全部の枠が見える）。下に効き目
-            (d.att || []).map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-              return `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="datt" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b>${cur.en ? `<em>${esc(cur.en)}</em>` : ''}${cur.fx ? `<small>${esc(cur.fx)}</small>` : ''}${cur.desc ? `<p>${esc(cur.desc)}</p>` : ''}</div><div class="dps-ab" data-btn="datt" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+            attRows(d.att, 'datt');
         } else {
         this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}
           <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${esc(g.info)}</small></div>`).join('')}</div>
@@ -93,6 +101,21 @@ export class DeployScreen {
           <div class="dps-kv"><span>主</span><b>${esc(d.gunName)}</b></div><div class="dps-kv"><span>副</span><b>${esc(d.secName)}</b></div>
           <div class="dps-kv"><span>投げ物</span><b>${esc(d.gear)}</b></div>${c.long ? `<div class="dps-kv"><span>道具</span><b>${esc(c.long)}</b></div>` : ''}${c.tools ? `<div class="dps-kv soon"><span>${c.long ? '' : '道具'}</span><b>${esc(c.tools)}（準備中）</b></div>` : ''}`;
       }
+      // 付属品: 行の並びの送った位置を残し、選んでいる行が見えるように送る。説明が欄より長い（小さい画面）時は、
+      //  欄の中をゆっくり上下に流す（欄の大きさは変えない。指で触れている間は止まる）
+      const al = this.card.querySelector('.dps-al');
+      if (al) {
+        al.scrollTop = alTop;
+        const on = al.querySelector('.dps-ar.on');
+        if (on) { const t = on.offsetTop - al.offsetTop; if (t < al.scrollTop) al.scrollTop = t; else if (t + on.offsetHeight > al.scrollTop + al.clientHeight) al.scrollTop = t + on.offsetHeight - al.clientHeight; }
+      }
+    }
+    // 説明の欄に入りきるかは、見えてから測る（隠れている間は高さが 0）
+    const adi = d.lo ? this.card.querySelector('.dps-adi') : null;
+    if (adi && !adi.dataset.m && adi.parentNode.clientHeight > 0) {
+      adi.dataset.m = '1';
+      const over = adi.scrollHeight - (adi.parentNode.clientHeight - 12);
+      if (over > 2) { adi.style.setProperty('--ov', -Math.ceil(over) + 'px'); adi.style.animationDuration = (4 + over / 12).toFixed(1) + 's'; adi.classList.add('roll'); }
     }
     const k4 = d.cls + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + d.lo + '|' + Math.ceil(d.left) + '|' + d.queued + '|' + d.canGo + '|' + (d.msg || '');
     if (C.bot !== k4) {

@@ -200,6 +200,28 @@ export class MeshBuilder {
       this.vert([b[0] + n[0] * r1, b[1] + n[1] * r1, b[2] + n[2] * r1], n, k / seg, L, layer, col);
     }
     for (let k = 0; k < seg; k++) { const q = base + k * 2; this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); }
+    // o.inner: 厚み（m）。中の面（内向き）と両端の縁（輪）も作る。のぞく照準器の胴など、中から見える筒（12-03「デルタサイトの縁が透明で赤点が浮いている」:
+    //  外向きの面だけだと、筒の軸の上から見ると面が全部裏向きで描かれず、縁が消えていた）
+    if (o.inner) {
+      const t = o.inner, q0 = this.n;
+      for (let k = 0; k <= seg; k++) {
+        const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th);
+        const n = [u[0] * c + w[0] * s, u[1] * c + w[1] * s, u[2] * c + w[2] * s];
+        this.vert([a[0] + n[0] * (r0 - t), a[1] + n[1] * (r0 - t), a[2] + n[2] * (r0 - t)], [-n[0], -n[1], -n[2]], k / seg, 0, layer, col);
+        this.vert([b[0] + n[0] * (r1 - t), b[1] + n[1] * (r1 - t), b[2] + n[2] * (r1 - t)], [-n[0], -n[1], -n[2]], k / seg, L, layer, col);
+      }
+      for (let k = 0; k < seg; k++) { const q = q0 + k * 2; this.i.push(q, q + 3, q + 2, q, q + 1, q + 3); }
+      // 両端の縁（外の輪と中の輪をつなぐ）
+      for (const [P, r, sg] of [[a, r0, -1], [b, r1, 1]]) {
+        const c0 = this.n, nn = [ax[0] * sg, ax[1] * sg, ax[2] * sg];
+        for (let k = 0; k <= seg; k++) {
+          const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th), d = [u[0] * c + w[0] * s, u[1] * c + w[1] * s, u[2] * c + w[2] * s];
+          this.vert([P[0] + d[0] * r, P[1] + d[1] * r, P[2] + d[2] * r], nn, k / seg, 0, layer, col);
+          this.vert([P[0] + d[0] * (r - t), P[1] + d[1] * (r - t), P[2] + d[2] * (r - t)], nn, k / seg, 0, layer, col);
+        }
+        for (let k = 0; k < seg; k++) { const q = c0 + k * 2; if (sg > 0) this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); else this.i.push(q, q + 3, q + 2, q, q + 1, q + 3); }
+      }
+    }
     if (o.caps) {
       for (const [P, r, sg] of [[a, r0, -1], [b, r1, 1]]) {
         if (r <= 0) continue;

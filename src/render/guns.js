@@ -682,7 +682,8 @@ function addPistolDot(B, P, kind = 'rmr') {
   const top = P.sightY - 0.005, z = -0.045;
   if (kind === 'sro') {
     sbx(B, 0.012, top, z - 0.024, top + 0.007, z + 0.022, K.blk);
-    B.tube([0, top + 0.021, z - 0.006], [0, top + 0.021, z + 0.01], 0.0148, 0.0148, 12, LAYER.metal, K.blk, { caps: false });
+    // 丸い窓の胴: 中の面と縁もある筒（12-03「デルタサイトの縁が透明で赤点が浮いているだけ」）
+    B.tube([0, top + 0.021, z - 0.006], [0, top + 0.021, z + 0.01], 0.0148, 0.0148, 14, LAYER.metal, K.blk, { caps: false, inner: 0.0022 });
     sbx(B, 0.006, top + 0.004, z - 0.02, top + 0.009, z - 0.006, K.dg);
     P.sightY = top + 0.021; P.optic = { kind: 'sro', z, r: 0.012, y: top + 0.021 };
     return;
@@ -735,8 +736,8 @@ function addSight(B, P, kind) {
   if (kind === 'reddot') {
     const z = (z0 + z1) / 2 - 0.01;
     sbx(B, 0.012, ry, z - 0.02, ry + 0.012, z + 0.03, K.blk);
-    B.tube([0, ry + 0.03, z - 0.022], [0, ry + 0.03, z + 0.032], 0.018, 0.018, 10, LAYER.metal, K.blk, { caps: false });
-    B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 10, LAYER.metal, K.dg, { caps: false });
+    B.tube([0, ry + 0.03, z - 0.022], [0, ry + 0.03, z + 0.032], 0.018, 0.018, 12, LAYER.metal, K.blk, { caps: false, inner: 0.0022 });
+    B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 12, LAYER.metal, K.dg, { caps: false, inner: 0.0026 });
     P.sightY = ry + 0.03; P.eyeZ = z - 0.2; P.optic = { kind, z, r: 0.016, y: ry + 0.03 };
   } else if (kind === 'srs') {
     // 広窓: 長い台に四角い大きな窓（電池が台の中）
@@ -867,23 +868,30 @@ function addCant(B, P, kind) {
   const ry = P.railY ?? 0.052, z0 = P.railZ ? P.railZ[0] : -0.05, z1 = P.railZ ? P.railZ[1] : 0.05;
   const a = Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
   const tilt = (x, y, z) => B.setXf([c, s, 0, -s, c, 0, 0, 0, 1, x, y, z]);
+  // 小さなドット（RMR に近い形）の窓: 台の上に左右の柱と上のひさし。のぞく所は窓の中（12-03「上につけるドットが、ドット以外
+  //  真っ暗で見えない」: 前はドットの胴を中まで詰まった箱にしていて、のぞく点が箱の中にあった）
+  const dotWin = (y0, z) => {
+    sbx(B, 0.011, y0, z - 0.016, y0 + 0.004, z + 0.016, K.blk);                       // 台（電池・ボタン）
+    sbx(B, 0.011, y0 + 0.004, z - 0.016, y0 + 0.006, z - 0.006, K.blk);               // 後ろの低い胴
+    for (const sx of [1, -1]) bx(B, sx * 0.0088, y0 + 0.004, z - 0.006, sx * 0.0112, y0 + 0.021, z + 0.012, K.blk);  // 左右の柱
+    sbx(B, 0.0112, y0 + 0.018, z - 0.004, y0 + 0.022, z + 0.012, K.blk);              // 上のひさし
+    sbx(B, 0.0088, y0 + 0.004, z + 0.01, y0 + 0.0055, z + 0.012, K.dg);               // 窓の下の縁（前）
+    return y0 + 0.0115;                                                                // 窓のまん中の高さ
+  };
   if (kind === 'tDot') {
-    // 倍率の照準器の上に小さなドット（RMR に近い形。独自）
-    const o = P.optic, yt = o.y + (o.rr || 0.016) + 0.006, z = o.z;
-    sbx(B, 0.011, yt - 0.004, z - 0.016, yt + 0.004, z + 0.018, K.blk);
-    sbx(B, 0.012, yt + 0.004, z - 0.014, yt + 0.024, z + 0.008, K.blk);
-    bx(B, -0.012, yt + 0.004, z + 0.008, 0.012, yt + 0.006, z + 0.012, K.blk);
-    P.cant = { p: [0, yt + 0.016, z], eye: z - 0.25 };
+    // 倍率の照準器の上に小さなドット（独自）
+    const o = P.optic, yt = o.y + (o.rr || 0.016) + 0.002, z = o.z;
+    const yc = dotWin(yt, z);
+    P.cant = { p: [0, yc, z + 0.004], eye: z - 0.25 };
     return;
   }
   if (kind === 'cDot') {
     const z = z1 - 0.035;
     tilt(-0.012, ry, z);
     sbx(B, 0.008, -0.006, -0.02, 0.006, 0.02, K.blk);          // 45° の台
-    sbx(B, 0.011, 0.006, -0.016, 0.026, 0.008, K.blk);         // ドットの胴
-    bx(B, -0.011, 0.006, 0.008, 0.011, 0.009, 0.013, K.blk);
+    const py = dotWin(0.006, 0);                                // ドットの窓
     B.setXf(null);
-    const py = 0.018; P.cant = { p: [-0.012 - s * py, ry + c * py, z], eye: z - 0.22 };
+    P.cant = { p: [-0.012 - s * py, ry + c * py, z + 0.004], eye: z - 0.22 };
     return;
   }
   // 45° の折りたたみの金属の照準（前の柱と後ろの丸い穴）

@@ -112,3 +112,46 @@ test('Control は揺れ: ロングバレルは揺れが大きく、反動の戻�
   const a = back('none'), b = back('long');
   ok(Math.abs(a - b) < 1e-6, '反動の戻りは同じ ' + a.toFixed(3) + ' / ' + b.toFixed(3));
 });
+
+// 12-03「上につけるドットが、ドット以外の部分が真っ暗で見えない」「デルタサイトの縁が透明で赤点が浮いているだけ」:
+//  のぞく線（目 → ドット → 前）に銃の形の面がない（前はドットの胴を詰まった箱にしていた）。丸い窓の筒は中の面と縁があり、軸の上から見える
+test('照準器をのぞく線に面がない（上・横のドット、横の金属の照準、ドット・デルタ）。筒の照準器は中から縁が見える', async () => {
+  const { WV } = await import('../../src/render/build.js').catch(() => ({}));
+  const W = WV || 15;
+  const hits = (B, o, d, L) => {
+    const v = B.v, I = B.i; let n = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * W, b = I[t + 1] * W, c = I[t + 2] * W;
+      const e1 = [v[b] - v[a], v[b + 1] - v[a + 1], v[b + 2] - v[a + 2]], e2 = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
+      const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+      if (Math.abs(det) < 1e-12) continue;
+      const tv = [o[0] - v[a], o[1] - v[a + 1], o[2] - v[a + 2]], u = (tv[0] * p[0] + tv[1] * p[1] + tv[2] * p[2]) / det; if (u < 0 || u > 1) continue;
+      const q = [tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0]], w = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (w < 0 || u + w > 1) continue;
+      const s = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (s > 0 && s < L) n++;
+    }
+    return n;
+  };
+  for (const k of ['tDot', 'cDot', 'cIron']) {
+    const g = gunModel('m4a1', { sight: 'acog', cant: k }), c = g.pts.cant;
+    const o = [c.p[0], c.p[1], c.eye], dz = c.p[2] + 0.04 - c.eye;
+    eq(hits(g.body, o, [0, 0, 1], dz), 0, k + ': のぞく線に面がない');
+  }
+  for (const [id, s] of [['m4a1', 'reddot'], ['m17', 'sro'], ['m17', 'rmr']]) {
+    const g = gunModel(id, { sight: s }), op = g.pts.optic;
+    eq(hits(g.body, [0, op.y, op.z - 0.3], [0, 0, 1], 0.6), 0, s + ': のぞく線に面がない');
+    // 筒の縁: 軸から少し外れた線（筒の太さの 90%）は、目の側を向いた面（裏でない）に当たる
+    if (s !== 'rmr') {
+      const r = (op.r || 0.012) * 0.95, B = g.body, v = B.v, I = B.i;
+      let front = 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t] * W, b = I[t + 1] * W, c = I[t + 2] * W;
+        const cyAvg = (v[a + 1] + v[b + 1] + v[c + 1]) / 3, cz = (v[a + 2] + v[b + 2] + v[c + 2]) / 3;
+        if (Math.abs(cyAvg - (op.y + r)) > 0.006 || Math.abs(cz - op.z) > 0.04) continue;
+        const e1 = [v[b] - v[a], v[b + 1] - v[a + 1], v[b + 2] - v[a + 2]], e2 = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
+        const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        if (nrm[1] < -1e-9) front++;   // 上の内側の面: 下（目のいる軸の側）を向く
+      }
+      ok(front > 0, s + ': 筒の中の面（軸を向いた面）がある');
+    }
+  }
+});

@@ -488,7 +488,10 @@ export class Match {
         case 'dlotab': if (k === 'down' && this.S.war && !p.alive) { this.dloTab = e.sub; this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
         case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
-        case 'datt': case 'datt2': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(), d = this._warDeployData(), [kk, v] = String(e.sub).split(':'), id = b === 'datt2' ? d.sec : d.gun; const A = W.att[id] || (W.att[id] = {}); A[kk] = v; this._warPickSave(); this.au.ui('tap'); } break;
+        // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
+        // 付属品の行は指で上下に送れるので、◀ ▶・名前は離した時（ほとんど動かさずに）に決める
+        case 'dattf': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { this.dattF = e.sub; this.au.ui('tap'); } break;
+        case 'datt': case 'datt2': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(), d = this._warDeployData(), [kk, v] = String(e.sub).split(':'), id = b === 'datt2' ? d.sec : d.gun; const A = W.att[id] || (W.att[id] = {}); A[kk] = v; this.dattF = kk; this._warPickSave(); this.au.ui('tap'); } break;
         // 出撃の予約（待ちの間に押した）をもう一度押すとやめる（11-27 04:01）。自動で出撃の設定でも、やめたらこの死では予約し直さない
         case 'dgo': if (k === 'down' && this.S.war && !p.alive && !this.S.m.over && p.deployAt) { this.acts.push({ a: 'warDeploy', cancel: true }); this._adT = this.kiaT; this.au.ui('tap'); break; }
           if (k === 'down' && this.S.war && !p.alive && !this.S.m.over) { if (this.S.m.mode === 'conquest' && this.S.m.tickets[p.team] <= 0) break; if (this._dpick && this.dsel == null && this._dpOpts) { this.au.ui('deny'); break; } this.acts.push({ a: 'warDeploy', at: this.S.m.mode === 'conquest' || this.dsel === 'rally' || String(this.dsel).startsWith('sq:') ? (this.dsel || 'hq') : 'auto', ...this._warPick() }); this.au.ui('go'); } break;
@@ -1998,6 +2001,13 @@ export class Match {
       this._pvA = fa; this._pvK = key; this._pvT = this._pvT || 0;
     }
     // 指で回す（11-27 16:32「触れたら動かせるように」）: 横に動かすと回り、縦に動かすと上下から見る。触っている間と離して 4 秒は自動で回らない
+    // 付属品の行の並びを指で上下に送る（12-03。行のどこを触ってもよい。押した指が 10px より動いたら、離しても選ばない）
+    { const al = document.querySelector('#hud .dps-al');
+      for (const q of this.app.input.ptr.values()) {
+        if (q.kind !== 'btn' || !q.el || !al || !al.contains(q.el)) continue;
+        if (q._ly != null) al.scrollTop -= q.y - q._ly;
+        q._ly = q.y;
+      } }
     { let dr = null; for (const q of this.app.input.ptr.values()) if (q.kind === 'btn' && q.btn === 'pvdrag') dr = q;
       if (dr) { if (this._pvLX != null) { this._pvU = (this._pvU || 0) + (dr.x - this._pvLX) * 0.011; this._pvV = Math.max(-0.35, Math.min(0.6, (this._pvV || 0) + (dr.y - this._pvLY) * 0.006)); } this._pvLX = dr.x; this._pvLY = dr.y; this._pvDT = this.time; }
       else this._pvLX = null;
@@ -2122,7 +2132,7 @@ export class Match {
       img: this.hud.plan && this.hud.plan.img, rect: m.rect, m, myTeam: p.team, mapKey: tick + '|' + m.flags.map(f => f.owner).join(','),
       opts, sel: this.dsel, pick: !!(this._dpick && this.dsel == null), dots, squad: { name: squadEn(p.squad, p.team), list: squad },
       cls, classes: CLASS_LIST.map(id => ({ id, en: CLASSES[id].en, short: CLASSES[id].short, name: CLASSES[id].name, hp: CLASSES[id].hp, desc: CLASSES[id].desc, tools: CLASSES[id].tools.join('・'), long: toolTxt(CLASSES[id], id), ok: canPick(p, id) })),
-      lo: !!this.dlo, loTab: this.dloTab || 'gun', guns, secs, gun, sec, att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this.dloTab === 'att' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this.dloTab === 'att2' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
+      lo: !!this.dlo, loTab: this.dloTab || 'gun', attF: this.dattF || null, guns, secs, gun, sec, att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this.dloTab === 'att' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this.dloTab === 'att2' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
       left, queued: !!p.deployAt, canGo: !(m.mode === 'conquest' && m.tickets[p.team] <= 0) && !(this._dpick && this.dsel == null),
       msg: this._dpick && this.dsel == null ? this._dpickMsg() : p.deployAt && left > 0 ? 'もう一度押すとやめる' : m.mode === 'range' ? '射台から' : m.mode === 'conquest' && m.tickets[p.team] <= 0 ? 'NO TICKETS' : this.dsel === 'rally' ? 'ビーコンから' : String(this.dsel).startsWith('sq:') ? `${(S.byId[+String(this.dsel).slice(3)] || {}).name || '仲間'} のそばから` : m.mode === 'conquest' ? (this.dsel === 'hq' ? 'HQ から' : `拠点 ${this.dsel} から`) : '自陣の側から',
     };

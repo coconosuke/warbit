@@ -166,12 +166,14 @@ export function moveActor(S, w, a, inp, dt, ev) {
   const SP = S.war ? WAR_SPEED : SPEED;
   // 引きずっている間は向きで変えない（後ろ向きに歩いて引くのがふつう。速さは引きずる速さの上限で決まる）
   if (mag > 0.01 && a.drag == null) { const fz = mz / mag, fx = mx / mag; dirMul = fz >= 0 ? 1 - (1 - SP.side) * Math.abs(fx) : SP.back + (SP.side - SP.back) * Math.abs(fx); }
-  const tgt = vmax * mag * dirMul;
+  let tgt = vmax * mag * dirMul;
   // ローカル → 世界（前 = (sin yaw, cos yaw)、右 = (-cos yaw, sin yaw)）
   //  倒れて這う（大規模戦）: 体の向き（a.yaw）は倒れた時のまま止めてあるので、見ている向き（inp.yaw）を前にする
   //  （11-27 14:22「ダウン中の移動おかしい。反転してる？」: 前は倒れた時の向きが前で、見回したあとは逆や横へ進んだ）
   const crawl = S.war && a.down && Number.isFinite(inp.yaw);
   const myaw = crawl ? inp.yaw : a.yaw;
+  // 這う速さは腕のひとかきごとに強弱（引く時に進み、腕を伸ばす間はほとんど止まる。平均は同じ）
+  if (crawl && a.dragBy == null) tgt *= (0.35 + 1.0 * Math.sin(a.phase || 0) ** 2) / 0.85;
   const sy = Math.sin(myaw), cy = Math.cos(myaw);
   let dvx = 0, dvz = 0;
   if (mag > 0.01) { const ux = (sy * mz - cy * mx) / mag, uz = (cy * mz + sy * mx) / mag; dvx = ux * tgt; dvz = uz * tgt; }
@@ -260,13 +262,16 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 1歩の長さ。大規模戦は速さから（人の走りの歩数: 歩き 1.7m/s で約 1.9 歩/秒・3.3m/s で約 2.7・全力 6.6m/s で約 3.2。
   // 前は走りが 0.95m で 1 秒に 7 歩近く、足音が細かく速すぎた）。伏せは這う動き
   const sp = dist / Math.max(dt, 1e-4);
-  const stepLen = w.war ? (a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
   const before = Math.floor(a.phase / Math.PI);
   // 宙にいる間（跳んだ・落ちる）は足を運ばない（足音も出ない。前は走って跳ぶと宙で走る足音が鳴った）
   const onG = a.ground && !a.air;
   if (onG) a.phase += dist * Math.PI / stepLen;
   if (a.phase > 1e4) a.phase -= 2 * Math.PI * 1000;
   const after = Math.floor(a.phase / Math.PI);
+  // 倒れて這う（大規模戦。12-03「側から見ると仰向けのまますーっと移動している」）: 這い始めると 0.9 秒でうつ伏せへ返り、
+  //  腕で引き・足で押して進む（pose.js）。止まってもうつ伏せのまま。這う間は 1 歩 = 0.55m（腕の 1 かき）
+  if (w.war && a.down && a.alive) { if (sp > 0.05 && a.dragBy == null) a.crawlK = Math.min(1, (a.crawlK || 0) + dt / 0.9); }
   // ローカルの速さ（アニメ用）
   a.mvx = -(mvx * cy - mvz * sy); a.mvz = mvx * sy + mvz * cy;
   a.spd = Math.hypot(mvx, mvz);

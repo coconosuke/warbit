@@ -207,7 +207,7 @@ export class Input {
       // 押している間に長押しを判定できなかった（こまが遅れ続けた）けれど長く押していた: 離した時に長押しとして扱う
       if (!cancel && !p.long && dur >= LONG && p.moved <= 36) { p.long = true; this.edges.push({ b: p.btn, k: 'long', pid: e.pointerId, x: p.x0, y: p.y0, sub: p.el.dataset.sub || null }); }
       const k = cancel ? 'cancel' : p.long ? 'longup' : (dur < LONG && p.moved < 36 ? 'tap' : 'up');
-      this.edges.push({ b: p.btn, k, sub: p.el.dataset.sub || null, dur });
+      this.edges.push({ b: p.btn, k, sub: p.el.dataset.sub || null, dur, moved: p.moved });
       if (this.onBtn) this.onBtn(p.btn, k, p);
     };
     window.addEventListener('pointerup', (e) => up(e, false), { capture: true });

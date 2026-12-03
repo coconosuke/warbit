@@ -27,6 +27,7 @@ export function poseInput(a, o = {}) {
   o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase;
   o.hold = holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
+  o.crawlK = a.down ? (a.crawlK || 0) : 0;
   // 動作（拘束・作業・拾う・無線…）とその進み、手の行き先（体の向きの座標）
   const x = a.act;
   // 引きずる（大規模戦）: 左手を倒れた人の胸元へ（dragPt は drag.js が毎ステップ置く）。銃は下げる
@@ -414,7 +415,7 @@ export function hurt(S, w, a, d, part, shooter, b, dx, dz, ev, kind) {
 
 export function downActor(S, a, by, ev, permanent) {
   if (a.down) return;
-  a.down = true; a.downT = 0; a.stateT = 0; a.comply = 0; a.adsOn = false; a.ads = 0;
+  a.down = true; a.downT = 0; a.stateT = 0; a.comply = 0; a.adsOn = false; a.ads = 0; a.crawlK = 0;
   a.bleedOut = permanent ? 0 : 45 + hrand(a.id, S.t, 3) * 90;
   dropWeapon(S, a, ev);
   ev.push({ e: 'down', id: a.id, by: by ? by.id : -1 });
@@ -606,7 +607,7 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
   // ダウンできるか（モードの規則）
   const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
   if (canDown) {
-    a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false;
+    a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false; a.crawlK = 0;
     a.bleedOut = 0;
     // w: 倒した武器（本家は倒れた時、左下に倒された武器を出す。11-27 20:22。research/WARBIT.md の 78）
     const sw = shooter && shooter.inv && shooter.ws && shooter.ws.slot >= 0 && shooter.ws.slot < 2 ? shooter.inv.w[shooter.ws.slot] : null;

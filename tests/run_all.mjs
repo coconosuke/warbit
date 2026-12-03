@@ -165,7 +165,8 @@ const INIT = `
   globalThis.__testInsets = { l: 47, r: 47, b: 21 }; globalThis.__testOrient = 90;
 `;
 const layoutProblems = [];
-const BENIGN = /404|声がない|BGM|favicon|Failed to load resource/;
+// GL Driver Message (…, Performance, …): 試験の環境の描画（ANGLE・SwiftShader）が出す性能の知らせ（12-03 の新しい環境で出始めた。ゲームの誤りではない）
+const BENIGN = /404|声がない|BGM|favicon|Failed to load resource|GL Driver Message \(OpenGL, Performance/;
 try {
   const { ctx, page, logs } = await openPage(env, 'dist/claude/preview.html', { w: 844, h: 390, touch: true, mobile: true, init: INIT });
   const shot = (n) => page.screenshot({ path: path.join(SHOTS, n + '.png') });
@@ -798,14 +799,19 @@ try {
       await page.waitForFunction(() => window.__app.game.dloTab === 'att', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
+      // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
+      const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
+      const b0 = await box();
       const nx = await center('#hud .dps-ar .dps-ab[aria-label="次"]');
-      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-an em'), null, { timeout: 5000 }).catch(() => {}); }
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-an em')].map(e => e.textContent) }; });
+      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
+      const b1 = await box();
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
+      pv2.box = b0 + '→' + b1;
       await shot('WAR-装備-付属品');
       const pv3 = await center('#hud .dps-ar .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
       await tapAt(await center('#hud .dps-tab[data-sub="gun"]'), 99);
       await page.waitForTimeout(200);
-      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0, JSON.stringify({ pv, pv2 })); }
+      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);

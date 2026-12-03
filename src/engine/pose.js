@@ -90,9 +90,11 @@ export const HOLD = {
 export function computePose(p, out) {
   const s = (p.h || 1.8) / 1.8;
   const D = DIM;
-  const st = clamp(p.stance || 0, 0, 2);
-  const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const state = p.state || 'normal';
+  // 倒れて這う（12-03）: crawlK 0..1。うつ伏せへ返り、腕で引き・足で押す（倒す前の立った形で手足を決めて、前へ倒す）
+  const ck = state === 'down' ? clamp(p.crawlK || 0, 0, 1) : 0;
+  const st = clamp(p.stance || 0, 0, 2) * (1 - ck);
+  const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const T = p.stateT || 0;
   const pitch = clamp(p.pitch || 0, -1.4, 1.4);
   const lean = clamp(p.lean || 0, -1, 1);
@@ -172,6 +174,8 @@ export function computePose(p, out) {
   headUp = rotAxis(headUp, headFwd, leanAng * (0.6 + 0.4 * prone));
   if (state === 'cuffed' || state === 'kneel') headFwd = norm(v3(0, -0.15, 1));
   if (state === 'cower' || state === 'stun') { headFwd = norm(v3(0, -0.6, 0.8)); headUp = norm(v3(0, 0.8, 0.6)); }
+  // 這う: 前へ倒したあと前を見るように、立った形では上を向く
+  if (ck > 0) { headFwd = norm(lerp3(headFwd, v3(0, 0.82, 0.57), ck)); headUp = norm(lerp3(headUp, v3(0, 0.57, -0.82), ck)); headUp = norm(sub(headUp, mul(headFwd, dot(headUp, headFwd)))); }
   const neckTop = madd(N, norm(lerp3(chestUp, headUp, 0.5)), D.neck * s);
   const Hc = madd(neckTop, headUp, (D.nh - D.neck) * s);
   const eye = madd(madd(Hc, headFwd, 0.085 * s), headUp, 0.025 * s);
@@ -245,6 +249,15 @@ export function computePose(p, out) {
     const swing = v3(-0.2 * s, 0.34 * s, 0.06 * s);
     ankL = madd(ankL, swing, varc); ankR = madd(ankR, swing, varc * 0.85);
     kneeHintL = norm(lerp3(kneeHintL, v3(-0.4, 0, 1), varc)); kneeHintR = norm(lerp3(kneeHintR, v3(-0.4, 0, 1), varc));
+  }
+  // 這う足: 片足ずつひざを横へ曲げて引き寄せ、床を押す（かきに合わせて左右交互）。止まっていれば伸ばしたまま
+  const cmv = ck > 0 ? clamp(spd / 0.2, 0, 1) : 0;
+  if (ck > 0) {
+    const kL = (0.5 + 0.5 * Math.sin(ph)) * cmv, kR = (0.5 - 0.5 * Math.sin(ph)) * cmv;
+    const cL = v3((D.hipW + 0.03 + 0.2 * kL) * s, footY + (-0.06 + 0.46 * kL) * s, 0.02 * s);
+    const cR = v3(-(D.hipW + 0.03 + 0.2 * kR) * s, footY + (-0.06 + 0.46 * kR) * s, 0.02 * s);
+    ankL = lerp3(ankL, cL, ck); ankR = lerp3(ankR, cR, ck);
+    kneeHintL = norm(lerp3(kneeHintL, v3(1, 0, 0.7), ck)); kneeHintR = norm(lerp3(kneeHintR, v3(-1, 0, 0.7), ck));
   }
   const kneeL = ik2(hipL, ankL, legL, legS, kneeHintL);
   const kneeR = ik2(hipR, ankR, legL, legS, kneeHintR);
@@ -423,6 +436,18 @@ export function computePose(p, out) {
       if (p.throwT > 0) { const k = Math.sin(Math.PI * clamp(p.throwT, 0, 1)); wristR = lerp3(wristR, madd(madd(Hc, chestFwd, -0.1), chestLeft, -0.25 * s), k); }
     }
   }
+  // 這う腕: 片腕ずつ頭の先へ伸ばして床をつかみ、胸の横まで引く（左右交互）。止まっていれば両ひじをついて頭の前に
+  if (ck > 0) {
+    const rL = 0.5 + 0.5 * Math.cos(ph), rR = 1 - rL;
+    const tgtA = (sh, side, r) => {
+      const mv = v3(side * (0.06 + 0.06 * r) * s, (0.1 + 0.48 * r) * s, (0.16 - 0.04 * r) * s);   // 上 = 倒したあとの前、前 = 床の側
+      const rest = v3(side * 0.1 * s, 0.26 * s, 0.17 * s);
+      return add(sh, lerp3(rest, mv, cmv));
+    };
+    wristL = lerp3(wristL, tgtA(shL, 1, rL), ck); wristR = lerp3(wristR, tgtA(shR, -1, rR), ck);
+    handDirL = norm(lerp3(handDirL, v3(0.1, 0.6, 0.8), ck)); handDirR = norm(lerp3(handDirR, v3(-0.1, 0.6, 0.8), ck));
+    elbowHintL = norm(lerp3(elbowHintL, v3(1, -0.2, 0.8), ck)); elbowHintR = norm(lerp3(elbowHintR, v3(-1, -0.2, 0.8), ck));
+  }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
   // ---- 骨の枠（ローカル）
@@ -447,8 +472,11 @@ export function computePose(p, out) {
   // 腰の骨は向きを胴に合わせ、長さは短く
   // ---- 倒れる・横たわる: 足元を支点に回す
   let extra = null;
+  let yawW = p.yaw || 0;
   if (down) {
-    const fy = p.fallYaw || 0; // ローカルでの倒れる向き
+    // ローカルでの倒れる向き。這う間（ck）は頭の向き（yaw + fallYaw）を保ったまま、前へ倒れた形（うつ伏せ）へ寄せる
+    const fy0 = Math.atan2(Math.sin(p.fallYaw || 0), Math.cos(p.fallYaw || 0)), fy = fy0 * (1 - ck);
+    yawW += fy0 - fy;
     const fd = v3(Math.sin(fy), 0, Math.cos(fy));
     const axis = norm(cross(v3(0, 1, 0), fd));
     const u = state === 'dead' ? sm(T / 0.7) : sm(T / 0.9);
@@ -473,7 +501,7 @@ export function computePose(p, out) {
     extra = { ang, axis };
   }
   // ---- 世界へ（yaw と位置）
-  const cy = Math.cos(p.yaw || 0), sy = Math.sin(p.yaw || 0);
+  const cy = Math.cos(yawW), sy = Math.sin(yawW);
   const tw = (v) => [v[0] * cy + v[2] * sy + p.x, v[1] + p.y, -v[0] * sy + v[2] * cy + p.z];
   const tr = (v) => [v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy];
   for (let b = 0; b < NBONE; b++) {

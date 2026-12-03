@@ -106,7 +106,7 @@ function actRow(a) {
   const tg = x && x.tgt ? x.tgt : a.peek ? [a.peek.x, a.peek.y, a.peek.z] : a.dragPt || null;
   return [ACTS.indexOf(ap), x ? Math.round(100 * Math.min(1, x.t / Math.max(0.05, x.dur))) : ap === 'drag' ? 50 : 0, tg ? r2(tg[0]) : 0, tg ? r2(tg[1]) : 0, tg ? r2(tg[2]) : 0,
     g ? (g.k === 'push' ? 1 : 2) : 0, g ? Math.round(100 * Math.min(1, g.t / g.dur)) : 0, g && g.tgt ? r2(g.tgt[0]) : 0, g && g.tgt ? r2(g.tgt[1]) : 0, g && g.tgt ? r2(g.tgt[2]) : 0,
-    Math.round(100 * (a.cuffK || 0))];
+    Math.round(100 * (a.cuffK || 0)), Math.round(100 * (a.crawlK || 0))];
 }
 // 自分の詳しい状態（HUD・一人称の銃に使う）
 function meBlock(a) {
@@ -215,6 +215,7 @@ export class Mirror {
         }
       }
       if (r1.length > 35) a.cuffK = r1[35] / 100;
+      if (r1.length > 36) a.crawlK = r1[36] / 100;
       a.hp = r1[20] / 100 * (a.maxHp || 100);
     }
     // 扉・物・投げ物・目的（最新）
