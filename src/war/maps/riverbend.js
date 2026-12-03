@@ -32,6 +32,8 @@ export const MODE_AREAS = {
   tdm: { name: '町', rect: [692, 600, 906, 852], hq: [[704, 725], [896, 725]], flags: [],
     spawns: [[[704, 662], [704, 700], [704, 742], [702, 790]], [[898, 650], [898, 700], [898, 745], [898, 800]]] },
 };
+// 舗装（広場は石畳・工場の構内はコンクリート）
+const PAVED = [[794, 704, 836, 768, 'plaza'], [498, 508, 644, 688, 'yard']];
 export const FLAGS = {
   A: { name: '農場', x: 470, z: 860, r: 22 },
   B: { name: '工場', x: 560, z: 600, r: 26 },
@@ -568,6 +570,18 @@ export function buildRiverbend(seed = 7) {
     for (const [x, z] of [[566, 629], [548, 581], [580, 586], [532, 618], [590, 610], [540, 610]]) if (spot(x - 0.7, z - 0.7, x + 2, z + 2, { inFlag: true })) P.crates(ww, x, z, 2 + Math.floor(rnd() * 4), { rnd });
     for (const [x, z] of [[572, 640], [530, 604], [604, 598], [571, 592]]) if (spot(x - 1, z - 1, x + 1.6, z + 1.6, { inFlag: true })) P.barrels(ww, x, z, 3 + Math.floor(rnd() * 3), { rnd });
     for (const [x, z] of [[560, 652], [545, 576], [583, 620]]) if (spot(x - 0.8, z - 0.7, x + 0.8, z + 0.7, { inFlag: true })) P.pallets(ww, x, z, 0.5 + rnd() * 1.0);
+    // 12-03: 構内の開けた所を減らす（本家の拠点のまわりは遮蔽物で埋まっている。research の 13）。旗から 12〜48m の所に、
+    //  コンテナ（2 段も）・木箱の山・ドラム缶・防護柵・パレットを、すき間を空けて置く（置けない所は飛ばす）
+    for (let k = 0, n = 0; k < 140 && n < 22; k++) {
+      const a0 = rnd() * Math.PI * 2, d0 = 12 + rnd() * 36, x = 560 + Math.cos(a0) * d0, z = 600 + Math.sin(a0) * d0 * 1.15;
+      if (x < 502 || x > 640 || z < 512 || z > 684) continue;
+      const t = rnd();
+      if (t < 0.3) { const r = rnd() < 0.5 ? 1 : 0, [hx, hz] = r ? [1.25, 3.05] : [3.05, 1.25]; if (!spot(x - hx - 1.2, z - hz - 1.2, x + hx + 1.2, z + hz + 1.2, { inFlag: true })) continue; const y = Math.min(gy(x - hx, z - hz), gy(x + hx, z + hz), gy(x, z)) - 0.05; container(ww, x, z, r, y, pick(ccols)); if (rnd() < 0.4) container(ww, x, z, r, y + 2.6, pick(ccols)); n++; }
+      else if (t < 0.55) { if (!spot(x - 1.4, z - 1.4, x + 2.6, z + 2.6, { inFlag: true })) continue; P.crates(ww, x, z, 3 + Math.floor(rnd() * 4), { rnd }); n++; }
+      else if (t < 0.7) { if (!spot(x - 1.2, z - 1.2, x + 2, z + 2, { inFlag: true })) continue; P.barrels(ww, x, z, 3 + Math.floor(rnd() * 4), { rnd }); n++; }
+      else if (t < 0.85) { const L = 4 + rnd() * 4, hor = rnd() < 0.5; if (!spot(x - (hor ? L / 2 : 0.6) - 0.8, z - (hor ? 0.6 : L / 2) - 0.8, x + (hor ? L / 2 : 0.6) + 0.8, z + (hor ? 0.6 : L / 2) + 0.8, { inFlag: true })) continue; if (hor) P.jerseyRun(ww, x - L / 2, z, x + L / 2, z); else P.jerseyRun(ww, x, z - L / 2, x, z + L / 2); n++; }
+      else { if (!spot(x - 1.2, z - 1, x + 1.2, z + 1, { inFlag: true })) continue; P.pallets(ww, x, z, 0.8 + rnd() * 1.2); n++; }
+    }
     // 塀（北と西と東の一部。道で切れて門になる）
     fenceRun('wall', 494, 505, 646, 505, { h: 2.4 }); fenceRun('wall', 494, 505, 494, 690, { h: 2.4 }); fenceRun('wall', 646, 505, 646, 550, { h: 2.4 });
     // 東の門の防護柵
@@ -762,6 +776,8 @@ export function buildRiverbend(seed = 7) {
     for (const f of FL) if (Math.hypot(x - f.x, z - f.z) < f.r + 6) return true;
     return false;
   };
+  // 舗装した所（広場の石畳・工場の構内のコンクリート）には木も茂みも生えない（12-03: 工場の構内の真ん中に茂みがあった）
+  const inPaved = (x, z) => PAVED.some(([a, b, c, d]) => x > a - 1 && x < c + 1 && z > b - 1 && z < d + 1);
   const inField = (x, z) => ww.fields.some(f => x > f.x0 - 1 && x < f.x1 + 1 && z > f.z0 - 1 && z < f.z1 + 1 && f.kind !== 'orchard');
   ww.trees = ww.trees || [];
   const tree = (x, z, s, kind) => { const y = gy(x, z); const c = addCyl(ww, { x, z, r: (kind === 'pine' ? 0.22 : 0.24) * s, y0: y - 0.2, y1: y + 6 * s, mat: M.WOOD, kind }); ww.trees.push({ x, y, z, s, kind, cyl: c.id }); };
@@ -769,7 +785,7 @@ export function buildRiverbend(seed = 7) {
   const bush = (x, z, sc = 1) => {
     const r = (0.8 + rnd() * 0.8) * sc, h = (0.9 + rnd() * 0.9) * sc;
     if (roadDist(x, z) < 5.4 || Math.abs(x - riverX(z)) < 11 || !isFree(x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7)) return false;
-    if (FL.some(f => Math.hypot(x - f.x, z - f.z) < f.r * 0.45) || x < 70 || z < 70 || x > SIZE - 70 || z > SIZE - 70) return false;
+    if (FL.some(f => Math.hypot(x - f.x, z - f.z) < f.r * 0.45) || x < 70 || z < 70 || x > SIZE - 70 || z > SIZE - 70 || inPaved(x, z)) return false;
     addBush(ww, { x, z, y: gy(x, z), r, h });
     occRect(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
     return true;
@@ -783,7 +799,7 @@ export function buildRiverbend(seed = 7) {
     const dens = fbm(x, z, 260, 3, 21);
     // 森の芯は濃く、縁はまばら、外はたまに1本
     if (dens < 0.1 ? rnd() > 0.03 : rnd() > 0.45 + (dens - 0.1) * 4) continue;
-    if (near(x, z) || inField(x, z) || inTown(x, z)) continue;
+    if (near(x, z) || inField(x, z) || inTown(x, z) || inPaved(x, z)) continue;
     const hill = gy(x, z) > 18 || Math.max(Math.abs(x - CX), Math.abs(z - CZ)) > 560;
     tree(x, z, 0.8 + rnd() * 0.65, rnd() < (hill ? 0.85 : 0.6) ? 'pine' : 'oak');
     if (dens > 0.16 && rnd() < 0.35) clump(x + (rnd() - 0.5) * 6, z + (rnd() - 0.5) * 6, 1 + Math.floor(rnd() * 2), 1.5);
@@ -856,7 +872,7 @@ export function buildRiverbend(seed = 7) {
     for (let m = 0; m < 4 + Math.floor(rnd() * 4); m++) { const px = x + (rnd() - 0.5) * 12, pz = z + (rnd() - 0.5) * 12; if (!near(px, pz)) rock(ww, px, pz, 1 + rnd() * 2.4, rnd); }
   }
   // 舗装（広場は石畳・工場の構内はコンクリート）と歩道（町の通り）
-  ww.paved = [[794, 704, 836, 768, 'plaza'], [498, 508, 644, 688, 'yard']];
+  ww.paved = PAVED;
   ww.walks = [[[704, 700], [902, 700]], [[748, 612], [748, 846]], [[840, 608], [840, 846]], [[748, 652], [884, 652]], [[700, 772], [884, 772]], [[790, 772], [790, 846]], [[790, 604], [790, 700]]];
   return finishWorld(ww);
 }

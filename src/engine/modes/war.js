@@ -238,7 +238,8 @@ function redeploy(S, w, a, at) {
   const lo = a.warLo || classLoadout('assault');
   a.inv = makeInventory(lo); a.armor = makeArmor(lo);
   a.ws = { slot: a.inv.w[0] ? 0 : 1, next: -1, st: 'draw', t: 0.4, cd: 0, trigWas: false, rp: 0, ry: 0, bloom: 0, shots: 0, lastShot: -99, rk: null, rd: 0, gear: -1, pumpNeed: false, barrel: 0 };
-  if (a.ai) { const keep = { type: a.ai.type, skill: a.ai.skill }; a.ai = keep; }
+  // 出撃し直しても発煙弾の間（1 人 60 秒）は残す（12-03: 死んで出直した直後に、前の命の 59 秒後に投げていた）
+  if (a.ai) { const keep = { type: a.ai.type, skill: a.ai.skill, smokeT: a.ai.smokeT }; a.ai = keep; }
   if (m.mode === 'conquest') m.tickets[a.team] = Math.max(0, m.tickets[a.team] - 1);
 }
 
