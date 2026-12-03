@@ -29,3 +29,11 @@ test('走る速さは本家の倍率: 短機関銃・拳銃は小銃より速く
   const ar = speed('m4a1'), smg = speed('mp7'), lmg = speed('m249'), br = speed('scarh');
   ok(smg > ar && ar > br && br > lmg, `MP7 ${smg} > M4A1 ${ar} > SCAR-H ${br} > M249 ${lmg}`);
 });
+
+test('反動も本家の比: SCAR-H・FAL は横の反動が M4A1 の 3 倍・EVO は縦がずっと大きい・M249 は構えた時の揺れが大きい（Control 0.29）', () => {
+  const m = warW('m4a1'), s = warW('scarh'), f = warW('sa58'), e = warW('evo3'), l = warW('m249'), p = warW('mp5');
+  ok(Math.abs(m.rc.v - 0.74) < 0.01 && Math.abs(m.rc.h - 0.4) < 0.01, 'M4A1 は前と同じ ' + JSON.stringify([m.rc.v, m.rc.h]));
+  ok(s.rc.h > m.rc.h * 2.8 && f.rc.h > m.rc.h * 3, `横: SCAR-H ${s.rc.h}・FAL ${f.rc.h}・M4A1 ${m.rc.h}`);
+  ok(e.rc.v > m.rc.v * 1.8, `縦: EVO ${e.rc.v}`);
+  ok(l.sway > p.sway * 1.3, `揺れ: M249 ${l.sway} > MP5 ${p.sway}`);
+});

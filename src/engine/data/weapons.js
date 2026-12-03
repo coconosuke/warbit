@@ -445,6 +445,14 @@ const BB = {
   m249: [700, 0.3, 0.93, 6.67], g18: [1100, 0.08, 1.1, 3.03], deagle: [150, 0.1, 1.06, 2.77], m92: [600, 0.08, 1.1, 2.9],
 };
 const CATK = { rifle: [0.68, 1.34], smg: [0.87, 1.47], pistol: [0.46, 1.68] };
+// 反動（縦・横）と Control（12-03。Wiki の各銃の記事）。M4A1（縦 1.40・横 0.70）を前の WAR BIT の M4A1（0.74・0.40）に合わせた比で直す
+//  （縦 0.529・横 0.571 倍）。Control は構えた時の揺れ（research の 76）: 揺れ ×(1 ＋ (0.86 − Control) ÷ 0.86 × 0.5)
+const BBR = {
+  m4a1: [1.4, 0.7, 0.86], scarh: [1.6, 2.1, 0.71], aug: [1.2, 0.8, 0.86], g36c: [1.45, 0.8, 0.86], sa58: [1.5, 2.2, 0.71], g3: [1.5, 1.2, 0.71],
+  mp7: [1.0, 1.0, 1.0], ump45: [1.3, 0.9, 0.93], vector: [1.0, 1.1, 0.93], mp5: [0.9, 0.7, 1.0], p90: [0.8, 1.4, 0.94], evo3: [2.7, 0.8, 0.86],
+  m249: [1.1, 1.3, 0.29], g18: [1.0, 0.5, 1.0], deagle: [6.0, 4.0, 0.86], m92: [0.8, 0.6, 1.0],
+};
+export const WAR_BBR = BBR;
 export const WAR_BB = BB;
 const _ww = new Map();
 export function warW(id) {
@@ -455,7 +463,9 @@ export function warW(id) {
   const ads = b ? b[1] : k ? +(W.ads * k[0]).toFixed(3) : W.ads;
   const rk = b ? b[3] / W.rl.tac : k ? k[1] : 1, rl = { ...W.rl };
   if (rk !== 1) { if (rl.tac) rl.tac = +(rl.tac * rk).toFixed(2); if (rl.fast) rl.fast = +(rl.fast * rk).toFixed(2); }
-  r = { ...W, rpm: b ? b[0] : W.rpm, ads, move: +(0.945 * run).toFixed(4), runBB: run, rl, war: true };
+  const q = BBR[id], rc = q ? { ...W.rc, v: +(q[0] * 0.529).toFixed(3), h: +(q[1] * 0.571).toFixed(3) } : W.rc;
+  const sway = q ? +(swayOf(W) * (1 + (0.86 - q[2]) / 0.86 * 0.5)).toFixed(4) : W.sway;
+  r = { ...W, rpm: b ? b[0] : W.rpm, ads, move: +(0.945 * run).toFixed(4), runBB: run, rl, rc, sway, war: true };
   _ww.set(id, r); return r;
 }
 export function attachOptions(wid) {
