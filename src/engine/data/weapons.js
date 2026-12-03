@@ -435,6 +435,29 @@ function rifleSights(wid, W) {
   if (W.cal === '762x51' && ['scarh', 'hk417'].includes(wid)) out.push('scope6');
   return out;
 }
+// ---- 大規模戦の扱い（12-03「動きと銃を本家に寄せる」。research の 86）
+//  BattleBit Wiki の各銃の数字（連射・構える時間・走る速さ・リロード）。本家にある銃はその数字、ない銃は同じ種類の本家の銃と
+//  WAR BIT の前の数字の比（小銃: 構え 0.68 倍・リロード 1.34 倍、短機関銃 0.87・1.47、拳銃 0.46・1.68）。本家は構えが速くリロードが遅い。
+//  走る速さは本家の倍率（小銃 1.00・7.62×51 は 0.95・短機関銃 1.05〜1.10・拳銃 1.10・機関銃 0.93）。散弾銃・狙撃銃・回転式は前のまま
+const BB = {
+  m4a1: [700, 0.24, 1.0, 3.79], scarh: [500, 0.2, 0.95, 4.0], aug: [600, 0.15, 1.0, 2.83], g36c: [750, 0.23, 1.0, 3.73], sa58: [650, 0.22, 1.0, 3.37], g3: [500, 0.3, 0.95, 4.2],
+  mp7: [950, 0.15, 1.1, 4.0], ump45: [600, 0.2, 1.1, 3.1], vector: [1200, 0.25, 1.1, 3.4], mp5: [800, 0.2, 1.05, 4.17], p90: [800, 0.2, 1.05, 3.83], evo3: [1200, 0.2, 1.0, 3.43],
+  m249: [700, 0.3, 0.93, 6.67], g18: [1100, 0.08, 1.1, 3.03], deagle: [150, 0.1, 1.06, 2.77], m92: [600, 0.08, 1.1, 2.9],
+};
+const CATK = { rifle: [0.68, 1.34], smg: [0.87, 1.47], pistol: [0.46, 1.68] };
+export const WAR_BB = BB;
+const _ww = new Map();
+export function warW(id) {
+  let r = _ww.get(id); if (r) return r;
+  const W = WEAPONS[id]; if (!W) return W;
+  const b = BB[id], k = W.revolver || id === 'rpk' ? null : CATK[W.cat];
+  const run = b ? b[2] : W.cat === 'smg' ? 1.08 : W.cat === 'pistol' ? (W.cal === '50ae' ? 1.06 : 1.1) : W.cat === 'rifle' ? (id === 'rpk' ? 0.93 : W.cal === '762x51' ? 0.95 : 1.0) : Math.min(1, W.move + 0.03) / 0.975;
+  const ads = b ? b[1] : k ? +(W.ads * k[0]).toFixed(3) : W.ads;
+  const rk = b ? b[3] / W.rl.tac : k ? k[1] : 1, rl = { ...W.rl };
+  if (rk !== 1) { if (rl.tac) rl.tac = +(rl.tac * rk).toFixed(2); if (rl.fast) rl.fast = +(rl.fast * rk).toFixed(2); }
+  r = { ...W, rpm: b ? b[0] : W.rpm, ads, move: +(0.945 * run).toFixed(4), runBB: run, rl, war: true };
+  _ww.set(id, r); return r;
+}
 export function attachOptions(wid) {
   const W = WEAPONS[wid];
   if (!W) return {};

@@ -20,7 +20,7 @@ function beamOf(wi) { const x = wi && wi.att && ATTACH.side[wi.att.side]; return
 function binocZoom(p) { const ws = p && p.ws; return ws && ws.slot === 2 && ws.gear === 'binoc' && GEAR.binoc ? (p.ads > 0.5 ? GEAR.binoc.zooms[ws.bz ?? GEAR.binoc.zi] : 1) : 0; }
 const AA_WAR = { off: [1], weak: [0.85], mid: [0.75], strong: [0.65], max: [0.55] };
 import { sideOf, isOpen } from '../engine/doors.js';
-import { WEAPONS, ATTACH, attachOptions, zoomOf, opticOf, zoomsOf, swayCamK, scopePip, BOOST_OK, cantOK } from '../engine/data/weapons.js';
+import { WEAPONS, warW, ATTACH, attachOptions, zoomOf, opticOf, zoomsOf, swayCamK, scopePip, BOOST_OK, cantOK } from '../engine/data/weapons.js';
 import { GEAR, LONG } from '../engine/data/equipment.js';
 import { MAPS } from '../engine/maps/index.js';
 import { MISSIONS } from '../engine/data/missions.js';
@@ -2078,7 +2078,7 @@ export class Match {
   }
   // LOADOUT の付属品の欄に出す銃の数字（本家のロードアウトの能力の棒）: 付属品を付けた値と、付けていない値（差を色で）
   _gunStats(gun, A, sec) {
-    const W = WEAPONS[gun]; if (!W) return null;
+    const W = this.S.war ? warW(gun) : WEAPONS[gun]; if (!W) return null;
     const cls = this.dcls || 'assault', lo = sec ? classLoadout(cls, null, gun, { [gun]: A || {} }) : classLoadout(cls, gun, null, { [gun]: A || {} }), wi = makeWeapon(sec ? lo.secondary : lo.primary); if (!wi) return null;
     const m = attMods(wi), g = warGun(gun), rc = W.rc || {};
     const row = (lb, base, v, max, lo2, fmt) => ({ lb, base, v, max, lo: !!lo2, t: fmt(v) });
@@ -2129,10 +2129,10 @@ export class Match {
     if (opts.length && !opts.some(o => o.id === this.dsel)) this.dsel = this._dpick ? null : 'hq';
     const W = this._warPrefs(), cls = this.dcls || 'assault', C = CLASSES[cls];
     const CAT = { rifle: 'RIFLE', sniper: 'SNIPER', smg: 'SMG', shotgun: 'SHOTGUN', pistol: 'PISTOL' };
-    const gi = (id) => { const x = WEAPONS[id]; return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
+    const gi = (id) => { const x = warW(id); return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
     // 銃の行（メイン・サブのいちばん上）: 右の説明の欄に、種類・口径・連射の速さ・装弾数と説明
     const CAL = { '556': '5.56×45mm', '545': '5.45×39mm', '762x39': '7.62×39mm', '762x51': '7.62×51mm', '9mm': '9×19mm', '45': '.45 ACP', '46': '4.6×30mm', '57': '5.7×28mm', '357': '.357 Magnum', '12g': '12 ゲージ', '50ae': '.50 AE', '9x18': '9×18mm', '32': '.32 ACP', 'saw': '5.56×45mm' };
-    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = WEAPONS[g.id]; return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
+    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
     const guns = classGuns(cls).map(gi), secs = classSecs(cls).map(gi);
     const gun = guns.some(g => g.id === W.guns[cls]) ? W.guns[cls] : guns[0].id, sec = secs.some(g => g.id === W.secs[cls]) ? W.secs[cls] : secs[0].id;
     const GN = { frag: '破片', impact: '衝撃', smoke: '発煙', flash: '閃光', bandage: '包帯' };

@@ -75,7 +75,8 @@ function warSpeed(S, a, st) {
   let v = st === 0 ? P.walk : st === 1 ? P.crouch : P.prone;
   if (W) v *= W.move * attMods(curWeapon(a)).move;
   if (a.ads > 0.3) v *= 1 - (1 - P.ads) * a.ads;
-  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? Math.min(1, W.move + 0.03) : 1);
+  // 走る速さは銃の本家の倍率（小銃 1.00 で前と同じ 0.975 倍。短機関銃・拳銃は速く、機関銃は遅い）
+  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runBB ? W.runBB * 0.975 : Math.min(1, W.move + 0.03)) : 1);
   v *= 1 - 0.04 * Math.min(4, a.inj.leg);
   if (a.stun > 0 || a.flash > 0.5) v *= 0.45;
   if (a.down || a.dead) v = a.down && a.dbno && a.dragBy == null ? 0.35 : 0;

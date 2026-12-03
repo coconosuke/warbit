@@ -684,3 +684,10 @@
 - 0.1.77 で入れたもの: 伏せへの途中で胴を落とし、片手を地面について支える動き（動きの形は推測）。
 - 出典: https://joinbattlebit.com/operation-overhaul-playtest-is-live/ ・ https://joinbattlebit.com/category/news
 
+## 86. 銃の数字（BattleBit Wiki の各銃の記事。2026-12-03）
+- 武器の表（Weapons）のダメージ: M4A1 30・SCAR-H 42・AUG A3 31・G36C 31・FAL 40・G3 37・MP7 25・UMP-45 35・PP19 25・Kriss Vector 22・MP5 29・P90 28・ScorpionEVO 26・M249 31・M9 32・USP 30・Glock 18 19・Desert Eagle 72・AK74 32。
+- 各銃の記事の数字（連射 / 弾倉 / リロード秒 / 構え秒 / 走る速さ）: M4A1 700/30/3.79/0.24/1.00（縦の反動 1.40・横 0.70・Control 0.86）・SCAR-H 500/20/4.00/0.20/0.95・AUG A3 600/30/2.83/0.15/1.00・G36C 750/30/3.73/0.23/1.00・FAL 650/20/3.37/0.22/1.00・G3 500/30/4.20/0.30/0.95（フルオートと単発）・MP7 950/30/4.00/0.15/1.10・UMP-45 600/25/3.10/0.20/1.10・Kriss Vector 1200/36/3.40/0.25/1.10・MP5 800/30/4.17/0.20/1.05・P90 800/50/3.83/0.20/1.05・ScorpionEVO 1200/35/3.43/0.20/1.00・M249 700/100/6.67/0.30/0.93・Glock 18 1100/19/3.03/0.08/1.10・Desert Eagle 150/7/2.77/0.10/1.06・M9 600/13/2.90/0.08/1.10。USP の記事は MP-443 との比べ方だけで数字がない。PP19 の記事は読めなかった。
+- 掲示板（走る速さの話）: 短機関銃の走る速さ 1.1、PDW 1.05 という声。
+- WAR BIT（0.1.78）: 連射・構え・走る速さ・リロード・ダメージをこの数字に（本家にない銃は同じ種類の比）。弾倉の数は実物のまま（Vector 25・M9 15 など。付属品の弾倉で変わる）。
+- 出典: https://battlebit.wiki.gg/wiki/Weapons ・ https://battlebit.wiki.gg/wiki/M4A1 ・ …/SCAR-H ・ …/AUG_A3 ・ …/G36C ・ …/FAL ・ …/G3 ・ …/MP7 ・ …/UMP-45 ・ …/Kriss_Vector ・ …/MP5 ・ …/P90 ・ …/ScorpionEVO ・ …/M249 ・ …/Glock_18 ・ …/Desert_Eagle ・ …/M9 ・ https://steamcommunity.com/app/671860/discussions/4/3814034217014945805
+

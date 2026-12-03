@@ -1,5 +1,5 @@
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
-import { WEAPONS, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
+import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
 
 export const KIND = { SWAT: 'swat', SUS: 'sus', CIV: 'civ', BOT: 'bot' };
@@ -76,7 +76,8 @@ export function createActor(S, o) {
 }
 
 export function curWeapon(a) { const s = a.ws.slot; return s >= 0 ? a.inv.w[s] : null; }
-export function curW(a) { const w = curWeapon(a); return w ? WEAPONS[w.id] : null; }
+// 大規模戦の人（兵科がある）は本家の扱いの数字（weapons.js の warW）
+export function curW(a) { const w = curWeapon(a); return w ? (a.warCls ? warW(w.id) : WEAPONS[w.id]) : null; }
 export function holdOf(a) {
   if (a.cuffed || a.comply || a.down || a.dead) return 'none';
   // 手に持った物（投げ物・道具）: 大規模戦は両手を胸の前に（拳銃と同じ構え。持った物が前に見える）
