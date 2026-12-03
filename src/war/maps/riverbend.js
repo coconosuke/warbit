@@ -649,16 +649,18 @@ export function buildRiverbend(seed = 7) {
     fenceRun('railFence', 406, 818, 524, 818); fenceRun('railFence', 406, 818, 406, 922); fenceRun('railFence', 406, 922, 470, 922);
     fenceRun('stoneWall', 380, 790, 520, 790); fenceRun('hedge', 532, 870, 532, 940);
     // 12-03「実際にある場所のような作り込み」: 農家の庭先（トラクターと荷車・燃料のタンク・水槽・堆肥の山・干し草の山・パレット・ドラム缶・薪）
-    const farmPut = (x, z, hx, hz, f) => { if (spot(x - hx, z - hz, x + hx, z + hz, { inFlag: true })) f(); };
-    farmPut(482, 871, 2.4, 1.4, () => P.tractor(ww, 482, 871, 0));
-    farmPut(476.5, 871, 3.1, 1.3, () => P.trailer(ww, 474.5, 871, 0));
-    farmPut(452, 852, 1.6, 0.9, () => P.fuelTank(ww, 452, 852, 1));
-    farmPut(440, 888, 1.6, 0.6, () => P.trough(ww, 440, 888, 0));
-    farmPut(428, 870, 2.8, 2.3, () => P.dungHeap(ww, 428, 870));
-    for (const [x, z] of [[488, 842], [455, 840], [492, 878]]) farmPut(x + 1.6, z + 0.8, 2.6, 1.6, () => P.hay(ww, x, z, 3 + Math.floor(rnd() * 3), { rnd }));
-    farmPut(466, 838, 1.2, 1.0, () => P.pallets(ww, 466, 838, 1.0));
-    farmPut(500, 852, 1.6, 1.6, () => P.barrels(ww, 499.5, 851.5, 3, { rnd }));
-    farmPut(447, 878, 2.3, 1.2, () => P.logs(ww, 447, 878, 0));
+    // 置けなければ少しずつずらして探す（建物・道・ほかの物を避ける）。置けた数を ww.farmN に
+    let farmN = 0;
+    const farmPut = (x, z, hx, hz, f) => { for (let k = 0; k < 24; k++) { const a = k * 2.4, d = k ? 1.5 + k * 0.6 : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (spot(px - hx, pz - hz, px + hx, pz + hz, { inFlag: true })) { f(px, pz); farmN++; return true; } } return false; };
+    farmPut(480, 871, 4.6, 1.4, (x, z) => { P.tractor(ww, x + 2.3, z, 0); P.trailer(ww, x - 2.6, z, 0); });
+    farmPut(452, 852, 1.6, 0.9, (x, z) => P.fuelTank(ww, x, z, 1));
+    farmPut(440, 888, 1.6, 0.6, (x, z) => P.trough(ww, x, z, 0));
+    farmPut(428, 870, 2.8, 2.3, (x, z) => P.dungHeap(ww, x, z));
+    for (const [x, z] of [[488, 842], [455, 840], [492, 878]]) farmPut(x + 1.6, z + 0.8, 2.6, 1.6, (px, pz) => P.hay(ww, px - 1.6, pz - 0.8, 3 + Math.floor(rnd() * 3), { rnd }));
+    farmPut(466, 838, 1.2, 1.0, (x, z) => P.pallets(ww, x, z, 1.0));
+    farmPut(500, 852, 1.6, 1.6, (x, z) => P.barrels(ww, x - 0.5, z - 0.5, 3, { rnd }));
+    farmPut(447, 878, 2.3, 1.2, (x, z) => P.logs(ww, x, z, 0));
+    ww.farmN = farmN;
   }
   // ---- 東の村（F）: 車・石垣・生け垣・給水塔・木箱・土のう
   {
