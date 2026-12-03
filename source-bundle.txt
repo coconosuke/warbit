@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-11-27T13:29:07.488Z）
+HARD ENTRY ソース一式（2026-12-03T07:24:48.649Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 195212
+@@@@ FILE DESIGN.md text 197527
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -31,7 +31,7 @@ HARD ENTRY ソース一式（2026-11-27T13:29:07.488Z）
 - 出撃: 展開の画面（地図）で 本陣・自軍の拠点・分隊長・分隊員・集合地点 から選ぶ。モードはコンクエスト（拠点の奪い合い・チケット）から。
 - ボット: 分隊ごとに目標の拠点を決めて攻める・守る。道は 1m の格子（地形の坂・箱から作る。建物の中は床の高さごと）。見えた敵を撃つ（視線の判定は回数を決めて順番に）。遠いボットは考える回数を減らす。
 - 削る物: SWAT の作戦（容疑者・市民・投降・拘束・報告・証拠・人質・爆弾解除・TOC の声）、CQB の対戦（爆弾・攻守・補強・バリケード・ドローン・カメラ）、訓練場、ミラー・ウェッジ・ピッキング、ローレディ（済）、続きから（済）。
-- 作業場所: worktree `warbit`（scratchpad/war）。今の版の直し（0.1.x）は wip で続ける。オフィスの拡張（研究棟・渡り廊下）は offx に途中まで（大規模戦では使わない見込み）。
+- 作業場所: worktree `warbit`（scratchpad/war。wip から作る。消えたら `git worktree add -b warbit <場所> wip` で作り直す）。今の版の直し（0.1.x）は wip で続ける。公開: wip に push → `PAGES_URL=https://coconosuke.github.io/warbit/ bash tools/deploy_pages.sh "WAR BIT 0.1.x"`（main へ）→ Claude の中の版（dist/claude/index.html）を同じアーティファクトへ。オフィスの拡張（研究棟・渡り廊下）は offx に途中まで（大規模戦では使わない見込み）。
 
 ## ユーザーの依頼（JST）
 - 2026-10-29 15:12 「ゲーム制作の共通ルール」と今回のゲームの指示。
@@ -447,6 +447,11 @@ HARD ENTRY ソース一式（2026-11-27T13:29:07.488Z）
   - 階段の描画の乱れ（16:51 の画面録画）: 建物の中の階段・壁は「近い形」の塊で描き、まだない塊は外の殻だけの「遠い形」になる。撃ち合いで壁が削れると作りかけの近い形を捨てて最初からを繰り返し、自分のいる塊がいつまでも遠い形（階段がなく、外の殻の板と霧が見える）のことがあった。作りかけは捨てずに作り終えてから壊れた所だけ作り直し、自分のいる塊（12m まで）は 1こま 30ms まで使って急いで作る
   - 重さ: 音のこもり（壁ごしか）を同じ所から 0.2 秒は使い回す（大人数の足音ごとに線を引いていた）
   - ボットの建物（research の 80）: 中の敵を追うのは自分の分隊が見た・撃ち合った新しい知らせだけ、建物ごとに 2 人まで。普段から窓・中・上の階をよく使い、道の途中でも建物を通る
+- 12-03 WAR BIT 0.1.72（12-03 15:56「付属品の説明が見切れる・枠の大きさがコロコロ変わる」「トップサイトがドット以外真っ暗」「拳銃のデルタサイトの縁が透明」「ダウン中の移動が仰向けのまま滑る」）:
+  - LOADOUT の付属品・拳銃の欄: 板は画面で決まった高さ（中身で変わらない）。左に行（どの行も同じ高さ・名前は 2 行まで）、右に選んでいる行の名前・英語の正式名・効き目・説明を全部。行を替える・名前をタップするとその行の説明。説明が欄より長い小さい画面では、欄の中をゆっくり上下に流す（触れている間は止まる）。行が多い時は行のどこでも指で上下に送れる（縦持ちで回した画面でも指の向きどおり）。◀ ▶・名前は離した時に決める（送るために動かした指では選ばない）
+  - 上のドット（トップ）と横のドット（オフセット）: ドットの胴を詰まった箱にしていて、のぞく点が箱の中にあった（ドット以外が真っ暗）。台・左右の柱・上のひさしの窓にし、窓のまん中をのぞく。横の金属の照準は前から窓あり
+  - 丸い窓の照準器（拳銃のデルタサイト・小銃のレッドドット）: 筒を外向きの面だけで作っていて、軸の上から見ると面が全部裏向きで描かれず、縁が消えて赤い点だけ浮いていた。筒に中の面と両端の縁を足した
+  - 倒れて這う（ほかの人から見た体）: 這い始めると 0.9 秒でうつ伏せへ返り（頭の向きはそのまま）、腕を片方ずつ頭の先へ伸ばして引き、足を交互に横へ曲げて押す。進む速さはひとかきごとに強弱（平均は同じ）。止まってもうつ伏せのまま。当たりの判定も同じ形。本家の倒れている間の動きは資料が見つからず、推測
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -601,7 +606,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 199138
+@@@@ FILE src/app/game.js text 200091
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -1092,7 +1097,10 @@ export class Match {
         case 'dlotab': if (k === 'down' && this.S.war && !p.alive) { this.dloTab = e.sub; this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
         case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
-        case 'datt': case 'datt2': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(), d = this._warDeployData(), [kk, v] = String(e.sub).split(':'), id = b === 'datt2' ? d.sec : d.gun; const A = W.att[id] || (W.att[id] = {}); A[kk] = v; this._warPickSave(); this.au.ui('tap'); } break;
+        // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
+        // 付属品の行は指で上下に送れるので、◀ ▶・名前は離した時（ほとんど動かさずに）に決める
+        case 'dattf': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { this.dattF = e.sub; this.au.ui('tap'); } break;
+        case 'datt': case 'datt2': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(), d = this._warDeployData(), [kk, v] = String(e.sub).split(':'), id = b === 'datt2' ? d.sec : d.gun; const A = W.att[id] || (W.att[id] = {}); A[kk] = v; this.dattF = kk; this._warPickSave(); this.au.ui('tap'); } break;
         // 出撃の予約（待ちの間に押した）をもう一度押すとやめる（11-27 04:01）。自動で出撃の設定でも、やめたらこの死では予約し直さない
         case 'dgo': if (k === 'down' && this.S.war && !p.alive && !this.S.m.over && p.deployAt) { this.acts.push({ a: 'warDeploy', cancel: true }); this._adT = this.kiaT; this.au.ui('tap'); break; }
           if (k === 'down' && this.S.war && !p.alive && !this.S.m.over) { if (this.S.m.mode === 'conquest' && this.S.m.tickets[p.team] <= 0) break; if (this._dpick && this.dsel == null && this._dpOpts) { this.au.ui('deny'); break; } this.acts.push({ a: 'warDeploy', at: this.S.m.mode === 'conquest' || this.dsel === 'rally' || String(this.dsel).startsWith('sq:') ? (this.dsel || 'hq') : 'auto', ...this._warPick() }); this.au.ui('go'); } break;
@@ -2602,6 +2610,13 @@ export class Match {
       this._pvA = fa; this._pvK = key; this._pvT = this._pvT || 0;
     }
     // 指で回す（11-27 16:32「触れたら動かせるように」）: 横に動かすと回り、縦に動かすと上下から見る。触っている間と離して 4 秒は自動で回らない
+    // 付属品の行の並びを指で上下に送る（12-03。行のどこを触ってもよい。押した指が 10px より動いたら、離しても選ばない）
+    { const al = document.querySelector('#hud .dps-al');
+      for (const q of this.app.input.ptr.values()) {
+        if (q.kind !== 'btn' || !q.el || !al || !al.contains(q.el)) continue;
+        if (q._ly != null) al.scrollTop -= q.y - q._ly;
+        q._ly = q.y;
+      } }
     { let dr = null; for (const q of this.app.input.ptr.values()) if (q.kind === 'btn' && q.btn === 'pvdrag') dr = q;
       if (dr) { if (this._pvLX != null) { this._pvU = (this._pvU || 0) + (dr.x - this._pvLX) * 0.011; this._pvV = Math.max(-0.35, Math.min(0.6, (this._pvV || 0) + (dr.y - this._pvLY) * 0.006)); } this._pvLX = dr.x; this._pvLY = dr.y; this._pvDT = this.time; }
       else this._pvLX = null;
@@ -2726,7 +2741,7 @@ export class Match {
       img: this.hud.plan && this.hud.plan.img, rect: m.rect, m, myTeam: p.team, mapKey: tick + '|' + m.flags.map(f => f.owner).join(','),
       opts, sel: this.dsel, pick: !!(this._dpick && this.dsel == null), dots, squad: { name: squadEn(p.squad, p.team), list: squad },
       cls, classes: CLASS_LIST.map(id => ({ id, en: CLASSES[id].en, short: CLASSES[id].short, name: CLASSES[id].name, hp: CLASSES[id].hp, desc: CLASSES[id].desc, tools: CLASSES[id].tools.join('・'), long: toolTxt(CLASSES[id], id), ok: canPick(p, id) })),
-      lo: !!this.dlo, loTab: this.dloTab || 'gun', guns, secs, gun, sec, att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this.dloTab === 'att' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this.dloTab === 'att2' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
+      lo: !!this.dlo, loTab: this.dloTab || 'gun', attF: this.dattF || null, guns, secs, gun, sec, att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this.dloTab === 'att' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this.dloTab === 'att2' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
       left, queued: !!p.deployAt, canGo: !(m.mode === 'conquest' && m.tickets[p.team] <= 0) && !(this._dpick && this.dsel == null),
       msg: this._dpick && this.dsel == null ? this._dpickMsg() : p.deployAt && left > 0 ? 'もう一度押すとやめる' : m.mode === 'range' ? '射台から' : m.mode === 'conquest' && m.tickets[p.team] <= 0 ? 'NO TICKETS' : this.dsel === 'rally' ? 'ビーコンから' : String(this.dsel).startsWith('sq:') ? `${(S.byId[+String(this.dsel).slice(3)] || {}).name || '仲間'} のそばから` : m.mode === 'conquest' ? (this.dsel === 'hq' ? 'HQ から' : `拠点 ${this.dsel} から`) : '自陣の側から',
     };
@@ -7388,7 +7403,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 36017
+@@@@ FILE src/engine/combat.js text 36088
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -7418,6 +7433,7 @@ export function poseInput(a, o = {}) {
   o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase;
   o.hold = holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
+  o.crawlK = a.down ? (a.crawlK || 0) : 0;
   // 動作（拘束・作業・拾う・無線…）とその進み、手の行き先（体の向きの座標）
   const x = a.act;
   // 引きずる（大規模戦）: 左手を倒れた人の胸元へ（dragPt は drag.js が毎ステップ置く）。銃は下げる
@@ -7805,7 +7821,7 @@ export function hurt(S, w, a, d, part, shooter, b, dx, dz, ev, kind) {
 
 export function downActor(S, a, by, ev, permanent) {
   if (a.down) return;
-  a.down = true; a.downT = 0; a.stateT = 0; a.comply = 0; a.adsOn = false; a.ads = 0;
+  a.down = true; a.downT = 0; a.stateT = 0; a.comply = 0; a.adsOn = false; a.ads = 0; a.crawlK = 0;
   a.bleedOut = permanent ? 0 : 45 + hrand(a.id, S.t, 3) * 90;
   dropWeapon(S, a, ev);
   ev.push({ e: 'down', id: a.id, by: by ? by.id : -1 });
@@ -7997,7 +8013,7 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
   // ダウンできるか（モードの規則）
   const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
   if (canDown) {
-    a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false;
+    a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false; a.crawlK = 0;
     a.bleedOut = 0;
     // w: 倒した武器（本家は倒れた時、左下に倒された武器を出す。11-27 20:22。research/WARBIT.md の 78）
     const sw = shooter && shooter.inv && shooter.ws && shooter.ws.slot >= 0 && shooter.ws.slot < 2 ? shooter.inv.w[shooter.ws.slot] : null;
@@ -8341,7 +8357,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.71';
+export const VERSION = '0.1.72';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -14443,7 +14459,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 36661
+@@@@ FILE src/engine/move.js text 37351
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
@@ -14612,12 +14628,14 @@ export function moveActor(S, w, a, inp, dt, ev) {
   const SP = S.war ? WAR_SPEED : SPEED;
   // 引きずっている間は向きで変えない（後ろ向きに歩いて引くのがふつう。速さは引きずる速さの上限で決まる）
   if (mag > 0.01 && a.drag == null) { const fz = mz / mag, fx = mx / mag; dirMul = fz >= 0 ? 1 - (1 - SP.side) * Math.abs(fx) : SP.back + (SP.side - SP.back) * Math.abs(fx); }
-  const tgt = vmax * mag * dirMul;
+  let tgt = vmax * mag * dirMul;
   // ローカル → 世界（前 = (sin yaw, cos yaw)、右 = (-cos yaw, sin yaw)）
   //  倒れて這う（大規模戦）: 体の向き（a.yaw）は倒れた時のまま止めてあるので、見ている向き（inp.yaw）を前にする
   //  （11-27 14:22「ダウン中の移動おかしい。反転してる？」: 前は倒れた時の向きが前で、見回したあとは逆や横へ進んだ）
   const crawl = S.war && a.down && Number.isFinite(inp.yaw);
   const myaw = crawl ? inp.yaw : a.yaw;
+  // 這う速さは腕のひとかきごとに強弱（引く時に進み、腕を伸ばす間はほとんど止まる。平均は同じ）
+  if (crawl && a.dragBy == null) tgt *= (0.35 + 1.0 * Math.sin(a.phase || 0) ** 2) / 0.85;
   const sy = Math.sin(myaw), cy = Math.cos(myaw);
   let dvx = 0, dvz = 0;
   if (mag > 0.01) { const ux = (sy * mz - cy * mx) / mag, uz = (cy * mz + sy * mx) / mag; dvx = ux * tgt; dvz = uz * tgt; }
@@ -14706,13 +14724,16 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 1歩の長さ。大規模戦は速さから（人の走りの歩数: 歩き 1.7m/s で約 1.9 歩/秒・3.3m/s で約 2.7・全力 6.6m/s で約 3.2。
   // 前は走りが 0.95m で 1 秒に 7 歩近く、足音が細かく速すぎた）。伏せは這う動き
   const sp = dist / Math.max(dt, 1e-4);
-  const stepLen = w.war ? (a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
   const before = Math.floor(a.phase / Math.PI);
   // 宙にいる間（跳んだ・落ちる）は足を運ばない（足音も出ない。前は走って跳ぶと宙で走る足音が鳴った）
   const onG = a.ground && !a.air;
   if (onG) a.phase += dist * Math.PI / stepLen;
   if (a.phase > 1e4) a.phase -= 2 * Math.PI * 1000;
   const after = Math.floor(a.phase / Math.PI);
+  // 倒れて這う（大規模戦。12-03「側から見ると仰向けのまますーっと移動している」）: 這い始めると 0.9 秒でうつ伏せへ返り、
+  //  腕で引き・足で押して進む（pose.js）。止まってもうつ伏せのまま。這う間は 1 歩 = 0.55m（腕の 1 かき）
+  if (w.war && a.down && a.alive) { if (sp > 0.05 && a.dragBy == null) a.crawlK = Math.min(1, (a.crawlK || 0) + dt / 0.9); }
   // ローカルの速さ（アニメ用）
   a.mvx = -(mvx * cy - mvz * sy); a.mvz = mvx * sy + mvz * cy;
   a.spd = Math.hypot(mvx, mvz);
@@ -15315,7 +15336,7 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 33528
+@@@@ FILE src/engine/pose.js text 35839
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -15408,9 +15429,11 @@ export const HOLD = {
 export function computePose(p, out) {
   const s = (p.h || 1.8) / 1.8;
   const D = DIM;
-  const st = clamp(p.stance || 0, 0, 2);
-  const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const state = p.state || 'normal';
+  // 倒れて這う（12-03）: crawlK 0..1。うつ伏せへ返り、腕で引き・足で押す（倒す前の立った形で手足を決めて、前へ倒す）
+  const ck = state === 'down' ? clamp(p.crawlK || 0, 0, 1) : 0;
+  const st = clamp(p.stance || 0, 0, 2) * (1 - ck);
+  const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const T = p.stateT || 0;
   const pitch = clamp(p.pitch || 0, -1.4, 1.4);
   const lean = clamp(p.lean || 0, -1, 1);
@@ -15490,6 +15513,8 @@ export function computePose(p, out) {
   headUp = rotAxis(headUp, headFwd, leanAng * (0.6 + 0.4 * prone));
   if (state === 'cuffed' || state === 'kneel') headFwd = norm(v3(0, -0.15, 1));
   if (state === 'cower' || state === 'stun') { headFwd = norm(v3(0, -0.6, 0.8)); headUp = norm(v3(0, 0.8, 0.6)); }
+  // 這う: 前へ倒したあと前を見るように、立った形では上を向く
+  if (ck > 0) { headFwd = norm(lerp3(headFwd, v3(0, 0.82, 0.57), ck)); headUp = norm(lerp3(headUp, v3(0, 0.57, -0.82), ck)); headUp = norm(sub(headUp, mul(headFwd, dot(headUp, headFwd)))); }
   const neckTop = madd(N, norm(lerp3(chestUp, headUp, 0.5)), D.neck * s);
   const Hc = madd(neckTop, headUp, (D.nh - D.neck) * s);
   const eye = madd(madd(Hc, headFwd, 0.085 * s), headUp, 0.025 * s);
@@ -15563,6 +15588,15 @@ export function computePose(p, out) {
     const swing = v3(-0.2 * s, 0.34 * s, 0.06 * s);
     ankL = madd(ankL, swing, varc); ankR = madd(ankR, swing, varc * 0.85);
     kneeHintL = norm(lerp3(kneeHintL, v3(-0.4, 0, 1), varc)); kneeHintR = norm(lerp3(kneeHintR, v3(-0.4, 0, 1), varc));
+  }
+  // 這う足: 片足ずつひざを横へ曲げて引き寄せ、床を押す（かきに合わせて左右交互）。止まっていれば伸ばしたまま
+  const cmv = ck > 0 ? clamp(spd / 0.2, 0, 1) : 0;
+  if (ck > 0) {
+    const kL = (0.5 + 0.5 * Math.sin(ph)) * cmv, kR = (0.5 - 0.5 * Math.sin(ph)) * cmv;
+    const cL = v3((D.hipW + 0.03 + 0.2 * kL) * s, footY + (-0.06 + 0.46 * kL) * s, 0.02 * s);
+    const cR = v3(-(D.hipW + 0.03 + 0.2 * kR) * s, footY + (-0.06 + 0.46 * kR) * s, 0.02 * s);
+    ankL = lerp3(ankL, cL, ck); ankR = lerp3(ankR, cR, ck);
+    kneeHintL = norm(lerp3(kneeHintL, v3(1, 0, 0.7), ck)); kneeHintR = norm(lerp3(kneeHintR, v3(-1, 0, 0.7), ck));
   }
   const kneeL = ik2(hipL, ankL, legL, legS, kneeHintL);
   const kneeR = ik2(hipR, ankR, legL, legS, kneeHintR);
@@ -15741,6 +15775,18 @@ export function computePose(p, out) {
       if (p.throwT > 0) { const k = Math.sin(Math.PI * clamp(p.throwT, 0, 1)); wristR = lerp3(wristR, madd(madd(Hc, chestFwd, -0.1), chestLeft, -0.25 * s), k); }
     }
   }
+  // 這う腕: 片腕ずつ頭の先へ伸ばして床をつかみ、胸の横まで引く（左右交互）。止まっていれば両ひじをついて頭の前に
+  if (ck > 0) {
+    const rL = 0.5 + 0.5 * Math.cos(ph), rR = 1 - rL;
+    const tgtA = (sh, side, r) => {
+      const mv = v3(side * (0.06 + 0.06 * r) * s, (0.1 + 0.48 * r) * s, (0.16 - 0.04 * r) * s);   // 上 = 倒したあとの前、前 = 床の側
+      const rest = v3(side * 0.1 * s, 0.26 * s, 0.17 * s);
+      return add(sh, lerp3(rest, mv, cmv));
+    };
+    wristL = lerp3(wristL, tgtA(shL, 1, rL), ck); wristR = lerp3(wristR, tgtA(shR, -1, rR), ck);
+    handDirL = norm(lerp3(handDirL, v3(0.1, 0.6, 0.8), ck)); handDirR = norm(lerp3(handDirR, v3(-0.1, 0.6, 0.8), ck));
+    elbowHintL = norm(lerp3(elbowHintL, v3(1, -0.2, 0.8), ck)); elbowHintR = norm(lerp3(elbowHintR, v3(-1, -0.2, 0.8), ck));
+  }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
   // ---- 骨の枠（ローカル）
@@ -15765,8 +15811,11 @@ export function computePose(p, out) {
   // 腰の骨は向きを胴に合わせ、長さは短く
   // ---- 倒れる・横たわる: 足元を支点に回す
   let extra = null;
+  let yawW = p.yaw || 0;
   if (down) {
-    const fy = p.fallYaw || 0; // ローカルでの倒れる向き
+    // ローカルでの倒れる向き。這う間（ck）は頭の向き（yaw + fallYaw）を保ったまま、前へ倒れた形（うつ伏せ）へ寄せる
+    const fy0 = Math.atan2(Math.sin(p.fallYaw || 0), Math.cos(p.fallYaw || 0)), fy = fy0 * (1 - ck);
+    yawW += fy0 - fy;
     const fd = v3(Math.sin(fy), 0, Math.cos(fy));
     const axis = norm(cross(v3(0, 1, 0), fd));
     const u = state === 'dead' ? sm(T / 0.7) : sm(T / 0.9);
@@ -15791,7 +15840,7 @@ export function computePose(p, out) {
     extra = { ang, axis };
   }
   // ---- 世界へ（yaw と位置）
-  const cy = Math.cos(p.yaw || 0), sy = Math.sin(p.yaw || 0);
+  const cy = Math.cos(yawW), sy = Math.sin(yawW);
   const tw = (v) => [v[0] * cy + v[2] * sy + p.x, v[1] + p.y, -v[0] * sy + v[2] * cy + p.z];
   const tr = (v) => [v[0] * cy + v[2] * sy, v[1], -v[0] * sy + v[2] * cy];
   for (let b = 0; b < NBONE; b++) {
@@ -18294,7 +18343,7 @@ export class GuestSession {
   }
 }
 
-@@@@ FILE src/net/snap.js text 24554
+@@@@ FILE src/net/snap.js text 24640
 // 通信の中身: ホストのエンジンの状態 → 小さな写し（数を丸めた配列）。ゲストは写しから「見せるための状態」を作る。
 // 静かな情報（名前・見た目・装備の種類・目的の一覧）は st、動く情報（位置・姿勢・扉・物・出来事）は g。
 import { createActor, makeWeapon } from '../engine/actor.js';
@@ -18403,7 +18452,7 @@ function actRow(a) {
   const tg = x && x.tgt ? x.tgt : a.peek ? [a.peek.x, a.peek.y, a.peek.z] : a.dragPt || null;
   return [ACTS.indexOf(ap), x ? Math.round(100 * Math.min(1, x.t / Math.max(0.05, x.dur))) : ap === 'drag' ? 50 : 0, tg ? r2(tg[0]) : 0, tg ? r2(tg[1]) : 0, tg ? r2(tg[2]) : 0,
     g ? (g.k === 'push' ? 1 : 2) : 0, g ? Math.round(100 * Math.min(1, g.t / g.dur)) : 0, g && g.tgt ? r2(g.tgt[0]) : 0, g && g.tgt ? r2(g.tgt[1]) : 0, g && g.tgt ? r2(g.tgt[2]) : 0,
-    Math.round(100 * (a.cuffK || 0))];
+    Math.round(100 * (a.cuffK || 0)), Math.round(100 * (a.crawlK || 0))];
 }
 // 自分の詳しい状態（HUD・一人称の銃に使う）
 function meBlock(a) {
@@ -18512,6 +18561,7 @@ export class Mirror {
         }
       }
       if (r1.length > 35) a.cuffK = r1[35] / 100;
+      if (r1.length > 36) a.crawlK = r1[36] / 100;
       a.hp = r1[20] / 100 * (a.maxHp || 100);
     }
     // 扉・物・投げ物・目的（最新）
@@ -18998,7 +19048,7 @@ export function roomOf(w, x, y, z) {
   return r;
 }
 
-@@@@ FILE src/render/build.js text 18176
+@@@@ FILE src/render/build.js text 20020
 // 形を組み立てる道具（静的なメッシュ）。
 // 頂点: pos3 nrm3 uv2 layer1 col3 ao1 room1 emit1 = 15 floats
 // 面はすべて「法線の側から見て反時計回り」。背面は描かない（裏面カリング）。
@@ -19201,6 +19251,28 @@ export class MeshBuilder {
       this.vert([b[0] + n[0] * r1, b[1] + n[1] * r1, b[2] + n[2] * r1], n, k / seg, L, layer, col);
     }
     for (let k = 0; k < seg; k++) { const q = base + k * 2; this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); }
+    // o.inner: 厚み（m）。中の面（内向き）と両端の縁（輪）も作る。のぞく照準器の胴など、中から見える筒（12-03「デルタサイトの縁が透明で赤点が浮いている」:
+    //  外向きの面だけだと、筒の軸の上から見ると面が全部裏向きで描かれず、縁が消えていた）
+    if (o.inner) {
+      const t = o.inner, q0 = this.n;
+      for (let k = 0; k <= seg; k++) {
+        const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th);
+        const n = [u[0] * c + w[0] * s, u[1] * c + w[1] * s, u[2] * c + w[2] * s];
+        this.vert([a[0] + n[0] * (r0 - t), a[1] + n[1] * (r0 - t), a[2] + n[2] * (r0 - t)], [-n[0], -n[1], -n[2]], k / seg, 0, layer, col);
+        this.vert([b[0] + n[0] * (r1 - t), b[1] + n[1] * (r1 - t), b[2] + n[2] * (r1 - t)], [-n[0], -n[1], -n[2]], k / seg, L, layer, col);
+      }
+      for (let k = 0; k < seg; k++) { const q = q0 + k * 2; this.i.push(q, q + 3, q + 2, q, q + 1, q + 3); }
+      // 両端の縁（外の輪と中の輪をつなぐ）
+      for (const [P, r, sg] of [[a, r0, -1], [b, r1, 1]]) {
+        const c0 = this.n, nn = [ax[0] * sg, ax[1] * sg, ax[2] * sg];
+        for (let k = 0; k <= seg; k++) {
+          const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th), d = [u[0] * c + w[0] * s, u[1] * c + w[1] * s, u[2] * c + w[2] * s];
+          this.vert([P[0] + d[0] * r, P[1] + d[1] * r, P[2] + d[2] * r], nn, k / seg, 0, layer, col);
+          this.vert([P[0] + d[0] * (r - t), P[1] + d[1] * (r - t), P[2] + d[2] * (r - t)], nn, k / seg, 0, layer, col);
+        }
+        for (let k = 0; k < seg; k++) { const q = c0 + k * 2; if (sg > 0) this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); else this.i.push(q, q + 3, q + 2, q, q + 1, q + 3); }
+      }
+    }
     if (o.caps) {
       for (const [P, r, sg] of [[a, r0, -1], [b, r1, 1]]) {
         if (r <= 0) continue;
@@ -19691,7 +19763,7 @@ void main(){
 }`;
 export function drawFS(gl) { gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 
-@@@@ FILE src/render/guns.js text 89027
+@@@@ FILE src/render/guns.js text 89972
 // 銃の見た目（ローポリの実銃）。ローカル: X=左、Y=上、Z=前（銃口）。原点は引き金の上の銃身の軸。
 // 部品: 本体・弾倉（リロードで動く）・前の握り（ポンプ）。照準の高さと目の位置（ADS）、手の位置、銃口の位置も返す。
 import { MeshBuilder, hex, mulc, cross, nrm } from './build.js';
@@ -20376,7 +20448,8 @@ function addPistolDot(B, P, kind = 'rmr') {
   const top = P.sightY - 0.005, z = -0.045;
   if (kind === 'sro') {
     sbx(B, 0.012, top, z - 0.024, top + 0.007, z + 0.022, K.blk);
-    B.tube([0, top + 0.021, z - 0.006], [0, top + 0.021, z + 0.01], 0.0148, 0.0148, 12, LAYER.metal, K.blk, { caps: false });
+    // 丸い窓の胴: 中の面と縁もある筒（12-03「デルタサイトの縁が透明で赤点が浮いているだけ」）
+    B.tube([0, top + 0.021, z - 0.006], [0, top + 0.021, z + 0.01], 0.0148, 0.0148, 14, LAYER.metal, K.blk, { caps: false, inner: 0.0022 });
     sbx(B, 0.006, top + 0.004, z - 0.02, top + 0.009, z - 0.006, K.dg);
     P.sightY = top + 0.021; P.optic = { kind: 'sro', z, r: 0.012, y: top + 0.021 };
     return;
@@ -20429,8 +20502,8 @@ function addSight(B, P, kind) {
   if (kind === 'reddot') {
     const z = (z0 + z1) / 2 - 0.01;
     sbx(B, 0.012, ry, z - 0.02, ry + 0.012, z + 0.03, K.blk);
-    B.tube([0, ry + 0.03, z - 0.022], [0, ry + 0.03, z + 0.032], 0.018, 0.018, 10, LAYER.metal, K.blk, { caps: false });
-    B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 10, LAYER.metal, K.dg, { caps: false });
+    B.tube([0, ry + 0.03, z - 0.022], [0, ry + 0.03, z + 0.032], 0.018, 0.018, 12, LAYER.metal, K.blk, { caps: false, inner: 0.0022 });
+    B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 12, LAYER.metal, K.dg, { caps: false, inner: 0.0026 });
     P.sightY = ry + 0.03; P.eyeZ = z - 0.2; P.optic = { kind, z, r: 0.016, y: ry + 0.03 };
   } else if (kind === 'srs') {
     // 広窓: 長い台に四角い大きな窓（電池が台の中）
@@ -20561,23 +20634,30 @@ function addCant(B, P, kind) {
   const ry = P.railY ?? 0.052, z0 = P.railZ ? P.railZ[0] : -0.05, z1 = P.railZ ? P.railZ[1] : 0.05;
   const a = Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
   const tilt = (x, y, z) => B.setXf([c, s, 0, -s, c, 0, 0, 0, 1, x, y, z]);
+  // 小さなドット（RMR に近い形）の窓: 台の上に左右の柱と上のひさし。のぞく所は窓の中（12-03「上につけるドットが、ドット以外
+  //  真っ暗で見えない」: 前はドットの胴を中まで詰まった箱にしていて、のぞく点が箱の中にあった）
+  const dotWin = (y0, z) => {
+    sbx(B, 0.011, y0, z - 0.016, y0 + 0.004, z + 0.016, K.blk);                       // 台（電池・ボタン）
+    sbx(B, 0.011, y0 + 0.004, z - 0.016, y0 + 0.006, z - 0.006, K.blk);               // 後ろの低い胴
+    for (const sx of [1, -1]) bx(B, sx * 0.0088, y0 + 0.004, z - 0.006, sx * 0.0112, y0 + 0.021, z + 0.012, K.blk);  // 左右の柱
+    sbx(B, 0.0112, y0 + 0.018, z - 0.004, y0 + 0.022, z + 0.012, K.blk);              // 上のひさし
+    sbx(B, 0.0088, y0 + 0.004, z + 0.01, y0 + 0.0055, z + 0.012, K.dg);               // 窓の下の縁（前）
+    return y0 + 0.0115;                                                                // 窓のまん中の高さ
+  };
   if (kind === 'tDot') {
-    // 倍率の照準器の上に小さなドット（RMR に近い形。独自）
-    const o = P.optic, yt = o.y + (o.rr || 0.016) + 0.006, z = o.z;
-    sbx(B, 0.011, yt - 0.004, z - 0.016, yt + 0.004, z + 0.018, K.blk);
-    sbx(B, 0.012, yt + 0.004, z - 0.014, yt + 0.024, z + 0.008, K.blk);
-    bx(B, -0.012, yt + 0.004, z + 0.008, 0.012, yt + 0.006, z + 0.012, K.blk);
-    P.cant = { p: [0, yt + 0.016, z], eye: z - 0.25 };
+    // 倍率の照準器の上に小さなドット（独自）
+    const o = P.optic, yt = o.y + (o.rr || 0.016) + 0.002, z = o.z;
+    const yc = dotWin(yt, z);
+    P.cant = { p: [0, yc, z + 0.004], eye: z - 0.25 };
     return;
   }
   if (kind === 'cDot') {
     const z = z1 - 0.035;
     tilt(-0.012, ry, z);
     sbx(B, 0.008, -0.006, -0.02, 0.006, 0.02, K.blk);          // 45° の台
-    sbx(B, 0.011, 0.006, -0.016, 0.026, 0.008, K.blk);         // ドットの胴
-    bx(B, -0.011, 0.006, 0.008, 0.011, 0.009, 0.013, K.blk);
+    const py = dotWin(0.006, 0);                                // ドットの窓
     B.setXf(null);
-    const py = 0.018; P.cant = { p: [-0.012 - s * py, ry + c * py, z], eye: z - 0.22 };
+    P.cant = { p: [-0.012 - s * py, ry + c * py, z + 0.004], eye: z - 0.22 };
     return;
   }
   // 45° の折りたたみの金属の照準（前の柱と後ろの丸い穴）
@@ -26087,7 +26167,7 @@ export class Book {
 // 爆弾の制限時間（マップで違う）: 「10〜15分」
 function bombMin(M) { const ts = MAP_LIST.filter(id => MAPS[id].missions && MAPS[id].missions.bomb).map(id => MAPS[id].missions.bomb.time || M.time); if (!ts.length) ts.push(M.time); const a = Math.floor(Math.min(...ts) / 60), b = Math.floor(Math.max(...ts) / 60); return a === b ? `${a}分` : `${a}〜${b}分・マップによる`; }
 
-@@@@ FILE src/ui/deployscreen.js text 18218
+@@@@ FILE src/ui/deployscreen.js text 19706
 // 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -26147,16 +26227,26 @@ export class DeployScreen {
       this.sq.innerHTML = `<div class="dps-h"><span>SQUAD</span><b>${esc(d.squad.name)}</b><em>${d.squad.list.filter(m => m.st !== 'dead').length}/${d.squad.list.length}</em></div>` +
         d.squad.list.map(m => `<div class="dps-m ${m.st}${m.me ? ' me' : ''}"><i>${clsIcon(m.cls)}</i><span>${esc(m.name)}</span><small>${m.st === 'dead' ? 'KIA' : m.st === 'down' ? 'DOWN' : m.st === 'wait' ? 'READY' : ''}</small></div>`).join('');
     }
-    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + d.classes.map(c => c.long).join(',');
+    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
     if (C.card !== k3) {
       C.card = k3;
+      const al0 = this.card.querySelector('.dps-al'), alTop = al0 ? al0.scrollTop : 0;
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
         const tabs = `<div class="dps-tabs"><div class="dps-tab${d.loTab !== 'att' && d.loTab !== 'att2' && d.loTab !== 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gun" role="button">銃</div><div class="dps-tab${d.loTab === 'att' ? ' on' : ''}" data-btn="dlotab" data-sub="att" role="button">付属品</div>${(d.att2 || []).length ? `<div class="dps-tab${d.loTab === 'att2' ? ' on' : ''}" data-btn="dlotab" data-sub="att2" role="button">拳銃</div>` : ''}${d.gad ? `<div class="dps-tab${d.loTab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
-        // 付属品の行（主の銃 datt・拳銃 datt2）: 1行ずつ「◀ 名前 ▶」で切り替える。下に効き目と説明（折り返して全部）
-        const attRows = (rows, btn) => (rows || []).map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-          return `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b>${cur.en ? `<em>${esc(cur.en)}</em>` : ''}${cur.fx ? `<small>${esc(cur.fx)}</small>` : ''}${cur.desc ? `<p>${esc(cur.desc)}</p>` : ''}</div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+        // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
+        //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
+        //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
+        const attRows = (rows, btn) => {
+          rows = rows || []; if (!rows.length) return '';
+          const fr = rows.find(r => r.k === d.attF) || rows[0];
+          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
+            return `<div class="dps-ar${r === fr ? ' on' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${btn}" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+          const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
+          const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
+          return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
+        };
         if (d.loTab === 'gad' && d.gad) {
           // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
           const r = d.gad, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
@@ -26168,9 +26258,7 @@ export class DeployScreen {
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.secName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` + attRows(d.att2, 'datt2');
         } else if (d.loTab === 'att') {
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            // 1行ずつ「◀ 名前 ▶」で切り替える（小さい画面でも全部の枠が見える）。下に効き目
-            (d.att || []).map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-              return `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="datt" data-sub="${r.k}:${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b>${cur.en ? `<em>${esc(cur.en)}</em>` : ''}${cur.fx ? `<small>${esc(cur.fx)}</small>` : ''}${cur.desc ? `<p>${esc(cur.desc)}</p>` : ''}</div><div class="dps-ab" data-btn="datt" data-sub="${r.k}:${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
+            attRows(d.att, 'datt');
         } else {
         this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}
           <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${esc(g.info)}</small></div>`).join('')}</div>
@@ -26183,6 +26271,21 @@ export class DeployScreen {
           <div class="dps-kv"><span>主</span><b>${esc(d.gunName)}</b></div><div class="dps-kv"><span>副</span><b>${esc(d.secName)}</b></div>
           <div class="dps-kv"><span>投げ物</span><b>${esc(d.gear)}</b></div>${c.long ? `<div class="dps-kv"><span>道具</span><b>${esc(c.long)}</b></div>` : ''}${c.tools ? `<div class="dps-kv soon"><span>${c.long ? '' : '道具'}</span><b>${esc(c.tools)}（準備中）</b></div>` : ''}`;
       }
+      // 付属品: 行の並びの送った位置を残し、選んでいる行が見えるように送る。説明が欄より長い（小さい画面）時は、
+      //  欄の中をゆっくり上下に流す（欄の大きさは変えない。指で触れている間は止まる）
+      const al = this.card.querySelector('.dps-al');
+      if (al) {
+        al.scrollTop = alTop;
+        const on = al.querySelector('.dps-ar.on');
+        if (on) { const t = on.offsetTop - al.offsetTop; if (t < al.scrollTop) al.scrollTop = t; else if (t + on.offsetHeight > al.scrollTop + al.clientHeight) al.scrollTop = t + on.offsetHeight - al.clientHeight; }
+      }
+    }
+    // 説明の欄に入りきるかは、見えてから測る（隠れている間は高さが 0）
+    const adi = d.lo ? this.card.querySelector('.dps-adi') : null;
+    if (adi && !adi.dataset.m && adi.parentNode.clientHeight > 0) {
+      adi.dataset.m = '1';
+      const over = adi.scrollHeight - (adi.parentNode.clientHeight - 12);
+      if (over > 2) { adi.style.setProperty('--ov', -Math.ceil(over) + 'px'); adi.style.animationDuration = (4 + over / 12).toFixed(1) + 's'; adi.classList.add('roll'); }
     }
     const k4 = d.cls + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + d.lo + '|' + Math.ceil(d.left) + '|' + d.queued + '|' + d.canGo + '|' + (d.msg || '');
     if (C.bot !== k4) {
@@ -27324,7 +27427,7 @@ export const ICONS = {
   wpn: '',
 };
 
-@@@@ FILE src/ui/input.js text 32456
+@@@@ FILE src/ui/input.js text 32472
 // 入力: タッチ（スティック・視点・ボタン、2本指以上の同時操作）、長押し、円形メニュー、ジャイロ、キーボードとマウス
 // タップは pointerup で判定し、続く click は捨てる（iPhoneは2本目の指に click が来ない）
 import { sprintZone } from './stick.js';
@@ -27534,7 +27637,7 @@ export class Input {
       // 押している間に長押しを判定できなかった（こまが遅れ続けた）けれど長く押していた: 離した時に長押しとして扱う
       if (!cancel && !p.long && dur >= LONG && p.moved <= 36) { p.long = true; this.edges.push({ b: p.btn, k: 'long', pid: e.pointerId, x: p.x0, y: p.y0, sub: p.el.dataset.sub || null }); }
       const k = cancel ? 'cancel' : p.long ? 'longup' : (dur < LONG && p.moved < 36 ? 'tap' : 'up');
-      this.edges.push({ b: p.btn, k, sub: p.el.dataset.sub || null, dur });
+      this.edges.push({ b: p.btn, k, sub: p.el.dataset.sub || null, dur, moved: p.moved });
       if (this.onBtn) this.onBtn(p.btn, k, p);
     };
     window.addEventListener('pointerup', (e) => up(e, false), { capture: true });
@@ -28756,7 +28859,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 79948
+@@@@ FILE src/ui/style.css text 82764
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
@@ -29396,6 +29499,30 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .dps-an em { display: block; font: 600 11px var(--f-head); letter-spacing: .04em; font-style: normal; color: rgba(255,255,255,.55); }
 .dps-an p { margin: 2px 0 0; font: 500 11px/1.4 var(--f-body); color: #b9c2c9; text-align: left; }
 .dps-an small { display: block; font-size: 11px; line-height: 1.35; color: #9be37a; }
+/* 付属品（12-03「説明文が見切れる。全文表示か横に流れる作りに」「選んだ物で説明の枠の大きさが変わって UI がコロコロ変わる。枠の大きさは統一」）:
+   LOADOUT の板は画面で決まった高さ（中身で変わらない）。左に行（どの行も同じ高さ・名前は 2 行まで）、右に選んでいる行の
+   効き目と説明を全部。行が多い時は左だけ指で送る。説明の欄も決まった大きさで、入りきらない小さい画面では欄の中を送れる */
+.dps-card.dps-lop { height: calc(var(--sh) - var(--st) - var(--sb) - 116px); display: flex; flex-direction: column; overflow-y: auto; }
+.dps-card.dps-lop > .dps-h, .dps-card.dps-lop > .dps-tabs { flex: none; }
+.dps-card.dps-lop > .dps-g, .dps-card.dps-lop > .dps-sub { flex: none; }
+.dps-aw { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 8px; margin-top: 6px; }
+.dps-al { min-height: 0; overflow: hidden; touch-action: none; padding-right: 2px; }
+.dps-aw .dps-ar { grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 15px 36px; row-gap: 2px; column-gap: 4px; margin: 0 0 5px; }
+.dps-aw .dps-ar > span { grid-column: 1 / -1; font-size: 11px; line-height: 15px; white-space: nowrap; }
+.dps-aw .dps-ab { height: 36px; }
+.dps-aw .dps-an { height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 4px; box-sizing: border-box; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.dps-aw .dps-an b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
+.dps-aw .dps-ar.on > span { color: var(--accent); }
+.dps-aw .dps-ar.on .dps-an { border-color: var(--accent); background: rgba(242,179,61,.12); }
+.dps-ad { min-height: 0; overflow: hidden; padding: 6px 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); box-sizing: border-box; }
+.dps-adi.roll { animation: dpsRoll 8s ease-in-out 1.5s infinite alternate; }
+.dps-ad:active .dps-adi.roll { animation-play-state: paused; }
+@keyframes dpsRoll { 0%, 12% { transform: translateY(0); } 88%, 100% { transform: translateY(var(--ov, 0px)); } }
+.dps-adi > span { display: block; font-size: 11px; color: var(--accent); }
+.dps-adi > b { display: block; font-size: 13px; line-height: 1.3; }
+.dps-adi > em { display: block; font: 600 11px var(--f-head); letter-spacing: .04em; font-style: normal; color: rgba(255,255,255,.55); margin-bottom: 3px; }
+.dps-adi > small { display: block; font-size: 11px; line-height: 1.4; color: #9be37a; margin-bottom: 3px; }
+.dps-adi > p { margin: 0; font: 500 11px/1.45 var(--f-body); color: #cfd6dc; }
 .dps-x { margin-left: auto; width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; font: 700 18px/1 var(--f-head); background: rgba(255,255,255,.06); }
 .dps-sub { font: 800 11px var(--f-head); letter-spacing: .1em; color: #8d99a4; margin: 6px 0 4px; }
 .dps-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -35226,7 +35353,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 118636
+@@@@ FILE tests/run_all.mjs text 119538
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（WAR BIT: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -35394,7 +35521,8 @@ const INIT = `
   globalThis.__testInsets = { l: 47, r: 47, b: 21 }; globalThis.__testOrient = 90;
 `;
 const layoutProblems = [];
-const BENIGN = /404|声がない|BGM|favicon|Failed to load resource/;
+// GL Driver Message (…, Performance, …): 試験の環境の描画（ANGLE・SwiftShader）が出す性能の知らせ（12-03 の新しい環境で出始めた。ゲームの誤りではない）
+const BENIGN = /404|声がない|BGM|favicon|Failed to load resource|GL Driver Message \(OpenGL, Performance/;
 try {
   const { ctx, page, logs } = await openPage(env, 'dist/claude/preview.html', { w: 844, h: 390, touch: true, mobile: true, init: INIT });
   const shot = (n) => page.screenshot({ path: path.join(SHOTS, n + '.png') });
@@ -36027,14 +36155,19 @@ try {
       await page.waitForFunction(() => window.__app.game.dloTab === 'att', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
+      // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
+      const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
+      const b0 = await box();
       const nx = await center('#hud .dps-ar .dps-ab[aria-label="次"]');
-      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-an em'), null, { timeout: 5000 }).catch(() => {}); }
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-an em')].map(e => e.textContent) }; });
+      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
+      const b1 = await box();
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g.dloTab, draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
+      pv2.box = b0 + '→' + b1;
       await shot('WAR-装備-付属品');
       const pv3 = await center('#hud .dps-ar .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
       await tapAt(await center('#hud .dps-tab[data-sub="gun"]'), 99);
       await page.waitForTimeout(200);
-      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0, JSON.stringify({ pv, pv2 })); }
+      rec('WAR BIT', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと本家の名前（英語の正式名）・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'att' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);
@@ -38597,7 +38730,7 @@ test('付属品: 出撃の操作で渡すと、その銃で出る', () => {
   eq(me.inv.w[0].att.grip, grip, '付いている');
 });
 
-@@@@ FILE tests/unit/war_attach_bb.test.mjs text 9176
+@@@@ FILE tests/unit/war_attach_bb.test.mjs text 12334
 // 11-27 15:08「アタッチメントとか装備の名前も本家準拠。グリップは正式名称で◯◯グリップ」: 大規模戦で選べる銃口・グリップ・横のレールは
 //  BattleBit の名前（en に英語の正式名）と数字（Wiki の Attachments の表。research の 73）
 import { test, ok, eq } from '../lib/t.mjs';
@@ -38711,6 +38844,49 @@ test('Control は揺れ: ロングバレルは揺れが大きく、反動の戻�
   };
   const a = back('none'), b = back('long');
   ok(Math.abs(a - b) < 1e-6, '反動の戻りは同じ ' + a.toFixed(3) + ' / ' + b.toFixed(3));
+});
+
+// 12-03「上につけるドットが、ドット以外の部分が真っ暗で見えない」「デルタサイトの縁が透明で赤点が浮いているだけ」:
+//  のぞく線（目 → ドット → 前）に銃の形の面がない（前はドットの胴を詰まった箱にしていた）。丸い窓の筒は中の面と縁があり、軸の上から見える
+test('照準器をのぞく線に面がない（上・横のドット、横の金属の照準、ドット・デルタ）。筒の照準器は中から縁が見える', async () => {
+  const { WV } = await import('../../src/render/build.js').catch(() => ({}));
+  const W = WV || 15;
+  const hits = (B, o, d, L) => {
+    const v = B.v, I = B.i; let n = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * W, b = I[t + 1] * W, c = I[t + 2] * W;
+      const e1 = [v[b] - v[a], v[b + 1] - v[a + 1], v[b + 2] - v[a + 2]], e2 = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
+      const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+      if (Math.abs(det) < 1e-12) continue;
+      const tv = [o[0] - v[a], o[1] - v[a + 1], o[2] - v[a + 2]], u = (tv[0] * p[0] + tv[1] * p[1] + tv[2] * p[2]) / det; if (u < 0 || u > 1) continue;
+      const q = [tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0]], w = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (w < 0 || u + w > 1) continue;
+      const s = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (s > 0 && s < L) n++;
+    }
+    return n;
+  };
+  for (const k of ['tDot', 'cDot', 'cIron']) {
+    const g = gunModel('m4a1', { sight: 'acog', cant: k }), c = g.pts.cant;
+    const o = [c.p[0], c.p[1], c.eye], dz = c.p[2] + 0.04 - c.eye;
+    eq(hits(g.body, o, [0, 0, 1], dz), 0, k + ': のぞく線に面がない');
+  }
+  for (const [id, s] of [['m4a1', 'reddot'], ['m17', 'sro'], ['m17', 'rmr']]) {
+    const g = gunModel(id, { sight: s }), op = g.pts.optic;
+    eq(hits(g.body, [0, op.y, op.z - 0.3], [0, 0, 1], 0.6), 0, s + ': のぞく線に面がない');
+    // 筒の縁: 軸から少し外れた線（筒の太さの 90%）は、目の側を向いた面（裏でない）に当たる
+    if (s !== 'rmr') {
+      const r = (op.r || 0.012) * 0.95, B = g.body, v = B.v, I = B.i;
+      let front = 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t] * W, b = I[t + 1] * W, c = I[t + 2] * W;
+        const cyAvg = (v[a + 1] + v[b + 1] + v[c + 1]) / 3, cz = (v[a + 2] + v[b + 2] + v[c + 2]) / 3;
+        if (Math.abs(cyAvg - (op.y + r)) > 0.006 || Math.abs(cz - op.z) > 0.04) continue;
+        const e1 = [v[b] - v[a], v[b + 1] - v[a + 1], v[b + 2] - v[a + 2]], e2 = [v[c] - v[a], v[c + 1] - v[a + 1], v[c + 2] - v[a + 2]];
+        const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+        if (nrm[1] < -1e-9) front++;   // 上の内側の面: 下（目のいる軸の側）を向く
+      }
+      ok(front > 0, s + ': 筒の中の面（軸を向いた面）がある');
+    }
+  }
 });
 
 @@@@ FILE tests/unit/war_binoc.test.mjs text 2770
@@ -39094,7 +39270,7 @@ test('C4 の爆発で崩れると、中の人は死ぬ（外の人は無事）',
   ok(b.alive && !b.down, '外の人は無事');
 });
 
-@@@@ FILE tests/unit/war_crawl.test.mjs text 3032
+@@@@ FILE tests/unit/war_crawl.test.mjs text 5007
 // 11-27 14:22「ダウン中の移動おかしい。反転してる？」: 倒れて這う向きは、見ている向き（カメラ）が前。
 //  体（頭）は這う向きへ少しずつ向く（胸を中心に回すので目が大きく振れない）
 import { test, ok } from '../lib/t.mjs';
@@ -39150,6 +39326,28 @@ test('倒れて這う: 後ろへ倒すと見ている向きの逆へ', () => {
   const c1 = personPoint(S, me), dx = c1[0] - c0[0], dz = c1[2] - c0[2];
   ok(Math.hypot(dx, dz) > 0.2, '進んだ');
   ok(Math.abs(wrap(Math.atan2(dx, dz) - (ly + Math.PI))) < 0.9, '逆へ');
+});
+
+// 12-03「ダウン中の移動、側から見ると地面に仰向けで倒れたまますーっと移動してる。ちゃんと挙動作って」:
+//  這い始めるとうつ伏せへ返り、腕を片方ずつ前へ伸ばして引き、足を交互に曲げて押す。進む速さはひとかきごとに強弱
+test('倒れて這う（ほかの人から見た体）: うつ伏せに返り、腕を交互に伸ばす。速さはひとかきごとに強弱', async () => {
+  const { computePose, NBONE } = await import('../../src/engine/pose.js');
+  const { poseInput } = await import('../../src/engine/combat.js');
+  const { G, S, me } = downed();
+  const out = new Float32Array(NBONE * 12);
+  const chestY = () => { computePose(poseInput(me), out); return out[2 * 12 + 10]; };  // 胸の骨の z 軸（体の前）の上下
+  ok((me.crawlK || 0) === 0, '這う前は 0');
+  const ly = me.yaw + me.fallYaw, sp = [];
+  for (let i = 0; i < Math.round(3 / S.dt); i++) { step(G, { [me.id]: idle(me, { yaw: ly, mz: 1 }) }); if (i > 60) sp.push(Math.hypot(me.vx, me.vz)); }
+  ok(me.crawlK === 1, 'うつ伏せへ返った ' + me.crawlK);
+  ok(chestY() < -0.8, '体の前が下（うつ伏せ） ' + chestY().toFixed(2));
+  // 腕: かきの位相で前へ出ている手が入れ替わる（頭の向きへの距離）
+  const head = () => [out[4 * 12], out[4 * 12 + 2]];
+  const fwdHand = (ph) => { const p0 = me.phase; me.phase = ph; computePose(poseInput(me), out); me.phase = p0; const h = head(), th = me.yaw + me.fallYaw, f = [Math.sin(th), Math.cos(th)]; const d = (b) => (out[b * 12] - h[0]) * f[0] + (out[b * 12 + 2] - h[1]) * f[1]; return d(7) - d(10); };
+  const a = fwdHand(0), b = fwdHand(Math.PI);
+  ok(a * b < 0 && Math.abs(a) > 0.15, '左右の手が交互に前へ ' + a.toFixed(2) + ' / ' + b.toFixed(2));
+  const mx = Math.max(...sp), mn = Math.min(...sp);
+  ok(mx > mn * 1.8 && mn > 0.02, '速さに強弱 ' + mn.toFixed(2) + '〜' + mx.toFixed(2));
 });
 
 @@@@ FILE tests/unit/war_death_pose.test.mjs text 2284
@@ -42192,6 +42390,8 @@ export function listModules(entry, root) {
   return out;
 }
 
+@@@@ FILE tools/deploy_pages.sh base64 1058
+IyEvYmluL2Jhc2gKIyBHaXRIdWIgUGFnZXPvvIjlhazplovjg6rjg53jgrjjg4jjg6rjga4gbWFpbiDjga7nm7TkuIvvvInjgbjlh7rjgZnjgILkvZzmpa3jga7mnKjvvIh3aXAg44Gq44Gp44GuIHdvcmt0cmVl77yJ44Gu5LiA55Wq5LiK44GnOgojICAgUEFHRVNfVVJMPWh0dHBzOi8vY29jb25vc3VrZS5naXRodWIuaW8vd2FyYml0LyBQQUdFU19ESVI9POepuuOBhOOBn+S9nOalreeUqOOBruWgtOaJgD4gYmFzaCB0b29scy9kZXBsb3lfcGFnZXMuc2ggIldBUiBCSVQgMC4xLngiCiMgbWFpbiDjgpLliKXjga4gd29ya3RyZWUg44Gr5Ye644GX44CB44OT44Or44OJ44GX44Gf44Ki44OX44Oq54mI77yIdG9vbHMvc3RhZ2VfcmVwby5tanPvvInjgpLlhpnjgZfjgaYgcHVzaCDjgZnjgovjgILntYLjgo/jgaPjgZ/jgokgd29ya3RyZWUg44KS5raI44GZCnNldCAtZQpST09UPSIkKHB3ZCkiOyBNU0c9IiR7MTotdXBkYXRlfSIKRD0iJHtQQUdFU19ESVI6LSQobWt0ZW1wIC1kKS9wYWdlc30iCmdpdCAtQyAiJFJPT1QiIHdvcmt0cmVlIHJlbW92ZSAtLWZvcmNlICIkRCIgMj4vZGV2L251bGwgfHwgdHJ1ZQpybSAtcmYgIiREIgpnaXQgLUMgIiRST09UIiBmZXRjaCAtcSBvcmlnaW4gbWFpbgpnaXQgLUMgIiRST09UIiB3b3JrdHJlZSBhZGQgLXEgLS1kZXRhY2ggIiREIiBvcmlnaW4vbWFpbgpub2RlICIkUk9PVC90b29scy9idWlsZC5tanMiID4gL2Rldi9udWxsCm5vZGUgIiRST09UL3Rvb2xzL3N0YWdlX3JlcG8ubWpzIiAiJEQiID4gL2Rldi9udWxsCmNkICIkRCIKZ2l0IGFkZCAtQQpnaXQgLWMgdXNlci5uYW1lPSJDbGF1ZGUiIC1jIHVzZXIuZW1haWw9Im5vcmVwbHlAYW50aHJvcGljLmNvbSIgY29tbWl0IC1xIC1tICIkTVNHCgpDby1BdXRob3JlZC1CeTogQ2xhdWRlIE9wdXMgNS41IDxub3JlcGx5QGFudGhyb3BpYy5jb20+IgpnaXQgcHVzaCAtcSBvcmlnaW4gSEVBRDptYWluCmdpdCBsb2cgLS1vbmVsaW5lIC0xIHwgY3V0IC1jMS04MApscyAtbGEgIiREIiB8IHRhaWwgLW4gKzIKY2QgIiRST09UIgpnaXQgd29ya3RyZWUgcmVtb3ZlIC0tZm9yY2UgIiREIgo=
 @@@@ FILE tools/mapcheck.mjs text 9291
 // マップの点検: node tools/mapcheck.mjs [mapId ...]
 //  - 世界の組み立ての誤り（部屋の名前・階段）
