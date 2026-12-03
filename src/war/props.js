@@ -374,3 +374,88 @@ export function bin(ww, x, z, o = {}) {
   const y = heightAt(ww, x, z);
   addCyl(ww, { x, z, r: 0.26, r1: 0.24, y0: y - 0.02, y1: y + 0.9, mat: M.METAL, kind: 'cover', col: o.col || '#3d5c48', seg: 8, layer: 10 });
 }
+// ---- 中継所（12-03「実際にある場所のような作り込み」）: 金網の柵・格子の鉄塔・機器の小屋
+// 金網の柵: 3m ごとの鉄の柱・上と下の横の管・細い横の針金（向こうが見え、弾は通る）。上に有刺鉄線の腕
+export function chainFence(ww, x0, z0, x1, z1, o = {}) {
+  const h = o.h ?? 2.2, col = o.col || '#8d9396', L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3));
+  const D = { mat: M.METAL, kind: 'fence', col, layer: 11, opaque: false, walk: false, detail: true };
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = heightAt(ww, x, z);
+    addBox(ww, { x0: x - 0.05, z0: z - 0.05, x1: x + 0.05, z1: z + 0.05, y0: y - 0.3, y1: y + h + 0.35, ...D, far: true });
+  }
+  for (let k = 0; k < n; k++) {
+    const ta = k / n, tb = (k + 1) / n, xa = x0 + (x1 - x0) * ta, za = z0 + (z1 - z0) * ta, xb = x0 + (x1 - x0) * tb, zb = z0 + (z1 - z0) * tb;
+    const y = Math.min(heightAt(ww, xa, za), heightAt(ww, xb, zb));
+    const bx = (a, b, t) => ({ x0: Math.min(xa, xb) - t, z0: Math.min(za, zb) - t, x1: Math.max(xa, xb) + t, z1: Math.max(za, zb) + t, y0: y + a, y1: y + b });
+    addBox(ww, { ...bx(h - 0.04, h + 0.04, 0.035), ...D }); addBox(ww, { ...bx(0.05, 0.1, 0.02), ...D });
+    for (let q = 1; q <= 6; q++) addBox(ww, { ...bx(h * q / 7, h * q / 7 + 0.012, 0.008), ...D, col: '#9aa1a4' });
+    addBox(ww, { ...bx(h + 0.3, h + 0.32, 0.01), ...D, col: '#6f7477' });
+  }
+}
+// 格子の鉄塔（4 本の脚・4m ごとの横の枠・はしご・上の台・横向きの板のアンテナ・皿のアンテナ）
+export function latticeTower(ww, cx, cz, h = 30, o = {}) {
+  const y = heightAt(ww, cx, cz), w = o.w ?? 1.25, col = o.col || '#a0a3a6';
+  const D = { mat: M.METAL, kind: 'pole', col, layer: 10, walk: false };
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) addBox(ww, { x0: cx + sx * w - 0.09, z0: cz + sz * w - 0.09, x1: cx + sx * w + 0.09, z1: cz + sz * w + 0.09, y0: y - 0.2, y1: y + h, ...D, far: true });
+  for (let hy = 4; hy < h; hy += 4) {
+    addBox(ww, { x0: cx - w, z0: cz - w - 0.04, x1: cx + w, z1: cz - w + 0.04, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx - w, z0: cz + w - 0.04, x1: cx + w, z1: cz + w + 0.04, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx - w - 0.04, z0: cz - w, x1: cx - w + 0.04, z1: cz + w, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx + w - 0.04, z0: cz - w, x1: cx + w + 0.04, z1: cz + w, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    // 斜めの筋かいの代わりに、各面の真ん中に細い縦の材
+    addBox(ww, { x0: cx - 0.03, z0: cz - w - 0.03, x1: cx + 0.03, z1: cz - w + 0.03, y0: y + hy - 4, y1: y + hy, ...D, detail: true });
+    addBox(ww, { x0: cx - w - 0.03, z0: cz - 0.03, x1: cx - w + 0.03, z1: cz + 0.03, y0: y + hy - 4, y1: y + hy, ...D, detail: true });
+  }
+  addBox(ww, { x0: cx - w - 0.3, z0: cz - w - 0.3, x1: cx + w + 0.3, z1: cz + w + 0.3, y0: y + h - 0.1, y1: y + h + 0.05, ...D, detail: true });
+  addBox(ww, { x0: cx - 0.04, z0: cz - 0.04, x1: cx + 0.04, z1: cz + 0.04, y0: y + h, y1: y + h + 4, ...D, far: true });
+  // はしご（脚の外の細い 2 本）
+  addBox(ww, { x0: cx + w + 0.1, z0: cz - 0.25, x1: cx + w + 0.14, z1: cz - 0.21, y0: y, y1: y + h, ...D, col: '#8a8d90', detail: true });
+  addBox(ww, { x0: cx + w + 0.1, z0: cz + 0.21, x1: cx + w + 0.14, z1: cz + 0.25, y0: y, y1: y + h, ...D, col: '#8a8d90', detail: true });
+  // 板のアンテナ（上の 3 面）・皿のアンテナ（2 つ）
+  for (const [sx, sz] of [[0, -1], [1, 0], [0, 1]]) addBox(ww, { x0: cx + sx * (w + 0.25) - (sz ? 0.25 : 0.06), z0: cz + sz * (w + 0.25) - (sx ? 0.25 : 0.06), x1: cx + sx * (w + 0.25) + (sz ? 0.25 : 0.06), z1: cz + sz * (w + 0.25) + (sx ? 0.25 : 0.06), y0: y + h - 2.6, y1: y + h - 0.4, ...D, col: '#e1e1dc', detail: true });
+  for (const [sx, hy] of [[-1, h - 7], [1, h - 11]]) addBox(ww, { x0: cx + sx * (w + 0.1) - (sx < 0 ? 0.25 : 0), z0: cz - 0.45, x1: cx + sx * (w + 0.1) + (sx > 0 ? 0.25 : 0), z1: cz + 0.45, y0: y + hy - 0.45, y1: y + hy + 0.45, ...D, col: '#d8d8d2', detail: true });
+}
+// 機器の小屋（コンクリートの箱・鉄の扉・空調の室外機・ケーブルの橋）。rot 1 で長い方が z
+export function shelter(ww, cx, cz, rot = 0, o = {}) {
+  const hx = rot ? 1.2 : 1.7, hz = rot ? 1.7 : 1.2, y = ground(ww, cx, cz, hx, hz);
+  addBox(ww, { x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz, y0: y - 0.2, y1: y + 2.6, mat: M.CONCRETE, kind: 'cover', col: o.col || '#c8c4b8', far: true, layer: 1 });
+  addBox(ww, { x0: cx - hx - 0.1, z0: cz - hz - 0.1, x1: cx + hx + 0.1, z1: cz + hz + 0.1, y0: y + 2.6, y1: y + 2.75, mat: M.CONCRETE, kind: 'trim', col: '#9a968c', detail: true, walk: false });
+  const d = { mat: M.METAL, kind: 'trim', layer: 20, detail: true, walk: false };
+  if (rot) addBox(ww, { x0: cx + hx, z0: cz - 0.45, x1: cx + hx + 0.04, z1: cz + 0.45, y0: y, y1: y + 2.05, ...d, col: '#7d8288' });
+  else addBox(ww, { x0: cx - 0.45, z0: cz + hz, x1: cx + 0.45, z1: cz + hz + 0.04, y0: y, y1: y + 2.05, ...d, col: '#7d8288' });
+  // 室外機
+  if (rot) addBox(ww, { x0: cx - hx - 0.45, z0: cz - 0.5, x1: cx - hx, z1: cz + 0.5, y0: y + 0.3, y1: y + 1.1, ...d, col: '#d9d8d2' });
+  else addBox(ww, { x0: cx - 0.5, z0: cz - hz - 0.45, x1: cx + 0.5, z1: cz - hz, y0: y + 0.3, y1: y + 1.1, ...d, col: '#d9d8d2' });
+  return y;
+}
+// ---- 農場（12-03「実際にある場所のような作り込み」）
+// トラクター（4.0×2.0m。+x が前）: 車体・ボンネット・運転台（ガラス）・屋根・大きい後輪と小さい前輪・排気の管
+export function tractor(ww, cx, cz, rot = 0, o = {}) {
+  const col = o.col || '#2f6b3a', y = o.y ?? ground(ww, cx, cz, 2.0, 1.0), C = { kind: 'car', mat: M.CAR, layer: 19 };
+  part(ww, cx, cz, rot, y, -1.2, 0.55, -0.55, 1.9, 1.35, 0.55, { ...C, col, bev: 0.08, far: true });
+  part(ww, cx, cz, rot, y, -1.4, 1.35, -0.75, 0.1, 2.75, 0.75, { ...C, col: GLASS, bev: 0.05, far: true, cols: [GLASS, GLASS, col, col, GLASS, GLASS] });
+  part(ww, cx, cz, rot, y, -1.55, 2.75, -0.85, 0.25, 2.85, 0.85, { ...C, col, detail: true, walk: false });
+  part(ww, cx, cz, rot, y, 1.3, 1.35, -0.05, 1.4, 2.6, 0.05, { ...C, col: '#2b2d30', detail: true, walk: false });
+  for (const s of [-1, 1]) {
+    part(ww, cx, cz, rot, y, -1.35, 0, s * 0.95 - 0.25, -0.05, 1.5, s * 0.95 + 0.25, { ...C, col: TIRE, layer: 20, far: true });
+    part(ww, cx, cz, rot, y, 1.1, 0, s * 0.85 - 0.16, 1.85, 0.8, s * 0.85 + 0.16, { ...C, col: TIRE, layer: 20, detail: true });
+    part(ww, cx, cz, rot, y, -1.1, 0.4, s * 0.95 - 0.27, -0.3, 1.1, s * 0.95 + 0.27, { ...C, col: '#c9a84a', layer: 20, detail: true, walk: false });
+  }
+}
+// 荷車（3.6×1.9m の平台・低い枠・2 つの車輪・前のつなぎの棒）
+export function trailer(ww, cx, cz, rot = 0, o = {}) {
+  const y = o.y ?? ground(ww, cx, cz, 2.2, 1.0), C = { kind: 'car', mat: M.WOOD, layer: 19 }, col = o.col || '#7b6a4f';
+  part(ww, cx, cz, rot, y, -1.8, 0.7, -0.95, 1.8, 0.85, 0.95, { ...C, col, far: true });
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, -1.8, 0.85, s * 0.95 - (s > 0 ? 0.06 : 0), 1.8, 1.35, s * 0.95 + (s > 0 ? 0 : 0.06), { ...C, col, detail: true, walk: false });
+  part(ww, cx, cz, rot, y, 1.8, 0.6, -0.06, 2.9, 0.7, 0.06, { ...C, mat: M.METAL, col: '#3a3b3d', detail: true, walk: false });
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, -0.4, 0, s * 1.0 - 0.13, 0.4, 0.8, s * 1.0 + 0.13, { ...C, mat: M.CAR, col: TIRE, layer: 20, detail: true });
+}
+// 燃料のタンク（台の上の横向きの箱・ホース）
+export function fuelTank(ww, cx, cz, rot = 0, o = {}) {
+  const y = o.y ?? ground(ww, cx, cz, 1.4, 0.7), M2 = { mat: M.METAL, kind: 'cover', layer: 19 };
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, s * 0.9 - 0.1, 0, -0.55, s * 0.9 + 0.1, 0.9, 0.55, { ...M2, col: '#5a5c5e', detail: true, walk: false });
+  part(ww, cx, cz, rot, y, -1.3, 0.9, -0.62, 1.3, 2.05, 0.62, { ...M2, col: o.col || '#b8432f', bev: 0.25, far: true });
+}
+// 水槽（家畜の水飲み。低い長い箱）・堆肥の山
+export function trough(ww, cx, cz, rot = 0) { const y = ground(ww, cx, cz, 1.3, 0.4); part(ww, cx, cz, rot, y, -1.3, 0, -0.4, 1.3, 0.6, 0.4, { mat: M.METAL, kind: 'cover', col: '#8a9096', layer: 19, far: true }); }
+export function dungHeap(ww, cx, cz) { const y = ground(ww, cx, cz, 2.5, 2); addBox(ww, { x0: cx - 2.5, z0: cz - 2, x1: cx + 2.5, z1: cz + 2, y0: y - 0.3, y1: y + 0.8, mat: M.FABRIC, kind: 'cover', col: '#4f3f2c', layer: 12, far: true, bev: 0.4 }); addBox(ww, { x0: cx - 1.6, z0: cz - 1.2, x1: cx + 1.4, z1: cz + 1.3, y0: y + 0.8, y1: y + 1.4, mat: M.FABRIC, kind: 'cover', col: '#57452f', layer: 12, far: true, bev: 0.35 }); }
