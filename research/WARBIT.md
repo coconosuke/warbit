@@ -672,3 +672,9 @@
 - WAR BIT（12-03 21:09 の要望）: タブを「メイン」「サブ」「道具」にし、メイン・サブは銃を選ぶ行と付属品の行を 1 つの画面に並べた。
 - 出典: https://primagames.com/gaming/how-to-change-loadouts-in-battlebit-remastered
 
+## 84. 実銃の銃声の違い（2026-12-03。銃ごとの銃声の元）
+- 銃声は「銃口の爆風」「超音速の弾のクラック（小銃の弾・5.7mm・4.6mm・.357・.50AE）」「機関部の動く音」「まわりの響き」が重なる。
+- 銃身が短いほど燃え残りのガスが多く、銃口の爆風が大きく高い（Mk18 の 10.3 インチは M4A1 の 14.5 インチより鋭い。AKS-74U の 8.1 インチとブースターはとても大きい）。マズルブレーキは横へガスを吹くので、撃つ人とまわりには大きく鋭い。
+- 作動の仕組みで機関部の音が違う: AR（M4・Mk18）はガス直噴で、ボルトの音とバッファーのばねの「キン」。HK416・SCAR・G36・MCX・AUG・Tavor はピストン。AK（AKM・AKS-74U・RPK）は長いピストンで重く、がたつく。MP5・G3 はローラー遅延で鋭い。UMP・Uzi・MAC-10・EVO・Bizon・Skorpion はブローバックで重いボルト。M249 はベルトのリンク。ボルトアクション・ポンプ・中折れは撃った瞬間に機関部が動かない。回転式はシリンダーと銃身のすき間からもガスが出る。
+- 使った銃身の長さ（実物の公表値・インチ）: Mk18 10.3・M4A1 14.5・HK416A5 14.5・G36C 9・SCAR-L CQC 10・MCX VIRTUS SBR 9・AUG A3 16・Tavor X95 13・Mini-14 18.5・M249 18・SA58 OSW 11・SCAR-H CQC 13・HK417 16・G3A3 17.7・AT308 26・AKM 16.3・RPK 23.2・SKS 20・vz.58 15.4・AKS-74U 8.1・MP5A4 8.85・MP5K 4.5・MPX 8・MP9 5.1・EVO 3 7.7・Uzi 10.2・TEC-9 5・UMP45 8・Vector 5.5・MAC-10 5.75・MP7A1 7.1・P90 10.4・Bizon 9.1・Skorpion 4.5・Glock 17 4.5・Glock 19 4・M17 4.7・Beretta 92FS 4.9・Glock 18C 4.5（ポート付き）・M45A1/M1911 5・USP45 4.4・Five-seveN 4.8・マカロフ 3.7・Colt Python 6・Desert Eagle 6・Benelli M4 18.5・Saiga-12K 16・SPAS-12 21.5・Remington 870 CQB 14・Mossberg 590 18.5・KSG 18.5。
+

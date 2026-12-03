@@ -1500,6 +1500,8 @@ export class Match {
     // スコープの反射（BattleBit の狙撃のスコープのきらめき）: 6倍以上のスコープをのぞいている相手が、こちらを向いていると光って見える。
     //  このこまだけの光（進めたあとに足すので、描くときに薄まらない）
     if (S.war) this._glints(dt);
+    // 銃ごとの銃声（12-03 21:09）: 試合にいる人の銃の音を、少しずつ前もって作る（3 秒ごとに見て、新しい銃だけ）
+    if ((this._gwT = (this._gwT || 0) - dt) <= 0) { this._gwT = 3; const ids = new Set(); const W = this.S.war ? this._warPrefs() : null; if (W) { const c = this.dcls || 'assault'; if (W.guns[c]) ids.add(W.guns[c]); if (W.secs[c]) ids.add(W.secs[c]); } for (const a of S.actors) if (a.alive && a.inv) for (const w of a.inv.w) if (w) ids.add(w.id); this.au.warmGuns([...ids]); }
     // 集合地点の雑音（近くにいると聞こえる。この作品の短い電子音を低く、2.4 秒ごと）
     if (S.war && S.rallies && S.rallies.length) { this._rlT = (this._rlT || 0) - dt; if (this._rlT <= 0) { this._rlT = 2.4; for (const r of S.rallies) if (Math.hypot(r.x - this.cam.x, r.z - this.cam.z) < 22) this.au.sfx('beep', [r.x, r.y + 0.4, r.z], { vol: 0.22, rate: 0.62, maxD: 22, verb: 0.2 }); } }
     this._lasers(fp, cam);

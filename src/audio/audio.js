@@ -1,6 +1,6 @@
 // 音の土台: 指を離した瞬間に鳴らし始める（iPhone）。BGM・効果音・声・画面の音は別々の音量。
 // 立体音響（距離・左右・前後）、壁ごしはこもる、遠い銃声は音速で遅れて届く、屋内と屋外で残響が変わる。
-import { SFX, renderSfx, gunKeys } from './synth.js';
+import { SFX, renderSfx, gunKeys, gunVoice } from './synth.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 
 const STEP = { hard: 'step_hard', tile: 'step_tile', wood: 'step_wood', soft: 'step_soft', grass: 'step_grass', dirt: 'step_dirt', metal: 'step_metal' };
@@ -98,7 +98,8 @@ export class AudioSys {
   setVolumes(v) { Object.assign(this.vol, v); this.applyVolumes(); }
   _generate() {
     const sr = Math.min(48000, this.ctx.sampleRate);
-    const names = Object.keys(SFX);
+    // 銃ごとの近い音（gn_）は、試合で使う銃だけ後から作る（warmGuns・gun）。全部前もって作ると 53 丁 × 2 で重い・場所を取る
+    const names = Object.keys(SFX).filter(n => !n.startsWith('gn_'));
     // よく使う音から先に（銃・足音・画面）
     names.sort((a, b) => pri(a) - pri(b));
     // 11-27 20:22（ボタンの反応が悪い）: 1 つの音の作り分け（数種類）ごとに区切る。前は名前ごとで、重い音（爆発・伏せ）は
@@ -118,6 +119,25 @@ export class AudioSys {
     };
     this.genDone = 'busy';
     step();
+  }
+  // 銃ごとの近い音を作る（12-03 21:09「全ての銃が同じだから実銃に寄せてそれぞれ作って」）。1 回 8ms までに区切って、使う銃だけ
+  warmGuns(ids) {
+    if (!this.ctx) { const w = this._gWait || (this._gWait = new Set()); for (const id of ids) w.add(id); if (!this._gWaitP) { this._gWaitP = true; this.pending.push(() => this.warmGuns([...w])); } return; }
+    const q = this._gq || (this._gq = []), seen = this._gs || (this._gs = new Set());
+    for (const id of ids) { const nm = 'gn_' + id; if (!SFX[nm] || seen.has(nm)) continue; seen.add(nm); for (let i = 0; i < SFX[nm][1]; i++) q.push([nm, i]); }
+    if (this._gRun || !q.length) return;
+    const sr = Math.min(48000, this.ctx.sampleRate);
+    const step = () => {
+      // ふつうの音を作っている間は待つ（同時に作ると 1 こまの仕事が倍になる）
+      if (this.genDone !== true) { setTimeout(step, 60); return; }
+      const t0 = performance.now();
+      while (q.length && performance.now() - t0 < 8) {
+        const [nm, i] = q.shift(), data = renderSfx(nm, i, sr), b = this.ctx.createBuffer(1, data.length, sr);
+        b.copyToChannel(data, 0); (this.buf[nm] || (this.buf[nm] = [])).push(b);
+      }
+      if (q.length) setTimeout(step, 0); else this._gRun = false;
+    };
+    this._gRun = true; setTimeout(step, 0);
   }
   // ---- 声（話す人ごとに1つにまとめたm4a＋目次）
   loadVoices(index, get) {
@@ -230,9 +250,12 @@ export class AudioSys {
   // 銃声: 近い音と遠い音を距離で混ぜる。自分の銃は耳元
   gun(wid, pos, o = {}) {
     const W = WEAPONS[wid]; if (!W) return;
-    const K = gunKeys(W.snd);
+    // 銃ごとの音（まだ作っていなければ作り始め、できるまでは口径の音）。大きさ・速さも銃ごと
+    const K = gunVoice(wid, W.snd);
+    if (K.own && !(this.buf[K.own] && this.buf[K.own].length)) { this.warmGuns([wid]); K.near = K.fallback; }
+    const gv = K.vol || 1, rt = K.rate || 1;
     if (o.local || !pos) {
-      this.play(o.supp ? K.supp : K.near, { vol: o.supp ? 0.7 : 1.0, vary: 0.05, verb: o.supp ? 0.35 : 0.9 });
+      this.play(o.supp ? K.supp : K.near, { vol: (o.supp ? 0.7 : 1.0) * (o.supp ? 1 : Math.min(1.15, gv)), rate: rt, vary: 0.05, verb: o.supp ? 0.35 : 0.9 });
       return;
     }
     const d = this._dist(pos);
@@ -240,8 +263,8 @@ export class AudioSys {
     const delay = d / 343;
     const nearK = o.supp ? K.supp : K.near;
     const k = clamp((d - 18) / 40, 0, 1); // 0=近い、1=遠い
-    if (k < 1) this.play(nearK, { pos, vol: (1 - k) * loud * 1.1, vary: 0.06, verb: 0.8, delay, ref: 4, roll: 0.9, hrtf: d < 15 });
-    if (k > 0 && !o.supp) this.play(K.far, { pos, vol: k * 1.2, vary: 0.05, verb: 0.9, delay, ref: 6, roll: 0.6 });
+    if (k < 1) this.play(nearK, { pos, vol: (1 - k) * loud * 1.1 * (o.supp ? 1 : gv), rate: rt, vary: 0.06, verb: 0.8, delay, ref: 4, roll: 0.9, hrtf: d < 15 });
+    if (k > 0 && !o.supp) this.play(K.far, { pos, vol: k * 1.2 * gv, rate: rt, vary: 0.05, verb: 0.9, delay, ref: 6, roll: 0.6 });
   }
   step(f, pos, loud = 1) {
     const nm = STEP[f] || 'step_hard';

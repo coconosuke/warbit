@@ -107,25 +107,105 @@ function gunNear(sr, seed, k) {
 // 遠くの銃声: 高い音が抜けて、尾が長い。小銃はクラックが先に届く
 function gunFar(sr, seed, kind) {
   const r = rng(seed), out = buf(sr, 1.4);
-  const rifle = kind === 'r', sg = kind === 's';
-  if (rifle) mixInto(out, crack(sr, r, 0.0011), 0, 0.5);
+  const heavy = kind === 'b', rifle = kind === 'r' || heavy, sg = kind === 's';
+  if (rifle) mixInto(out, crack(sr, r, heavy ? 0.0014 : 0.0011), 0, heavy ? 0.6 : 0.5);
   const at = rifle ? S(sr, 0.012) : 0;
-  const n = S(sr, 0.35); const b = noise(n, r); lp(b, sg ? 700 : rifle ? 1300 : 1000, sr); hp(b, 60, sr); mulEnv(b, expEnv(n, sr, 0.003, sg ? 0.07 : 0.05)); mixInto(out, b, at, 1);
-  mixInto(out, boomBody(sr, r, sg ? 80 : 100, 40, 0.35, 1.4), at, 1);
+  const n = S(sr, 0.35); const b = noise(n, r); lp(b, sg ? 700 : heavy ? 1100 : rifle ? 1300 : 1000, sr); hp(b, 60, sr); mulEnv(b, expEnv(n, sr, 0.003, sg ? 0.07 : heavy ? 0.07 : 0.05)); mixInto(out, b, at, 1);
+  mixInto(out, boomBody(sr, r, sg ? 80 : heavy ? 84 : 100, heavy ? 34 : 40, heavy ? 0.45 : 0.35, heavy ? 1.6 : 1.4), at, 1);
   // こだま
-  for (let k = 0; k < 4; k++) { const m = S(sr, 0.5); const e = noise(m, r); lp(e, 500 - k * 70, sr); mulEnv(e, expEnv(m, sr, 0.01, 0.12)); mixInto(out, e, at + S(sr, 0.12 + k * 0.17 + r() * 0.05), 0.35 / (k + 1)); }
+  for (let k = 0; k < (heavy ? 5 : 4); k++) { const m = S(sr, 0.5); const e = noise(m, r); lp(e, 500 - k * 70, sr); mulEnv(e, expEnv(m, sr, 0.01, heavy ? 0.15 : 0.12)); mixInto(out, e, at + S(sr, 0.12 + k * 0.17 + r() * 0.05), (heavy ? 0.42 : 0.35) / (k + 1)); }
   return fadeEdges(normalize(out, 0.9), sr, 0.0005, 0.05);
 }
 // 消音器付き: 爆風は弱く「パシュッ」、機関部の音が目立つ。小銃は弾のクラックが残る
 function gunSupp(sr, seed, kind) {
   const r = rng(seed), out = buf(sr, 0.35);
-  const n = S(sr, 0.08); const p = noise(n, r); bp(p, kind === 'r' ? 1500 : 1100, 0.8, sr); mulEnv(p, expEnv(n, sr, 0.0006, 0.012)); mixInto(out, p, 0, 1);
-  mixInto(out, thud(sr, r, 140, 70, 0.08, 0.5), 0, 1);
-  if (kind === 'r') mixInto(out, crack(sr, r), 0, 0.5);
-  mixInto(out, clack(sr, r, kind === 'r' ? 2500 : 3100, 0.07, 0.8), S(sr, 0.018), 1);
+  const hv = kind === 'b', rf = kind === 'r' || hv;
+  const n = S(sr, 0.08); const p = noise(n, r); bp(p, hv ? 1150 : rf ? 1500 : 1100, 0.8, sr); mulEnv(p, expEnv(n, sr, 0.0006, hv ? 0.016 : 0.012)); mixInto(out, p, 0, 1);
+  mixInto(out, thud(sr, r, hv ? 110 : 140, hv ? 55 : 70, hv ? 0.11 : 0.08, hv ? 0.7 : 0.5), 0, 1);
+  if (rf) mixInto(out, crack(sr, r), 0, hv ? 0.6 : 0.5);
+  mixInto(out, clack(sr, r, hv ? 2100 : rf ? 2500 : 3100, 0.07, 0.8), S(sr, 0.018), 1);
   mixInto(out, clack(sr, r, 1900, 0.05, 0.45), S(sr, 0.05), 1);
   return fadeEdges(normalize(out, 0.75), sr);
 }
+// ---- 銃ごとの銃声（12-03 21:09「音がよくなったけど全ての銃が同じだから実銃に寄せてそれぞれ作って」）
+//  実物の違いを形にする: 弾（口径の装薬の量・弾の速さ）・銃身の長さ（短いほど銃口の爆風が強く高く、尾が長い）・銃口の部品
+//  （マズルブレーキは横へ吹いて鋭く大きい・コンペンセイター・フラッシュハイダー）・作動の仕組み（機関部の音: AR のガス直噴は
+//  ボルトの「カシャ」とバッファーのばねの「キン」、ピストンは重い「ガチャ」、AK は大きくがたつく「ガチャッ」、ローラー遅延（MP5・G3）は
+//  鋭い「チャキッ」、ブローバックの短機関銃は重いボルトの「ガン」、拳銃はスライドの「カシャ」、ベルト給弾はリンクの「チャリ」）・
+//  ブルパップ（機関部が顔の横）。同じ組み合わせでも銃ごとに少しずつ違う（銃の名前から決まる揺らぎ）
+const CB = {
+  c556: { b: 0.14, br: 9000, tau: 0.012, boom: [150, 55, 0.18, 0.9], crack: true, tail: 0.32, sat: 1.6, ref: 16, vol: 1.0, far: 'r', sup: 'r' },
+  c545: { b: 0.14, br: 8800, tau: 0.012, boom: [142, 52, 0.18, 0.9], crack: true, tail: 0.32, sat: 1.6, ref: 16, vol: 1.0, far: 'r', sup: 'r' },
+  c76239: { b: 0.16, br: 7600, tau: 0.015, boom: [122, 44, 0.22, 1.1], crack: true, tail: 0.38, sat: 1.8, ref: 16, vol: 1.05, far: 'r', sup: 'r' },
+  c76251: { b: 0.19, br: 7400, tau: 0.018, boom: [104, 38, 0.28, 1.3], crack: true, tail: 0.5, sat: 2.0, ref: 16, vol: 1.12, far: 'b', sup: 'b' },
+  c9: { b: 0.1, br: 6500, tau: 0.009, boom: [180, 70, 0.12, 0.7], crack: false, tail: 0.22, sat: 1.3, ref: 5, vol: 0.82, far: 'p', sup: 'p' },
+  c45: { b: 0.11, br: 5600, tau: 0.011, boom: [150, 60, 0.15, 0.85], crack: false, tail: 0.24, sat: 1.4, ref: 5, vol: 0.84, far: 'p', sup: 'p' },
+  c46: { b: 0.1, br: 8000, tau: 0.008, boom: [200, 80, 0.1, 0.55], crack: true, tail: 0.2, sat: 1.2, ref: 5, vol: 0.85, far: 'r', sup: 'p' },
+  c57: { b: 0.1, br: 8200, tau: 0.008, boom: [190, 75, 0.1, 0.55], crack: true, tail: 0.2, sat: 1.2, ref: 5, vol: 0.88, far: 'r', sup: 'p' },
+  c32: { b: 0.08, br: 6200, tau: 0.007, boom: [215, 88, 0.09, 0.5], crack: false, tail: 0.18, sat: 1.2, ref: 5, vol: 0.7, far: 'p', sup: 'p' },
+  c918: { b: 0.09, br: 6000, tau: 0.008, boom: [190, 74, 0.11, 0.62], crack: false, tail: 0.2, sat: 1.25, ref: 5, vol: 0.76, far: 'p', sup: 'p' },
+  c357: { b: 0.15, br: 7000, tau: 0.016, boom: [120, 45, 0.22, 1.2], crack: true, tail: 0.38, sat: 2.0, ref: 5, vol: 1.0, far: 'p', sup: 'p' },
+  c50: { b: 0.18, br: 6400, tau: 0.02, boom: [104, 40, 0.26, 1.35], crack: true, tail: 0.42, sat: 2.1, ref: 6, vol: 1.1, far: 'b', sup: 'b' },
+  c12: { b: 0.2, br: 5200, tau: 0.022, boom: [95, 38, 0.3, 1.4], crack: false, tail: 0.45, sat: 2.2, ref: 18, vol: 1.1, far: 's', sup: 'p' },
+};
+// [口径, 銃身（インチ）, 銃口（fh フラッシュハイダー・brake ブレーキ・comp コンペンセイター・boost ブースター・none）, 作動, ブルパップ]
+const WP = {
+  mk18: ['c556', 10.3, 'fh', 'di'], m4a1: ['c556', 14.5, 'fh', 'di'], hk416: ['c556', 14.5, 'fh', 'piston'], g36c: ['c556', 9, 'fh', 'piston'],
+  scarl: ['c556', 10, 'fh', 'piston'], mcx: ['c556', 9, 'fh', 'piston'], aug: ['c556', 16, 'fh', 'piston', 1], tavor: ['c556', 13, 'fh', 'piston', 1],
+  mini14: ['c556', 18.5, 'fh', 'battle'], m249: ['c556', 18, 'fh', 'belt'],
+  sa58: ['c76251', 11, 'brake', 'battle'], scarh: ['c76251', 13, 'fh', 'piston'], hk417: ['c76251', 16, 'fh', 'piston'], g3: ['c76251', 17.7, 'fh', 'roller'], at308: ['c76251', 26, 'brake', 'bolt'],
+  akm: ['c76239', 16.3, 'comp', 'ak'], rpk: ['c76239', 23.2, 'comp', 'ak'], sks: ['c76239', 20, 'none', 'battle'], vz58: ['c76239', 15.4, 'fh', 'battle'],
+  aks74u: ['c545', 8.1, 'boost', 'ak'],
+  mp5: ['c9', 8.85, 'none', 'roller'], mp5k: ['c9', 4.5, 'none', 'roller'], mpx: ['c9', 8, 'fh', 'piston'], mp9: ['c9', 5.1, 'none', 'blow'], evo3: ['c9', 7.7, 'fh', 'blow'],
+  uzi: ['c9', 10.2, 'none', 'blow'], tec9: ['c9', 5, 'none', 'blow'], ump45: ['c45', 8, 'none', 'blow'], vector: ['c45', 5.5, 'fh', 'vector'], mac10: ['c45', 5.75, 'none', 'blow'],
+  mp7: ['c46', 7.1, 'fh', 'pdw'], p90: ['c57', 10.4, 'fh', 'p90', 1], bizon: ['c918', 9.1, 'none', 'blow'], skorpion: ['c32', 4.5, 'none', 'blow'],
+  g17: ['c9', 4.5, 'none', 'slide'], g19: ['c9', 4, 'none', 'slide'], m17: ['c9', 4.7, 'none', 'slide'], m92: ['c9', 4.9, 'none', 'slide'], g18: ['c9', 4.5, 'comp', 'slide'],
+  m45a1: ['c45', 5, 'none', 'slide'], m1911: ['c45', 5, 'none', 'slide'], usp: ['c45', 4.4, 'none', 'slide'], fiveseven: ['c57', 4.8, 'none', 'slide'],
+  makarov: ['c918', 3.7, 'none', 'slide'], python: ['c357', 6, 'none', 'revolver'], deagle: ['c50', 6, 'none', 'deagle'],
+  m4super: ['c12', 18.5, 'none', 'semish'], saiga: ['c12', 16, 'none', 'aksg'], spas12: ['c12', 21.5, 'none', 'semish'],
+  r870: ['c12', 14, 'none', 'pump'], m590: ['c12', 18.5, 'none', 'pump'], ksg: ['c12', 18.5, 'none', 'pump', 1], sawedoff: ['c12', 12, 'none', 'break'],
+};
+// 機関部の音: [遅れ ms, 周波数, 長さ, 強さ]（clack）。撃った直後にボルト・スライドが動く音
+const ACT = {
+  di: [[24, 2600, 0.05, 0.36], [33, 3300, 0.03, 0.18]], piston: [[20, 1900, 0.06, 0.44], [32, 2700, 0.04, 0.24]],
+  ak: [[17, 1500, 0.07, 0.56], [29, 2100, 0.05, 0.4], [43, 1300, 0.04, 0.22]], battle: [[22, 1700, 0.07, 0.5], [36, 2300, 0.05, 0.3]],
+  roller: [[13, 3400, 0.03, 0.52], [22, 2800, 0.03, 0.42], [30, 4000, 0.02, 0.2]], blow: [[15, 1200, 0.07, 0.62], [27, 1700, 0.05, 0.34]],
+  vector: [[11, 2200, 0.04, 0.46], [19, 1500, 0.05, 0.3]], p90: [[14, 3000, 0.04, 0.4], [24, 2300, 0.03, 0.3]], pdw: [[14, 3200, 0.035, 0.38], [23, 2500, 0.03, 0.25]],
+  belt: [[20, 1800, 0.06, 0.46], [31, 2600, 0.04, 0.26], [30, 5200, 0.015, 0.2], [37, 6100, 0.012, 0.15]],
+  slide: [[18, 3000, 0.04, 0.38], [30, 3600, 0.03, 0.24]], deagle: [[24, 2200, 0.06, 0.5], [40, 2800, 0.04, 0.3]],
+  semish: [[26, 1500, 0.07, 0.5], [40, 2000, 0.05, 0.3]], aksg: [[20, 1300, 0.08, 0.56], [34, 1900, 0.05, 0.36]],
+  revolver: [], bolt: [], pump: [], break: [],
+};
+const DEV = { fh: [1, 1, 1], none: [1, 0.96, 1], comp: [1.1, 1.15, 1.05], brake: [1.25, 1.3, 1.12], boost: [1.2, 1.25, 1.12] };
+function hashId(id) { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+// 銃ごとの数（作るときと鳴らすときの両方で使う）
+export function gunProfile(id) {
+  const w = WP[id]; if (!w) return null;
+  const [c, bbl, dev, act, bp] = w, g = CB[c], h = rng(hashId(id));
+  const sh = Math.max(-0.5, Math.min(0.6, (g.ref - bbl) / g.ref)), D = DEV[dev] || DEV.fh;
+  return { id, c, g, bbl, dev, act, bp: !!bp, sh, D, fp: [0.94 + h() * 0.12, 0.96 + h() * 0.08, 0.95 + h() * 0.1], vol: Math.max(0.62, Math.min(1.28, g.vol * (1 + 0.15 * sh) * D[2])), rate: 0.97 + h() * 0.06 };
+}
+function gunNearW(sr, seed, id) {
+  const P = gunProfile(id), g = P.g, r = rng(seed), [fb, fm, fo] = P.fp, out = buf(sr, 0.5);
+  const b = g.b * (1 + 0.35 * P.sh) * P.D[0] * (P.bp ? 0.92 : 1), br = g.br * (1 + 0.22 * P.sh) * P.D[1] * fb, tau = g.tau * (1 + 0.3 * P.sh) * (P.dev === 'boost' ? 1.25 : 1);
+  mixInto(out, blast(sr, r, b, br * (0.95 + r() * 0.1), tau * (0.9 + r() * 0.2)), 0, 1.0);
+  mixInto(out, blast(sr, r, b * 0.6, br * 0.5, tau * 1.8), S(sr, 0.0015), 0.45);
+  // ブレーキ・ブースター: 横へ吹く鋭い 2 つ目の破裂。回転式拳銃: シリンダーのすき間から漏れる短い破裂
+  if (P.dev === 'brake' || P.dev === 'boost') mixInto(out, blast(sr, r, b * 0.5, Math.min(14000, br * 1.4), tau * 0.5), S(sr, 0.0004), 0.5);
+  if (P.act === 'revolver') mixInto(out, blast(sr, r, 0.05, 9500, 0.004), 0, 0.35);
+  const [f0, f1, bd, bg] = g.boom;
+  mixInto(out, boomBody(sr, r, f0 * (1 + 0.12 * P.sh) * fo * (0.97 + r() * 0.06), f1, bd * (1 + 0.15 * P.sh), bg * (1 + 0.2 * P.sh)), 0, 1.0);
+  if (g.crack) mixInto(out, crack(sr, r), 0, 0.55);
+  const mg = P.bp ? 1.4 : 1;
+  for (const [t, f, d, gg] of ACT[P.act] || []) mixInto(out, clack(sr, r, f * fm * (0.97 + r() * 0.06), d, gg * mg), S(sr, (t + r() * 4) / 1000), 1);
+  // AR のバッファーのばね（高い「キン」。4kHz 台なので低い「ぽこ」にはならない）
+  if (P.act === 'di') { const n = S(sr, 0.06), k = dsin(n, sr, 4300 * fm, 0.022); mixInto(out, k, S(sr, 0.03), 0.05 * mg); }
+  const tl0 = g.tail * (1 + 0.2 * P.sh), tn = S(sr, tl0); const tl = noise(tn, r); lp(tl, 1400, sr); hp(tl, 120, sr); mulEnv(tl, expEnv(tn, sr, 0.004, tl0 * 0.22)); mixInto(out, tl, S(sr, 0.004), 0.22);
+  sat(out, g.sat * (1 + 0.15 * P.sh));
+  return fadeEdges(normalize(out, 0.95), sr);
+}
+// 銃ごとの近い音の名前（作るのは試合で使う銃だけ。audio.js が必要になってから作る）
+export const GUN_IDS = Object.keys(WP);
 // ビーンバッグ（弱い装薬の散弾）・ペッパーボール（圧縮空気）・テーザー
 function beanShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); mixInto(out, blast(sr, r, 0.1, 3800, 0.012), 0, 1); mixInto(out, boomBody(sr, r, 120, 50, 0.18, 1), 0, 1); mixInto(out, clack(sr, r, 1800, 0.05, 0.3), S(sr, 0.03), 1); return fadeEdges(normalize(sat(out, 1.3), 0.85), sr); }
 // M320（40mm）: 低い「ポン」と、筒の響き
@@ -497,7 +577,10 @@ export const SFX = {
   // 銃（近い）
   ...Object.fromEntries(Object.keys(GUNS).map(k => [k, [(sr, i) => gunNear(sr, 1000 + i * 17 + k.length * 3 + k.charCodeAt(1), k), 3]])),
   far_r: [(sr, i) => gunFar(sr, 77 + i, 'r'), 2], far_p: [(sr, i) => gunFar(sr, 91 + i, 'p'), 2], far_s: [(sr, i) => gunFar(sr, 99 + i, 's'), 2],
-  sup_r: [(sr, i) => gunSupp(sr, 120 + i, 'r'), 3], sup_p: [(sr, i) => gunSupp(sr, 140 + i, 'p'), 3],
+  sup_r: [(sr, i) => gunSupp(sr, 120 + i, 'r'), 3], sup_p: [(sr, i) => gunSupp(sr, 140 + i, 'p'), 3], sup_b: [(sr, i) => gunSupp(sr, 160 + i, 'b'), 2],
+  far_b: [(sr, i) => gunFar(sr, 85 + i, 'b'), 2],
+  // 銃ごとの近い音（gn_銃の id。audio.js は試合で使う銃だけ、必要になってから作る）
+  ...Object.fromEntries(Object.keys(WP).map(id => [`gn_${id}`, [(sr, i) => gunNearW(sr, 3000 + (hashId(id) % 997) + i * 31, id), 2]])),
   bean: [(sr, i) => beanShot(sr, 160 + i), 2], launch: [(sr, i) => launchShot(sr, 165 + i), 1], air: [(sr, i) => airShot(sr, 170 + i), 2], taser: [(sr, i) => taserShot(sr, 180 + i), 1],
   // 足音
   step_hard: [(sr, i) => step(sr, 200 + i, 'hard'), 4], step_tile: [(sr, i) => step(sr, 210 + i, 'tile'), 4], step_wood: [(sr, i) => step(sr, 220 + i, 'wood'), 4],
@@ -537,6 +620,12 @@ export const SFX = {
 };
 export function renderSfx(name, i, sr) { const d = SFX[name]; if (!d) return new Float32Array(1); return d[0](sr, i); }
 // 銃の音の種類 → 近い音・遠い音・消音器の音
+// 銃の id があれば銃ごとの音（近い gn_id・遠い far_r/b/p/s・消音器 sup_r/b/p）と、鳴らす大きさ・速さ（vol・rate）
+export function gunVoice(id, snd) {
+  const P = gunProfile(id), K = gunKeys(snd);
+  if (!P || snd === 'sup9') return { ...K, vol: 1, rate: 1, own: null };
+  return { near: `gn_${id}`, far: `far_${P.g.far}`, supp: `sup_${P.g.sup}`, vol: P.vol, rate: P.rate, own: `gn_${id}`, fallback: K.near };
+}
 export function gunKeys(snd) {
   const rifle = snd && snd[0] === 'r' || snd === 'p46' || snd === 'p57' || snd === 'h57' || snd === 'h357';
   if (snd === 'sup9') return { near: 'sup_p', far: 'sup_p', supp: 'sup_p' };
