@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-03T13:55:23.728Z）
+HARD ENTRY ソース一式（2026-12-03T14:20:23.856Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 207539
+@@@@ FILE DESIGN.md text 208313
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -482,6 +482,7 @@ HARD ENTRY ソース一式（2026-12-03T13:55:23.728Z）
   - 工場（B）の構内の開けた所を減らした: 旗から 12〜48m に、コンテナ（2 段も）・木箱の山・ドラム缶・防護柵・パレットを 22 か所（置けない所は飛ばす）。旗の 45m 以内の遮蔽物の部品が 29 → 59
   - 舗装した所（広場の石畳・工場の構内のコンクリート）には木も茂みも生やさない（前は工場の構内の真ん中に茂みが 14 あった）。広場の植えた木はそのまま
   - ボットの発煙弾の間（1 人 60 秒）は、死んで出撃し直しても残す（前は出直した直後に前の命の 59 秒後に投げていた。テストで見つかった）
+- 12-03 WAR BIT 0.1.81（12-03 23:05「マップ作りは実際にある場所のような作り込みを意識」。電波塔の丘 E）: 丘の上を、実在の無線の中継所の作りにした（それを兵が陣地にした形）。16×16m の金網の囲い（3m ごとの柱・上下の管・細い針金・上に有刺鉄線。南に門と開いた扉）、格子の鉄塔（4 本の脚・4m ごとの枠・はしご・上の台・板と皿のアンテナ。前は 1 本の棒）、機器の小屋 2 つ（扉・室外機）、非常用の発電機、小屋から塔へのケーブルの台。囲いの外の北と南に土のうの U の字の銃座 4 つ。北西と南東の見張りの塔はそのまま（props.js の chainFence・latticeTower・shelter）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -8572,7 +8573,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.80';
+export const VERSION = '0.1.81';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -32562,7 +32563,7 @@ export function buildRange(seed = 3) {
   return finishWorld(ww);
 }
 
-@@@@ FILE src/war/maps/riverbend.js text 72466
+@@@@ FILE src/war/maps/riverbend.js text 75799
 // リバーベンド（独自のマップ）: 南北に曲がって流れる川（今は水のない川床）と、その東の町・西の工場・農場・電波塔の丘・東の村・石切り場・十字路。
 // 世界 1400m 四方（まわり 100m は山。遊べるのは内側）。人数で範囲が3つ（小 500m・中 800m・大 1200m）。
 // 2（11-13 の作り直し。research/WARBIT.md の 13）: 拠点のまわりを建物と遮蔽物で埋め、拠点の間にも遮蔽物を散らす。
@@ -32572,9 +32573,9 @@ export function buildRange(seed = 3) {
 // 置き方: まず建物（下の地面をならす。まわりはなだらかに）、次に小物（2m の升目で重ならないように。道・川・拠点の真ん中を避ける）、最後に木と岩
 import { makeWarWorld, finishWorld, heightAt, addCyl, addBox, addRamp, addBush } from '../world.js';
 import { house, bungalow, apartment, shop, office, warehouse, barn, shed, tower, bunker, ruin, gasStation, chapel, wallRun, sandbags, container } from '../buildings.js';
-import { car, pickup, truck, wreck, barrels, basin, busStop, crates, dumpster, foxhole, hay, hesco, jerseyRun, lamp, logs, pallets, planter, pole, rubble, silo, stall, stoneWall, tankTrap, tent, waterTower, boardFence, hedge, railFence, vineRow, wires, hydrant, mailbox, sign, bench, bin } from '../props.js';
+import { chainFence, latticeTower, shelter, tractor, trailer, fuelTank, trough, dungHeap, car, pickup, truck, wreck, barrels, basin, busStop, crates, dumpster, foxhole, hay, hesco, jerseyRun, lamp, logs, pallets, planter, pole, rubble, silo, stall, stoneWall, tankTrap, tent, waterTower, boardFence, hedge, railFence, vineRow, wires, hydrant, mailbox, sign, bench, bin } from '../props.js';
 // 小物の一覧（名前で呼ぶ所があるので、まとめた物も持つ）
-const P = { car, pickup, truck, wreck, barrels, basin, busStop, crates, dumpster, foxhole, hay, hesco, jerseyRun, lamp, logs, pallets, planter, pole, rubble, silo, stall, stoneWall, tankTrap, tent, waterTower, boardFence, hedge, railFence, vineRow, wires, hydrant, mailbox, sign, bench, bin };
+const P = { chainFence, latticeTower, shelter, tractor, trailer, fuelTank, trough, dungHeap, car, pickup, truck, wreck, barrels, basin, busStop, crates, dumpster, foxhole, hay, hesco, jerseyRun, lamp, logs, pallets, planter, pole, rubble, silo, stall, stoneWall, tankTrap, tent, waterTower, boardFence, hedge, railFence, vineRow, wires, hydrant, mailbox, sign, bench, bin };
 import { fbm, mulberry } from '../noise.js';
 import { M } from '../../engine/data/materials.js';
 
@@ -33177,9 +33178,28 @@ export function buildRiverbend(seed = 7) {
     P.hesco(ww, 845, 474, 857, 474); P.hesco(ww, 866, 534, 878, 534); P.hesco(ww, 893, 498, 893, 508); P.hesco(ww, 826, 500, 826, 510);
     for (const [x, z] of [[806, 486], [804, 514], [910, 455], [918, 540], [858, 440], [868, 562], [830, 452], [896, 566]]) P.tankTrap(ww, x, z);
     P.foxhole(ww, 800, 500, 'e'); P.foxhole(ww, 920, 505, 'w');
-    { const x = 862, z = 503, y = gy(x, z); addBox(ww, { x0: x - 0.3, z0: z - 0.3, x1: x + 0.3, z1: z + 0.3, y0: y - 0.2, y1: y + 32, mat: M.METAL, kind: 'pole', col: '#a0a3a6', layer: 10, far: true, walk: false });
-      for (const hy of [10, 18, 26]) addBox(ww, { x0: x - 1.2, z0: z - 0.05, x1: x + 1.2, z1: z + 0.05, y0: y + hy, y1: y + hy + 0.1, mat: M.METAL, kind: 'pole', col: '#a0a3a6', layer: 10, detail: true, walk: false });
-      addBox(ww, { x0: x - 1.4, z0: z - 1.4, x1: x + 1.4, z1: z + 1.4, y0: y - 0.3, y1: y + 0.5, mat: M.CONCRETE, kind: 'wall', col: '#8f8e86', layer: 1 }); }
+    // 12-03「実際にある場所のような作り込み」: 丘の上の中継所（実在の無線の中継所の作り: 金網の囲いと門・格子の鉄塔・機器の小屋・
+    //  非常用の発電機・ケーブルの台・案内の札）を、あとから兵が陣地にした形（囲いの外に土のうの銃座・ヘスコ）
+    { const x = 862, z = 503, y = gy(x, z);
+      addBox(ww, { x0: x - 1.8, z0: z - 1.8, x1: x + 1.8, z1: z + 1.8, y0: y - 0.3, y1: y + 0.45, mat: M.CONCRETE, kind: 'wall', col: '#8f8e86', layer: 1 });
+      P.latticeTower(ww, x, z, 32);
+      // 金網の囲い（16×16m。北西と南東の角の外に見張りの塔。南の真ん中に門＝4m あける）
+      const fx0 = 854, fz0 = 494, fx1 = 870, fz1 = 510;
+      P.chainFence(ww, fx0, fz0, fx1, fz0); P.chainFence(ww, fx0, fz0, fx0, fz1); P.chainFence(ww, fx1, fz0, fx1, fz1);
+      P.chainFence(ww, fx0, fz1, x - 2, fz1); P.chainFence(ww, x + 2, fz1, fx1, fz1);
+      // 門の柱と開いた扉
+      for (const gx of [x - 2, x + 2]) addBox(ww, { x0: gx - 0.08, z0: fz1 - 0.08, x1: gx + 0.08, z1: fz1 + 0.08, y0: gy(gx, fz1) - 0.3, y1: gy(gx, fz1) + 2.5, mat: M.METAL, kind: 'fence', col: '#6f7477', layer: 11, opaque: false, walk: false, far: true });
+      addBox(ww, { x0: x - 2 - 0.03, z0: fz1, x1: x - 2 + 0.03, z1: fz1 + 1.9, y0: gy(x - 2, fz1) + 0.1, y1: gy(x - 2, fz1) + 2.1, mat: M.METAL, kind: 'fence', col: '#8d9396', layer: 11, opaque: false, walk: false, detail: true });
+      // 機器の小屋 2 つ・発電機・ケーブルの台（小屋から塔へ）
+      P.shelter(ww, 857, 497, 0); P.shelter(ww, 867.5, 506, 1, { col: '#bfbcae' });
+      { const gx = 867, gz = 497.5, g0 = gy(gx, gz); addBox(ww, { x0: gx - 1.3, z0: gz - 0.7, x1: gx + 1.3, z1: gz + 0.7, y0: g0 - 0.1, y1: g0 + 1.5, mat: M.METAL, kind: 'cover', col: '#5d6b4c', far: true, layer: 20 }); addBox(ww, { x0: gx - 1.5, z0: gz - 0.9, x1: gx + 1.5, z1: gz + 0.9, y0: g0 - 0.2, y1: g0 + 0.05, mat: M.CONCRETE, kind: 'trim', col: '#8f8e86', detail: true, walk: false }); }
+      { const cy = gy(857, 498.5); addBox(ww, { x0: 857.5, z0: 498.3, x1: x - 1.25, z1: 498.7, y0: cy + 2.0, y1: cy + 2.08, mat: M.METAL, kind: 'trim', col: '#77797b', layer: 20, detail: true, walk: false }); }
+      // 囲いの外: 土のうの銃座（U の字）を 4 か所
+      for (const [ux, uz, o2] of [[862, 481, 'n'], [878, 490, 'n'], [855, 523, 's'], [884, 518, 's']]) {
+        const yy = gy(ux, uz), dz = o2 === 'n' ? -1 : 1;
+        sandbags(ww, ux - 1.6, uz + dz * 1.4, ux + 1.6, uz + dz * 1.4, yy); sandbags(ww, ux - 1.9, uz - 0.6 * dz, ux - 1.9, uz + 1.2 * dz, yy); sandbags(ww, ux + 1.9, uz - 0.6 * dz, ux + 1.9, uz + 1.2 * dz, yy);
+      }
+    }
     carAt(842, 540, 1, 'truck', { inFlag: true, col: '#56604a', cab: '#4a5440' });
     for (const [x, z] of [[871, 483], [849, 520]]) if (spot(x - 0.7, z - 0.7, x + 2, z + 2, { inFlag: true })) P.crates(ww, x, z, 4, { rnd });
     if (spot(876, 520, 878.6, 522.6, { inFlag: true })) P.barrels(ww, 877, 521, 4, { rnd });
@@ -33194,6 +33214,17 @@ export function buildRiverbend(seed = 7) {
     carAt(470, 830, 0, 'pickup'); carAt(503, 880, 1, 'truck', { col: '#a33a2c' });
     fenceRun('railFence', 406, 818, 524, 818); fenceRun('railFence', 406, 818, 406, 922); fenceRun('railFence', 406, 922, 470, 922);
     fenceRun('stoneWall', 380, 790, 520, 790); fenceRun('hedge', 532, 870, 532, 940);
+    // 12-03「実際にある場所のような作り込み」: 農家の庭先（トラクターと荷車・燃料のタンク・水槽・堆肥の山・干し草の山・パレット・ドラム缶・薪）
+    const farmPut = (x, z, hx, hz, f) => { if (spot(x - hx, z - hz, x + hx, z + hz, { inFlag: true })) f(); };
+    farmPut(482, 871, 2.4, 1.4, () => P.tractor(ww, 482, 871, 0));
+    farmPut(476.5, 871, 3.1, 1.3, () => P.trailer(ww, 474.5, 871, 0));
+    farmPut(452, 852, 1.6, 0.9, () => P.fuelTank(ww, 452, 852, 1));
+    farmPut(440, 888, 1.6, 0.6, () => P.trough(ww, 440, 888, 0));
+    farmPut(428, 870, 2.8, 2.3, () => P.dungHeap(ww, 428, 870));
+    for (const [x, z] of [[488, 842], [455, 840], [492, 878]]) farmPut(x + 1.6, z + 0.8, 2.6, 1.6, () => P.hay(ww, x, z, 3 + Math.floor(rnd() * 3), { rnd }));
+    farmPut(466, 838, 1.2, 1.0, () => P.pallets(ww, 466, 838, 1.0));
+    farmPut(500, 852, 1.6, 1.6, () => P.barrels(ww, 499.5, 851.5, 3, { rnd }));
+    farmPut(447, 878, 2.3, 1.2, () => P.logs(ww, 447, 878, 0));
   }
   // ---- 東の村（F）: 車・石垣・生け垣・給水塔・木箱・土のう
   {
@@ -33630,7 +33661,7 @@ export function fbm(x, z, wl, oct = 4, s = 0) {
   return sum / norm;
 }
 
-@@@@ FILE src/war/props.js text 32848
+@@@@ FILE src/war/props.js text 41759
 // WAR BIT の小物（遮蔽物）: 車・トラック・焼けた車・防護柵・ヘスコ・対戦車の障害物・木箱・パレット・ドラム缶・柵・石垣・生け垣・
 // 干し草・丸太・電柱・街灯・ごみ箱・バス停・がれき・サイロ・給水塔・屋台・植え込み・噴水・テント（research/WARBIT.md の 13）。形は独自（低ポリ・角を落とした箱）。
 // 箱は軸にそう（rot 0: 長い方が x、1: 長い方が z）。遮蔽物になる物は遠くでも描く（far）。車輪・枠などの細かい物は近くだけ（detail）
@@ -34007,6 +34038,91 @@ export function bin(ww, x, z, o = {}) {
   const y = heightAt(ww, x, z);
   addCyl(ww, { x, z, r: 0.26, r1: 0.24, y0: y - 0.02, y1: y + 0.9, mat: M.METAL, kind: 'cover', col: o.col || '#3d5c48', seg: 8, layer: 10 });
 }
+// ---- 中継所（12-03「実際にある場所のような作り込み」）: 金網の柵・格子の鉄塔・機器の小屋
+// 金網の柵: 3m ごとの鉄の柱・上と下の横の管・細い横の針金（向こうが見え、弾は通る）。上に有刺鉄線の腕
+export function chainFence(ww, x0, z0, x1, z1, o = {}) {
+  const h = o.h ?? 2.2, col = o.col || '#8d9396', L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3));
+  const D = { mat: M.METAL, kind: 'fence', col, layer: 11, opaque: false, walk: false, detail: true };
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = heightAt(ww, x, z);
+    addBox(ww, { x0: x - 0.05, z0: z - 0.05, x1: x + 0.05, z1: z + 0.05, y0: y - 0.3, y1: y + h + 0.35, ...D, far: true });
+  }
+  for (let k = 0; k < n; k++) {
+    const ta = k / n, tb = (k + 1) / n, xa = x0 + (x1 - x0) * ta, za = z0 + (z1 - z0) * ta, xb = x0 + (x1 - x0) * tb, zb = z0 + (z1 - z0) * tb;
+    const y = Math.min(heightAt(ww, xa, za), heightAt(ww, xb, zb));
+    const bx = (a, b, t) => ({ x0: Math.min(xa, xb) - t, z0: Math.min(za, zb) - t, x1: Math.max(xa, xb) + t, z1: Math.max(za, zb) + t, y0: y + a, y1: y + b });
+    addBox(ww, { ...bx(h - 0.04, h + 0.04, 0.035), ...D }); addBox(ww, { ...bx(0.05, 0.1, 0.02), ...D });
+    for (let q = 1; q <= 6; q++) addBox(ww, { ...bx(h * q / 7, h * q / 7 + 0.012, 0.008), ...D, col: '#9aa1a4' });
+    addBox(ww, { ...bx(h + 0.3, h + 0.32, 0.01), ...D, col: '#6f7477' });
+  }
+}
+// 格子の鉄塔（4 本の脚・4m ごとの横の枠・はしご・上の台・横向きの板のアンテナ・皿のアンテナ）
+export function latticeTower(ww, cx, cz, h = 30, o = {}) {
+  const y = heightAt(ww, cx, cz), w = o.w ?? 1.25, col = o.col || '#a0a3a6';
+  const D = { mat: M.METAL, kind: 'pole', col, layer: 10, walk: false };
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) addBox(ww, { x0: cx + sx * w - 0.09, z0: cz + sz * w - 0.09, x1: cx + sx * w + 0.09, z1: cz + sz * w + 0.09, y0: y - 0.2, y1: y + h, ...D, far: true });
+  for (let hy = 4; hy < h; hy += 4) {
+    addBox(ww, { x0: cx - w, z0: cz - w - 0.04, x1: cx + w, z1: cz - w + 0.04, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx - w, z0: cz + w - 0.04, x1: cx + w, z1: cz + w + 0.04, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx - w - 0.04, z0: cz - w, x1: cx - w + 0.04, z1: cz + w, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    addBox(ww, { x0: cx + w - 0.04, z0: cz - w, x1: cx + w + 0.04, z1: cz + w, y0: y + hy, y1: y + hy + 0.08, ...D, detail: true });
+    // 斜めの筋かいの代わりに、各面の真ん中に細い縦の材
+    addBox(ww, { x0: cx - 0.03, z0: cz - w - 0.03, x1: cx + 0.03, z1: cz - w + 0.03, y0: y + hy - 4, y1: y + hy, ...D, detail: true });
+    addBox(ww, { x0: cx - w - 0.03, z0: cz - 0.03, x1: cx - w + 0.03, z1: cz + 0.03, y0: y + hy - 4, y1: y + hy, ...D, detail: true });
+  }
+  addBox(ww, { x0: cx - w - 0.3, z0: cz - w - 0.3, x1: cx + w + 0.3, z1: cz + w + 0.3, y0: y + h - 0.1, y1: y + h + 0.05, ...D, detail: true });
+  addBox(ww, { x0: cx - 0.04, z0: cz - 0.04, x1: cx + 0.04, z1: cz + 0.04, y0: y + h, y1: y + h + 4, ...D, far: true });
+  // はしご（脚の外の細い 2 本）
+  addBox(ww, { x0: cx + w + 0.1, z0: cz - 0.25, x1: cx + w + 0.14, z1: cz - 0.21, y0: y, y1: y + h, ...D, col: '#8a8d90', detail: true });
+  addBox(ww, { x0: cx + w + 0.1, z0: cz + 0.21, x1: cx + w + 0.14, z1: cz + 0.25, y0: y, y1: y + h, ...D, col: '#8a8d90', detail: true });
+  // 板のアンテナ（上の 3 面）・皿のアンテナ（2 つ）
+  for (const [sx, sz] of [[0, -1], [1, 0], [0, 1]]) addBox(ww, { x0: cx + sx * (w + 0.25) - (sz ? 0.25 : 0.06), z0: cz + sz * (w + 0.25) - (sx ? 0.25 : 0.06), x1: cx + sx * (w + 0.25) + (sz ? 0.25 : 0.06), z1: cz + sz * (w + 0.25) + (sx ? 0.25 : 0.06), y0: y + h - 2.6, y1: y + h - 0.4, ...D, col: '#e1e1dc', detail: true });
+  for (const [sx, hy] of [[-1, h - 7], [1, h - 11]]) addBox(ww, { x0: cx + sx * (w + 0.1) - (sx < 0 ? 0.25 : 0), z0: cz - 0.45, x1: cx + sx * (w + 0.1) + (sx > 0 ? 0.25 : 0), z1: cz + 0.45, y0: y + hy - 0.45, y1: y + hy + 0.45, ...D, col: '#d8d8d2', detail: true });
+}
+// 機器の小屋（コンクリートの箱・鉄の扉・空調の室外機・ケーブルの橋）。rot 1 で長い方が z
+export function shelter(ww, cx, cz, rot = 0, o = {}) {
+  const hx = rot ? 1.2 : 1.7, hz = rot ? 1.7 : 1.2, y = ground(ww, cx, cz, hx, hz);
+  addBox(ww, { x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz, y0: y - 0.2, y1: y + 2.6, mat: M.CONCRETE, kind: 'cover', col: o.col || '#c8c4b8', far: true, layer: 1 });
+  addBox(ww, { x0: cx - hx - 0.1, z0: cz - hz - 0.1, x1: cx + hx + 0.1, z1: cz + hz + 0.1, y0: y + 2.6, y1: y + 2.75, mat: M.CONCRETE, kind: 'trim', col: '#9a968c', detail: true, walk: false });
+  const d = { mat: M.METAL, kind: 'trim', layer: 20, detail: true, walk: false };
+  if (rot) addBox(ww, { x0: cx + hx, z0: cz - 0.45, x1: cx + hx + 0.04, z1: cz + 0.45, y0: y, y1: y + 2.05, ...d, col: '#7d8288' });
+  else addBox(ww, { x0: cx - 0.45, z0: cz + hz, x1: cx + 0.45, z1: cz + hz + 0.04, y0: y, y1: y + 2.05, ...d, col: '#7d8288' });
+  // 室外機
+  if (rot) addBox(ww, { x0: cx - hx - 0.45, z0: cz - 0.5, x1: cx - hx, z1: cz + 0.5, y0: y + 0.3, y1: y + 1.1, ...d, col: '#d9d8d2' });
+  else addBox(ww, { x0: cx - 0.5, z0: cz - hz - 0.45, x1: cx + 0.5, z1: cz - hz, y0: y + 0.3, y1: y + 1.1, ...d, col: '#d9d8d2' });
+  return y;
+}
+// ---- 農場（12-03「実際にある場所のような作り込み」）
+// トラクター（4.0×2.0m。+x が前）: 車体・ボンネット・運転台（ガラス）・屋根・大きい後輪と小さい前輪・排気の管
+export function tractor(ww, cx, cz, rot = 0, o = {}) {
+  const col = o.col || '#2f6b3a', y = o.y ?? ground(ww, cx, cz, 2.0, 1.0), C = { kind: 'car', mat: M.CAR, layer: 19 };
+  part(ww, cx, cz, rot, y, -1.2, 0.55, -0.55, 1.9, 1.35, 0.55, { ...C, col, bev: 0.08, far: true });
+  part(ww, cx, cz, rot, y, -1.4, 1.35, -0.75, 0.1, 2.75, 0.75, { ...C, col: GLASS, bev: 0.05, far: true, cols: [GLASS, GLASS, col, col, GLASS, GLASS] });
+  part(ww, cx, cz, rot, y, -1.55, 2.75, -0.85, 0.25, 2.85, 0.85, { ...C, col, detail: true, walk: false });
+  part(ww, cx, cz, rot, y, 1.3, 1.35, -0.05, 1.4, 2.6, 0.05, { ...C, col: '#2b2d30', detail: true, walk: false });
+  for (const s of [-1, 1]) {
+    part(ww, cx, cz, rot, y, -1.35, 0, s * 0.95 - 0.25, -0.05, 1.5, s * 0.95 + 0.25, { ...C, col: TIRE, layer: 20, far: true });
+    part(ww, cx, cz, rot, y, 1.1, 0, s * 0.85 - 0.16, 1.85, 0.8, s * 0.85 + 0.16, { ...C, col: TIRE, layer: 20, detail: true });
+    part(ww, cx, cz, rot, y, -1.1, 0.4, s * 0.95 - 0.27, -0.3, 1.1, s * 0.95 + 0.27, { ...C, col: '#c9a84a', layer: 20, detail: true, walk: false });
+  }
+}
+// 荷車（3.6×1.9m の平台・低い枠・2 つの車輪・前のつなぎの棒）
+export function trailer(ww, cx, cz, rot = 0, o = {}) {
+  const y = o.y ?? ground(ww, cx, cz, 2.2, 1.0), C = { kind: 'car', mat: M.WOOD, layer: 19 }, col = o.col || '#7b6a4f';
+  part(ww, cx, cz, rot, y, -1.8, 0.7, -0.95, 1.8, 0.85, 0.95, { ...C, col, far: true });
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, -1.8, 0.85, s * 0.95 - (s > 0 ? 0.06 : 0), 1.8, 1.35, s * 0.95 + (s > 0 ? 0 : 0.06), { ...C, col, detail: true, walk: false });
+  part(ww, cx, cz, rot, y, 1.8, 0.6, -0.06, 2.9, 0.7, 0.06, { ...C, mat: M.METAL, col: '#3a3b3d', detail: true, walk: false });
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, -0.4, 0, s * 1.0 - 0.13, 0.4, 0.8, s * 1.0 + 0.13, { ...C, mat: M.CAR, col: TIRE, layer: 20, detail: true });
+}
+// 燃料のタンク（台の上の横向きの箱・ホース）
+export function fuelTank(ww, cx, cz, rot = 0, o = {}) {
+  const y = o.y ?? ground(ww, cx, cz, 1.4, 0.7), M2 = { mat: M.METAL, kind: 'cover', layer: 19 };
+  for (const s of [-1, 1]) part(ww, cx, cz, rot, y, s * 0.9 - 0.1, 0, -0.55, s * 0.9 + 0.1, 0.9, 0.55, { ...M2, col: '#5a5c5e', detail: true, walk: false });
+  part(ww, cx, cz, rot, y, -1.3, 0.9, -0.62, 1.3, 2.05, 0.62, { ...M2, col: o.col || '#b8432f', bev: 0.25, far: true });
+}
+// 水槽（家畜の水飲み。低い長い箱）・堆肥の山
+export function trough(ww, cx, cz, rot = 0) { const y = ground(ww, cx, cz, 1.3, 0.4); part(ww, cx, cz, rot, y, -1.3, 0, -0.4, 1.3, 0.6, 0.4, { mat: M.METAL, kind: 'cover', col: '#8a9096', layer: 19, far: true }); }
+export function dungHeap(ww, cx, cz) { const y = ground(ww, cx, cz, 2.5, 2); addBox(ww, { x0: cx - 2.5, z0: cz - 2, x1: cx + 2.5, z1: cz + 2, y0: y - 0.3, y1: y + 0.8, mat: M.FABRIC, kind: 'cover', col: '#4f3f2c', layer: 12, far: true, bev: 0.4 }); addBox(ww, { x0: cx - 1.6, z0: cz - 1.2, x1: cx + 1.4, z1: cz + 1.3, y0: y + 0.8, y1: y + 1.4, mat: M.FABRIC, kind: 'cover', col: '#57452f', layer: 12, far: true, bev: 0.35 }); }
 
 @@@@ FILE src/war/render.js text 65527
 // WAR BIT の世界の形（描く物）。64m の塊ごとに:
