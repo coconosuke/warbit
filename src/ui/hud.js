@@ -759,8 +759,9 @@ export class Hud {
     ctx.drawImage(this.plan.levels[L], -px, -pz);
     ctx.globalAlpha = 1;
     // 印
-    const dot = (x, z, col, r = 3.2, sq = false) => { ctx.fillStyle = col; const X = x / CS * s - px, Z = z / CS * s - pz; ctx.beginPath(); if (sq) ctx.rect(X - r, Z - r, r * 2, r * 2); else ctx.arc(X, Z, r, 0, Math.PI * 2); ctx.fill(); };
-    for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq);
+    // 印の形: 丸・四角（sq）・菱形（dia: スポットした敵・撃って見えた敵。BF のミニマップの赤い菱形）
+    const dot = (x, z, col, r = 3.2, sq = false, dia = false) => { ctx.fillStyle = col; const X = x / CS * s - px, Z = z / CS * s - pz; ctx.beginPath(); if (dia) { ctx.moveTo(X, Z - r * 1.3); ctx.lineTo(X + r, Z); ctx.lineTo(X, Z + r * 1.3); ctx.lineTo(X - r, Z); ctx.closePath(); } else if (sq) ctx.rect(X - r, Z - r, r * 2, r * 2); else ctx.arc(X, Z, r, 0, Math.PI * 2); ctx.fill(); if (dia) { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke(); } };
+    for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq, m.dia);
     ctx.restore();
     // 自分（真ん中の矢印）
     ctx.fillStyle = '#ffd34a';

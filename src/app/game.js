@@ -1134,6 +1134,9 @@ export class Match {
         } break;
         case 'end': hud.showBanner(e.res === 'fail' ? '作戦失敗' : e.res === 'abort' ? '撤収' : '作戦完了', 0, e.res === 'fail' ? 'bad' : 'ok'); au.ui(e.res === 'fail' ? 'lose' : 'win'); break;
         case 'spot': if (e.by === me) { if (e.id < 0) au.ui('back'); else au.ui('spot'); } break;
+        // 撃つと見つかる（BF の仕様。12-03 23:57）: 敵が消音器なしで撃つと 2.5 秒ミニマップに出る。フラッシュハイダー・マズルブレーキ
+        //  （炎が小さい）でなければ、60m までは頭の上にも。消音器は 25m より近い時だけミニマップに
+        case 'shot': if (S.war && e.id !== me) { const a = S.byId[e.id]; if (a && a.team !== p.team) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (!e.supp || d < 25) { const R = this._reveal || (this._reveal = new Map()); R.set(a.id, { until: this.time + 2.5, world: !e.supp && (e.fl ?? 1) > 0.2 && d < 60 }); } } } break;
         // 要請（11-27 16:51。requests.js）: 出来事の欄に言葉と、応えたボットの返事（無線の音）。味方の頭の上に印
         case 'req': if (S.war && e.team === p.team) this._onReq(e); break;
         case 'reqDone': if (S.war && e.to === me) { const b = S.byId[e.id]; hud.feed(`<b style="color:#8fe08a">${nm(b)}</b>: ${e.k === 'ammo' ? '弾薬箱を置いたぞ' : '治療完了'}`, 'ok'); au.ui('radio'); } break;
@@ -1812,6 +1815,8 @@ export class Match {
       if (mate) { marks.push({ x: a.x, z: a.z, col: a.alive ? (a.down ? '#ffaa33' : TC.ally) : '#666' }); continue; }
       // 見えている・印のついた相手
       const seenRecently = a.spot > 0 && (!S.pvp || a.spotTeam === p.team);
+      // 大規模戦（BF の仕様）: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
+      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: '#ff3b2f', r: 3.4, dia: true }); continue; }
       const vis = this._visCache(a);
       if (seenRecently || vis) marks.push({ x: a.x, z: a.z, col: a.kind === 'civ' ? '#7be07b' : a.cuffed || a.comply ? '#ffd24a' : '#ff4a3a', r: 3 });
     }
@@ -1911,10 +1916,16 @@ export class Match {
       list.push({ k: sq ? 'squad' : 'ally', x: q[0], y: q[1], col: a.down ? '#ffaa33' : sq ? '#6ee07a' : TC.ally, t: sq ? a.name : '', d });
     }
     // 印をつけた敵（分隊の誰かがつけた。10 秒。頭の上の赤い印と距離）
-    for (const q of this.app.settings.showPings === false ? [] : S.m.spots || []) {
-      if (q.team !== my || q.sq !== p.squad || q.until <= S.t) continue;
-      const a = S.byId[q.id]; if (!a || !a.alive || a.down) continue;
-      const d = Math.hypot(a.x - cam.x, a.z - cam.z);
+    // 12-03 23:57「スポットの仕様は BF から」: 印はチーム全員に見える（7 秒）。頭の上の赤い菱形は、自分から見通しがある時だけ
+    //  （壁・地形・煙の向こうでは消え、ミニマップの菱形だけ残る。BF6: 見通しが切れると頭の上の印は消え、ミニマップには残る）。
+    //  撃って見えた敵（消音器もフラッシュハイダーもない銃で撃った・60m まで）も、同じ形で短く出る
+    const spotIds = new Map();
+    for (const q of this.app.settings.showPings === false ? [] : S.m.spots || []) if (q.team === my && q.until > S.t) spotIds.set(q.id, 'spot');
+    if (this._reveal) for (const [id, r] of this._reveal) if (r.until > this.time && r.world && !spotIds.has(id)) spotIds.set(id, 'fire');
+    for (const [id] of spotIds) {
+      const a = S.byId[id]; if (!a || !a.alive || a.down) continue;
+      const d = Math.hypot(a.x - cam.x, a.z - cam.z), hy = a.y + bodyH(a) * 0.85;
+      if (!this._spotSeen(a, cam, hy)) continue;
       const pr = proj(a.x, a.y + bodyH(a) + 0.55, a.z); if (!pr || pr[0] < -20 || pr[0] > W + 20 || pr[1] < -20 || pr[1] > H + 20) continue;
       list.push({ k: 'spot', x: pr[0], y: pr[1], col: '#ff3b2f', d });
     }
@@ -1948,6 +1959,13 @@ export class Match {
     if (!P.war || typeof P.war !== 'object') P.war = {};
     const W = P.war; if (!W.guns) W.guns = {}; if (!W.secs) W.secs = {}; if (!W.att) W.att = {};
     return W;
+  }
+  // スポットの頭の上の印を出してよいか: 自分（カメラ）から相手の胸まで見通しがあり、煙で隠れていない（0.15 秒ごとに調べ直す）
+  _spotSeen(a, cam, hy) {
+    const C = this._spotVis || (this._spotVis = new Map()), c = C.get(a.id);
+    if (c && this.time - c.t < 0.15) return c.v;
+    const v = warLos(this.w, cam.x, cam.y, cam.z, a.x, hy, a.z) && smokeBetween(this.S, cam.x, cam.y, cam.z, a.x, hy, a.z) < 0.6;
+    C.set(a.id, { t: this.time, v }); return v;
   }
   // LOADOUT のタブ（メイン pri・サブ sec・道具 gad）。前の名前（gun・att → メイン、att2 → サブ）も読む
   _loTab() { const t = this.dloTab; return t === 'sec' || t === 'att2' ? 'sec' : t === 'gad' ? 'gad' : 'pri'; }

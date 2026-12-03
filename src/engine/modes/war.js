@@ -243,8 +243,9 @@ function redeploy(S, w, a, at) {
   if (m.mode === 'conquest') m.tickets[a.team] = Math.max(0, m.tickets[a.team] - 1);
 }
 
-// 印: S.m.spots = [{ id, team, sq, by, until }]（10 秒。付け直すと延びる）。分隊のボットも場所を知る（ai の intel）
-export const SPOT_T = 10;
+// 印: S.m.spots = [{ id, team, sq, by, until }]（7 秒。付け直すと延びる。BF と同じくチーム全員に見える）。チームのボットも場所を知る（ai の intel）
+// 12-03 23:57「スポットの仕様は bf からとる」: BF3 の歩兵の印は 7 秒まで（research の 88）
+export const SPOT_T = 7;
 // 分隊長の目標（BattleBit: 分隊長が拠点に印をつけると分隊の目標。research §26）
 // 印の向きに敵がいなければ、狙っている向きの拠点（左右 6° か、拠点の範囲が見える角度の内）を分隊の目標にする。分隊長（分隊の1人目）だけ
 // 分隊ポイント: 目標を中立に戻す・奪うと 1000、目標の範囲で敵を倒すと 50（分隊みんなで1つ）

@@ -696,3 +696,11 @@
 - WAR BIT（0.1.79）: 縦・横は M4A1 を前の数字に合わせた比で直した。Control は揺れの倍率（76 と同じ考え）。初弾のけりは銃ごとの前の数字のまま（本家はどれも 1.00 で、違いが出ないため）。
 - 出典: https://battlebit.wiki.gg/wiki/M4A1 ほか 86 と同じ各銃の記事
 
+## 88. スポット（印）を Battlefield の仕様から（2026-12-03）
+- 本家（BattleBit）: 敵の頭の上に赤い三角の印（照準器の目標検知器は黄色・2 秒・チーム全体）。ふつうの印は分隊だけ・30 秒くらいという声（掲示板）。ミニマップに出るか、壁の向こうでも見えるかは資料が見つからなかった。
+- 12-03 23:57 遊ぶ人の判断: スポットの仕様は Battlefield から取る。
+- Battlefield 6（GamesRadar の解説）: 構えて押すと、頭の上とミニマップに赤い菱形。チーム全員に数秒。消音器もフラッシュハイダーもない銃で撃つと、ある距離までは頭の上に、ミニマップには敵全員に出る。フラッシュハイダー・消音器は頭の上の印を防ぎ、消音器は近づくまでミニマップにも出さない。見通しが切れると頭の上の印は消えるが、ミニマップには残る。煙の中は印が消え、スポットされない。
+- Battlefield 3（Battlefield Wiki の Spotting）: 歩兵の印は 7 秒まで。チーム全員に見える。印は見通しが要る。ミニマップに出る。消音器のない銃で撃つと短くミニマップに出る。
+- WAR BIT（0.1.83）: 7 秒・チーム全員・頭の上は自分から見通しがある時だけ・ミニマップは菱形で残る・撃つとミニマップに 2.5 秒（60m までは頭の上にも。消音器は 25m まで）。距離や秒は BF3・BF6 の文から決めた（BF6 は秒が書かれていない）。
+- 出典: https://www.gamesradar.com/games/battlefield/battlefield-6-spot-spotting ・ https://battlefield.fandom.com/wiki/Spotting ・ https://www.gamepressure.com/newsroom/target-detector-in-battlebit-remastered-explained/z564f5 ・ https://steamcommunity.com/app/671860/discussions/4/3814034622526253716
+
