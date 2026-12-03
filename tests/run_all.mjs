@@ -529,6 +529,8 @@ try {
     await page.waitForFunction(() => window.__app.game.p.ads > 0.95, null, { timeout: 10000 }).catch(() => {});
     const F = await btn('fire');
     let hit = null;
+    // 前のテストで当てた記録（ほかの人形・距離）を消してから撃つ（12-03: 45m の人形の古い記録で落ちた）
+    await page.evaluate(() => { window.__app.game.rangeHit = null; });
     for (let k = 0; k < 6 && !hit; k++) {
       await page.evaluate((id) => { const g = window.__app.game, p = g.p, t = g.S.byId[id]; g.yaw = Math.atan2(t.x - p.x, t.z - p.z); g.pitch = Math.atan2(t.y + 1.2 - (p.y + 1.55), Math.hypot(t.x - p.x, t.z - p.z)); }, t100);
       await holdAt(F, 700, 60 + k);
@@ -658,16 +660,21 @@ try {
       const gl = await page.evaluate(async () => {
         const g = window.__app.game, p = g.p, t = g.S.actors.find(a => a.dummy && a.dummy.d === 150) || g.S.actors.find(a => a.dummy);
         const wi = t.inv.w[0], keep0 = [wi.id, wi.att.sight, t.ws.slot]; wi.id = 'at308'; wi.att.sight = 'sniper'; t.ws.slot = 0;
-        let n = 0;
-        for (let i = 0; i < 20; i++) { t.ads = 1; t.yaw = Math.atan2(p.x - t.x, p.z - t.z); t.pitch = 0; await new Promise(r => requestAnimationFrame(r)); if (g.fx.p.some(q => q.add && q.c[0] > 5 && q.s0 > 0.5)) n++; }
+        // 12-03 16:48「光で体全体隠れてる」: 光は相手の近く（スコープ）に小さく。芯の半径は 150m でも 0.6m まで（前は 2.4m・にじみ 6m）
+        let n = 0, big = 0;
+        for (let i = 0; i < 20; i++) { t.ads = 1; t.yaw = Math.atan2(p.x - t.x, p.z - t.z); t.pitch = 0; await new Promise(r => requestAnimationFrame(r)); const L = g.fx.p.filter(q => q.add && q.c[0] > 5 && Math.hypot(q.x - t.x, q.z - t.z) < 2); if (L.length) n++; for (const q of L) big = Math.max(big, q.s0); }
         [wi.id, wi.att.sight, t.ws.slot] = keep0; t.ads = 0;
-        return n;
+        // 画面の 1 画素の大きさ（CSS の画素・描く画像の画素）で上限を決める: 芯は 2 画素（描く画像では 1.1 画素）まで
+        const d = Math.hypot(t.x - g.cam.x, t.z - g.cam.z), px = d * 2 * Math.tan(g.cam.fov / 2), pxW = px / window.__app.stage.h, pxB = px / g.r.canvas.height;
+        return { n, big: +big.toFixed(2), d: Math.round(d), lim: +Math.max(0.25, 2.05 * pxW, 1.15 * pxB).toFixed(2), px: +(big / pxW).toFixed(2) };
       });
-      rec('画面', '狙撃のスコープのきらめき: こちらを向いてのぞいている敵が光る', gl > 0, String(gl));
+      rec('画面', '狙撃のスコープのきらめき: こちらを向いてのぞいている敵が光る（スコープの所に小さく。芯は画面で 2 画素ほど）', gl.n > 0 && gl.big > 0 && gl.big <= gl.lim && gl.big < 0.9, JSON.stringify(gl));
     }
     await page.evaluate(() => { window.__app.game.adsOn = false; });
     const bar = await page.evaluate(() => (document.querySelector('#hud .hud-obj .wb.rg') || {}).textContent || '');
-    rec('射撃場', '人形に当てると、上の帯に部位・ダメージ・距離が出る', !!hit && hit.m > 15 && hit.m < 40 && /m/.test(bar), `${JSON.stringify(hit)}・帯「${bar}」`);
+    // 距離は撃った人と人形の間（前のテストで歩いた分だけ変わる）。12-03: 固定の 15〜40m では、40m ちょうどで落ちた
+    const dT = await page.evaluate((id) => { const g = window.__app.game, t = g.S.byId[id]; return t ? Math.hypot(t.x - g.p.x, t.z - g.p.z) : 0; }, t100);
+    rec('射撃場', '人形に当てると、上の帯に部位・ダメージ・距離が出る', !!hit && Math.abs(hit.m - dT) < 3 && hit.m > 10 && new RegExp(hit.m + 'm').test(bar), `${JSON.stringify(hit)}・人形まで ${dT.toFixed(1)}m・帯「${bar}」`);
     const signs = await page.evaluate(() => { const g = window.__app.game; g.yaw = 0; g.pitch = 0; return g.w.signs.length; });
     await page.waitForTimeout(500);
     await shot('射撃場-奥');
@@ -742,14 +749,15 @@ try {
     const fnade = await page.evaluate(() => { const e = document.querySelector('#hud [data-btn="fire"]'); return !!e && e.classList.contains('nade') && !document.querySelector('#hud [data-btn="under"]'); });
     const fb = await btn('fire');
     // 前に撃った RPG のロケットなどは数えない（これから投げる発煙弾だけ）
-    await page.evaluate(() => { const g = window.__app.game, me = g.p, old = new Set(g.S.nades.map(q => q.id)); window.__nadeSeen = null; const f = () => { const n = g.S.nades.find(q => q.by === me.id && !old.has(q.id) && q.type === 'smoke'); if (n && !window.__nadeSeen) window.__nadeSeen = { sp: Math.hypot(n.vx, n.vz), dy: n.y - me.y }; if (!window.__nadeSeen) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    // 投げた瞬間を記録する（12-03: 画面が重いと押してから離すまでが発煙弾の信管 1.4 秒近くになり、すぐ煙になって見逃していた）
+    await page.evaluate(() => { const g = window.__app.game, me = g.p, L = g.S.nades; window.__nadeSeen = null; const push0 = L.push; L.push = function (...a) { for (const n of a) if (n && n.by === me.id && n.type === 'smoke' && !window.__nadeSeen) window.__nadeSeen = { sp: Math.hypot(n.vx, n.vz), dy: n.y - me.y }; return push0.apply(this, a); }; });
     const yaw0 = await page.evaluate(() => window.__app.game.yaw);
     // ボタンの端寄りを押しても、輪はボタンのまん中が起点（11-26 22:50）
     await touch('touchStart', [{ x: fb.x + 12, y: fb.y + 8, id: 75 }]);
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(250);
     const pin = await page.evaluate(() => { const g = window.__app.game, r = document.querySelector('#hud .hud-under'), f = document.querySelector('#hud [data-btn="fire"]'); if (!r) return false; const a = r.getBoundingClientRect(), b = f.getBoundingClientRect(); const ctr = Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)) < 3 && a.width > b.width; return !window.__nadeSeen && g.p.ws.cook != null && r.classList.contains('on') && !r.classList.contains('arm') && ctr; });
-    for (let k = 1; k <= 6; k++) await touch('touchMove', [{ x: fb.x - 14 * k, y: fb.y - 6 * k, id: 75 }]);
-    await page.waitForTimeout(150);
+    for (const k of [2, 4, 6]) await touch('touchMove', [{ x: fb.x - 14 * k, y: fb.y - 6 * k, id: 75 }]);
+    await page.waitForTimeout(100);
     const armed = await page.evaluate(() => { const e = document.querySelector('#hud [data-btn="fire"]'), r = document.querySelector('#hud .hud-under'); return e.classList.contains('under') && /下投げ/.test(e.textContent) && r.classList.contains('arm'); });
     await touch('touchEnd', []);
     const seen = await page.waitForFunction(() => window.__nadeSeen, null, { timeout: 8000 }).then(h => h.jsonValue()).catch(() => null);
@@ -1193,7 +1201,10 @@ for (const r of results) md += `| ${r.ok ? '✅' : '❌'} | ${r.group} | ${r.nam
 md += `\n## 見た目の検査で見つかったもの\n`;
 const lp = layoutProblems.filter(p => p.kind !== '省略(…)');
 md += lp.length ? lp.slice(0, 200).map(p => `- ${p.size} / ${p.screen}: ${p.kind} ${p.el || ''} ${p.rect ? JSON.stringify(p.rect) : ''}`).join('\n') : '- なし';
-md += `\n\n（「…」で省略される長い名前などは意図どおり: ${layoutProblems.length - lp.length}件）\n`;
+// 「…」での省略（共通の決まり: 省略しない）。画面・場所ごとにまとめて全部出す
+{ const el = layoutProblems.filter(p => p.kind === '省略(…)'), m = new Map();
+  for (const p of el) { const k = p.screen + ' ' + (p.el || ''); if (!m.has(k)) m.set(k, []); m.get(k).push(p.size + (p.by ? `(${p.by}px)` : '')); }
+  md += `\n\n## 「…」で省略された文字（${el.length}件）\n` + ([...m].map(([k, v]) => `- ${k}: ${v.join(', ')}`).join('\n') || '- なし') + '\n'; }
 md += `\n## できていない検査\n- 実機のiPhone（Safari / Claudeアプリ）での表示・音・操作・速さ。作業環境はソフトウェア描画のChromiumなので、速さと見た目の細部は実機と違う。\n- ジャイロ（端末の傾き）での照準。\n- オンライン（人どうしの対戦）は WAR BIT ではまだない（メニューから外した旧モードだけにあった）。\n- フォントは字幅が同じ手元のフォントで測っている（DESIGN.md 環境メモ）。\n`;
 if (note.length) md += `\n## メモ\n` + note.map(n => '- ' + n).join('\n') + '\n';
 fs.writeFileSync(path.join(OUT, 'summary.md'), md);

@@ -1289,12 +1289,23 @@ export class Match {
       if (dot < 0.9) { vis.delete(a.id); continue; }
       if (recheck || !vis.has(a.id)) vis.set(a.id, warLos(this.w, e[0], e[1], e[2], cam.x, cam.y, cam.z));
       if (!vis.get(a.id)) continue;
-      // 大きさは見かけの角度で決める（遠くても点にならない: 芯 約 0.9°・まわりのにじみ 約 2.4°）。のぞいている倍率の分は小さく見える
-      const k = Math.pow((dot - 0.9) / 0.1, 2), fl = 0.8 + 0.2 * Math.sin(this.time * 9 + a.id), zc = cam.fov ? Math.max(1, (55 * DEG) / cam.fov) : 1;
-      const core = Math.max(0.12, d * 0.016 / Math.sqrt(zc)) * (0.55 + 0.45 * k), halo = core * 2.6;
-      const x = e[0] + fx * 0.25, y = e[1] + fy * 0.25 - 0.02, z = e[2] + fz * 0.25, life = Math.max(0.02, dt * 1.05);
-      this.fx.add({ x, y, z, vx: 0, vy: 0, vz: 0, life, s0: core, s1: core, c: [16 * k * fl, 15 * k * fl, 12 * k * fl, 1], add: true, sh: 0 });
-      this.fx.add({ x, y, z, vx: 0, vy: 0, vz: 0, life, s0: halo, s1: halo, c: [1.6 * k * fl, 1.5 * k * fl, 1.3 * k * fl, 1], add: true, sh: 0 });
+      // 大きさ（12-03 16:48「光で体全体隠れてる。ちゃんとスコープの反射にとどめて」）:
+      //  前は見かけの角度で 芯 約 0.9°（半径。100m で 1.6m）・にじみ 2.6 倍 → 体より大きかった。
+      //  いまは対物レンズの大きさ（半径 3cm）と、画面で 1.3 画素（半径）の大きいほう。にじみは芯の 2 倍・画面で 3 画素まで、うすく。
+      //  のぞいて拡大すると画素が細かくなるので、レンズの大きさに近づく（体は大きく見え、光はレンズの所だけ）
+      const k = Math.pow((dot - 0.9) / 0.1, 2), fl = 0.8 + 0.2 * Math.sin(this.time * 9 + a.id);
+      const fov = cam.fov || 55 * DEG, pxW = glintPx(d, fov, this.app.stage ? this.app.stage.h : 390), pxB = this.r.canvas ? glintPx(d, fov, this.r.canvas.height) : pxW;
+      // 置き場所: 描いている銃のスコープの対物レンズの前（銃の形の optic.zf）。遠くて銃を描いていなければ、目の 0.5m 前
+      let x, y, z, lens;
+      const gf = this._gunFrame(a), gm = gf && gunModel(wi.id, wi.att || {}), op = gm && gm.pts && gm.pts.optic;
+      if (gf && op && op.scope) {
+        const zf = (op.zf != null ? op.zf : op.z + (op.z - op.zb)) + 0.004, oy = op.y; lens = op.rf || op.r;
+        x = gf.p[0] + gf.u[0] * oy + gf.f[0] * zf; y = gf.p[1] + gf.u[1] * oy + gf.f[1] * zf; z = gf.p[2] + gf.u[2] * oy + gf.f[2] * zf;
+      } else { x = e[0] + fx * 0.5; y = e[1] + fy * 0.5 - 0.01; z = e[2] + fz * 0.5; }
+      const { core, halo } = glintSize(d, pxW, k, lens, pxB);
+      const life = Math.max(0.02, dt * 1.05);
+      this.fx.add({ x, y, z, vx: 0, vy: 0, vz: 0, life, s0: core, s1: core, c: [14 * k * fl, 13.3 * k * fl, 11.2 * k * fl, 1], add: true, sh: 0 });
+      this.fx.add({ x, y, z, vx: 0, vy: 0, vz: 0, life, s0: halo, s1: halo, c: [1.1 * k * fl, 1.04 * k * fl, 0.88 * k * fl, 1], add: true, sh: 0 });
     }
   }
 
@@ -2238,6 +2249,7 @@ import { endMission } from '../engine/modes/pve.js';
 import { attackZones, OUT_GRACE, mapCams, CAM_YAW, CAM_PITCH } from '../engine/modes/pvp.js';
 import { netMixin } from './netgame.js';
 import { REQ, REQ_ORDER } from '../war/requests.js';
+import { glintPx, glintSize } from './glint.js';
 const REQ_TAG = { ammo: '弾薬', medic: '衛生兵', follow: '集合', guard: '守れ', thanks: '感謝' };
 netMixin(Match);
 function import_end(S) { endMission(S, S.m.softDone ? 'done' : 'abort', 'player', []); }

@@ -41,6 +41,32 @@ function clack(sr, r, f = 2400, dur = 0.05, g = 1) {
 }
 // 低い山（胴の響き）
 function thump(sr, r, f0, f1, dur, g = 1) { const n = S(sr, dur); const s = sine(n, sr, f0, f1, r() * TAU); mulEnv(s, expEnv(n, sr, 0.0015, dur * 0.28)); const nf = Math.min(n, S(sr, 0.004)); for (let i = 0; i < n; i++) s[i] *= g * (i > n - nf ? (n - i) / nf : 1); return s; }
+// 鈍い当たり（足・体・装備・人に当たる弾の重さ）: thump と同じ引数で、低い帯の雑音を主にして正弦は下にうすく（12-03「音がぽこぽこして
+//  安っぽい」: 正弦の山だけの当たりは音の高さがはっきり出て、木魚や泡のような「ぽこ」に聞こえた。足音・当たり・装備の音で多い）
+function thud(sr, r, f0, f1, dur, g = 1) {
+  const n = S(sr, dur), z = noise(n, r), fc = Math.max(140, f0 * 2.4);
+  lp(z, fc, sr); lp(z, fc, sr); hp(z, Math.max(28, f1 * 0.45), sr);
+  mulEnv(z, expEnv(n, sr, 0.0015, dur * 0.3));
+  let m = 1e-9; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(z[i]));
+  const s = sine(n, sr, f0 * 0.8, f1 * 0.8, r() * TAU); mulEnv(s, expEnv(n, sr, 0.0015, dur * 0.18));
+  const nf = Math.min(n, S(sr, 0.004));
+  for (let i = 0; i < n; i++) z[i] = (z[i] / m * 0.9 + s[i] * 0.14) * g * (i > n - nf ? (n - i) / nf : 1);
+  return z;
+}
+// 12-03 16:48「音がぽこぽこして安っぽい」: 銃声・爆発の低い「ドン」。鳴り続ける正弦（thump）は「ぽこ・ぼん」と音の高さが聞こえる。
+//  1 回きりの圧の山（f0 の 1 周期ほどで消える）と、低い雑音のとどろき（音の高さを持たない）で重さを出す
+function boomBody(sr, r, f0, f1, dur, g = 1) {
+  const n = S(sr, dur), out = new Float32Array(n), tau = 0.42 / f0, m = Math.min(n, Math.floor(sr * 6 / f0));
+  let p = r() * 0.4;
+  for (let i = 0; i < m; i++) { const t = i / sr; p += TAU * (f0 + (f1 - f0) * Math.min(1, t * f0 / 3)) / sr; out[i] = Math.sin(p) * Math.exp(-t / tau) * (1 - Math.exp(-t / 0.0005)); }
+  const z = noise(n, r), fc = Math.max(120, f0 * 2.2);
+  lp(z, fc, sr); lp(z, fc, sr); lp(z, fc, sr); hp(z, Math.max(24, f1 * 0.5), sr);
+  mulEnv(z, expEnv(n, sr, 0.0025, dur * 0.4));
+  let mz = 1e-9, mp = 1e-9; for (let i = 0; i < n; i++) { mz = Math.max(mz, Math.abs(z[i])); if (i < m) mp = Math.max(mp, Math.abs(out[i])); }
+  const nf = Math.min(n, S(sr, 0.006));
+  for (let i = 0; i < n; i++) out[i] = (out[i] / mp * 1.3 + z[i] / mz * 1.7) * g * (i > n - nf ? (n - i) / nf : 1);
+  return out;
+}
 // 破裂（爆風）: 広い帯域、立ち上がりが鋭い
 function blast(sr, r, dur, bright, tau) { const n = S(sr, dur); const x = noise(n, r); lpSweep(x, bright, Math.max(300, bright * 0.12), sr); hp(x, 90, sr); mulEnv(x, expEnv(n, sr, 0.0002, tau)); return x; }
 // 超音速の弾のクラック（N字の波）
@@ -70,7 +96,7 @@ function gunNear(sr, seed, k) {
   // 2つ目の短い破裂（銃口の跳ね返り）で厚みを出す
   mixInto(out, blast(sr, r, g.b * 0.6, g.br * 0.5, g.tau * 1.8), S(sr, 0.0015), 0.45);
   const [f0, f1, bd, bg] = g.boom;
-  mixInto(out, thump(sr, r, f0 * (0.95 + r() * 0.1), f1, bd, bg), 0, 1.0);
+  mixInto(out, boomBody(sr, r, f0 * (0.95 + r() * 0.1), f1, bd, bg), 0, 1.0);
   if (g.crack) mixInto(out, crack(sr, r), 0, 0.55);
   if (!g.bolt) mixInto(out, clack(sr, r, g.mech, 0.06, 0.35), S(sr, 0.028 + r() * 0.012), 1);
   // 短い尾（銃の近くの空気の揺れ）
@@ -85,7 +111,7 @@ function gunFar(sr, seed, kind) {
   if (rifle) mixInto(out, crack(sr, r, 0.0011), 0, 0.5);
   const at = rifle ? S(sr, 0.012) : 0;
   const n = S(sr, 0.35); const b = noise(n, r); lp(b, sg ? 700 : rifle ? 1300 : 1000, sr); hp(b, 60, sr); mulEnv(b, expEnv(n, sr, 0.003, sg ? 0.07 : 0.05)); mixInto(out, b, at, 1);
-  mixInto(out, thump(sr, r, sg ? 80 : 100, 40, 0.35, 1.1), at, 1);
+  mixInto(out, boomBody(sr, r, sg ? 80 : 100, 40, 0.35, 1.4), at, 1);
   // こだま
   for (let k = 0; k < 4; k++) { const m = S(sr, 0.5); const e = noise(m, r); lp(e, 500 - k * 70, sr); mulEnv(e, expEnv(m, sr, 0.01, 0.12)); mixInto(out, e, at + S(sr, 0.12 + k * 0.17 + r() * 0.05), 0.35 / (k + 1)); }
   return fadeEdges(normalize(out, 0.9), sr, 0.0005, 0.05);
@@ -94,17 +120,17 @@ function gunFar(sr, seed, kind) {
 function gunSupp(sr, seed, kind) {
   const r = rng(seed), out = buf(sr, 0.35);
   const n = S(sr, 0.08); const p = noise(n, r); bp(p, kind === 'r' ? 1500 : 1100, 0.8, sr); mulEnv(p, expEnv(n, sr, 0.0006, 0.012)); mixInto(out, p, 0, 1);
-  mixInto(out, thump(sr, r, 140, 70, 0.08, 0.5), 0, 1);
+  mixInto(out, thud(sr, r, 140, 70, 0.08, 0.5), 0, 1);
   if (kind === 'r') mixInto(out, crack(sr, r), 0, 0.5);
   mixInto(out, clack(sr, r, kind === 'r' ? 2500 : 3100, 0.07, 0.8), S(sr, 0.018), 1);
   mixInto(out, clack(sr, r, 1900, 0.05, 0.45), S(sr, 0.05), 1);
   return fadeEdges(normalize(out, 0.75), sr);
 }
 // ビーンバッグ（弱い装薬の散弾）・ペッパーボール（圧縮空気）・テーザー
-function beanShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); mixInto(out, blast(sr, r, 0.1, 3800, 0.012), 0, 1); mixInto(out, thump(sr, r, 120, 50, 0.18, 1), 0, 1); mixInto(out, clack(sr, r, 1800, 0.05, 0.3), S(sr, 0.03), 1); return fadeEdges(normalize(sat(out, 1.3), 0.85), sr); }
+function beanShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); mixInto(out, blast(sr, r, 0.1, 3800, 0.012), 0, 1); mixInto(out, boomBody(sr, r, 120, 50, 0.18, 1), 0, 1); mixInto(out, clack(sr, r, 1800, 0.05, 0.3), S(sr, 0.03), 1); return fadeEdges(normalize(sat(out, 1.3), 0.85), sr); }
 // M320（40mm）: 低い「ポン」と、筒の響き
-function launchShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.6); mixInto(out, blast(sr, r, 0.12, 2400, 0.02), 0, 0.8); mixInto(out, thump(sr, r, 85, 38, 0.32, 1.4), 0, 1); const n = S(sr, 0.4); const t = noise(n, r); bp(t, 420, 2.5, sr); mulEnv(t, expEnv(n, sr, 0.004, 0.12)); mixInto(out, t, S(sr, 0.01), 0.5); mixInto(out, clack(sr, r, 1500, 0.06, 0.4), S(sr, 0.04), 1); return fadeEdges(normalize(sat(out, 1.4), 0.9), sr); }
-function airShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.22); const n = S(sr, 0.09); const p = noise(n, r); bp(p, 1800, 0.7, sr); mulEnv(p, expEnv(n, sr, 0.0008, 0.02)); mixInto(out, p, 0, 1); mixInto(out, thump(sr, r, 220, 120, 0.05, 0.4), 0, 1); mixInto(out, clack(sr, r, 2800, 0.04, 0.4), S(sr, 0.03), 1); return fadeEdges(normalize(out, 0.7), sr); }
+function launchShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.6); mixInto(out, blast(sr, r, 0.12, 2400, 0.02), 0, 0.8); mixInto(out, boomBody(sr, r, 85, 38, 0.32, 1.4), 0, 1); const n = S(sr, 0.4); const t = noise(n, r); bp(t, 420, 2.5, sr); mulEnv(t, expEnv(n, sr, 0.004, 0.12)); mixInto(out, t, S(sr, 0.01), 0.5); mixInto(out, clack(sr, r, 1500, 0.06, 0.4), S(sr, 0.04), 1); return fadeEdges(normalize(sat(out, 1.4), 0.9), sr); }
+function airShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.22); const n = S(sr, 0.09); const p = noise(n, r); bp(p, 1800, 0.7, sr); mulEnv(p, expEnv(n, sr, 0.0008, 0.02)); mixInto(out, p, 0, 1); mixInto(out, thud(sr, r, 220, 120, 0.05, 0.4), 0, 1); mixInto(out, clack(sr, r, 2800, 0.04, 0.4), S(sr, 0.03), 1); return fadeEdges(normalize(out, 0.7), sr); }
 function taserShot(sr, seed) {
   const r = rng(seed), out = buf(sr, 1.4);
   mixInto(out, airShot(sr, seed + 1), 0, 0.6);
@@ -123,7 +149,7 @@ function step(sr, seed, kind) {
     const m = S(sr, 0.09);
     const nz = noise(m, r); bp(nz, f * (0.85 + r() * 0.3), q, sr); mulEnv(nz, expEnv(m, sr, 0.0008, kind === 'soft' ? 0.02 : 0.012));
     mixInto(out, nz, S(sr, t), gg * g);
-    mixInto(out, thump(sr, r, tf * (0.9 + r() * 0.2), tf * 0.6, 0.07, 0.6), S(sr, t), gg);
+    mixInto(out, thud(sr, r, tf * (0.9 + r() * 0.2), tf * 0.6, 0.07, 0.6), S(sr, t), gg);
   }
   if (kind === 'grass' || kind === 'dirt') { const m = S(sr, 0.15); const z = noise(m, r); hp(z, 3000, sr); mulEnv(z, env(m, sr, 0.02, 0.12, 2)); mixInto(out, z, S(sr, 0.01), 0.35); }
   if (kind === 'wood' && r() < 0.5) { const m = S(sr, 0.12); const s = sine(m, sr, 420 + r() * 200, 380); mulEnv(s, env(m, sr, 0.02, 0.1, 2)); mixInto(out, s, S(sr, 0.05), 0.12); }
@@ -137,7 +163,7 @@ function step(sr, seed, kind) {
 function impact(sr, seed, kind) {
   const r = rng(seed), out = buf(sr, kind === 'metal' ? 0.4 : 0.25);
   if (kind === 'metal') { mixInto(out, clack(sr, r, 1800 + r() * 1500, 0.35, 1), 0, 1); const n = S(sr, 0.3); const s = sine(n, sr, 3000 + r() * 2500, 2500); mulEnv(s, expEnv(n, sr, 0.0005, 0.06)); mixInto(out, s, 0, 0.3); }
-  else if (kind === 'wood') { const n = S(sr, 0.12); const z = noise(n, r); bp(z, 800 + r() * 400, 1.1, sr); mulEnv(z, expEnv(n, sr, 0.0005, 0.018)); mixInto(out, z, 0, 1); mixInto(out, thump(sr, r, 220, 120, 0.06, 0.5), 0, 1); }
+  else if (kind === 'wood') { const n = S(sr, 0.12); const z = noise(n, r); bp(z, 800 + r() * 400, 1.1, sr); mulEnv(z, expEnv(n, sr, 0.0005, 0.018)); mixInto(out, z, 0, 1); mixInto(out, thud(sr, r, 220, 120, 0.06, 0.5), 0, 1); }
   else if (kind === 'glass') { for (let k = 0; k < 8; k++) { const n = S(sr, 0.05); const s = sine(n, sr, 3500 + r() * 5000); mulEnv(s, expEnv(n, sr, 0.0003, 0.01)); mixInto(out, s, S(sr, r() * 0.12), 0.4); } const n = S(sr, 0.05); const z = noise(n, r); hp(z, 4000, sr); mulEnv(z, expEnv(n, sr, 0.0003, 0.008)); mixInto(out, z, 0, 0.8); }
   else if (kind === 'soft') { const n = S(sr, 0.08); const z = noise(n, r); lp(z, 900, sr); mulEnv(z, expEnv(n, sr, 0.0008, 0.015)); mixInto(out, z, 0, 1); }
   else { // 硬い（コンクリ・レンガ）: 欠ける音と砂の落ちる音
@@ -146,7 +172,7 @@ function impact(sr, seed, kind) {
   }
   return fadeEdges(normalize(out, 0.75), sr);
 }
-function fleshHit(sr, seed) { const r = rng(seed), out = buf(sr, 0.18); const n = S(sr, 0.1); const z = noise(n, r); lp(z, 1200, sr); mulEnv(z, expEnv(n, sr, 0.0006, 0.018)); mixInto(out, z, 0, 1); mixInto(out, thump(sr, r, 110, 60, 0.1, 0.9), 0, 1); return fadeEdges(normalize(sat(out, 1.5), 0.8), sr); }
+function fleshHit(sr, seed) { const r = rng(seed), out = buf(sr, 0.18); const n = S(sr, 0.1); const z = noise(n, r); lp(z, 1200, sr); mulEnv(z, expEnv(n, sr, 0.0006, 0.018)); mixInto(out, z, 0, 1); mixInto(out, thud(sr, r, 110, 60, 0.1, 0.9), 0, 1); return fadeEdges(normalize(sat(out, 1.5), 0.8), sr); }
 function plateHit(sr, seed) { const r = rng(seed), out = buf(sr, 0.3); mixInto(out, fleshHit(sr, seed), 0, 0.6); mixInto(out, clack(sr, r, 1300 + r() * 400, 0.25, 1.1), 0, 1); return fadeEdges(normalize(out, 0.85), sr); }
 // 弾がそばを抜ける（パシッ＋ヒュン）
 function whiz(sr, seed) { const r = rng(seed), out = buf(sr, 0.25); mixInto(out, crack(sr, r, 0.0009), 0, 0.9); const n = S(sr, 0.18); const z = noise(n, r); bp(z, 2600 + r() * 1500, 2.5, sr); mulEnv(z, env(n, sr, 0.01, 0.16, 2)); mixInto(out, z, S(sr, 0.004), 0.6); return fadeEdges(normalize(out, 0.8), sr); }
@@ -165,11 +191,11 @@ function creak(sr, r, dur, base) {
   return out;
 }
 function doorOpen(sr, seed) { const r = rng(seed), out = buf(sr, 1.0); mixInto(out, latch(sr, r), 0, 1); if (r() < 0.7) mixInto(out, creak(sr, r, 0.7, 260 + r() * 140), S(sr, 0.08), 0.35); return fadeEdges(normalize(out, 0.7), sr); }
-function doorClose(sr, seed) { const r = rng(seed), out = buf(sr, 0.4); mixInto(out, thump(sr, r, 120, 60, 0.15, 1), 0, 1); const n = S(sr, 0.1); const z = noise(n, r); bp(z, 600, 1, sr); mulEnv(z, expEnv(n, sr, 0.001, 0.02)); mixInto(out, z, 0, 0.7); mixInto(out, latch(sr, r), S(sr, 0.01), 0.7); return fadeEdges(normalize(out, 0.8), sr); }
-function woodBang(sr, r, g = 1, dur = 0.5) { const out = buf(sr, dur); const n = S(sr, 0.2); const z = noise(n, r); bp(z, 500, 0.8, sr); mulEnv(z, expEnv(n, sr, 0.0005, 0.03)); mixInto(out, z, 0, g); mixInto(out, thump(sr, r, 90, 45, 0.3, 1.2 * g), 0, 1); for (let k = 0; k < 6; k++) { const m = S(sr, 0.05); const s = noise(m, r); bp(s, 1500 + r() * 2000, 3, sr); mulEnv(s, expEnv(m, sr, 0.0005, 0.01)); mixInto(out, s, S(sr, 0.02 + r() * 0.15), 0.3 * g); } return out; }
-function doorKick(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, woodBang(sr, r, 1.2, 0.6), 0, 1); mixInto(out, clack(sr, r, 1200, 0.1, 0.8), S(sr, 0.01), 1); mixInto(out, thump(sr, r, 100, 50, 0.2, 0.8), S(sr, 0.3), 1); return fadeEdges(normalize(sat(out, 1.4), 0.92), sr); }
+function doorClose(sr, seed) { const r = rng(seed), out = buf(sr, 0.4); mixInto(out, thud(sr, r, 120, 60, 0.15, 1), 0, 1); const n = S(sr, 0.1); const z = noise(n, r); bp(z, 600, 1, sr); mulEnv(z, expEnv(n, sr, 0.001, 0.02)); mixInto(out, z, 0, 0.7); mixInto(out, latch(sr, r), S(sr, 0.01), 0.7); return fadeEdges(normalize(out, 0.8), sr); }
+function woodBang(sr, r, g = 1, dur = 0.5) { const out = buf(sr, dur); const n = S(sr, 0.2); const z = noise(n, r); bp(z, 500, 0.8, sr); mulEnv(z, expEnv(n, sr, 0.0005, 0.03)); mixInto(out, z, 0, g); mixInto(out, boomBody(sr, r, 90, 45, 0.3, 1.2 * g), 0, 1); for (let k = 0; k < 6; k++) { const m = S(sr, 0.05); const s = noise(m, r); bp(s, 1500 + r() * 2000, 3, sr); mulEnv(s, expEnv(m, sr, 0.0005, 0.01)); mixInto(out, s, S(sr, 0.02 + r() * 0.15), 0.3 * g); } return out; }
+function doorKick(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, woodBang(sr, r, 1.2, 0.6), 0, 1); mixInto(out, clack(sr, r, 1200, 0.1, 0.8), S(sr, 0.01), 1); mixInto(out, thud(sr, r, 100, 50, 0.2, 0.8), S(sr, 0.3), 1); return fadeEdges(normalize(sat(out, 1.4), 0.92), sr); }
 function doorKickFail(sr, seed) { const r = rng(seed), out = buf(sr, 0.5); mixInto(out, woodBang(sr, r, 0.9, 0.5), 0, 1); mixInto(out, clack(sr, r, 900, 0.08, 0.5), 0, 1); return fadeEdges(normalize(out, 0.85), sr); }
-function doorRam(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, woodBang(sr, r, 1.4, 0.7), 0, 1); mixInto(out, clack(sr, r, 700, 0.2, 1.2), 0, 1); mixInto(out, thump(sr, r, 70, 35, 0.35, 1.2), 0, 1); return fadeEdges(normalize(sat(out, 1.6), 0.95), sr); }
+function doorRam(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, woodBang(sr, r, 1.4, 0.7), 0, 1); mixInto(out, clack(sr, r, 700, 0.2, 1.2), 0, 1); mixInto(out, boomBody(sr, r, 70, 35, 0.35, 1.2), 0, 1); return fadeEdges(normalize(sat(out, 1.6), 0.95), sr); }
 function doorBreach(sr, seed) { const r = rng(seed), out = buf(sr, 1.0); mixInto(out, gunNear(sr, seed + 7, 'sg'), 0, 1); mixInto(out, woodBang(sr, r, 1, 0.7), S(sr, 0.02), 0.8); mixInto(out, clack(sr, r, 1000, 0.15, 0.9), S(sr, 0.03), 1); return fadeEdges(normalize(out, 0.95), sr); }
 function doorLocked(sr, seed) { const r = rng(seed), out = buf(sr, 0.45); for (let k = 0; k < 3; k++) mixInto(out, clack(sr, r, 1300 + r() * 300, 0.07, 0.8), S(sr, k * 0.11 + r() * 0.02), 1); return fadeEdges(normalize(out, 0.7), sr); }
 function lockPick(sr, seed) { const r = rng(seed), out = buf(sr, 0.8); for (let k = 0; k < 9; k++) mixInto(out, clack(sr, r, 3500 + r() * 2000, 0.03, 0.4 + r() * 0.4), S(sr, k * 0.07 + r() * 0.03), 1); mixInto(out, clack(sr, r, 1600, 0.08, 1), S(sr, 0.68), 1); return fadeEdges(normalize(out, 0.6), sr); }
@@ -179,7 +205,7 @@ function wedge(sr, seed) { const r = rng(seed), out = buf(sr, 0.4); const n = S(
 function boom(sr, seed, big) {
   const r = rng(seed), out = buf(sr, big ? 2.4 : 1.6);
   mixInto(out, blast(sr, r, 0.6, 5000, big ? 0.08 : 0.05), 0, 1);
-  mixInto(out, thump(sr, r, big ? 55 : 70, 25, big ? 1.6 : 1.0, 1.6), 0, 1);
+  mixInto(out, boomBody(sr, r, big ? 55 : 70, 25, big ? 1.6 : 1.0, 1.6), 0, 1);
   const n = S(sr, big ? 2.2 : 1.4); const rb = noise(n, r); lp(rb, 300, sr); mulEnv(rb, expEnv(n, sr, 0.02, big ? 0.5 : 0.3)); mixInto(out, rb, S(sr, 0.02), 0.9);
   for (let k = 0; k < 12; k++) { const m = S(sr, 0.04); const z = noise(m, r); bp(z, 1000 + r() * 3000, 2, sr); mulEnv(z, expEnv(m, sr, 0.0005, 0.01)); mixInto(out, z, S(sr, 0.1 + r() * 0.9), 0.25); }
   return fadeEdges(normalize(sat(out, 2.2), 0.98), sr, 0.0005, 0.1);
@@ -187,20 +213,20 @@ function boom(sr, seed, big) {
 // 遠くの爆発（11-19 18:16）: 高い音は空気に吸われて、低いとどろきと長い尾だけ。建物や地面の反射で少し遅れてもう一度
 function boomFar(sr, seed) {
   const r = rng(seed), out = buf(sr, 3.4);
-  mixInto(out, thump(sr, r, 48, 22, 1.8, 1.8), 0, 1);
+  mixInto(out, boomBody(sr, r, 48, 22, 1.8, 1.8), 0, 1);
   const n = S(sr, 3.2); const rb = noise(n, r); lp(rb, 180, sr); mulEnv(rb, expEnv(n, sr, 0.04, 0.9)); mixInto(out, rb, S(sr, 0.01), 1.1);
   const m = S(sr, 2.6); const e2 = noise(m, r); lp(e2, 140, sr); mulEnv(e2, expEnv(m, sr, 0.08, 0.8)); mixInto(out, e2, S(sr, 0.35 + r() * 0.2), 0.45);
   const b = S(sr, 0.5); const cr = noise(b, r); bp(cr, 700, 0.8, sr); mulEnv(cr, expEnv(b, sr, 0.005, 0.12)); mixInto(out, cr, 0, 0.25);
   return fadeEdges(normalize(sat(out, 1.6), 0.95), sr, 0.002, 0.3);
 }
-function flashBang(sr, seed) { const r = rng(seed), out = buf(sr, 1.6); mixInto(out, blast(sr, r, 0.35, 12000, 0.03), 0, 1.2); mixInto(out, thump(sr, r, 90, 40, 0.5, 1.3), 0, 1); const n = S(sr, 1.4); const rb = noise(n, r); lp(rb, 900, sr); mulEnv(rb, expEnv(n, sr, 0.01, 0.25)); mixInto(out, rb, 0, 0.5); return fadeEdges(normalize(sat(out, 2.5), 0.98), sr); }
+function flashBang(sr, seed) { const r = rng(seed), out = buf(sr, 1.6); mixInto(out, blast(sr, r, 0.35, 12000, 0.03), 0, 1.2); mixInto(out, boomBody(sr, r, 90, 40, 0.5, 1.3), 0, 1); const n = S(sr, 1.4); const rb = noise(n, r); lp(rb, 900, sr); mulEnv(rb, expEnv(n, sr, 0.01, 0.25)); mixInto(out, rb, 0, 0.5); return fadeEdges(normalize(sat(out, 2.5), 0.98), sr); }
 function stingerBang(sr, seed) { const r = rng(seed), out = buf(sr, 1.4); mixInto(out, flashBang(sr, seed), 0, 0.8); for (let k = 0; k < 40; k++) { const m = S(sr, 0.03); const z = noise(m, r); bp(z, 2000 + r() * 3000, 3, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.006)); mixInto(out, z, S(sr, 0.03 + r() * 0.5), 0.3); } return fadeEdges(normalize(out, 0.95), sr); }
-function gasPop(sr, seed) { const r = rng(seed), out = buf(sr, 2.5); mixInto(out, clack(sr, r, 1100, 0.1, 1), 0, 1); mixInto(out, thump(sr, r, 160, 90, 0.1, 0.6), 0, 1); const n = S(sr, 2.3); const h = noise(n, r); hp(h, 1800, sr); bp(h, 4500, 0.7, sr); mulEnv(h, env(n, sr, 0.15, 2.0, 1.2)); mixInto(out, h, S(sr, 0.12), 0.7); return fadeEdges(normalize(out, 0.75), sr); }
-function nadeBounce(sr, seed) { const r = rng(seed), out = buf(sr, 0.2); mixInto(out, clack(sr, r, 900 + r() * 500, 0.12, 1), 0, 1); mixInto(out, thump(sr, r, 180, 100, 0.05, 0.4), 0, 1); return fadeEdges(normalize(out, 0.6), sr); }
+function gasPop(sr, seed) { const r = rng(seed), out = buf(sr, 2.5); mixInto(out, clack(sr, r, 1100, 0.1, 1), 0, 1); mixInto(out, thud(sr, r, 160, 90, 0.1, 0.6), 0, 1); const n = S(sr, 2.3); const h = noise(n, r); hp(h, 1800, sr); bp(h, 4500, 0.7, sr); mulEnv(h, env(n, sr, 0.15, 2.0, 1.2)); mixInto(out, h, S(sr, 0.12), 0.7); return fadeEdges(normalize(out, 0.75), sr); }
+function nadeBounce(sr, seed) { const r = rng(seed), out = buf(sr, 0.2); mixInto(out, clack(sr, r, 900 + r() * 500, 0.12, 1), 0, 1); mixInto(out, thud(sr, r, 180, 100, 0.05, 0.4), 0, 1); return fadeEdges(normalize(out, 0.6), sr); }
 function throwW(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); const n = S(sr, 0.3); const z = noise(n, r); bp(z, 900, 0.9, sr); mulEnv(z, env(n, sr, 0.12, 0.17, 2)); mixInto(out, z, 0, 1); return fadeEdges(normalize(out, 0.5), sr); }
 // ---- 銃の扱い
 function magOut(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); mixInto(out, clack(sr, r, 1700, 0.05, 1), 0, 1); const n = S(sr, 0.18); const z = noise(n, r); bp(z, 2400, 1.5, sr); mulEnv(z, env(n, sr, 0.02, 0.15, 2)); mixInto(out, z, S(sr, 0.04), 0.5); return fadeEdges(normalize(out, 0.6), sr); }
-function magIn(sr, seed) { const r = rng(seed), out = buf(sr, 0.45); mixInto(out, clack(sr, r, 1400, 0.06, 1), 0, 1); mixInto(out, thump(sr, r, 200, 120, 0.05, 0.5), 0, 1); mixInto(out, clack(sr, r, 2300, 0.07, 1.1), S(sr, 0.25), 1); return fadeEdges(normalize(out, 0.65), sr); }
+function magIn(sr, seed) { const r = rng(seed), out = buf(sr, 0.45); mixInto(out, clack(sr, r, 1400, 0.06, 1), 0, 1); mixInto(out, thud(sr, r, 200, 120, 0.05, 0.5), 0, 1); mixInto(out, clack(sr, r, 2300, 0.07, 1.1), S(sr, 0.25), 1); return fadeEdges(normalize(out, 0.65), sr); }
 function pump(sr, seed) { const r = rng(seed), out = buf(sr, 0.45); mixInto(out, clack(sr, r, 1100, 0.08, 1), 0, 1); const n = S(sr, 0.12); const z = noise(n, r); bp(z, 1600, 1.2, sr); mulEnv(z, env(n, sr, 0.01, 0.1, 2)); mixInto(out, z, S(sr, 0.02), 0.5); mixInto(out, clack(sr, r, 1300, 0.08, 1.1), S(sr, 0.2), 1); return fadeEdges(normalize(out, 0.7), sr); }
 // ボルトの操作: 起こす（カチッ）→ 引く（こすれ）→ 引ききる（薬莢が抜ける）→ 押す（こすれ）→ 押しきる（弾が入る）→ 倒す（カチッ）。
 // 間合いは見た目の動き（AT308 のボルトの時間 0.95秒の 16〜26%・26〜46%・46〜64%・64〜74%）に合わせる
@@ -230,7 +256,7 @@ function breathS(sr, seed, kind) {
 }
 function sprayS(sr, seed) { const r = rng(seed), out = buf(sr, 0.7); const n = S(sr, 0.6); const z = noise(n, r); hp(z, 2500, sr); mulEnv(z, env(n, sr, 0.03, 0.55, 1.2)); mixInto(out, z, 0, 1); return fadeEdges(normalize(out, 0.55), sr); }
 function glassBreak(sr, seed) { const r = rng(seed), out = buf(sr, 1.0); mixInto(out, impact(sr, seed, 'glass'), 0, 1); for (let k = 0; k < 30; k++) { const n = S(sr, 0.06); const s = sine(n, sr, 2500 + r() * 6500); mulEnv(s, expEnv(n, sr, 0.0003, 0.012)); mixInto(out, s, S(sr, 0.05 + r() * 0.7), 0.25 * (1 - k / 40)); } return fadeEdges(normalize(out, 0.8), sr); }
-function wallBreak(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, impact(sr, seed, 'hard'), 0, 1); const n = S(sr, 0.8); const z = noise(n, r); lp(z, 1800, sr); mulEnv(z, env(n, sr, 0.02, 0.75, 2)); mixInto(out, z, S(sr, 0.03), 0.6); mixInto(out, thump(sr, r, 120, 60, 0.2, 0.6), 0, 1); return fadeEdges(normalize(out, 0.85), sr); }
+function wallBreak(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, impact(sr, seed, 'hard'), 0, 1); const n = S(sr, 0.8); const z = noise(n, r); lp(z, 1800, sr); mulEnv(z, env(n, sr, 0.02, 0.75, 2)); mixInto(out, z, S(sr, 0.03), 0.6); mixInto(out, thud(sr, r, 120, 60, 0.2, 0.6), 0, 1); return fadeEdges(normalize(out, 0.85), sr); }
 function reinforce(sr, seed) { const r = rng(seed), out = buf(sr, 0.9); mixInto(out, clack(sr, r, 600, 0.4, 1.3), 0, 1); mixInto(out, clack(sr, r, 800, 0.3, 1), S(sr, 0.35), 1); const n = S(sr, 0.3); const z = noise(n, r); hp(z, 3000, sr); mulEnv(z, env(n, sr, 0.02, 0.28, 2)); mixInto(out, z, S(sr, 0.5), 0.4); return fadeEdges(normalize(out, 0.75), sr); }
 function hammer(sr, seed) { const r = rng(seed), out = buf(sr, 1.1); for (let k = 0; k < 4; k++) mixInto(out, woodBang(sr, r, 0.6, 0.25), S(sr, k * 0.26), 1); return fadeEdges(normalize(out, 0.7), sr); }
 function droneLoop(sr, seed) { const r = rng(seed), out = buf(sr, 1.0); const n = out.length; const a = sine(n, sr, 180, 180); const b = sine(n, sr, 362, 362); for (let i = 0; i < n; i++) out[i] = (Math.sign(a[i]) * 0.3 + b[i] * 0.2) * (0.8 + 0.2 * Math.sin(i / sr * TAU * 8)); const z = noise(n, r); bp(z, 900, 2, sr); mixInto(out, z, 0, 0.3); lp(out, 2500, sr); for (let i = 0; i < n; i++) { const t = i / sr; out[i] *= Math.min(1, t / 0.06) * Math.min(1, (1.0 - t) / 0.3); } return normalize(out, 0.4); }
@@ -261,18 +287,23 @@ function rustle(sr, r, dur, o = {}) {
 // 減衰する正弦（回転で作る。sine＋expEnv より軽い）
 function dsin(n, sr, f, tau, ph = 0) { const x = new Float32Array(n), w = TAU * f / sr, c = Math.cos(w), sn = Math.sin(w), d = Math.exp(-1 / (tau * sr)), nf = Math.min(n, Math.floor(sr * 0.003)); let re = Math.cos(ph), im = Math.sin(ph); for (let i = 0; i < n; i++) { x[i] = im * (i > n - nf ? (n - i) / nf : 1); const nr = (re * c - im * sn) * d; im = (re * sn + im * c) * d; re = nr; } return x; }
 function gearHit(sr, r, k, g = 1) {
-  const dur = k === 'rifle' ? 0.1 : 0.05, n = S(sr, dur), out = new Float32Array(n);
-  if (k === 'metal') {
-    // 金具の当たり: 短いカチッ（鳴りはごく短く小さく。布やナイロンに包まれて鈍る）
-    const z = noise(S(sr, 0.008), r); bp(z, 2600 + r() * 900, 1.4, sr); mulEnv(z, expEnv(z.length, sr, 0.0002, 0.0014)); mixInto(out, z, 0, 0.55 * g);
-    const f = 1900 + r() * 1100; mixInto(out, dsin(n, sr, f, 0.0028 + r() * 0.002, r() * TAU), 0, 0.12 * g);
-    mixInto(out, dsin(n, sr, 420 + r() * 120, 0.006, r() * TAU), 0, 0.12 * g);
-    return out;
+  // 12-03「ぽこぽこして安っぽい」: 前は減衰する正弦（弾倉 520〜900Hz・銃 210〜330Hz）が主で、一つの高さの「ぽこ」に聞こえた。
+  //  布に包まれた当たりは雑音が主: 数 ms の間に 2〜3 回の細かい当たり（樹脂は高く短い・弾倉は中ほど・銃は低め）。金具だけごく短い鳴り
+  const dur = k === 'rifle' ? 0.06 : 0.035, n = S(sr, dur), out = new Float32Array(n);
+  const hits = k === 'buckle' || k === 'metal' ? 2 : 3;
+  for (let h = 0; h < hits; h++) {
+    const t = h === 0 ? 0 : (0.0007 + r() * 0.0022) * h, a = h === 0 ? 1 : 0.3 + r() * 0.35;
+    const m = S(sr, k === 'rifle' ? 0.03 : 0.016), z = noise(m, r);
+    if (k === 'metal') { bp(z, 2600 + r() * 1300, 1.1, sr); mulEnv(z, expEnv(m, sr, 0.0002, 0.0011)); }
+    else if (k === 'buckle') { hp(z, 1500, sr); lp(z, 5500, sr); mulEnv(z, expEnv(m, sr, 0.0002, 0.0012)); }
+    else if (k === 'mag') { bp(z, 650 + r() * 550, 0.6, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.003)); }
+    else { bp(z, 360 + r() * 220, 0.6, sr); mulEnv(z, expEnv(m, sr, 0.0004, 0.0055)); }
+    mixInto(out, z, S(sr, t), a * g);
   }
-  const f = k === 'buckle' ? 1000 + r() * 900 : k === 'mag' ? 520 + r() * 380 : 210 + r() * 120;
-  const z = noise(n, r); bp(z, f * 1.6, k === 'buckle' ? 2.2 : 1.4, sr); mulEnv(z, expEnv(n, sr, 0.0002, k === 'rifle' ? 0.012 : 0.006)); mixInto(out, z, 0, g);
-  mixInto(out, dsin(n, sr, f, k === 'rifle' ? 0.022 : k === 'mag' ? 0.012 : 0.007, r() * TAU), 0, 0.6 * g);
-  if (k === 'rifle') mixInto(out, dsin(n, sr, f * 2.6, 0.01, r() * TAU), 0, 0.3 * g);
+  if (k === 'metal' || k === 'rifle') {
+    const f = k === 'metal' ? 2300 + r() * 900 : 1250 + r() * 500;
+    mixInto(out, dsin(n, sr, f, 0.0016, r() * TAU), 0, 0.07 * g); mixInto(out, dsin(n, sr, f * 1.53, 0.0012, r() * TAU), 0, 0.05 * g);
+  }
   return out;
 }
 // 装備の揺れ: t0 から span 秒の間に cnt 回（はじめに固まる）。跳ね返りで小さくもう一度
@@ -291,9 +322,9 @@ function strap(sr, r, dur, f = 1300) { const n = S(sr, dur), out = new Float32Ar
 function jumpUp(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.6);
   // 踏み込む重さ（低い押し込み＋体の重さの低いうなり）
-  mixInto(out, thump(sr, r, 74 + r() * 10, 44, 0.18, 1.0), 0, 1);
+  mixInto(out, thud(sr, r, 74 + r() * 10, 44, 0.18, 1.0), 0, 1);
   // スマホのスピーカーでも重さが出るように、胸の高さの響き（150〜250Hz）も
-  mixInto(out, thump(sr, r, 210 + r() * 30, 140, 0.07, 0.45), 0, 1);
+  mixInto(out, thud(sr, r, 210 + r() * 30, 140, 0.07, 0.45), 0, 1);
   { const m = S(sr, 0.12), z = noise(m, r); lp(z, 160, sr); mulEnv(z, env(m, sr, 0.01, 0.1, 2)); mixInto(out, z, 0, 1.6); }
   { const m = S(sr, 0.07), z = noise(m, r); bp(z, 1100 + r() * 300, 1.0, sr); mulEnv(z, env(m, sr, 0.004, 0.06, 2)); mixInto(out, z, 0, 0.22); }
   mixInto(out, rustle(sr, r, 0.34, { f: 2000, dens: 650, peak: 0.18 }), S(sr, 0.01), 0.55);
@@ -305,8 +336,8 @@ function jumpUp(sr, seed) {
 // 着地: 靴底が着く重い衝撃（脚と体の重さ）・体が沈む布のばさっ・装備がいっせいに跳ねて、落ち着くまで小さく鳴る。big は高い所から
 function jumpLand(sr, seed, big) {
   const r = rng(seed), out = buf(sr, big ? 1.0 : 0.8);
-  mixInto(out, thump(sr, r, (big ? 62 : 72) + r() * 8, big ? 30 : 36, big ? 0.36 : 0.24, big ? 1.6 : 1.25), 0, 1);
-  mixInto(out, thump(sr, r, (big ? 170 : 200) + r() * 30, 120, big ? 0.12 : 0.08, big ? 0.9 : 0.7), 0, 1);
+  mixInto(out, thud(sr, r, (big ? 62 : 72) + r() * 8, big ? 30 : 36, big ? 0.36 : 0.24, big ? 1.6 : 1.25), 0, 1);
+  mixInto(out, thud(sr, r, (big ? 170 : 200) + r() * 30, 120, big ? 0.12 : 0.08, big ? 0.9 : 0.7), 0, 1);
   { const m = S(sr, 0.16), z = noise(m, r); lp(z, 180, sr); mulEnv(z, expEnv(m, sr, 0.002, big ? 0.06 : 0.04)); mixInto(out, z, 0, big ? 2.4 : 1.8); }
   { const m = S(sr, 0.06), z = noise(m, r); bp(z, 320 + r() * 80, 0.8, sr); mulEnv(z, expEnv(m, sr, 0.0006, big ? 0.02 : 0.014)); mixInto(out, z, 0, big ? 1 : 0.8); }
   mixInto(out, rustle(sr, r, big ? 0.3 : 0.22, { f: 1800, dens: 800, peak: 0.08 }), 0, 0.5);
@@ -320,19 +351,19 @@ function jumpLand(sr, seed, big) {
 //  rise（伏せから起きる: 腕で押し上げる・布・装備）・crouch（しゃがむ: ひざの軽い音・布・装備）・stand（立つ: 布と装備）
 function stanceS(sr, seed, k) {
   const r = rng(seed), out = buf(sr, k === 'prone' ? 0.9 : 0.6);
-  const thud = (t, f, g, d) => { mixInto(out, thump(sr, r, f + r() * 8, f * 0.55, d, g), S(sr, t), 1); mixInto(out, thump(sr, r, f * 2.6, f * 1.8, d * 0.5, g * 0.45), S(sr, t), 1); const m = S(sr, 0.05), z = noise(m, r); bp(z, 380 + r() * 120, 0.8, sr); mulEnv(z, expEnv(m, sr, 0.0008, 0.012)); mixInto(out, z, S(sr, t), g * 0.6); };
+  const hitT = (t, f, g, d) => { mixInto(out, thud(sr, r, f + r() * 8, f * 0.55, d, g), S(sr, t), 1); mixInto(out, thud(sr, r, f * 2.6, f * 1.8, d * 0.5, g * 0.45), S(sr, t), 1); const m = S(sr, 0.05), z = noise(m, r); bp(z, 380 + r() * 120, 0.8, sr); mulEnv(z, expEnv(m, sr, 0.0008, 0.012)); mixInto(out, z, S(sr, t), g * 0.6); };
   if (k === 'prone') {
     mixInto(out, rustle(sr, r, 0.6, { f: 1900, dens: 700, peak: 0.3 }), 0, 0.6);
-    thud(0.12, 70, 0.8, 0.14); rattle(out, sr, r, 0.125, 0.08, 6, 0.8);
-    thud(0.3, 60, 1.2, 0.22); rattle(out, sr, r, 0.305, 0.12, 9, 1.0, { buckle: 0.32, mag: 0.42, metal: 0.06, rifle: 0.2 });
+    hitT(0.12, 70, 0.8, 0.14); rattle(out, sr, r, 0.125, 0.08, 6, 0.8);
+    hitT(0.3, 60, 1.2, 0.22); rattle(out, sr, r, 0.305, 0.12, 9, 1.0, { buckle: 0.32, mag: 0.42, metal: 0.06, rifle: 0.2 });
     rattle(out, sr, r, 0.45, 0.3, 3, 0.35);
   } else if (k === 'rise') {
     mixInto(out, rustle(sr, r, 0.5, { f: 2000, dens: 650, peak: 0.35 }), 0, 0.65);
-    thud(0.06, 90, 0.4, 0.1); rattle(out, sr, r, 0.1, 0.3, 6, 0.7);
+    hitT(0.06, 90, 0.4, 0.1); rattle(out, sr, r, 0.1, 0.3, 6, 0.7);
     mixInto(out, strap(sr, r, 0.18, 1000), S(sr, 0.12), 0.18);
   } else if (k === 'crouch') {
     mixInto(out, rustle(sr, r, 0.32, { f: 2100, dens: 600, peak: 0.25 }), 0, 0.6);
-    thud(0.11, 95, 0.45, 0.09); rattle(out, sr, r, 0.1, 0.16, 5, 0.65);
+    hitT(0.11, 95, 0.45, 0.09); rattle(out, sr, r, 0.1, 0.16, 5, 0.65);
   } else {
     mixInto(out, rustle(sr, r, 0.34, { f: 2200, dens: 600, peak: 0.3 }), 0, 0.65);
     rattle(out, sr, r, 0.06, 0.2, 5, 0.6); mixInto(out, strap(sr, r, 0.14, 1100), S(sr, 0.05), 0.15);
@@ -343,11 +374,11 @@ function stanceS(sr, seed, k) {
 // 乗り越え: 手を縁につく（手袋の平手が硬い面を打つ）→ 体を振り上げる布と装備 → 向こう側へ足をつく
 function vaultS(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.9);
-  for (const t of [0, 0.03]) { const m = S(sr, 0.04), z = noise(m, r); bp(z, 1500 + r() * 500, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.0004, 0.008)); mixInto(out, z, S(sr, t), 0.8); mixInto(out, thump(sr, r, 180, 110, 0.05, 0.5), S(sr, t), 1); }
+  for (const t of [0, 0.03]) { const m = S(sr, 0.04), z = noise(m, r); bp(z, 1500 + r() * 500, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.0004, 0.008)); mixInto(out, z, S(sr, t), 0.8); mixInto(out, thud(sr, r, 180, 110, 0.05, 0.5), S(sr, t), 1); }
   mixInto(out, rustle(sr, r, 0.5, { f: 2100, dens: 800, peak: 0.35 }), S(sr, 0.04), 0.75);
   rattle(out, sr, r, 0.1, 0.3, 8, 0.85);
   mixInto(out, strap(sr, r, 0.2, 1000), S(sr, 0.12), 0.2);
-  mixInto(out, thump(sr, r, 80, 44, 0.16, 0.8), S(sr, 0.52), 1); rattle(out, sr, r, 0.53, 0.12, 6, 0.7);
+  mixInto(out, thud(sr, r, 80, 44, 0.16, 0.8), S(sr, 0.52), 1); rattle(out, sr, r, 0.53, 0.12, 6, 0.7);
   lp(out, 5800, sr); hp(out, 30, sr);
   return fadeEdges(normalize(sat(out, 1.2), 0.75), sr);
 }
@@ -357,7 +388,7 @@ function rlOut(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.4);
   mixInto(out, clack(sr, r, 2500 + r() * 400, 0.03, 0.55), 0, 1);
   { const m = S(sr, 0.13), z = noise(m, r); bp(z, 1700 + r() * 300, 1.3, sr); mulEnv(z, env(m, sr, 0.03, 0.1, 1.6)); mixInto(out, z, S(sr, 0.025), 0.45); }
-  mixInto(out, dsin(S(sr, 0.12), sr, 620 + r() * 100, 0.012, r() * TAU), S(sr, 0.13), 0.25);
+  { const m = S(sr, 0.03), z = noise(m, r); bp(z, 750 + r() * 250, 0.7, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.004)); mixInto(out, z, S(sr, 0.13), 0.35); }
   for (let k = 0; k < 2; k++) mixInto(out, gearHit(sr, r, 'mag', 0.35), S(sr, 0.13 + k * 0.03 + r() * 0.01), 1);
   lp(out, 5500, sr);
   return fadeEdges(normalize(out, 0.55), sr);
@@ -376,9 +407,9 @@ function rlIn(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.45);
   { const m = S(sr, 0.09), z = noise(m, r); bp(z, 1400 + r() * 300, 1.2, sr); mulEnv(z, env(m, sr, 0.07, 0.02, 1)); mixInto(out, z, 0, 0.4); }
   mixInto(out, clack(sr, r, 1450 + r() * 200, 0.07, 1.1), S(sr, 0.085), 1);
-  mixInto(out, thump(sr, r, 210, 130, 0.06, 0.7), S(sr, 0.085), 1);
-  mixInto(out, dsin(S(sr, 0.1), sr, 520 + r() * 80, 0.014, 0), S(sr, 0.088), 0.25);
-  { const m = S(sr, 0.04), z = noise(m, r); bp(z, 650, 0.8, sr); mulEnv(z, expEnv(m, sr, 0.0005, 0.01)); mixInto(out, z, S(sr, 0.16), 0.55); mixInto(out, thump(sr, r, 140, 90, 0.05, 0.5), S(sr, 0.16), 1); }
+  mixInto(out, thud(sr, r, 210, 130, 0.06, 0.7), S(sr, 0.085), 1);
+  { const m = S(sr, 0.03), z = noise(m, r); bp(z, 600 + r() * 150, 0.7, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.005)); mixInto(out, z, S(sr, 0.088), 0.3); }
+  { const m = S(sr, 0.04), z = noise(m, r); bp(z, 650, 0.8, sr); mulEnv(z, expEnv(m, sr, 0.0005, 0.01)); mixInto(out, z, S(sr, 0.16), 0.55); mixInto(out, thud(sr, r, 140, 90, 0.05, 0.5), S(sr, 0.16), 1); }
   lp(out, 5500, sr);
   return fadeEdges(normalize(sat(out, 1.2), 0.62), sr);
 }
@@ -389,7 +420,7 @@ function rlBolt(sr, seed) {
   { const m = S(sr, 0.03), z = noise(m, r); hp(z, 2800, sr); mulEnv(z, env(m, sr, 0.005, 0.025, 1)); mixInto(out, z, S(sr, 0.035), 0.5); }
   mixInto(out, clack(sr, r, 1750 + r() * 200, 0.1, 1.2), S(sr, 0.06), 1);
   for (const [f, a] of [[1850, 0.12], [2900, 0.06]]) mixInto(out, dsin(S(sr, 0.1), sr, f * (0.97 + r() * 0.06), 0.007, r() * TAU), S(sr, 0.06), a);
-  mixInto(out, thump(sr, r, 170, 100, 0.08, 0.9), S(sr, 0.06), 1);
+  mixInto(out, thud(sr, r, 170, 100, 0.08, 0.9), S(sr, 0.06), 1);
   { const m = S(sr, 0.05), z = noise(m, r); bp(z, 700, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.0005, 0.012)); mixInto(out, z, S(sr, 0.06), 0.6); }
   lp(out, 6000, sr);
   return fadeEdges(normalize(sat(out, 1.2), 0.68), sr);
@@ -402,7 +433,7 @@ function bipodS(sr, seed, on) {
     { const m = S(sr, 0.05), z = noise(m, r); bp(z, 2200, 1.1, sr); mulEnv(z, env(m, sr, 0.004, 0.04, 1.5)); mixInto(out, z, 0, 0.35); }
     mixInto(out, clack(sr, r, 1500 + r() * 200, 0.05, 0.75), S(sr, 0.045), 1);
     mixInto(out, clack(sr, r, 1350 + r() * 200, 0.05, 0.6), S(sr, 0.07 + r() * 0.01), 1);
-    mixInto(out, thump(sr, r, 140, 85, 0.1, 0.8), S(sr, 0.15), 1);
+    mixInto(out, thud(sr, r, 140, 85, 0.1, 0.8), S(sr, 0.15), 1);
     { const m = S(sr, 0.06), z = noise(m, r); bp(z, 500, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.001, 0.015)); mixInto(out, z, S(sr, 0.15), 0.5); }
   } else {
     { const m = S(sr, 0.12), z = noise(m, r); bp(z, 1600, 1.2, sr); mulEnv(z, env(m, sr, 0.03, 0.08, 1.4)); mixInto(out, z, 0, 0.35); }
@@ -424,12 +455,12 @@ function gearRun(sr, seed) {
 // 重い箱を置く（弾薬箱）: 箱の鈍い音・中の弾の箱がずれる・取っ手の金具
 function boxDown(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.5);
-  mixInto(out, thump(sr, r, 110, 60, 0.14, 1), 0, 1);
+  mixInto(out, thud(sr, r, 110, 60, 0.14, 1), 0, 1);
   { const m = S(sr, 0.05), z = noise(m, r); bp(z, 600, 1.1, sr); mulEnv(z, expEnv(m, sr, 0.0005, 0.012)); mixInto(out, z, 0, 0.8); }
   rattle(out, sr, r, 0.008, 0.12, 6, 0.7, { mag: 0.75, metal: 0.25 });
   return fadeEdges(normalize(sat(out, 1.3), 0.75), sr);
 }
-function landS(sr, seed) { const r = rng(seed), out = buf(sr, 0.3); mixInto(out, thump(sr, r, 90, 45, 0.2, 1), 0, 1); mixInto(out, step(sr, seed, 'hard'), 0, 0.6); return fadeEdges(normalize(out, 0.8), sr); }
+function landS(sr, seed) { const r = rng(seed), out = buf(sr, 0.3); mixInto(out, thud(sr, r, 90, 45, 0.2, 1), 0, 1); mixInto(out, step(sr, seed, 'hard'), 0, 0.6); return fadeEdges(normalize(out, 0.8), sr); }
 function radioClick(sr, seed, on) { const r = rng(seed), out = buf(sr, 0.18); const n = S(sr, on ? 0.1 : 0.16); const z = noise(n, r); bp(z, 2200, 0.7, sr); mulEnv(z, env(n, sr, 0.003, n / sr - 0.004, on ? 4 : 1)); mixInto(out, z, 0, on ? 0.6 : 0.9); mixInto(out, clack(sr, r, 2600, 0.03, 0.5), 0, 1); return fadeEdges(normalize(out, 0.45), sr); }
 function beep(sr, f = 1500, d = 0.08, g = 0.5) { const out = buf(sr, d + 0.02); const n = S(sr, d); const s = sine(n, sr, f); mulEnv(s, env(n, sr, 0.004, d - 0.004, 1)); mixInto(out, s, 0, 1); return fadeEdges(normalize(out, g), sr); }
 function tones(sr, list, g = 0.5) { const tot = list.reduce((m, [, t, d]) => Math.max(m, t + d), 0) + 0.05; const out = buf(sr, tot); for (const [f, t, d, gg = 1] of list) { const n = S(sr, d); const s = sine(n, sr, f); const s2 = sine(n, sr, f * 2); mixInto(s, s2, 0, 0.25); mulEnv(s, env(n, sr, 0.006, d - 0.006, 1.6)); mixInto(out, s, S(sr, t), gg); } return fadeEdges(normalize(out, g), sr); }
