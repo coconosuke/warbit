@@ -17,6 +17,18 @@ const CLS_ICON = {
 };
 export const clsIcon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CLS_ICON[id] || ''}</svg>`;
 
+// 「RIFLE · 700 RPM · 30」→ 1 行目に種類、2 行目に連射の速さと弾数（「…」で切らない。12-03）
+function infoHTML(t) { const q = String(t || '').split(' · '); return `<i>${esc(q[0] || '')}</i><i>${esc(q.slice(1).join(' · '))}</i>`; }
+
+// 兵科の名前の字幅（字の大きさを 1 とした幅）を測って --w に入れる。CSS がボタンの幅（cqi）に合わせて、入らない時だけ字を小さくする（「…」で切らない。12-03）
+let _fitCtx = null;
+function fitLabels(list) {
+  try {
+    _fitCtx = _fitCtx || document.createElement('canvas').getContext('2d');
+    for (const sp of list) { const cs = getComputedStyle(sp); _fitCtx.font = `${cs.fontWeight} 100px ${cs.fontFamily}`; const w = _fitCtx.measureText(sp.textContent).width / 100; if (w > 0) sp.style.setProperty('--w', (w * 1.015 + 0.01).toFixed(3)); }
+  } catch (e) { /* 測れなければ CSS の見積もり（文字数）のまま */ }
+}
+
 export class DeployScreen {
   constructor(root) {
     this.root = root; this.cache = {};
@@ -91,8 +103,8 @@ export class DeployScreen {
             attRows(d.att, 'datt');
         } else {
         this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}
-          <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${esc(g.info)}</small></div>`).join('')}</div>
-          <div class="dps-sub">SECONDARY　拳銃</div><div class="dps-g">${d.secs.map(g => `<div class="dps-o${g.id === d.sec ? ' on' : ''}" data-btn="dsec" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${esc(g.info)}</small></div>`).join('')}</div>`;
+          <div class="dps-sub">PRIMARY　主の銃</div><div class="dps-g">${d.guns.map(g => `<div class="dps-o${g.id === d.gun ? ' on' : ''}" data-btn="dgun" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>
+          <div class="dps-sub">SECONDARY　拳銃</div><div class="dps-g">${d.secs.map(g => `<div class="dps-o${g.id === d.sec ? ' on' : ''}" data-btn="dsec" data-sub="${g.id}" role="button"><b>${esc(g.name)}</b><small>${infoHTML(g.info)}</small></div>`).join('')}</div>`;
         }
       } else {
         this.card.className = 'dps-card';
@@ -124,6 +136,7 @@ export class DeployScreen {
       this.bot.innerHTML = `<div class="dps-lo${d.lo ? ' on' : ''}" data-btn="dlo" role="button">LOADOUT</div>
         <div class="dps-cls">${d.classes.map(c => `<div class="dps-c${c.id === d.cls ? ' on' : ''}${c.ok ? '' : ' dis'}" data-btn="dcls" data-sub="${c.id}" role="button" aria-label="${esc(c.name)}">${clsIcon(c.id)}<span>${esc(c.short)}</span></div>`).join('')}</div>
         <div class="dps-go${d.canGo ? '' : ' dis'}${d.queued ? ' queued' : ''}" data-btn="dgo" role="button"><b>${go}</b>${d.msg ? `<small>${esc(d.msg)}</small>` : ''}</div>`;
+      fitLabels(this.bot.querySelectorAll('.dps-c span'));
     }
     // LOADOUT: 地図と分隊の欄を隠し、後ろに描く見本（兵士・銃）を見せる（11-27 15:08「本家みたいにプレビュー」）
     if (C.lo !== !!d.lo) { C.lo = !!d.lo; this.root.classList.toggle('lo', !!d.lo); if (this.root.parentElement) this.root.parentElement.classList.toggle('dps-lo-on', !!d.lo); }

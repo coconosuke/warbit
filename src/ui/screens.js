@@ -484,7 +484,7 @@ export class Screens {
       <table class="board"><thead><tr><th></th><th>K</th><th>D</th><th>A</th></tr></thead><tbody>${rows(t).slice(0, 32).map(r => `<tr class="${r.me ? 'me' : ''}"><th>${r === mvp ? '<em>MVP</em>' : ''}${esc(r.name || '?')}${r.bot ? '' : '<small>YOU</small>'}</th><td>${r.k}</td><td>${r.d}</td><td>${r.a}</td></tr>`).join('')}</tbody></table></div>`;
     const el = this._mk('result', `<div class="sc-wrap wr">
       <header class="wr-head"><h2 class="${draw ? '' : win ? 'good' : 'bad'}">${draw ? 'DRAW' : win ? 'VICTORY' : 'DEFEAT'}</h2>
-        <div class="wr-sub"><b>${draw ? '引き分け' : win ? '勝利' : '敗北'} ― ${esc(WHY[res.why] || '')}</b><span>${MD.en} · ${sizeLabel(res.per || 16)} · ${esc((WAR_MAPS[res.map] || {}).en || '')} · ${fmtTime(res.time || 0)}</span></div>
+        <div class="wr-sub"><b>${draw ? '引き分け' : win ? '勝利' : '敗北'} ― ${esc(WHY[res.why] || '')}</b><span>${[MD.en, sizeLabel(res.per || 16), esc((WAR_MAPS[res.map] || {}).en || ''), fmtTime(res.time || 0)].map(x => `<i>${x}</i>`).join(' · ')}</span></div>
         <div class="wr-me"><span>YOU</span><b>${me.k}</b><small>K</small><b>${me.d}</b><small>D</small><b>${me.a}</b><small>A</small></div></header>
       <div class="wr-score"><b class="t0">${res.score[my]}</b><span>${unit}</span><b class="t1">${res.score[1 - my]}</b></div>
       <div class="wr-teams scroll">${table(my, 'ally', 'ALLY')}${table(1 - my, 'enemy', 'ENEMY')}</div>

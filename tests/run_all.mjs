@@ -1086,7 +1086,8 @@ try {
     const check = async (label) => {
       await page.waitForTimeout(200);
       const r = await page.evaluate(layoutCheck);
-      const bad = r.problems.filter(p => p.kind !== '省略(…)');
+      // 「…」での省略も失敗にする（12-03 共通の決まり「…で省略しない」。前は意図どおりとして数えなかった）
+      const bad = r.problems;
       for (const p of r.problems) layoutProblems.push({ size: S.id, screen: label, ...p });
       await shot(`${S.id}-${label}`);
       return bad;
