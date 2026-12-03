@@ -155,6 +155,10 @@ export function computePose(p, out) {
     tUp = norm(lerp3(tUp, proneUp, sm(prone)));
     P = lerp3(P, v3(0, 0.16 * s, -0.55 * s), sm(prone));
   }
+  // 伏せへ（と伏せから）の途中（12-03。本家 3.0 の試遊「立ちから伏せ・しゃがみから伏せの新しい動き」）: 胴をさらに前へ落として
+  //  ひざをつき、左手を前の地面につく（体を支える）。途中の山 pb = sin(π·伏せの進み)。這っている時・倒れている時は使わない
+  const pb = state === 'normal' && !ck && prone > 0.02 && prone < 0.98 ? Math.sin(Math.PI * prone) : 0;
+  if (pb > 0) { tUp = norm(rotAxis(tUp, left, 0.55 * pb)); P = madd(P, v3(0, 1, 0), -0.18 * s * pb); }
   // 伏せたままのリーン: 腰を中心に胴を横へ振り、少し転がる（頭が横へ 0.3m ほど出る）
   if (prone > 0 && lean) {
     const pk = sm(prone);
@@ -447,6 +451,12 @@ export function computePose(p, out) {
     wristL = lerp3(wristL, tgtA(shL, 1, rL), ck); wristR = lerp3(wristR, tgtA(shR, -1, rR), ck);
     handDirL = norm(lerp3(handDirL, v3(0.1, 0.6, 0.8), ck)); handDirR = norm(lerp3(handDirR, v3(-0.1, 0.6, 0.8), ck));
     elbowHintL = norm(lerp3(elbowHintL, v3(1, -0.2, 0.8), ck)); elbowHintR = norm(lerp3(elbowHintR, v3(-1, -0.2, 0.8), ck));
+  }
+  // 伏せへの途中: 左手を胸の前の地面へ（指先を前へ）。拳銃・銃とも右手は銃のまま
+  if (pb > 0.05) {
+    const plant = v3(D.hipW * s * 1.3, 0.05 * s, Math.max(0.2 * s, P[2] + 0.62 * s));
+    const k = Math.min(1, pb * 1.25);
+    wristL = lerp3(wristL, plant, k); handDirL = norm(lerp3(handDirL, v3(0.05, -0.4, 1), k)); elbowHintL = norm(lerp3(elbowHintL, v3(0.8, 0.2, -0.6), k));
   }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
