@@ -441,6 +441,11 @@ function fight(S, w, a, inp, tgt, ctx, sk, dt, rEff, rMax) {
     inp.stance = d > 90 || (a.st > 1.5 && d > 55) ? 2 : d > 30 ? 1 : 0;
     if (inp.stance < 2) { if (!ai.strafeT || S.t > ai.strafeT) { ai.strafeT = S.t + SEC(S, 0.8 + 1.0 * hrand(a.id, S.t, 7)); ai.strafe = hrand(a.id, S.t, 8) < 0.5 ? -1 : 1; } inp.mx = ai.strafe * 0.5; }
   }
+  // 近接（12-04 16:38）: 1.6m 以内の前の敵へ。弾がない・込めている・後ろを取った時は振る（ほかもときどき）。振っている間は撃たない
+  if (d < 1.6 && a.inv.mel && !a.melee && !a.veh) {
+    const wi3 = curWeapon(a), empty = !wi3 || ammoCount(wi3)[0] === 0, fx = Math.sin(tgt.yaw), fz = Math.cos(tgt.yaw), back = ((a.x - tgt.x) * fx + (a.z - tgt.z) * fz) / Math.max(0.1, d) < -0.35;
+    if (empty || a.ws.st === 'reload' || back || hrand(a.id, Math.floor(S.t / 20), 41) < 0.06) { pushAct(inp, { a: 'melee' }); inp.fire = false; ai.stuckT = 0; return true; }
+  }
   inp.ads = d > 12 && canShoot;
   if (canShoot) trigger(S, a, inp, d > rEff ? { ...sk, burst: [2, 4] } : sk, err < (d > 60 ? 0.02 : 0.06));
   ai.stuckT = 0;

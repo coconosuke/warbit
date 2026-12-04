@@ -372,6 +372,16 @@ export function computePose(p, out) {
       if (dl > maxR) tgt = madd(shL, off, maxR / dl);
       wristL = lerp3(wristL, tgt, g); handDirL = norm(lerp3(handDirL, norm(off), g));
     }
+    // 近接武器を振る（12-04 16:38）: 右手を振りかぶり（突く時は引き）、前へ振り抜いて戻す。戦斧は左手も柄に添える
+    if (p.gest === 'swing') {
+      const u = clamp(p.gestT || 0, 0, 1), c = p.gestC || 'chop', sq = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+      const back = c === 'stab' ? madd(madd(shR, chestFwd, 0.05 * s), chestUp, -0.18 * s) : c === 'slash' ? madd(madd(madd(shR, chestUp, 0.1 * s), chestFwd, 0.05 * s), chestLeft, -0.2 * s) : madd(madd(shR, chestUp, 0.25 * s), chestFwd, -0.05 * s);
+      const hit = c === 'stab' ? madd(madd(madd(shR, chestFwd, 0.62 * s), chestUp, -0.1 * s), chestLeft, 0.15 * s) : c === 'slash' ? madd(madd(madd(shR, chestFwd, 0.5 * s), chestUp, -0.25 * s), chestLeft, 0.45 * s) : madd(madd(madd(shR, chestFwd, 0.55 * s), chestUp, -0.3 * s), chestLeft, 0.18 * s);
+      const hu = 0.32, k1 = sq(u / (hu * 0.6)), k2 = sq((u - hu * 0.6) / (hu * 0.4)), k3 = sq((u - hu - 0.1) / 0.5), on = Math.max(k1, k2) * (1 - k3);
+      let t = lerp3(wristR, back, k1); t = lerp3(t, hit, k2); t = lerp3(t, wristR, k3);
+      wristR = t; handDirR = norm(lerp3(handDirR, chestFwd, on));
+      if (c === 'heavy') wristL = lerp3(wristL, madd(wristR, chestUp, -0.2 * s), on);
+    }
   } else if (free) {
     // ---- 両手で行う動作
     let T0 = aP ? v3(aP[0], aP[1], aP[2]) : madd(madd(P, chestFwd, 0.45 * s), chestUp, 0.25 * s);

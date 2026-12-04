@@ -2,6 +2,7 @@
 // 体力: 突撃・衛生・工兵・分隊長 100、援護 125、偵察 90（BattleBit 大型アップデートの日誌の値）。
 // 銃は兵科ごとの種類から選ぶ（陣営で服だけ違う。BattleBit も銃は両陣営で同じ）。投げ物と道具は兵科ごと。
 // tools（道具）はまだ使えない（M3 で入れる）。出撃の画面では「準備中」と出す
+import { MELEE_W } from '../engine/data/melee.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 import { GEAR } from '../engine/data/equipment.js';
 
@@ -71,7 +72,7 @@ export const classSecs = (cls) => (CLASSES[cls] || CLASSES.assault).sec.filter(i
 export const GADGETS = ['c4', 'clay', 'apmine', 'none'];
 export function classGadgets(cls) { return cls === 'medic' ? [] : GADGETS; }
 // 兵科と銃から装備を作る（engine の makeInventory に渡す形）。gad: 副の道具
-export function classLoadout(cls, gun, sec, att, gad) {
+export function classLoadout(cls, gun, sec, att, gad, mel) {
   const C = CLASSES[cls] || CLASSES.assault;
   const G = classGuns(cls), Ss = classSecs(cls);
   const g = gun && G.includes(gun) ? gun : G[0];
@@ -88,5 +89,5 @@ export function classLoadout(cls, gun, sec, att, gad) {
   const gear = C.gear.map(x => x.slice());
   const gs = classGadgets(cls), gd = gs.includes(gad) ? gad : gs[0];
   if (gd && gd !== 'none' && GEAR[gd]) gear.push([gd, GEAR[gd].max || 1]);
-  return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
+  return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, melee: mel && MELEE_W[mel] ? mel : 'knife', vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
 }

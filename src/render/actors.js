@@ -1,4 +1,5 @@
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
+import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
 import { sunVisAt } from '../war/render.js';
 import { gunModel, longModel, shieldModel, bipodMatrix } from './guns.js';
@@ -162,6 +163,8 @@ export class ActorView {
       // 手に持った物（投げ物・弾薬箱・医療キット・双眼鏡・大ハンマー・C4・地雷）: 右の手首に（ほかの人から見える）
       let held = null;
       if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      // 近接武器（構えている・銃から 1 回振っている）は右手に
+      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
       this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
     }
     this.items = S.items.filter(it => !it.gone);
@@ -178,6 +181,14 @@ export class ActorView {
     else if (id === 'medkit') { box(-0.1, -0.13, -0.06, 0.1, 0, 0.06, '#3a3d2e', LAYER.cloth); box(-0.035, -0.1, 0.061, 0.035, -0.03, 0.064, '#d9d4c8'); }
     else if (id === 'binoc') { for (const x of [-0.035, 0.035]) box(x - 0.022, -0.02, -0.06, x + 0.022, 0.024, 0.06, '#2a2c26', LAYER.rubber); }
     else if (id === 'hammer') { B.tube([0, -0.05, 0], [0, 0.65, 0.15], 0.016, 0.016, 6, LAYER.wood, hex('#7a5a36'), { caps: true }); box(-0.1, 0.62, 0.1, 0.1, 0.72, 0.2, '#3c3f42', LAYER.metal); }
+    // 近接武器（12-04 16:38）: 握りが原点、刃は上へ少し前に
+    else if (id.startsWith('mel:')) {
+      const k = id.slice(4), L = k === 'knife' ? 0.25 : k === 'machete' ? 0.5 : k === 'tomahawk' ? 0.4 : k === 'shovel' ? 0.6 : 0.68;
+      B.tube([0, -0.06, 0], [0, L * 0.45, L * 0.1], 0.016, 0.015, 5, k === 'axe' ? LAYER.wood : LAYER.rubber, hex(k === 'axe' ? '#6e5236' : k === 'shovel' ? '#4a5038' : '#1f2021'), { caps: true });
+      if (k === 'knife' || k === 'machete') box(-0.004, L * 0.45, L * 0.08, 0.004, L, L * 0.1 + 0.035, '#9aa0a4', LAYER.metal);
+      else if (k === 'shovel') box(-0.075, L * 0.75, L * 0.13, 0.075, L, L * 0.15, '#4a5038', LAYER.metal);
+      else { B.tube([0, L * 0.45, L * 0.1], [0, L, L * 0.15], 0.015, 0.014, 5, LAYER.wood, hex('#5a4330'), { caps: true }); box(-0.005, L * 0.85, L * 0.15, 0.005, L, L * 0.15 + (k === 'axe' ? 0.12 : 0.08), '#8a9094', LAYER.metal); }
+    }
     else if (id === 'c4') box(-0.055, -0.03, -0.03, 0.055, 0.015, 0.03, '#7b7a66');
     else if (id === 'c4det') box(-0.022, -0.06, -0.014, 0.022, 0.03, 0.014, '#1f2023', LAYER.rubber);
     else if (id === 'clay') box(-0.11, -0.05, -0.02, 0.11, 0.04, 0.02, '#55593d');

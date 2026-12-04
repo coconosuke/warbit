@@ -5,6 +5,7 @@ import { startDrag, stopDrag } from './drag.js';
 import { raycast, los, CS, LH, levelOfY, NB, isWallish, C, leafEnd, pushOut, rayBox } from './world.js';
 import { M, MATS } from './data/materials.js';
 import { GEAR, LONG, HAND_LONG } from './data/equipment.js';
+import { MELEE_SLOT } from './data/melee.js';
 import { doorOp, sideOf, isClosed, detonateC2, triggerTrap } from './doors.js';
 import { eyeOf, dropWeapon, capsOf, wristsOf, startMelee } from './combat.js';
 import { throwNade, launchNade, launchRocket, fuseOf } from './nades.js';
@@ -573,7 +574,8 @@ export function doAction(S, w, a, ac, ev) {
   if (kind === 'reload') return; // 銃の側で処理
   // ダッシュを入れ直した（手元が、押し直した・スティックを押し込み直した瞬間に送る）: リロードの最中ならやめる。動くより先なので、そのステップから走る
   if (kind === 'sprint') { cancelReload(a, ev); return; }
-  if (kind === 'melee') { startMelee(S, w, a, ev); return; }
+  // 近接（12-04 16:38）: 短く押した → 近接武器で 1 回振って元の銃へ。長く押した（hold）→ 近接武器を構える（振らない）。構えている時に短く押すと振る
+  if (kind === 'melee') { if (ac.hold && S.war && a.inv.mel && !a.veh && a.ws.slot !== MELEE_SLOT) switchTo(S, a, MELEE_SLOT, ev); else startMelee(S, w, a, ev); return; }
   if (kind === 'unlockDoor') { if (a.kind === 'sus' || a.kind === 'civ') doorOp(S, w, a, ac.id, 'unlock', ev); return; }
   if (a.down || a.cuffed || a.comply) return;
   if (kind === 'cancel') { if (a.act) { ev.push({ e: 'actcancel', id: a.id, k: a.act.k }); endCuff(S, a.act); a.act = null; } return; }

@@ -56,7 +56,7 @@ function cut(ww, b, hx0, hy0, hz0, hx1, hy1, hz1, ax) {
 // 試合で変えた物の記録（マップの形は試合をまたいで使い回すので、次の試合の前に戻す）
 function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [], wires: [] }); }
 export function restoreWorld(ww) {
-  if (ww) { ww._carveN = 0; ww._bdmg = null; }
+  if (ww) { ww._carveN = 0; ww._bdmg = null; for (const b of ww.boxes) if (b.ham) b.ham = 0; } // 大ハンマー・近接武器で叩いた回数も戻す（前は次の試合へ持ち越していた）
   const m = ww && ww._mods; if (!m) return false;
   for (const b of m.dead) b.alive = true;
   for (const b of m.dmg) { b.dmg = 0; b.chip = false; }

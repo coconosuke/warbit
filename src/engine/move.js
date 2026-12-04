@@ -1,4 +1,5 @@
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
 import { M } from './data/materials.js';
@@ -98,6 +99,8 @@ function warSpeed(S, a, st) {
   if (a.ads > 0.3) v *= 1 - (1 - P.ads) * a.ads;
   // 走る速さは銃の本家の倍率（小銃 1.00 で前と同じ 0.975 倍。短機関銃・拳銃は速く、機関銃は遅い）
   if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runBB ? W.runBB * 0.975 : Math.min(1, W.move + 0.03)) : 1);
+  // 近接武器を構えている: 重さで速さが変わる（ナイフ 1.08・戦斧 0.96 倍。data/melee.js）
+  if (a.ws && a.ws.slot === MELEE_SLOT && a.inv.mel && MELEE_W[a.inv.mel]) v *= MELEE_W[a.inv.mel].spr;
   v *= 1 - 0.04 * Math.min(4, a.inj.leg);
   if (a.stun > 0 || a.flash > 0.5) v *= 0.45;
   if (a.down || a.dead) v = a.down && a.dbno && a.dragBy == null ? 0.35 : 0;

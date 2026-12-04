@@ -12,7 +12,7 @@ export const BTN = {
   // ジャンプ（設定で乗り越えと分けた時だけ出る。11-26）
   jump: { name: 'ジャンプ（乗り越えと分けた時）', ax: 'r', ay: 'b', x: 110, y: 26, s: 44, icon: 'jump', warOnly: true, optOn: 'jumpBtn' },
   // 近接: 上のライトのボタンと重なっていたので、構えるボタンの左へ（11-19）
-  melee: { name: '近接（銃床で殴る）', ax: 'r', ay: 'b', x: 252, y: 30, s: 44, icon: 'melee' },
+  melee: { name: '近接（押すと振る・長押しで持ち替え）', ax: 'r', ay: 'b', x: 252, y: 30, s: 44, icon: 'melee' },
   leanL: { name: '左にリーン', ax: 'l', ay: 'b', x: 36, y: 168, s: 48, icon: 'leanL' },
   leanR: { name: '右にリーン', ax: 'l', ay: 'b', x: 210, y: 168, s: 48, icon: 'leanR' },
   shout: { name: '警告（呼びかけ）', ax: 'r', ay: 'b', x: 252, y: 52, s: 60, icon: 'shout', noWar: true },

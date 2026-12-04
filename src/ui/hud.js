@@ -8,6 +8,7 @@ import { WEAPONS, zoomsOf, zoomOf, opticOf } from '../engine/data/weapons.js';
 // 今ののぞき方の短い名前（倍率・等倍・横の照準器・上の照準器）
 const zlab = (wi, en) => { const o = opticOf(wi); return o.cant ? (o.roll ? (en ? 'CANT' : '横') : (en ? 'TOP' : '上')) : o.zoom <= 1.06 ? (en ? '1x' : '等倍') : (en ? o.zoom + 'x' : o.zoom + '倍'); };
 import { GEAR, LONG } from '../engine/data/equipment.js';
+import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
@@ -447,6 +448,7 @@ export class Hud {
       const wi = v.wi, W = wi ? WEAPONS[wi.id] : null;
       let akey = '';
       if (p.ws.slot === 2 && v.gearId) { const g = p.inv.gear.find(x => x.id === v.gearId); akey = 'g|' + v.gearId + '|' + (g ? g.n : 0) + '|' + (p.ws.c4m || '') + '|' + (v.c4n || 0); }
+      else if (p.ws.slot === MELEE_SLOT && p.inv.mel) akey = 'M|' + p.inv.mel;
       else if (p.ws.slot === 3 && p.inv.long) { const m = p.inv.m320, rp = p.inv.rpg; akey = 'L|' + p.inv.long + '|' + (m ? [m.sel, m.flash, m.stinger, m.cs].join(',') : rp ? rp.in + ',' + rp.n : '') + '|' + (p.ws.lt > 0 ? 1 : 0); }
       else if (wi && W) { const [m, r] = ammoCount(wi); akey = wi.id + '|' + m + '|' + r + '|' + wi.mode + '|' + (wi.zi || 0) + '|' + (wi.mags ? wi.mags.join(',') : '') + '|' + p.ws.st; }
       if (this.cache.ammo !== akey) {
@@ -470,6 +472,11 @@ export class Hud {
             am.querySelector('.cnt').innerHTML = `<b class="lname">${LONG[L] ? LONG[L].name : ''}</b>`;
             am.querySelector('.mags').innerHTML = '';
           }
+        } else if (akey.startsWith('M|')) {
+          // 近接武器を構えている（12-04 16:38）: 名前だけ
+          am.querySelector('.mode').textContent = v.war ? 'MELEE' : '近接';
+          am.querySelector('.cnt').innerHTML = `<b class="lname">${MELEE_W[p.inv.mel] ? MELEE_W[p.inv.mel].name : ''}</b>`;
+          am.querySelector('.mags').innerHTML = '';
         } else if (akey.startsWith('g|')) {
           const g = p.inv.gear.find(x => x.id === v.gearId);
           am.querySelector('.mode').textContent = (GEAR[v.gearId] ? GEAR[v.gearId].name : '') + (v.gearId === 'c4' ? `・貼った ${v.c4n || 0}` : '');

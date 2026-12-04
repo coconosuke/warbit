@@ -1,4 +1,5 @@
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
 
@@ -36,6 +37,7 @@ export function makeInventory(lo) {
     w: [makeWeapon(lo.primary), makeWeapon(lo.secondary)],
     gear: [], long: lo.long && LONG[lo.long] ? lo.long : 'none', longN: 0,
     always: { cuffs: 99, chem: 8 },
+    mel: lo.war ? (lo.melee && MELEE_W[lo.melee] ? lo.melee : 'knife') : null, // 近接武器（大規模戦）
   };
   // 大規模戦の兵科は数を兵科で決める（衛生の包帯 16 など）。ほかは道具ごとの上限まで
   for (const [id, n] of (lo.gear || [])) if (GEAR[id] && n > 0) { const k = lo.war ? n : Math.min(n, GEAR[id].max); inv.gear.push({ id, n: k, n0: k }); }
@@ -89,6 +91,8 @@ export function holdOf(a) {
   if (a.ws.slot === 2) return a.warCls ? 'pistol' : 'none';
   // 特殊装備: オプティワンドは片手、ほかは両手で
   if (a.ws.slot === 3) return a.inv.long === 'wand' ? 'pistol' : 'rifle';
+  // 近接武器: 右手に持つ（拳銃と同じ高さ）
+  if (a.ws.slot === MELEE_SLOT) return 'pistol';
   const W = curW(a);
   if (!W) return 'none';
   return W.cat === 'pistol' || (W.cat === 'less' && W.model === 'taser') ? 'pistol' : W.cat === 'shotgun' ? 'shotgun' : W.cat === 'smg' ? 'smg' : 'rifle';

@@ -227,10 +227,10 @@ const m0over = (S) => !!(S.m && S.m.over);
 export function canPick(a, cls) { return !!CLASSES[cls] && (cls !== 'leader' || a.sqIdx === 0); }
 
 // 兵科と銃を決める（次の出撃から）
-function setClass(a, cls, gun, sec, att, gad) {
+function setClass(a, cls, gun, sec, att, gad, mel) {
   if (!canPick(a, cls)) cls = 'assault';
   a.warCls = cls;
-  a.warLo = classLoadout(cls, gun, sec, att, gad);
+  a.warLo = classLoadout(cls, gun, sec, att, gad, mel);
 }
 
 // 出撃し直す（at: 'hq' か拠点の id。ドミネーション・TDM は出撃の場所から）
@@ -446,7 +446,7 @@ export default {
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
       // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）
-      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4'); }
+      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
       else setClass(a, r.cls || 'assault', r.gun, r.sec);
       a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
       a.ws.slot = a.inv.w[0] ? 0 : 1;
@@ -480,7 +480,7 @@ export default {
   think(S, w, dt, ev) { return S.m.mode === 'range' ? {} : warThink(S, w, dt, ev); },
   // 出撃の画面から（倒れている間）: 兵科・銃を変える、出撃する場所を選ぶ
   act(S, w, a, ac, ev) {
-    if (ac.a === 'warClass') { if (!a.alive) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad); return true; }
+    if (ac.a === 'warClass') { if (!a.alive) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad, ac.mel); return true; }
     // 敵に印をつける（BattleBit の中ボタン。分隊に見える。11-19・research の 24）: 狙っている向きから 5° 以内・450m 以内・見えている敵のうち一番まっすぐの1人
     if (ac.a === 'spot') { spotEnemy(S, w, a, ev); return true; }
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
@@ -510,7 +510,7 @@ export default {
     if (a.alive) return true;
     // 出撃の予約をやめる（11-27。待ちの間にもう一度押した）
     if (ac.cancel) { a.deployAt = null; return true; }
-    if (ac.cls) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad);
+    if (ac.cls) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad, ac.mel);
     a.deployAt = ac.at || 'hq';
     return true;
   },

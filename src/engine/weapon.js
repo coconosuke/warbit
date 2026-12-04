@@ -2,7 +2,8 @@
 import { WEAPONS, AMMO, ATTACH, zoomsOf, zoomOf, swayOf, isSupp } from './data/weapons.js';
 import { LONG, HAND_LONG, GEAR } from './data/equipment.js';
 import { curWeapon, curW, magCap } from './actor.js';
-import { spawnBullet, eyeOf } from './combat.js';
+import { spawnBullet, eyeOf, startMelee } from './combat.js';
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { raycast } from './world.js';
 import { hrand } from './rng.js';
 export { hrand };
@@ -183,6 +184,8 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   }
   // a.light: ライトが点いている（レーザーだけなら false）。a.laser: レーザーが点いている
   if (wi) { a.light = !!(wi.lightOn && wi.att.light); a.laser = wi.lightOn && wi.att.laser ? wi.att.laser : null; } else { a.light = false; a.laser = null; }
+  // 近接武器を構えている: 撃つボタンで振る（押している間は振り続ける）
+  if (ws.slot === MELEE_SLOT && inp.fire && ws.st === 'ready' && !a.melee && !a.sprint) startMelee(S, w, a, ev);
   // 撃つ
   const trig = !!inp.fire;
   if (W && wi && (trig || ws.pend || ws.burstLeft > 0)) tryFire(S, w, a, W, wi, inp, ev);
@@ -221,7 +224,7 @@ function finishState(S, a, ev) {
   const ws = a.ws, wi = curWeapon(a), W = curW(a);
   const st = ws.st;
   if (st === 'draw') { ws.st = 'ready'; ws.t = 0; }
-  else if (st === 'holster') { ws.slot = ws.next; ws.next = -1; ws.st = 'draw'; const W2 = curW(a); ws.t = (W2 ? W2.draw * attMods(curWeapon(a)).drawK : ws.slot === 3 ? (LONG[a.inv.long] && LONG[a.inv.long].draw) || 0.6 : 0.3) * (S.war && a.warCls === 'assault' ? CLS.swapK : 1); if (ev) ev.push({ e: 'draw', id: a.id, slot: ws.slot }); }
+  else if (st === 'holster') { ws.slot = ws.next; ws.next = -1; ws.st = 'draw'; const W2 = curW(a); ws.t = (W2 ? W2.draw * attMods(curWeapon(a)).drawK : ws.slot === 3 ? (LONG[a.inv.long] && LONG[a.inv.long].draw) || 0.6 : ws.slot === MELEE_SLOT ? (MELEE_W[a.inv.mel] || {}).draw || 0.3 : 0.3) * (S.war && a.warCls === 'assault' ? CLS.swapK : 1); if (ev) ev.push({ e: 'draw', id: a.id, slot: ws.slot }); }
   else if (st === 'reload' && wi && W) {
     // 弾倉を替える
     if (ws.rk === 'rev') { const need = magCap(wi) - wi.mag; const take = Math.min(need, wi.res); wi.mag += take; wi.res -= take; }
@@ -414,6 +417,7 @@ export function switchTo(S, a, slot, ev) {
   if (slot === ws.slot && ws.st !== 'holster') return false;
   if (slot >= 0 && slot < 2 && !a.inv.w[slot]) return false;
   if (slot === 3 && !HAND_LONG[a.inv.long]) return false;
+  if (slot === MELEE_SLOT && !(a.inv.mel && MELEE_W[a.inv.mel])) return false;
   // 持ち替える前の物（特殊装備・投げ物から戻るとき）
   if (ws.slot >= 0 && ws.slot < 2) ws.prev = ws.slot;
   ws.next = slot; ws.st = 'holster'; ws.t = 0.22; ws.rk = null;

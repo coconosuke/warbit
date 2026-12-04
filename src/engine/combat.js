@@ -3,7 +3,8 @@
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
 import { MATS, M, BODY_PEN } from './data/materials.js';
 import { WEAPONS, AMMO } from './data/weapons.js';
-import { PLATE, HELMET, SHIELD } from './data/equipment.js';
+import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
+import { MELEE_W, MELEE_SLOT, BACKSTAB } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
 import { ACT_POSE } from './data/acts.js';
@@ -46,6 +47,7 @@ export function poseInput(a, o = {}) {
   o.air = !v && a.ground === false && !a.down && a.alive !== false ? Math.max(0, Math.min(1, ((a.airT ?? 0.25) - 0.05) / 0.15)) : 0;
   o.gest = a.gest ? a.gest.k : null; o.gestT = a.gest ? Math.min(1, a.gest.t / a.gest.dur) : 0;
   o.gestP = toLocal(a, a.gest ? a.gest.tgt : null, o.gestP);
+  o.gestC = a.gest ? a.gest.cut || null : null; // 近接武器の振り方（stab・slash・chop・heavy）
   o.cuffT = a.cuffK || 0;
   // 車の席（12-04）: 1 運転（両手でハンドル）・2 車の中（手はひざ）・3 荷台（銃を持つ）。座った足
   o.seat = a.veh ? (a.seatK || 2) : 0;
@@ -506,6 +508,17 @@ const _rcM = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true
 export function startMelee(S, w, a, ev) {
   if (!a.alive || a.down || a.cuffed || a.comply || a.act || a.melee || a.vault || a.peek || a.isDrone) return false;
   const ws = a.ws;
+  // 大規模戦: 近接武器（data/melee.js）。銃を持っていれば 1 回振って戻る（quick。戻す分 0.15 秒長い）。乗り物の中・持ち替えの途中は振れない
+  const mk = S.war && a.inv && a.inv.mel && MELEE_W[a.inv.mel] ? a.inv.mel : null;
+  if (mk) {
+    if (a.veh || ws.st === 'holster' || (ws.st === 'draw' && ws.slot === MELEE_SLOT)) return false;
+    if (ws.st === 'reload' || ws.st === 'shell' || ws.st === 'pump' || ws.st === 'consol') { ws.st = 'ready'; ws.t = 0; ws.rk = null; }
+    const M = MELEE_W[mk], quick = ws.slot !== MELEE_SLOT;
+    a.melee = { t: 0, hit: false, k: mk, quick, dur: M.dur + (quick ? 0.15 : 0) };
+    a.gest = { k: 'swing', t: 0, dur: M.dur, tgt: null, cut: M.cut };
+    ev.push({ e: 'melee', id: a.id, k: mk, quick });
+    return true;
+  }
   if (ws.st === 'reload' || ws.st === 'shell' || ws.st === 'pump') { ws.st = 'ready'; ws.t = 0; } // 近接はリロードを止める（弾は入らない）
   a.melee = { t: 0, hit: false };
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch);
@@ -518,8 +531,83 @@ export function stepMelee(S, w, a, dt, ev) {
   if (!m) return;
   if (!a.alive || a.down || a.cuffed) { a.melee = null; return; }
   m.t += dt;
+  if (m.k) { const M = MELEE_W[m.k]; if (!m.hit && m.t >= M.hitAt) { m.hit = true; meleeHitWar(S, w, a, M, ev); } if (m.t >= m.dur) a.melee = null; return; }
   if (!m.hit && m.t >= MELEE.hit) { m.hit = true; meleeHit(S, w, a, ev); }
   if (m.t >= MELEE.dur) a.melee = null;
+}
+// 近接武器の当たり（大規模戦）: 目から振りの向きへ 3 本（真ん中と左右 arc）。人は体の当たりを 0.1m 太らせる。間に壁があれば壁に当たる。
+//  傷: 体力 100 へ dmg（ナイフ 55・マチェーテ 70・トマホーク 75・シャベル 80・戦斧 110）。後ろから（相手の後ろ 110° の中）か、伏せた・倒れた相手は一撃（テイクダウン）。
+//  味方は傷つけない。壁: 板・石膏・布の壁は wall の強さで叩いた回数を数え、大ハンマーと同じ回数で穴（刃物でコンクリートは割れない）。ガラスは割れる
+const _rcW = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true };
+const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS;
+function meleeHitWar(S, w, a, M, ev) {
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
+  let best = null;
+  for (const off of [0, -M.arc, M.arc]) {
+    const yy = a.yaw + off, dx = Math.sin(yy) * cp, dz = Math.cos(yy) * cp;
+    for (const b of S.actors) {
+      if (b === a || !b.alive || b.isDrone) continue;
+      if (Math.hypot(b.x - a.x, b.z - a.z) > R + 1 || Math.abs(b.y - a.y) > 2.2) continue;
+      for (const c of capsOf(S, b)) {
+        const t = rayCapsule(eye[0], eye[1], eye[2], dx, sp, dz, R, c.a, c.b, c.r + 0.1);
+        if (t < 0) continue;
+        const sc = t + Math.abs(off) * 1.5; // 真ん中の線を優先
+        if (!best || sc < best.sc) best = { b, t, part: c.part, dx, dz, sc };
+      }
+    }
+  }
+  // 足元に伏せた・倒れた相手: 下を向いて振れば、かがんで届く（立ったままの目からの線は地面まで届かない。遊びやすさのため）
+  if (!best && a.pitch < -0.25) for (const b of S.actors) {
+    if (b === a || !b.alive || b.isDrone || !(b.st > 1.5 || b.down)) continue;
+    const vx = b.x - a.x, vz = b.z - a.z, d = Math.hypot(vx, vz);
+    if (d > R * 0.9 || Math.abs(b.y - a.y) > 1 || d < 0.05) continue;
+    const ang = Math.abs(Math.atan2(Math.sin(Math.atan2(vx, vz) - a.yaw), Math.cos(Math.atan2(vx, vz) - a.yaw)));
+    if (ang > M.arc + 0.35) continue;
+    const t = Math.hypot(d, eye[1] - (b.y + 0.25));
+    if (!best || t < best.t) best = { b, t, part: 'chest', dx: vx / d * cp, dz: vz / d * cp, sc: t, low: true };
+  }
+  // 間の壁（人へ向かう線で調べる）
+  if (best) {
+    const ry = best.low ? (best.b.y + 0.25 - eye[1]) / best.t : sp, rh = best.low ? Math.sqrt(Math.max(0, 1 - ry * ry)) / (cp || 1) : 1;
+    const hs = raycast(w, eye[0], eye[1], eye[2], best.dx * rh, ry, best.dz * rh, best.t, S.doors, _rcW);
+    if (hs.some(h => !(h.kind === 'slab' && h.ny > 0.5) && h.kind !== 'ground' && h.mat !== M_GLASSB && h.t0 < best.t - 0.05)) best = null;
+  }
+  const dx = Math.sin(a.yaw) * cp, dz = Math.cos(a.yaw) * cp;
+  if (best) {
+    const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
+    if (b.team === a.team && !S.rules.ff) { ev.push({ e: 'meleehit', id: a.id, k: 'friend', tgt: b.id, x, y, z, c: M.cut }); return; }
+    if (b.spawnProt > 0) { ev.push({ e: 'meleehit', id: a.id, k: 'body', tgt: b.id, x, y, z, c: M.cut }); return; }
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1;
+    const take = (fx * vx + fz * vz) / l < BACKSTAB || b.st > 1.5 || !!b.down;
+    const d = take ? Math.max(999, b.hp + 200) : M.dmg;
+    b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
+    b.vx = (b.vx || 0) + best.dx * 1.2; b.vz = (b.vz || 0) + best.dz * 1.2;
+    ev.push({ e: 'meleehit', id: a.id, k: take ? 'take' : 'body', tgt: b.id, x, y, z, c: M.cut, w: a.inv.mel });
+    ev.push({ e: 'hit', id: b.id, by: a.id, part: best.part === 'head' ? 'head' : 'chest', d: Math.min(d, b.hp + (b.down ? 20 : 0)), x, y, z, hs: false, melee: 1 });
+    b.lastMel = a.inv.mel;
+    pvpDamage(S, b, d, a, 'chest', best.dx, best.dz, ev, 'melee');
+    return;
+  }
+  // 物
+  let wh = null;
+  for (const h of raycast(w, eye[0], eye[1], eye[2], dx, sp, dz, R, S.doors, _rcW)) { if (h.kind === 'slab' && h.ny > 0.5) continue; if (h.mat === M_GLASSB) continue; wh = h; break; }
+  if (!wh) { if (meleeDeps(S, w, a, eye, dx, sp, dz, R, ev)) { ev.push({ e: 'meleehit', id: a.id, k: 'wire', c: M.cut }); return; } ev.push({ e: 'meleehit', id: a.id, k: 'air', c: M.cut }); return; }
+  const x = eye[0] + dx * wh.t0, y = eye[1] + sp * wh.t0, z = eye[2] + dz * wh.t0;
+  ev.push({ e: 'meleehit', id: a.id, k: wh.kind === 'door' ? 'door' : 'wall', m: wh.mat, x, y, z, nx: wh.nx, ny: wh.ny, nz: wh.nz, c: M.cut });
+  if (wh.kind === 'door') { ev.push({ e: 'door', d: wh.id, k: 'knock', id: a.id, loud: 0.45 }); return; }
+  if (wh.kind === 'bar') { bashBar(S, w, wh.bar, y, ev, a.id); return; }
+  if (w.war && wh.kind === 'box' && wh.mat === M_GLASS) { const gb = w.boxes[wh.id]; if (gb && gb.kind === 'glass') shatter(S, w, gb, ev, x, y, z); return; }
+  if (w.war && M.wall > 0 && wh.kind === 'box') {
+    const b = w.boxes[wh.id];
+    if (b && b.alive && (b.kind === 'wall' || b.kind === 'floor') && (b.mat === M_WOOD || b.mat === M_DRY || b.mat === M_FAB)) {
+      b.ham = (b.ham || 0) + M.wall;
+      if (b.ham >= GEAR.hammer.soft) {
+        const o = { force: true, w: 1.0, h: 1.2, floor: 1.0, only: b.id }, cx = x + dx * 0.05, cz = z + dz * 0.05;
+        const ks = carve(w, cx, y, cz, 0.35, o);
+        if (ks.length) { (S.carves || (S.carves = [])).push([cx, y, cz, 0.35, 1]); w._carveN = (w._carveN || 0) + 1; ev.push({ e: 'carve', x: cx, y, z: cz, r: 0.35, ks, cn: w._carveN, ham: 1, o }); }
+      }
+    }
+  }
 }
 function meleeHit(S, w, a, ev) {
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch);
