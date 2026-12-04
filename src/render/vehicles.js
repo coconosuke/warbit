@@ -5,7 +5,7 @@
 import { MeshBuilder, hex } from './build.js';
 import { LAYER } from './textures.js';
 import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
-import { VEH, vehRot, SHIELD } from '../war/vehicles.js';
+import { VEH, vehRot, SHIELD, GLASS as VGLASS, wheelOf, WHEEL_TURN, BAR } from '../war/vehicles.js';
 
 const GLASS = '#252c31', DARK = '#26282a', TIRE = '#1c1d1e', LAMP = '#e9e2c4', TAIL = '#8a1f18';
 
@@ -18,7 +18,7 @@ function bodyHumvee(B, col, dk) {
   // 車室の上: 窓は透けるガラス（別の形 glassHumvee。本家も乗れる車は窓から中が見える）。後ろの壁と中（計器の台・ハンドル・席の背）
   B.box(-1.04, 1.26, -1.4, 1.04, 1.86, -1.33, LAYER.paint, P);
   B.box(-1.04, 1.8, 0.64, 1.04, 1.87, 0.82, LAYER.paint, P); // 前の窓の上の枠
-  interior(B, 0.12, -0.86, 1.26, 0.56);
+  interior(B, 0.12, -0.86, 1.26, 0.58);
   // 屋根
   B.bbox(-1.08, 1.84, -1.42, 1.08, 1.93, 0.88, 0.03, LAYER.paint, P);
   // 柱（前・真ん中・後ろ）と窓の枠
@@ -101,15 +101,18 @@ function bodyTigr(B, col, dk) {
 function interior(B, zf, zr, yb, yIn) {
   const K = hex('#2b2c2a'), S = hex('#3a3934');
   B.box(-0.98, yb, zf + 0.42, 0.98, yb + 0.12, zf + 0.68, LAYER.plain, K);
-  // ハンドル: 運転席（左 +x）の前。少し傾いた輪（短い管 10 本）
-  const cx = 0.5, cy = yIn + 0.86, cz = zf + 0.4, r = 0.19;
-  for (let k = 0; k < 10; k++) {
-    const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2;
-    const p = (a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85, cz + Math.sin(a) * r * 0.5];
-    B.tube(p(a0), p(a1), 0.018, 0.018, 5, LAYER.rubber, K);
-  }
-  B.tube([cx, cy, cz], [cx, cy - 0.16, cz + 0.22], 0.025, 0.025, 6, LAYER.metal, K);
+  // ハンドルの柱（輪は別の形 steerWheel。切れに合わせて回る。12-04 03:43）
+  const cx = 0.5, cy = yIn + 0.86, cz = zf + 0.4;
+  B.tube([cx, cy - 0.02, cz + 0.03], [cx, cy - 0.18, cz + 0.25], 0.028, 0.028, 6, LAYER.metal, K);
   for (const z of [zf, zr]) for (const sx of [1, -1]) B.box(sx * 0.5 - 0.24, yb - 0.02, z - 0.3, sx * 0.5 + 0.24, yIn + 1.05, z - 0.2, LAYER.fabric, S);
+}
+// ハンドルの輪（輪の面の座標: x 横・y 上・z 手前向き。原点が真ん中）: 縁・3 本の腕（3 時・9 時・6 時）・真ん中・上の印
+function steerWheel(B, r) {
+  const K = hex('#232422'), M = hex('#4a4c4e');
+  for (let k = 0; k < 14; k++) { const a0 = k / 14 * Math.PI * 2, a1 = (k + 1) / 14 * Math.PI * 2; B.tube([Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0], 0.019, 0.019, 6, LAYER.rubber, K); }
+  for (const a of [0, Math.PI, -Math.PI / 2]) B.tube([0, 0, 0.01], [Math.cos(a) * (r - 0.01), Math.sin(a) * (r - 0.01), 0], 0.012, 0.012, 5, LAYER.metal, M);
+  B.tube([0, 0, -0.03], [0, 0, 0.03], 0.055, 0.05, 10, LAYER.plain, K);
+  B.box(-0.012, r - 0.01, -0.022, 0.012, r + 0.012, 0.022, LAYER.plain, hex('#8a7b52')); // 上の印（真っすぐの位置）
 }
 // 窓のガラス（透ける。描くのは透明の段）
 function glassHumvee(G) {
@@ -180,14 +183,19 @@ function bodyQuad(B, col, dk) {
     B.bbox(sx > 0 ? 0.3 : -0.6, 0.6, -0.98, sx > 0 ? 0.6 : -0.3, 0.68, -0.36, 0.03, LAYER.paint, P); // 後ろの泥よけ
     B.box(sx > 0 ? 0.2 : -0.42, 0.3, -0.1, sx > 0 ? 0.42 : -0.2, 0.34, 0.2, LAYER.metal, K); // 足台
   }
-  // ハンドル（柱と横の棒・握り）
-  B.tube([0, 0.62, 0.48], [0, 0.88, 0.4], 0.025, 0.025, 6, LAYER.metal, K);
-  B.tube([0.34, 0.9, 0.4], [-0.34, 0.9, 0.4], 0.016, 0.016, 6, LAYER.metal, K);
-  for (const sx of [1, -1]) B.tube([sx * 0.26, 0.9, 0.4], [sx * 0.36, 0.9, 0.4], 0.024, 0.024, 6, LAYER.rubber, hex('#151618'));
+  // ハンドルの柱（横の棒と握りは別の形 quadBar。切れに合わせて回る。12-04 03:43）
+  B.tube([0, 0.62, 0.5], [0, 1.02, 0.38], 0.025, 0.025, 6, LAYER.metal, K);
   // 前後の荷台（管の格子）
   for (const [z0, z1, y] of [[0.62, 1.0, 0.76], [-1.02, -0.62, 0.78]]) { B.box(-0.38, y, z0, 0.38, y + 0.03, z1, LAYER.metal, D); }
   B.box(-0.3, 0.58, 0.95, 0.3, 0.68, 1.02, LAYER.metal, K);
   for (const sx of [1, -1]) B.box(sx * 0.16 - 0.06, 0.6, 1.0, sx * 0.16 + 0.06, 0.66, 1.03, LAYER.plain, hex(LAMP));
+}
+// バギーのハンドル（柱の上 BAR.c が原点）: 横の棒・握り・真ん中の留め具。前輪と同じ角度で回る
+function quadBar(B) {
+  const K = hex(DARK);
+  B.tube([0.34, 0, 0], [-0.34, 0, 0], 0.016, 0.016, 6, LAYER.metal, K);
+  for (const sx of [1, -1]) B.tube([sx * 0.26, 0, 0], [sx * 0.36, 0, 0], 0.024, 0.024, 6, LAYER.rubber, hex('#151618'));
+  B.box(-0.05, -0.03, -0.03, 0.05, 0.02, 0.03, LAYER.metal, K);
 }
 // 装甲車（8 輪）: 舟の形の車体（前が斜め）・車輪の囲い・後ろの扉・前照灯・アンテナ
 //  hl: 半分の長さ、hw: 半分の幅、top: 屋根の高さ、door: 後ろの扉（LAV は 2 枚の観音開き、BTR は横の扉）
@@ -295,7 +303,7 @@ const LOOK = {
   tigr: { col: '#4f5b3b', dk: '#3c4630', hub: '#454d36', body: bodyTigr, glass: glassTigr },
   humvee_m2: { col: '#a3946a', dk: '#7d714f', hub: '#6f6a52', body: (B, c, d) => { bodyHumvee(B, c, d); ring(B, VEH.humvee_m2.turret, c, d); }, glass: glassHumvee },
   tigr_mg: { col: '#4f5b3b', dk: '#3c4630', hub: '#454d36', body: (B, c, d) => { bodyTigr(B, c, d); ring(B, VEH.tigr_mg.turret, c, d); }, glass: glassTigr },
-  quad: { col: '#4b4f37', dk: '#34372a', hub: '#3a3d30', body: bodyQuad, wheelW: 0.24 },
+  quad: { col: '#4b4f37', dk: '#34372a', hub: '#3a3d30', body: bodyQuad, wheelW: 0.24, bar: quadBar },
 };
 
 export class WarVehicles {
@@ -307,7 +315,12 @@ export class WarVehicles {
       L.body(B, L.col, L.dk);
       wheel(W, D.wr, L.wheelW || 0.34, L.hub);
       this.mesh[type] = { body: makeWorldMesh(this.gl, B), wheel: makeWorldMesh(this.gl, W) };
-      if (L.glass) { const Gb = new MeshBuilder(); L.glass(Gb); this.mesh[type].glass = makeWorldMesh(this.gl, Gb); }
+      // 窓: 1 枚ずつ（割れた窓は描かない・ひびの濃さを窓ごとに。12-04 03:41）。形は war/vehicles.js の D.win
+      // ハンドルの輪（車の中にハンドルがある車）
+      if (D.win) { const Hb = new MeshBuilder(); steerWheel(Hb, wheelOf(D).r); this.mesh[type].swheel = makeWorldMesh(this.gl, Hb); }
+      if (L.bar) { const Bb = new MeshBuilder(); L.bar(Bb); this.mesh[type].bar = makeWorldMesh(this.gl, Bb); }
+      if (D.win) this.mesh[type].glassW = D.win.map(wn => { const Gb = new MeshBuilder(), C = hex('#9fb2bd'); Gb.quad(wn.p[0], wn.p[1], wn.p[2], wn.p[3], wn.n, [0, 0, 1, 0, 1, 1, 0, 1], LAYER.plain, C); return makeWorldMesh(this.gl, Gb); });
+      else if (L.glass) { const Gb = new MeshBuilder(); L.glass(Gb); this.mesh[type].glass = makeWorldMesh(this.gl, Gb); }
       if (D.turret) {
         const Tb = new MeshBuilder(), Gm = new MeshBuilder();
         if (L.turret) { L.turret(Tb, L.col); L.gun(Gm, D.turret); } else { turretBody(Tb, L.col); mgun(Gm, D.turret.len, D.turret.gun === 'kord'); }
@@ -322,7 +335,7 @@ export class WarVehicles {
   set(list) { this.list = list || []; }
   dispose() {
     for (const f of this._off || []) f(); this._off = [];
-    for (const m of Object.values(this.mesh)) { try { delMesh(this.gl, m.body); delMesh(this.gl, m.wheel); if (m.turret) { delMesh(this.gl, m.turret); delMesh(this.gl, m.gun); } if (m.glass) delMesh(this.gl, m.glass); } catch (e) { /* 消えている */ } }
+    for (const m of Object.values(this.mesh)) { try { delMesh(this.gl, m.body); delMesh(this.gl, m.wheel); if (m.turret) { delMesh(this.gl, m.turret); delMesh(this.gl, m.gun); } if (m.glass) delMesh(this.gl, m.glass); for (const g of m.glassW || []) delMesh(this.gl, g); if (m.swheel) delMesh(this.gl, m.swheel); if (m.bar) delMesh(this.gl, m.bar); } catch (e) { /* 消えている */ } }
     this.mesh = {}; this.list = [];
   }
   _mat(v) {
@@ -378,7 +391,19 @@ export class WarVehicles {
       gl.uniformMatrix4fv(P.u.uModel, false, put(Mt, [gx, gyv, gz], [T.x + sy * T.gz, T.y + T.gy, T.z + cy * T.gz]));
       drawMesh(gl, m.gun);
     }
+    // ハンドル: 車の行列 × 真ん中 × 輪の面（u・w を切れの分だけ回す）
+    if (m.swheel) {
+      const Wd = wheelOf(D), th = (v.steer || 0) * WHEEL_TURN, c = Math.cos(th), s = Math.sin(th);
+      const wl = Math.hypot(Wd.w[1], Wd.w[2]), W = [0, Wd.w[1] / wl, Wd.w[2] / wl], U = [1, 0, 0], N = [0, -W[2], W[1]];
+      const Uc = [U[0] * c + W[0] * s, U[1] * c + W[1] * s, U[2] * c + W[2] * s], Wc = [-U[0] * s + W[0] * c, -U[1] * s + W[1] * c, -U[2] * s + W[2] * c];
+      const R = this.T || (this.T = new Float32Array(16));
+      for (let k = 0; k < 3; k++) { const a = [Uc, Wc, N][k]; for (let i = 0; i < 3; i++) R[k * 4 + i] = M[i] * a[0] + M[4 + i] * a[1] + M[8 + i] * a[2]; R[k * 4 + 3] = 0; }
+      for (let i = 0; i < 3; i++) R[12 + i] = M[i] * Wd.c[0] + M[4 + i] * Wd.c[1] + M[8 + i] * Wd.c[2] + M[12 + i]; R[15] = 1;
+      gl.uniformMatrix4fv(P.u.uModel, false, R); drawMesh(gl, m.swheel);
+    }
     const hw = D.tr / 2, hl = D.wb / 2, st = -(v.steer || 0) * D.steer * 0.8;
+    // バギーのハンドル: 柱の上で、前輪と同じ角度だけ回る
+    if (m.bar) { gl.uniformMatrix4fv(P.u.uModel, false, this._wheelMat(M, BAR.c[0], BAR.c[1], BAR.c[2], st, 0)); drawMesh(gl, m.bar); }
     // 車輪: 8 輪（装甲車）は前の 2 軸が切れる
     const W4 = D.tracked ? D.axles.flatMap(z => [[hw, z, 0], [-hw, z, 0]]) : D.axles ? D.axles.flatMap(z => [[hw, z, z > 0 ? st * (z / D.axles[0]) : 0], [-hw, z, z > 0 ? st * (z / D.axles[0]) : 0]]) : [[hw, hl, st], [-hw, hl, st], [hw, -hl, 0], [-hw, -hl, 0]];
     for (const [lx, lz, s] of W4) {
@@ -403,7 +428,17 @@ export class WarVehicles {
     r._bindLight(P, f);
     gl.uniformMatrix4fv(P.u.uVP, false, r.vp);
     if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
-    this._each(v => { const m = this.mesh[v.type]; if (!m.glass || v.dead) return; gl.uniformMatrix4fv(P.u.uModel, false, this._mat(v)); drawMesh(gl, m.glass); });
+    this._each(v => {
+      const m = this.mesh[v.type]; if (v.dead || (!m.glass && !m.glassW)) return;
+      gl.uniformMatrix4fv(P.u.uModel, false, this._mat(v));
+      if (m.glass) { drawMesh(gl, m.glass); return; }
+      for (let i = 0; i < m.glassW.length; i++) {
+        const k = v.gl ? v.gl[i] || 0 : 0; if (k >= VGLASS.hp) continue; // 割れた窓は無い
+        if (P.u.uCrack) gl.uniform1f(P.u.uCrack, k / VGLASS.hp);
+        drawMesh(gl, m.glassW[i]);
+      }
+      if (P.u.uCrack) gl.uniform1f(P.u.uCrack, 0);
+    });
     const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
   }
   drawShadow() {

@@ -156,6 +156,18 @@ export function collapseBld(ww, bd) {
   ww._chunkItems = null;
   return [...ks];
 }
+// 乗り物に倒される（12-04 03:43「乗り物にぶつかられたオブジェクトの破壊の仕様」）: 箱を消して知らせる（オンラインの参加側は 'wbreak' で同じ箱を消す）
+export function knockBox(ww, b) {
+  if (!b || !b.alive) return [];
+  b.alive = false; mods(ww).dead.push(b);
+  fixItems(ww, [b], [], []);
+  return [chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
+}
+export function knockDown(S, ww, b, ev, x, y, z) {
+  const ks = knockBox(ww, b); if (!ks.length) return false;
+  if (ev) ev.push({ e: 'wbreak', id: b.id, x, y, z, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, cz: (b.z0 + b.z1) / 2, ks, mat: b.mat, kind: b.kind });
+  return true;
+}
 // 窓ガラスを割る（11-20）: 箱を消す（元に戻すときは restoreWorld）。戻り値: 変わった描く塊
 export function breakPane(ww, b) {
   if (!b || !b.alive || b.kind !== 'glass') return [];

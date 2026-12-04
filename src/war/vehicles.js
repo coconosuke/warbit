@@ -4,7 +4,9 @@
 //  座標: 車の向き（+z 前・+x 左・y は車の下の地面から）。世界へは 前 = (sin yaw, cos yaw)、左 = (cos yaw, -sin yaw)（体の向きと同じ）
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
-import { groundAt, heightAt, pushOut } from './world.js';
+import { groundAt, heightAt, pushOut, PO_HITS } from './world.js';
+import { knockDown, carve, shatter } from './destruct.js';
+import { M } from '../engine/data/materials.js';
 import { hrand } from '../engine/rng.js';
 // 倒す・傷つける関数は combat.js が入れる（combat.js がこのファイルを読むので、ここからは読まない）
 export const VH = { kill: null, dmg: null };
@@ -44,6 +46,27 @@ export const VEH = {
 // 武器のある車（本家: HUMVEE に M2 の機関銃をのせた物は 5 席）。上の銃座の人が撃つ。中の 4 席は同じ。荷台の 2 席はない
 //  RU の物はガスタイガーにコルド（12.7mm）。本家の名前・席は資料がないので、US の物に合わせた（推測）
 const gunner = (zr, y) => ({ x: 0, y, z: zr, yaw: 0, open: true, gun: true, turret: true, door: [1.75, zr], nm: '銃座' });
+// ハンドル（車の中の座標。運転席の前）: 真ん中・半径・輪の面の 2 つの向き（u: 横、w: 上へ傾いた向き）。
+//  見た目のハンドルの回り = 切れ（-1〜1）× WHEEL_TURN。手はハンドルの縁の 10 時と 2 時をつかんで、いっしょに回る（pose.js）
+export const WHEEL_TURN = 75 * DEG;
+// バギーのハンドル（車の中の座標）: 柱の上の真ん中。前輪と同じ角度（切れ × steer × 0.8）で回り、運転する人の手は握り（左右 0.31m）をつかんだまま
+//  高さは席（0.36）の上 0.68m（実物のバギーの、座面から握りまでの高さに近く。前は 0.9 で、手が 30cm 浮いていた）
+export const BAR = { c: [0, 1.04, 0.38], grip: 0.31 };
+export const wheelOf = (D) => { const s = D.seats[0]; return { c: [s.x, s.y + 0.86, s.z + 0.4], r: 0.19, u: [1, 0, 0], w: [0, 0.85, 0.5] }; };
+// 窓（12-04 03:41「ガラスや車体の銃弾貫通、破壊進行の仕方も」）: 車の中の座標の四角（4 点・外向きの面の向き）。描く形も同じ
+//  防弾ガラス（推測。本家の値はない）: 小銃の弾は止めてひびが入り、GLASS.hp 発で割れる（12.7mm は 1 発で 3 発分）。割れた窓は弾が通り、中の人に当たる
+//  榴弾・RPG・C4 の爆発が近いと割れる
+const nfH = Math.hypot(0.1, 0.54), nfT = Math.hypot(0.34, 0.6);
+const WIN_HUMVEE = [
+  { p: [[-1.0, 1.3, 0.8], [1.0, 1.3, 0.8], [1.0, 1.82, 0.7], [-1.0, 1.82, 0.7]], n: [0, 0.1 / nfH, 0.54 / nfH] },
+  { p: [[1.05, 1.32, -1.34], [1.05, 1.32, 0.78], [1.05, 1.84, 0.7], [1.05, 1.84, -1.34]], n: [1, 0, 0] },
+  { p: [[-1.05, 1.32, -1.34], [-1.05, 1.32, 0.78], [-1.05, 1.84, 0.7], [-1.05, 1.84, -1.34]], n: [-1, 0, 0] },
+  { p: [[-0.7, 1.4, -1.41], [0.7, 1.4, -1.41], [0.7, 1.75, -1.41], [-0.7, 1.75, -1.41]], n: [0, 0, -1] },
+];
+const WIN_TIGR = [{ p: [[-1.06, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] }];
+for (const sx of [1, -1]) for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) WIN_TIGR.push({ p: [[sx * 1.1, 1.58, z0], [sx * 1.1, 1.58, z1], [sx * 1.1, 1.9, z1], [sx * 1.1, 1.9, z0]], n: [sx, 0, 0] });
+VEH.humvee.win = WIN_HUMVEE; VEH.tigr.win = WIN_TIGR;
+export const GLASS = { hp: 5, k50: 3 };
 VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 120,
   seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
   // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
@@ -190,7 +213,7 @@ export const covered = (S, a) => { const s = seatOf(S, a); return !!(s && !s.ope
 // ---- 置く
 export function makeVehicle(S, type, team, x, z, yaw, w) {
   const D = VEH[type];
-  const v = { id: S.vehN = (S.vehN || 0) + 1, type, team, x, z, y: 0, yaw, pitch: 0, roll: 0, spd: 0, vy: 0, steer: 0, thr: 0, hp: D.hp, hp0: D.hp, seats: D.seats.map(() => null), dead: false, deadT: 0, wheel: 0, home: { x, z, yaw }, homeTeam: team, idleT: 0, last: -1, lastT: -1e9, used: false };
+  const v = { id: S.vehN = (S.vehN || 0) + 1, type, team, x, z, y: 0, yaw, pitch: 0, roll: 0, spd: 0, vy: 0, steer: 0, thr: 0, hp: D.hp, hp0: D.hp, seats: D.seats.map(() => null), dead: false, deadT: 0, wheel: 0, home: { x, z, yaw }, homeTeam: team, idleT: 0, gl: D.win ? D.win.map(() => 0) : null, last: -1, lastT: -1e9, used: false };
   if (w) settleOn(w, v, true);
   (S.veh || (S.veh = [])).push(v);
   return v;
@@ -439,6 +462,10 @@ function placeSeat(S, v, i, a, inp, dt) {
   const s = VEH[v.type].seats[i];
   vehToWorld(v, s.x, s.y, s.z, _sp);
   a.x = _sp[0]; a.y = _sp[1]; a.z = _sp[2];
+  a.vSteer = s.drive ? v.steer || 0 : 0; // 運転する人の手がハンドルといっしょに回る（pose.js）
+  // 右足: アクセル（+）・ブレーキ（-）を踏む強さ。進んでいる向きと逆に入れたらブレーキ、止まっている時はアクセル（後ろへ）
+  const g = s.drive ? v.thr || 0 : 0, sp = v.spd || 0;
+  a.vThr = Math.abs(sp) < 0.3 ? Math.abs(g) : g * Math.sign(sp);
   const base = v.yaw + s.yaw;
   if (s.fire && inp && Number.isFinite(inp.yaw)) {
     // 荷台: 席の向きから左右 arc まで向ける
@@ -522,7 +549,9 @@ function stepOne(S, w, v, dt, ev) {
   const s = v.spd, air = v.vy !== 0;
   let acc = 0;
   if (!air) {
-    if (thr > 0) acc = s < -0.3 ? D.brk * thr : D.acc * thr * Math.max(0, 1 - (s / D.vmax) ** 2);
+    // 傷んだ車（体力 25% より下。推測）: 機関が傷み、最高の速さ 3/4・加速 7 割
+    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1), acx = D.acc * (sick ? 0.7 : 1);
+    if (thr > 0) acc = s < -0.3 ? D.brk * thr : acx * thr * Math.max(0, 1 - (s / vmx) ** 2);
     else if (thr < 0) acc = s > 0.3 ? D.brk * thr : D.acc * 0.7 * thr * Math.max(0, 1 - (s / D.vrev) ** 2);
     else acc = -Math.sign(s) * Math.min(Math.abs(s) / dt, drv ? 1.4 : 6);
     // 坂（止まっていてアクセルを踏んでいなければ、ブレーキで止まったまま）
@@ -559,9 +588,16 @@ function stepOne(S, w, v, dt, ev) {
   const x0 = v.x, z0 = v.z, wx = fx * v.spd + lx * v.lat, wz = fz * v.spd + lz * v.lat;
   let nx = x0 + wx * dt, nz = z0 + wz * dt;
   // 壁・木・高い段差（車体の下 0.55m までの物は乗り越える）
-  for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) {
-    pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po);
-    if (_po[2]) { nx += _po[0]; nz += _po[1]; }
+  const push = () => { for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) { pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po); if (_po[2]) { nx += _po[0]; nz += _po[1]; } } };
+  PO_HITS.on = true; PO_HITS.ids.length = 0;
+  push();
+  PO_HITS.on = false;
+  // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）
+  if (PO_HITS.ids.length && !air && w.boxes) {
+    const sp = Math.hypot(wx, wz), P = massOf(v) * sp, hx = x0 + wx * dt + fx * D.L * 0.5, hz = z0 + wz * dt + fz * D.L * 0.5;
+    let lost = 0;
+    for (const id of PO_HITS.ids.slice()) { const k = breakByVeh(S, w, v, w.boxes[id], P, ev, hx, v.y + 0.9, hz); if (k) lost = Math.max(lost, k); }
+    if (lost) { nx = x0 + wx * dt; nz = z0 + wz * dt; push(); v.spd *= 1 - lost; v.lat *= 1 - lost; }
   }
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
   let h = wheelGround(w, v, nx, nz, v.yaw, wh0);
@@ -613,6 +649,31 @@ function hitWall(S, v, imp, ev) {
 const MASS = { humvee: 4.6, humvee_m2: 4.8, tigr: 7.2, tigr_mg: 7.4, quad: 0.45, lav25: 12.8, btr82: 15.4, m1: 62, t90: 46 };
 const massOf = (v) => (MASS[v.type] || 5) * (v.dead ? 3 : 1); // 残骸は車輪が回らないので重く
 const BOUNCE = 0.15;
+// 乗り物が倒す・破る物（12-04 03:43。本家の値はない・推測）。P: 重さ（t）× 速さ（m/s）。戻り値: 失う速さの割合（倒せなければ 0）
+//  軽い物（柵・手すり・生け垣・木箱・家具・つた・窓ガラス、木や布の遮蔽物）: P 10 から（Humvee なら 8km/h）
+//  電柱・街灯（金属の柱）: P 40 から。れんが・木・石膏の壁: P 110 から（戦車は 7km/h・装甲車は 31km/h。Humvee では破れない）。コンクリートの壁は P 250 から
+//  岩・土のう・コンクリートの柵・建物の柱・止めてある車などは倒れない
+const LIGHT_K = new Set(['fence', 'rail', 'hedge', 'crate', 'furn', 'vine']);
+function breakByVeh(S, w, v, b, P, ev, x, y, z) {
+  if (!b || !b.alive) return 0;
+  const soft = b.mat === M.WOOD || b.mat === M.FABRIC || b.mat === M.DRYWALL || b.mat === M.FENCE || b.mat === M.FURN;
+  if (b.kind === 'glass') return P >= 4 && shatter(S, w, b, ev, x, y, z) ? 0.02 : 0;
+  const hard = b.mat === M.CONCRETE || b.mat === M.REINF || b.mat === M.BRICK;
+  // コンクリート・れんがの柵や手すりは、戦車くらいでないと倒れない
+  if (LIGHT_K.has(b.kind) && hard) return P >= 250 && knockDown(S, w, b, ev, x, y, z) ? 0.35 : 0;
+  if (LIGHT_K.has(b.kind) || ((b.kind === 'cover' || b.kind === 'barrier') && soft)) return P >= 10 && knockDown(S, w, b, ev, x, y, z) ? 0.12 : 0;
+  if (b.kind === 'pole') return P >= 40 && knockDown(S, w, b, ev, x, y, z) ? 0.25 : 0;
+  if (b.kind === 'wall' && (soft || b.mat === M.BRICK || b.mat === M.CONCRETE)) {
+    if (P < (b.mat === M.CONCRETE ? 250 : 110)) return 0;
+    const D = VEH[v.type], hy = v.y + D.H / 2, o = { only: b.id, force: true, w: D.W + 0.5, h: D.H + 0.5 };
+    const ks = carve(w, x, hy, z, 1.6, o);
+    if (!ks.length) return 0;
+    (S.carves || (S.carves = [])).push([x, hy, z, 1.6, 4]); w._carveN = (w._carveN || 0) + 1;
+    ev.push({ e: 'carve', x, y: hy, z, r: 1.6, ks, cn: w._carveN, o, veh: 1 });
+    return 0.45;
+  }
+  return 0;
+}
 // 世界の向きの速さ（前後 spd・横 lat から）と、その逆
 const velOf = (v) => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), l = v.lat || 0; return [fx * v.spd + fz * l, fz * v.spd - fx * l]; };
 const setVel = (v, x, z) => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); v.spd = x * fx + z * fz; v.lat = x * fz - z * fx; };
@@ -688,8 +749,16 @@ function pushPeople(S, w, v, dt, ev) {
 }
 
 // ---- 傷・壊れる
-export function damageVeh(S, v, d, by, ev, why) {
+// 戦車の装甲の向き（Item Level Gaming の Vehicles Guide: 後ろは 200% 増し・前は 50% 減り）。横はそのまま。
+//  当たった所（世界の x, z）が車の中の前 2 割より前なら前、後ろ 2 割より後ろなら後ろ
+export function armorK(v, x, z) {
+  const D = VEH[v.type]; if (!D.tank || x == null) return 1;
+  toLocal(v, x, v.y, z, _l0);
+  return _l0[2] > D.L * 0.2 ? 0.5 : _l0[2] < -D.L * 0.2 ? 3 : 1;
+}
+export function damageVeh(S, v, d, by, ev, why, hx, hz) {
   if (v.dead || !(d > 0)) return;
+  if (hx != null && why !== 'crash' && why !== 'land') d *= armorK(v, hx, hz);
   v.hp -= d;
   if (by >= 0) { v.last = by; v.lastT = S.t; }
   ev.push({ e: 'vehDmg', v: v.id, d: Math.round(d), by, why, hp: Math.max(0, Math.round(v.hp)) });
@@ -714,24 +783,34 @@ export function damageVeh(S, v, d, by, ev, why) {
 }
 // 弾が車に当たるか: いちばん近い当たり { v, t, nx, ny, nz }（なければ null）
 const _ro = [0, 0, 0], _rd = [0, 0, 0];
-export function rayVeh(S, ox, oy, oz, dx, dy, dz, maxT, skip = -1) {
+export function rayVeh(S, ox, oy, oz, dx, dy, dz, maxT, skip = -1, skip2 = -1) {
   if (!S.veh || !S.veh.length) return null;
   let best = null;
   for (const v of S.veh) {
-    if (v.id === skip) continue;
+    if (v.id === skip || v.id === skip2) continue;
     const D = VEH[v.type];
     // おおまかに: 線と車の中心の距離
     const cx = v.x - ox, cy = v.y + 1 - oy, cz = v.z - oz, tc = cx * dx + cy * dy + cz * dz, r = D.L / 2 + 0.6;
     if (tc < -r || tc > maxT + r || cx * cx + cy * cy + cz * cz - tc * tc > r * r) continue;
     toLocal(v, ox, oy, oz, _ro); dirToLocal(v, dx, dy, dz, _rd);
+    let vb = null;
     for (const b of D.hull) {
       const h = slab(_ro, _rd, b, maxT);
-      if (h && (!best || h.t < best.t)) {
+      if (h && (!vb || h.t < vb.t)) {
         // 当たった面の向き（世界へ）
         const n = vehNormal(v, h.ax, h.sg);
-        best = { v, t: h.t, nx: n[0], ny: n[1], nz: n[2] };
+        vb = { v, t: h.t, nx: n[0], ny: n[1], nz: n[2] };
       }
     }
+    // 窓: 車体の面とほぼ同じ所で窓に当たれば窓。割れた窓は通り抜ける（中の人に当たる）
+    if (vb && D.win && v.gl && !v.dead) {
+      const wh = winHit(_ro, _rd, D.win, maxT);
+      if (wh && wh.t <= vb.t + 0.45) {
+        if (v.gl[wh.i] >= GLASS.hp) vb = null;
+        else { const n = vehRot(v, D.win[wh.i].n[0], D.win[wh.i].n[1], D.win[wh.i].n[2]); vb = { v, t: wh.t, nx: n[0], ny: n[1], nz: n[2], glass: wh.i }; }
+      }
+    }
+    if (vb && (!best || vb.t < best.t)) best = vb;
     // 銃座の盾（銃と一緒に回る）: 銃座の向きの座標で
     if (D.turret && D.turret.shield && !v.dead) {
       const T = D.turret, c = Math.cos(v.tYaw || 0), s = Math.sin(v.tYaw || 0);
@@ -742,6 +821,39 @@ export function rayVeh(S, ox, oy, oz, dx, dy, dz, maxT, skip = -1) {
     }
   }
   return best;
+}
+// 線（車の中の座標）と窓の四角: いちばん近い窓 { i, t }
+function winHit(o, d, W, maxT) {
+  let best = null;
+  for (let i = 0; i < W.length; i++) {
+    const [a, b, , c] = W[i].p, n = W[i].n;
+    const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; if (Math.abs(dn) < 1e-6) continue;
+    const t = ((a[0] - o[0]) * n[0] + (a[1] - o[1]) * n[1] + (a[2] - o[2]) * n[2]) / dn;
+    if (t < 0 || t > maxT || (best && t >= best.t)) continue;
+    const px = o[0] + d[0] * t - a[0], py = o[1] + d[1] * t - a[1], pz = o[2] + d[2] * t - a[2];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz;
+    const s = (px * ux + py * uy + pz * uz) / uu, q = (px * vx + py * vy + pz * vz) / vv;
+    if (s < 0 || s > 1 || q < 0 || q > 1.08) continue; // 前の窓は台形なので少しゆるく
+    best = { i, t };
+  }
+  return best;
+}
+// 弾が窓に当たった: ひびが進み、GLASS.hp で割れる
+export function glassHit(S, v, i, cal, ev, x, y, z) {
+  if (!v.gl || v.gl[i] >= GLASS.hp) return;
+  v.gl[i] = Math.min(GLASS.hp, v.gl[i] + (cal === '50bmg' || cal === '25mm' || cal === '30mm' ? GLASS.k50 : 1));
+  ev.push({ e: 'vglass', v: v.id, i, x, y, z, k: v.gl[i], broke: v.gl[i] >= GLASS.hp });
+}
+// 爆発で窓が割れる（窓の真ん中が r 以内）
+function blastGlass(S, v, x, y, z, r, ev) {
+  const D = VEH[v.type]; if (!D.win || !v.gl) return;
+  for (let i = 0; i < D.win.length; i++) {
+    if (v.gl[i] >= GLASS.hp) continue;
+    const P = D.win[i].p, c = vehToWorld(v, (P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, (P[0][2] + P[2][2]) / 2);
+    if (Math.hypot(c[0] - x, c[1] - y, c[2] - z) > r) continue;
+    v.gl[i] = GLASS.hp; ev.push({ e: 'vglass', v: v.id, i, x: c[0], y: c[1], z: c[2], k: GLASS.hp, broke: true });
+  }
 }
 // 銃座の盾（銃座の向きの座標。前の板と左右の斜めの板）。上は目の高さの下まで（銃の上から狙える）
 export const SHIELD = [[-0.5, 0.04, 0.56, 0.5, 0.54, 0.62], [0.5, 0.04, 0.2, 0.62, 0.5, 0.6], [-0.62, 0.04, 0.2, -0.5, 0.5, 0.6]];
@@ -785,15 +897,16 @@ export function blastVeh(S, b, ev) {
     const by = S.byId[b.by];
     // 味方の爆発では傷まない（本家は味方撃ちなし）。自分の車は傷む
     if (by && by.team === v.team && S.war && !v.seats.includes(by.id) && b.kind !== 'veh') continue;
-    damageVeh(S, v, base * k, b.by ?? -1, ev, b.kind);
+    damageVeh(S, v, base * k, b.by ?? -1, ev, b.kind, b.x, b.z);
+    blastGlass(S, v, b.x, b.y, b.z, Math.min(R, 3.5), ev);
   }
 }
 // 弾が車に当たった
-export function bulletVeh(S, v, dmg, by, ev, cal) {
+export function bulletVeh(S, v, dmg, by, ev, cal, hx, hz) {
   const sh = S.byId[by];
   if (sh && sh.team === v.team && S.war && !S.rules.ff) return;
   // 12.7mm（銃座の機関銃）は車を 3 倍傷める
-  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1), by, ev, 'bullet');
+  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1), by, ev, 'bullet', hx, hz);
 }
 // 描く・HUD 用: 車の速さ km/h
 export const kmh = (v) => Math.round(Math.abs(v.spd) * 3.6);
@@ -854,7 +967,7 @@ export function shellHit(S, b, h, x, y, z, ev) {
   const sh = S.byId[b.owner];
   // 徹甲: 爆発しない。車へ大きな傷・人は倒れる・世界は当たった印だけ
   if (P.kinetic) {
-    if (h && h.kind === 'veh' && h.v) { if (!(sh && sh.team === h.v.team && !S.rules.ff)) damageVeh(S, h.v, P.vdmg, b.owner, ev, b.shell); ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 0, nz: -b.vz, m: 3, k: 'veh', pen: false, o: b.owner, w: b.wid }); }
+    if (h && h.kind === 'veh' && h.v) { if (!(sh && sh.team === h.v.team && !S.rules.ff)) damageVeh(S, h.v, P.vdmg, b.owner, ev, b.shell, x, z); ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 0, nz: -b.vz, m: 3, k: 'veh', pen: false, o: b.owner, w: b.wid }); }
     else if (h && h.kind === 'actor' && h.a && h.a.alive && (!sh || h.a.team !== sh.team)) VH.dmg(S, h.a, P.direct, sh, 'chest', b.vx * 0.001, b.vz * 0.001, ev, 'blast');
     else ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 1, nz: -b.vz, m: 1, k: 'shell', pen: false, o: b.owner, w: b.wid });
     S.blasts.push({ x, y, z, r: 1.2, dmg: 20, fall: 1.5, kind: 'apimp', by: b.owner, t: 0 });

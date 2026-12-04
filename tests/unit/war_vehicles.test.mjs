@@ -5,7 +5,7 @@ import { createGame, step } from '../../src/engine/engine.js';
 import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
@@ -223,6 +223,42 @@ test('座った体: 腰は床から 0.47m、足は前へ曲がる。運転は両
   ok(Z(7) > 0.25 && Z(10) > 0.25 && Y(7) > 0.7 && Y(10) > 0.7, '両手は前（ハンドル） ' + [Z(7), Y(7), Z(10), Y(10)].map(n => n.toFixed(2)).join(','));
   for (let k = 0; k < 4; k++) step(G, { [me.id]: idle(me, { act: [{ a: 'vehSeat' }] }) });
   const p2 = poseInput(me); eq(p2.seat, 3, '荷台'); ok(p2.hold !== 'none', '銃を持つ ' + p2.hold);
+});
+
+test('運転する体（12-04 03:43）: 手はハンドルの縁・バギーの握りをつかんだまま切れといっしょに動く。右足はアクセル・ブレーキを踏む', () => {
+  const P = new Float32Array(NBONE * 12), at = (b) => [P[b * 12], P[b * 12 + 1], P[b * 12 + 2]];
+  const pose = (o) => { computePose({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, h: 1.8, state: 'normal', hold: 'none', stance: 0, ...o }, P); return { L: at(7), R: at(10), fR: at(16) }; };
+  const near = (a, b, tol) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < tol;
+  // 車のハンドル: 輪の縁（世界の向きの輪の面）の上にあり、右へ切ると左手は上へ
+  const Wd = wheelOf(VEH.humvee), sd = VEH.humvee.seats[0];
+  for (const st of [-1, 0, 1]) {
+    const q = pose({ seat: 1, steer: st }), c = [Wd.c[0] - sd.x, Wd.c[1] - sd.y, Wd.c[2] - sd.z];
+    for (const h of [q.L, q.R]) { const d = [h[0] - c[0], h[1] - c[1], h[2] - c[2]], r = Math.hypot(d[0], d[1], d[2]); ok(Math.abs(r - Wd.r) < 0.03, `手は縁の上 ${st} ${r.toFixed(3)}`); }
+  }
+  ok(pose({ seat: 1, steer: 1 }).L[1] > pose({ seat: 1, steer: 0 }).L[1] + 0.05, '右へ切ると左手が上がる');
+  // バギー: 握り（BAR）の上。右へ切ると左手が前・右手が手前
+  const sq = VEH.quad.seats[0], qa = -VEH.quad.steer * 0.8;
+  for (const st of [-1, 0, 1]) {
+    const q = pose({ seat: 4, steer: st }), a = qa * st;
+    const gL = [BAR.c[0] + BAR.grip * Math.cos(a) - sq.x, BAR.c[1] - sq.y, BAR.c[2] - BAR.grip * Math.sin(a) - sq.z];
+    const gR = [BAR.c[0] - BAR.grip * Math.cos(a) - sq.x, BAR.c[1] - sq.y, BAR.c[2] + BAR.grip * Math.sin(a) - sq.z];
+    ok(near(q.L, gL, 0.03) && near(q.R, gR, 0.03), `バギーの握り ${st} ` + q.L.map(n => n.toFixed(2)) + ' / ' + gL.map(n => n.toFixed(2)));
+  }
+  // 右足: アクセルで前・下へ、ブレーキで左（+x）へ
+  const f0 = pose({ seat: 1, thr: 0 }).fR, fg = pose({ seat: 1, thr: 1 }).fR, fb = pose({ seat: 1, thr: -1 }).fR;
+  ok(fg[2] > f0[2] + 0.03 && fg[1] < f0[1], 'アクセルを踏む ' + f0.map(n => n.toFixed(2)) + ' → ' + fg.map(n => n.toFixed(2)));
+  ok(fb[0] > f0[0] + 0.06, 'ブレーキへずらす ' + fb.map(n => n.toFixed(2)));
+  // 試合の中: 運転すると切れと踏み込みが体へ届く
+  const G = game(), S = G.S, me = S.actors[0], v = S.veh.find(q => q.team === me.team && q.type === (me.team === 0 ? 'humvee' : 'tigr'));
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  for (let i = 0; i < 20; i++) step(G, { [me.id]: idle(me, { mz: 1, mx: 1 }) });
+  const p = poseInput(me);
+  ok(p.seat === 1 && p.steer > 0.5 && p.thr > 0.5, `切れ ${p.steer.toFixed(2)}・踏み込み ${p.thr.toFixed(2)}`);
+  for (let i = 0; i < 40; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
+  for (let i = 0; i < 2; i++) step(G, { [me.id]: idle(me, { mz: -1 }) });
+  ok(v.spd > 0.3 && poseInput(me).thr < -0.5, '進んでいる時に後ろを入れるとブレーキ ' + poseInput(me).thr.toFixed(2) + ' ' + v.spd.toFixed(2));
+  for (let i = 0; i < 300 && v.spd > -0.5; i++) step(G, { [me.id]: idle(me, { mz: -1 }) });
+  ok(v.spd < -0.3 && poseInput(me).thr > 0.5, '止まってから後ろへはアクセル ' + poseInput(me).thr.toFixed(2) + ' ' + v.spd.toFixed(2));
 });
 
 test('機関銃の車（第 2 段）: 5 席（銃座 1）。銃座は撃つ人の向きへ回り（速さに上限）、550 発/分で撃つ。撃ち続けると 9 秒ほどで焼けて止まり、冷めると撃てる', () => {
@@ -609,4 +645,45 @@ test('車の上に乗る（03:40）: 乗り越えのボタンでボンネット�
   ok(got, '跳んでからなら届く');
   run(G, 60, () => ({ [me.id]: idle(me) }));
   ok(me.y - apc.y > 1.9, '装甲車の上 ' + (me.y - apc.y).toFixed(2));
+});
+
+test('窓（03:41）: 防弾ガラスは小銃の弾を止めてひびが入り、5 発で割れる。割れた窓からは中の人に当たる。12.7mm は 1 発で 3 発分。爆発が近いと割れる。戦車は後ろ 3 倍・前 半分', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team);
+  for (const b of S.actors) if (b !== me && b !== foe) { b.alive = false; b.dead = true; }
+  const v = S.veh.find(q => q.team === me.team && q.type === (me.team === 0 ? 'humvee' : 'tigr')), D = VEH[v.type];
+  for (const q of S.veh) if (q !== v) q.z += 80;
+  putBy(G, me, v, 2.6); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.seat === 0, '運転');
+  // 運転席の横の窓（左の窓。+x が左）の真ん中
+  const wi = D.win.findIndex(w => w.n[0] > 0.9), W = D.win[wi].p;
+  const c = vehToWorld(v, W[0][0], (W[0][1] + W[2][1]) / 2, (W[0][2] + W[1][2]) / 2 + 0.25);
+  const lx = Math.cos(v.yaw), lz = -Math.sin(v.yaw);
+  foe.x = v.x + lx * 12; foe.z = v.z + lz * 12; foe.y = heightAt(G.w, foe.x, foe.z);
+  run(G, 30, () => ({ [foe.id]: idle(foe) }));
+  const aim = () => { const [ex, ey, ez] = eyeOf(S, foe); return { yaw: Math.atan2(c[0] - ex, c[2] - ez), pitch: Math.atan2(c[1] - ey, Math.hypot(c[0] - ex, c[2] - ez)) }; };
+  const hp0 = me.hp; let ev = [], cracks = [];
+  for (let i = 0; i < 240 && v.gl[wi] < GLASS.hp; i++) {
+    const q = aim(); foe.yaw = q.yaw; foe.pitch = q.pitch; const wpn = foe.inv.w[foe.ws.slot]; if (wpn.mag < 3) { wpn.mag = wpn.cap; foe.ws.st = 'ready'; }
+    const e2 = step(G, { [foe.id]: idle(foe, { ...q, fire: i % 20 < 2, ads: true }) }); ev.push(...e2);
+    for (const e of e2) if (e.e === 'vglass') cracks.push(e.k);
+  }
+  ok(cracks.length >= 2 && cracks[0] === 1, 'ひびが 1 発ずつ進む ' + cracks.join(','));
+  ok(v.gl[wi] >= GLASS.hp, '割れた');
+  ok(me.hp === hp0 || cracks.length >= 5, '割れるまでは守られる');
+  const hpb = me.hp;
+  for (let i = 0; i < 120 && me.hp === hpb && me.alive; i++) { const q = aim(); foe.yaw = q.yaw; foe.pitch = q.pitch - 0.02; const wpn = foe.inv.w[foe.ws.slot]; if (wpn.mag < 3) { wpn.mag = wpn.cap; foe.ws.st = 'ready'; } step(G, { [foe.id]: idle(foe, { ...q, pitch: q.pitch - 0.02, fire: i % 20 < 2, ads: true }) }); }
+  ok(me.hp < hpb || !me.alive || me.down, '割れた窓から中の人に当たる ' + me.hp);
+  // 12.7mm は 1 発で 3 発分
+  v.gl.fill(0); const e3 = []; glassHit(S, v, 0, '50bmg', e3, v.x, v.y, v.z); eq(v.gl[0], 3, '12.7mm は 3');
+  // 爆発が近いと割れる（車の前 2m の手榴弾）
+  v.gl.fill(0);
+  S.blasts.push({ x: v.x + Math.sin(v.yaw) * (D.L / 2 + 1), y: v.y + 1.3, z: v.z + Math.cos(v.yaw) * (D.L / 2 + 1), r: 6, dmg: 100, fall: 1.4, kind: 'frag', by: foe.id, t: 0 });
+  run(G, 3, () => ({}));
+  ok(v.gl[0] >= GLASS.hp, '前の窓が割れる');
+  const tk = S.veh.find(q => VEH[q.type].tank);
+  const fwd = [tk.x + Math.sin(tk.yaw) * 4, tk.z + Math.cos(tk.yaw) * 4], back = [tk.x - Math.sin(tk.yaw) * 4, tk.z - Math.cos(tk.yaw) * 4], sideP = [tk.x + Math.cos(tk.yaw) * 2.5, tk.z - Math.sin(tk.yaw) * 2.5];
+  eq(armorK(tk, fwd[0], fwd[1]), 0.5, '戦車の前は半分'); eq(armorK(tk, back[0], back[1]), 3, '後ろは 3 倍'); eq(armorK(tk, sideP[0], sideP[1]), 1, '横はそのまま');
+  eq(armorK(v, fwd[0], fwd[1]), 1, '車は向きで変わらない');
 });

@@ -176,6 +176,8 @@ export function ceilAt(ww, x, z, y) {
 
 // 円（半径 r、高さ y0..y1）が箱・円柱にめり込んでいたら押し出す。戻り値 out = [dx, dz, 当たったか]
 // 上面が足から STEP 以内の箱（段差・床）は押さない（上に乗る）。坂の板の横は箱の壁で囲む前提
+// PO_HITS.on の間は、押し出した箱の番号を PO_HITS.ids へためる（乗り物が倒す物を知るため）
+export const PO_HITS = { on: false, ids: [] };
 export function pushOut(ww, x, z, y0, y1, r, out = [0, 0, 0]) {
   let px = x, pz = z, hit = 0;
   ww.stampN++;
@@ -200,6 +202,7 @@ export function pushOut(ww, x, z, y0, y1, r, out = [0, 0, 0]) {
           if (m === l) px = b.x0 - r; else if (m === rr) px = b.x1 + r; else if (m === f) pz = b.z0 - r; else pz = b.z1 + r;
         }
         hit = 1;
+        if (PO_HITS.on && !PO_HITS.ids.includes(id)) PO_HITS.ids.push(id);
       }
       for (const id of ww.cellCyl[k]) {
         const c = ww.cyls[id];

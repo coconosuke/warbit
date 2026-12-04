@@ -14,7 +14,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
-import { rayVeh, bulletVeh, VH, holdsGun, shellHit } from '../war/vehicles.js';
+import { rayVeh, bulletVeh, VH, holdsGun, shellHit, glassHit, VEH } from '../war/vehicles.js';
 
 const G = 9.81;
 // モードのきまり（engine が入れる）: canDown(S, a)
@@ -48,6 +48,9 @@ export function poseInput(a, o = {}) {
   o.cuffT = a.cuffK || 0;
   // 車の席（12-04）: 1 運転（両手でハンドル）・2 車の中（手はひざ）・3 荷台（銃を持つ）。座った足
   o.seat = a.veh ? (a.seatK || 2) : 0;
+  // 運転している人: ハンドルの切れ（手がハンドルといっしょに回る。12-04 03:43）
+  o.steer = a.veh && (o.seat === 1 || o.seat === 4) ? (a.vSteer || 0) : 0; // placeSeat（vehicles.js）が毎ステップ入れる
+  o.thr = a.veh && (o.seat === 1 || o.seat === 4) ? (a.vThr || 0) : 0;
   if (o.seat) { o.moveX = 0; o.moveZ = 0; o.stance = 0; o.lean = 0; o.air = 0; o.vaultU = -1; }
   return o;
 }
@@ -172,7 +175,7 @@ function stepBullet(S, w, b, dt, ev) {
     if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'mine', m });
   }
   // 乗り物（大規模戦）: 車体と防弾ガラスで止まる（車の中の人には当たらない。荷台の人は外）
-  if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz }); }
+  if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1, b.penV ?? -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz, glass: hv.glass }); }
   hits.sort((p, q) => p.t0 - q.t0);
   // 機関砲の榴弾（装甲車）: 最初に当たった物で爆発して止まる（撃った人の体は抜ける）
   if (b.shell) {
@@ -183,8 +186,13 @@ function stepBullet(S, w, b, dt, ev) {
     if (h.t0 > segL) break;
     const hx = b.x + dx * h.t0, hy = b.y + dy * h.t0, hz = b.z + dz * h.t0;
     if (h.kind === 'veh') {
+      // 窓（防弾ガラス）: 弾は止まり、ひびが進む（12-04 03:41）
+      if (h.glass != null) { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.GLASS, k: 'vglass', pen: false, o: b.owner, w: b.wid }); if (!b.less) glassHit(S, h.v, h.glass, b.cal, ev, hx, hy, hz); return false; }
       ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.METAL, k: 'veh', pen: false, o: b.owner, w: b.wid });
-      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal); }
+      if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal, hx, hz); }
+      // 12.7mm は軽い車（Humvee・Gas Tiger・バギー）の車体を抜ける（推測）: 威力 6 割で中へ（中の人に当たる）。装甲車・戦車は抜けない
+      const VD = VEH[h.v.type];
+      if (b.cal === '50bmg' && b.penV == null && !VD.apc && !VD.tank && !b.less) { b.penV = h.v.id; b.k = (b.k || 1) * 0.6; continue; }
       return false;
     }
     if (h.kind === 'mine') { shootMine(S, h.m, b); ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }

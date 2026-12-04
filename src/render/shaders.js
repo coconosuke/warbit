@@ -195,7 +195,7 @@ void main(){
 }`;
 
 export const WORLD_FS = `
-uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM;
+uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO; flat in float vRoom; flat in float vEmit;
 layout(location=0) out vec4 oCol;
 void main(){
@@ -236,7 +236,22 @@ void main(){
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 refl = mix(uSkyCol * 0.6, uSkyCol * 1.4, fr);
   col = mix(col * 0.35, refl, 0.25 + 0.55 * fr);
-  oCol = vec4(fog(col, vPos, outdoor), 0.22 + 0.5 * fr);
+  float al = 0.22 + 0.5 * fr;
+  // 乗り物の窓のひび（uCrack 0〜1。弾が当たるほど細い線が増えて白く濁る）
+  if (uCrack > 0.0) {
+    vec2 p = vUV * vec2(9.0, 5.0), ci = floor(p), cf = fract(p);
+    float d1 = 9.0, d2 = 9.0;
+    for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
+      vec2 g = vec2(float(xx), float(yy)), o = fract(sin(vec2(dot(ci + g, vec2(127.1, 311.7)), dot(ci + g, vec2(269.5, 183.3)))) * 43758.5453);
+      float d = length(g + o - cf); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+    float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453);
+    float line = (1.0 - smoothstep(0.0, 0.05 + 0.04 * uCrack, d2 - d1)) * step(h, uCrack * 1.25);
+    float c = clamp(line + uCrack * 0.35, 0.0, 1.0);
+    col = mix(col, vec3(0.86, 0.88, 0.9), c * 0.8);
+    al = max(al, c * 0.85);
+  }
+  oCol = vec4(fog(col, vPos, outdoor), al);
 #else
   if (vEmit > 0.0) col += alb * vEmit * uEmitK * 2.2;
   // 一人称の銃と腕: 周りの明るさに合わせて、上からの光・つや・ふちを少し足す（黒い銃の形が分かるように）

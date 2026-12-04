@@ -863,14 +863,15 @@ try {
       await page.keyboard.down('KeyW'); await page.waitForTimeout(2200); await page.keyboard.up('KeyW');
       const mv = await page.evaluate((n) => { const v = window.__app.game.S.veh.find(q => q.id === n.id); return Math.hypot(v.x - n.x, v.z - n.z); }, near);
       await shot('WAR-乗り物-運転');
-      const seatsTxt = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-seats .st')].map(e => e.textContent).join('/'));
-      await tapAt(await center('#hud .hud-seats .st[data-btn="seat1"]'), 82); await page.waitForTimeout(300);
+      // 席: 車の席の見取り図で助手席を押す（12-04 10:53）
+      const seatsTxt = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-seats .sm-s')].map(e => e.getAttribute('aria-label')).join('/'));
+      await tapAt(await center('#hud .hud-seats .sm-s[data-btn="seat1"]'), 84); await page.waitForTimeout(300);
       const seat = await page.evaluate(() => window.__app.game.p.veh && window.__app.game.p.veh.seat);
       await page.waitForTimeout(1500);
       await tapAt(await center('#hud .hb[data-btn="veh"]'), 83); await page.waitForTimeout(600);
       const out = await page.evaluate(() => ({ veh: window.__app.game.p.veh, cls: document.querySelector('#hud').className }));
       rec('WAR BIT', '乗り物: 車のそばで「乗る」→ 運転席・乗り物の HUD（降りるの場所が歩兵と別・撃つボタンを隠す・車の様子・席の一覧）→ W で進む → 席の一覧で助手席へ → 降りる',
-        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1運転/.test(seatsTxt) && /2助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
+        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1 運転/.test(seatsTxt) && /2 助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
         `乗る ${JSON.stringify(b0)}・中 ${JSON.stringify({ ...in1, cls: undefined })}・進んだ ${mv.toFixed(1)}m・席の一覧 ${seatsTxt}・席 ${seat}・降りた ${!out.veh}`);
     }
     // 点（11-19）: 倒した点が照準の下に出る（合計と内訳。続けて入ると足す）。スコア表に点の列

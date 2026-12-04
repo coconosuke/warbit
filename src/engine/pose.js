@@ -212,6 +212,13 @@ export function computePose(p, out) {
     // またがる: 足は左右の足台（少し前）。ひざは外と前へ
     ankL = v3(0.3 * s, footY, 0.1 * s); ankR = v3(-0.3 * s, footY, 0.1 * s);
     kneeHintL = v3(1, 0.5, 1); kneeHintR = v3(-1, 0.5, 1);
+  } else if (sitting && seat === 1) {
+    // 運転席の足（12-04 03:43「座っている体を作り込んで」）: 左足は左の足置き、右足はかかとを床につけてペダルへ。
+    //  アクセル（右寄り）を踏むとつま先が前・下へ、ブレーキはアクセルの左へずらして踏む
+    const th = p.thr || 0, gas = Math.max(0, th), brk = Math.max(0, -th);
+    ankL = v3(D.hipW * s * 1.6, footY + 0.02 * s, 0.4 * s);
+    ankR = v3((-D.hipW * 0.9 + 0.1 * brk) * s, footY + (0.03 - 0.03 * gas - 0.02 * brk) * s, (0.5 + 0.06 * gas + 0.05 * brk) * s);
+    kneeHintL = v3(0.3, 0.6, 1); kneeHintR = v3(-0.05, 0.6, 1);
   } else if (sitting) {
     // 座った足: ひざを曲げて足を前の床に
     ankL = v3(D.hipW * s * 1.25, footY, 0.44 * s); ankR = v3(-D.hipW * s * 1.25, footY, 0.44 * s);
@@ -419,13 +426,21 @@ export function computePose(p, out) {
   } else {
     // 素手の状態
     if (seat === 1) {
-      // 運転: 両手でハンドル（胸の前・少し下。ハンドルの 10 時 10 分）
-      wristL = v3(0.18 * s, 0.9 * s, 0.4 * s); wristR = v3(-0.18 * s, 0.9 * s, 0.4 * s);
-      handDirL = norm(v3(-0.3, 0.5, 1)); handDirR = norm(v3(0.3, 0.5, 1)); elbowHintL = v3(0.8, -1, -0.1); elbowHintR = v3(-0.8, -1, -0.1);
+      // 運転: 両手でハンドルの縁の 10 時と 2 時（12-04 03:43「ハンドルを持つ手やハンドルの動きを作り込んで」）。
+      //  ハンドルは席の前（真ん中 0, 0.86, 0.4・半径 0.19・上へ傾いた輪）。切れ（p.steer）だけ回り、手もいっしょに縁の上を動く
+      const th = (p.steer || 0) * 75 * Math.PI / 180, R = 0.19, rim = (a) => v3(Math.cos(a) * R * s, (0.86 + Math.sin(a) * R * 0.85) * s, (0.4 + Math.sin(a) * R * 0.5) * s);
+      const aL = 30 * Math.PI / 180 + th, aR = 150 * Math.PI / 180 + th;
+      wristL = rim(aL); wristR = rim(aR);
+      // 手の向き: 縁に沿って握る（指は輪の外から内へ）
+      const tng = (a) => norm(v3(-Math.sin(a), Math.cos(a) * 0.85, Math.cos(a) * 0.5));
+      handDirL = norm(add(mul(tng(aL), 0.4), v3(0, 0.3, 0.9))); handDirR = norm(add(mul(tng(aR), -0.4), v3(0, 0.3, 0.9)));
+      elbowHintL = v3(0.8, -1, -0.1); elbowHintR = v3(-0.8, -1, -0.1);
     } else if (seat === 4) {
-      // バギーの運転: 広いハンドルの左右の握り
-      wristL = v3(0.31 * s, 0.84 * s, 0.4 * s); wristR = v3(-0.31 * s, 0.84 * s, 0.4 * s);
-      handDirL = norm(v3(0.2, 0, 1)); handDirR = norm(v3(-0.2, 0, 1)); elbowHintL = v3(1, -0.6, -0.3); elbowHintR = v3(-1, -0.6, -0.3);
+      // バギーの運転: 広いハンドルの左右の握り。ハンドルは柱の上（前 0.38m・席の上 0.68m）で前輪と同じ角度だけ回り（vehicles.js の BAR・quad.steer 0.62 × 0.8）、
+      //  手もいっしょに動く（右へ切ると左手が前へ・右手が手前へ）
+      const qa = -(p.steer || 0) * 0.62 * 0.8, c = Math.cos(qa), sn = Math.sin(qa), G = 0.31;
+      wristL = v3(G * c * s, 0.68 * s, (0.38 - G * sn) * s); wristR = v3(-G * c * s, 0.68 * s, (0.38 + G * sn) * s);
+      handDirL = norm(v3(0.2 * c + sn, 0, c - 0.2 * sn)); handDirR = norm(v3(-0.2 * c + sn, 0, c + 0.2 * sn)); elbowHintL = v3(1, -0.6, -0.3); elbowHintR = v3(-1, -0.6, -0.3);
     } else if (seat === 6) {
       // 銃座: 両手で銃の後ろの取っ手（銃の上下の向きで動く）
       const gp = p.pitch || 0, gy = 1.33 * s - Math.sin(gp) * 0.22, gz = 0.5 * s - Math.cos(gp) * 0.22;

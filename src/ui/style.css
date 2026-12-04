@@ -500,6 +500,22 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 席の一覧（本家の右下の席の一覧・F1〜F8）: 押すとその席へ。自分の席は明るく、ほかの人の席は暗く押せない */
 .hud-seats { position: absolute; display: none; gap: 4px; pointer-events: none; font-family: var(--f-body); white-space: nowrap; }
 #hud.inveh .hud-seats, #hud.openveh .hud-seats, #hud.editing .hud-seats { display: flex; }
+.hud-seats { flex-direction: column; align-items: center; }
+.hud-seats .sm-t { pointer-events: auto; display: flex; align-items: center; gap: 5px; padding: 4px 9px 4px 7px; border-radius: 15px; background: rgba(8,12,18,.6); color: #e8ecef; font-size: 12px; border: 1px solid rgba(255,255,255,.22); }
+.hud-seats .sm-t b { font-size: 13px; color: #9fd0ff; }
+.hud-seats .sm-t svg { width: 16px; height: 16px; }
+.hud-seats .sm-t i { font-style: normal; font-size: 11px; opacity: .7; }
+/* 席の見取り図: 箱の大きさは決めておき、図は箱の下に寄せる（車の長さが違っても、下の乗り物の様子の欄と重ならない） */
+.hud-seats { width: 150px; height: 150px; }
+.hud-seats .sm-map { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); pointer-events: none; padding: 13px 8px 8px; border-radius: 10px; background: rgba(8,12,18,.62); border: 1px solid rgba(255,255,255,.16); }
+.hud-seats .sm-car { position: relative; border: 2px solid rgba(210,220,228,.55); border-radius: 12px 12px 6px 6px; background: rgba(255,255,255,.05); }
+.hud-seats .sm-front { position: absolute; left: 50%; top: -11px; width: 0; height: 0; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid rgba(210,220,228,.6); }
+.hud-seats .sm-s { pointer-events: auto; position: absolute; width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(30,40,52,.9); border: 1.5px solid rgba(230,236,240,.8); color: #eef2f5; }
+.hud-seats .sm-s svg { width: 15px; height: 15px; }
+.hud-seats .sm-s b { position: absolute; right: -3px; bottom: -3px; min-width: 13px; height: 13px; border-radius: 7px; background: #20262c; font-size: 11px; line-height: 13px; text-align: center; }
+.hud-seats .sm-s.me { background: rgba(120,190,255,.55); border-color: #cfe8ff; }
+.hud-seats .sm-s.tk { background: rgba(70,110,170,.75); pointer-events: none; opacity: .8; }
+.hud-seats .sm-s.tk.sq { background: rgba(58,150,82,.85); }
 .hud-seats .st { pointer-events: auto; display: flex; align-items: baseline; gap: 4px; padding: 4px 7px; border-radius: 5px; background: rgba(8,12,18,.55); color: #e8ecef; font-size: 11px; border: 1px solid rgba(255,255,255,.16); }
 .hud-seats .st b { font-size: 12px; opacity: .85; }
 .hud-seats .st.me { background: rgba(120,190,255,.38); border-color: rgba(170,215,255,.85); }

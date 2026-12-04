@@ -31,6 +31,11 @@ export class ActorView {
     this.list = []; // このこまに描く人
     this.items = [];
     this.hidden = new Set(); // 一人称で自分は描かない
+    // 一人称で見える自分の体（12-04 03:43「歩兵の時の自分の体がみえる仕様」）: { id, hide: 隠す骨の番号, cam: 目の位置, back, up, noGun }。
+    //  頭（と首）は目の中に入るので消す。手と銃は一人称の腕（viewmodel）が描くので、歩兵の時は腕も消す。
+    //  歩兵: 下を狙うと体は前へ曲がり目が 0.5m ほど前へ出るので、見える体は上下の向きを up までにして（背すじが立つ）、
+    //  腰が目の back m 後ろに来るよう前後にずらす（下を見ると、ベルト・足・つま先が見える）。胸から上は消す（目が胸の中に入るので）
+    this.self = null;
     this._off = [r.hook('opaque', (rr, f) => this.drawOpaque(f)), r.hook('shadow', (rr, pl) => this.drawShadow(pl))];
   }
   // 試合を出るとき: この見た目の係が作った形（手に持つ物・投げ物・カメラ・ドローン・結束バンド・盾）を GPU から消す
@@ -126,23 +131,37 @@ export class ActorView {
       if (this.hidden.has(a.id)) continue;
       if (!a.alive && !a.dead) continue;
       if (C) { const dx = a.x - C.x, dz = a.z - C.z, d = Math.hypot(dx, dz); if (d > C.d || (d > 8 && dx * sy + dz * cy < d * C.cos)) continue; }
-      const res = computePose(poseInput(a, this.pi), this.bones);
+      const me = this.self && this.self.id === a.id ? this.self : null;
+      const pin = poseInput(a, this.pi);
+      if (me && me.up != null) pin.pitch = Math.max(pin.pitch, me.up);
+      const res = computePose(pin, this.bones);
       const L = this.look(a);
       // 骨の行列はこの人の物を使い回す（毎こま新しく作るとごみが増える）
       let mats = M.get(a.id); if (!mats) M.set(a.id, mats = new Float32Array(NBONE * 16));
       boneMatrices(this.bones, res.s, mats);
+      let matsV = null;
+      if (me) {
+        // 見える形の行列: 隠す骨は大きさ 0（骨の根元の 1 点に縮む）。cam があれば、腰が目の back m 後ろに来るよう体の向きに沿ってずらす
+        matsV = this._selfM || (this._selfM = new Float32Array(NBONE * 16)); matsV.set(mats);
+        for (const b of me.hide) { const m = b * 16; for (let i = 0; i < 11; i++) if (i !== 3 && i !== 7) matsV[m + i] = 0; }
+        if (me.cam) {
+          const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), d = (me.cam[0] - mats[12]) * fx + (me.cam[2] - mats[14]) * fz - (me.back || 0);
+          for (let b = 0; b < NBONE; b++) { matsV[b * 16 + 12] += fx * d; matsV[b * 16 + 14] += fz * d; }
+        }
+      }
       const room = roomOf(w, a.x, a.y + 0.5, a.z);
       let gun = null;
       const wi = curWeapon(a);
-      if (res.gun && wi && a.ws.slot < 2 && !wi.hiddenGun) gun = { wi, f: res.gun };
+      if (me && me.noGun) { /* 一人称の自分: 銃・手に持つ物は一人称の腕が描く */ }
+      else if (res.gun && wi && a.ws.slot < 2 && !wi.hiddenGun) gun = { wi, f: res.gun };
       else if (res.gun && a.ws.slot === 3 && a.inv.long && a.inv.long !== 'none') gun = { long: a.inv.long, f: res.gun };
       // 結束バンド（拘束された人・締めている最中）: 両手首の位置
       let zip = null;
       if (a.cuffed || (a.cuffK || 0) > 0.8) { const b = this.bones, l = 7 * 12, q = 10 * 12; zip = [b[l], b[l + 1], b[l + 2], b[q], b[q + 1], b[q + 2]]; }
       // 手に持った物（投げ物・弾薬箱・医療キット・双眼鏡・大ハンマー・C4・地雷）: 右の手首に（ほかの人から見える）
       let held = null;
-      if (a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
-      this.list.push({ a, L, mats, room, gun, shield: res.shield || null, x: a.x, y: a.y, z: a.z, zip, held });
+      if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
     }
     this.items = S.items.filter(it => !it.gone);
     this.nades = S.nades || [];
@@ -212,7 +231,7 @@ export class ActorView {
       if (e.drone) continue;
       if (!aabbVisible(r.planes, e.x - 1.2, e.y - 0.3, e.z - 1.2, e.x + 1.2, e.y + 2.1, e.z + 1.2)) continue;
       const m = this.people.get(e.L.key);
-      gl.uniformMatrix4fv(P.u.uBones, false, e.mats);
+      gl.uniformMatrix4fv(P.u.uBones, false, e.matsV || e.mats);
       gl.uniform3fv(P.u.uPal, e.L.pal);
       gl.uniform1f(P.u.uRoom, Math.max(0, e.room));
       gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);

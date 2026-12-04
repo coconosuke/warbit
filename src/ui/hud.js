@@ -21,6 +21,29 @@ const svg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || 
 const TEAMCOL = { gold: '#e8b830', red: '#e5483f', blue: '#3d8cf0' };
 const TEAMJA = { gold: '全員', red: '赤', blue: '青' };
 
+// 席の役割の印（d 運転・dg 運転して撃つ・g 撃つ席・c 車長・f 自分の銃で撃てる・p 守られる席）
+const SEAT_ICON = {
+  d: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4.5 12h15M12 12v7.5" stroke="currentColor" stroke-width="2.2"/>',
+  dg: '<circle cx="9" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 14h11" stroke="currentColor" stroke-width="2"/><path d="M13 6h9v2.6h-9z" fill="currentColor"/>',
+  g: '<path d="M3 13h9v-3h4v3h6v2.6h-6v3h-4v-3H3z" fill="currentColor"/>',
+  c: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>',
+  f: '<path d="M3 13h13l2-2h3v3h-3l-1 1H9l-2 4H5l1-4H3z" fill="currentColor"/>',
+  p: '<path d="M12 3l7 3v5.5c0 4.6-3 8-7 9.5-4-1.5-7-4.9-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+};
+const seatIco = (r) => `<svg viewBox="0 0 24 24" aria-hidden="true">${SEAT_ICON[r] || SEAT_ICON.p}</svg>`;
+const SEAT_ROLE = { d: '運転', dg: '運転・砲', g: '射撃', c: '車長', f: '銃が撃てる', p: '守られる' };
+// 席の見取り図（12-04 10:53「1 と 2 の組み合わせ」）: 車を上から見た図（前が上）に席を並べ、役割の印を付ける。いつも出しておく。
+//  並びは実物の左右・前後の順（近い席は同じ列・段）で、席の間は SM_G px あける（実物の比だと Humvee の席が重なって押しにくかった）
+const SM_G = 31;
+const smRanks = (vals) => { const u = []; for (const v of [...vals].sort((a, b) => a - b)) if (!u.length || v - u[u.length - 1] > 0.3) u.push(v); return (v) => { let k = 0; for (let i = 0; i < u.length; i++) if (u[i] <= v + 1e-6) k = i; return k; }; };
+function seatMapHTML(V) {
+  // 列: 左（車の +x）から。段: 前（+z）から
+  const cx = smRanks(V.seats.map(q => -q.x)), cz = smRanks(V.seats.map(q => -q.z));
+  const nx = Math.max(...V.seats.map(q => cx(-q.x))) + 1, nz = Math.max(...V.seats.map(q => cz(-q.z))) + 1;
+  const w = (nx - 1) * SM_G + 38, h = (nz - 1) * SM_G + 40;
+  const seats = V.seats.map((q, i) => `<div class="sm-s${q.mine ? ' me' : q.taken ? ' tk' : ''}${q.sq ? ' sq' : ''}" data-btn="seat${i}" role="button" aria-label="${i + 1} ${q.n}（${SEAT_ROLE[q.role] || ''}${q.who ? '・' + q.who : ''}）" style="left:${19 + cx(-q.x) * SM_G}px;top:${21 + cz(-q.z) * SM_G}px">${seatIco(q.role)}<b>${i + 1}</b></div>`).join('');
+  return `<div class="sm-map"><div class="sm-car" style="width:${w}px;height:${h}px"><i class="sm-front"></i>${seats}</div></div>`;
+}
 export class Hud {
   constructor(stage, root) {
     this.stage = stage; this.root = root;
@@ -538,9 +561,9 @@ export class Hud {
             this.vehEl.classList.toggle('hot', !!V.hot);
             const bi = this.vehEl.querySelector('.bar i'); bi.style.width = Math.round(V.hp * 100) + '%'; bi.classList.toggle('low', V.hp < 0.35);
           }
-          // 席の一覧: 番号・席の名前。自分の席は明るく、ほかの人の席は人の印で押せない
-          const sk = V.seats.map(q => q.n + (q.mine ? 'm' : q.taken ? 't' : 'f')).join('|');
-          if (this.cache.seatsT !== sk) { this.cache.seatsT = sk; this.seatsEl.innerHTML = V.seats.map((q, i) => `<div class="st${q.mine ? ' me' : q.taken ? ' tk' : ''}" data-btn="seat${i}" role="button" aria-label="${q.n}"><b>${i + 1}</b><span>${q.n}</span></div>`).join(''); }
+          // 席の見取り図（12-04 10:53）: 自分の席は明るく、人のいる席は青（分隊は緑）で押せない。空いた席を押すとその席へ
+          const sk = V.vtype + '|' + V.seats.map(q => q.n + (q.mine ? 'm' : q.taken ? 't' + q.who + (q.sq ? 's' : '') : 'f')).join('|');
+          if (this.cache.seatsT !== sk) { this.cache.seatsT = sk; this.seatsEl.innerHTML = seatMapHTML(V); }
         }
       }
       if (this.btn.rally) { const rk = (v.rally ? 1 : 0) + '|' + (v.rally && v.rally.ok ? 1 : 0) + '|' + (v.rally ? v.rally.lb : ''); if (this.cache.rally !== rk) { this.cache.rally = rk; this.btn.rally.classList.toggle('na', !v.rally); this.btn.rally.classList.toggle('dis', !!v.rally && !v.rally.ok); this.btn.rally.querySelector('.lb').textContent = v.rally ? v.rally.lb : ''; } }
@@ -858,7 +881,7 @@ export class Hud {
         const drive = !!q.drive;
         this.vehEl.querySelector('.nm b').textContent = q.cat === 'air' ? 'HELICOPTER' : 'HUMVEE'; this.vehEl.querySelector('.nm span').textContent = drive ? '運転' : '助手';
         this.vehEl.querySelector('.sp').textContent = '42 km/h'; this.vehEl.querySelector('.bar i').style.width = '80%';
-        this.seatsEl.innerHTML = ['運転', '助手', '後ろ左', '後ろ右', '荷台左', '荷台右'].map((n, i) => `<div class="st${(drive ? i === 0 : i === 1) ? ' me' : i === 2 ? ' tk' : ''}"><b>${i + 1}</b><span>${n}</span></div>`).join(''); this.cache.seatsT = null;
+        const D = VEH.humvee; this.seatsEl.innerHTML = seatMapHTML({ open: false, L: D.L, W: D.W, seats: D.seats.map((q, i) => ({ n: q.nm, mine: drive ? i === 0 : i === 1, taken: i === 2, x: q.x, z: q.z, role: q.drive ? 'd' : q.fire ? 'f' : 'p', who: '' })) }); this.cache.seatsT = null;
       }
     };
     onTap(prof, () => { const i = PROFS.findIndex(x => x.id === this.editProf); this.editProf = PROFS[(i + 1) % PROFS.length].id; this.sel = null; for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel'); bar.querySelector('.nm').textContent = '項目を選択'; showProf(); this.layout(); placeBar(); });
