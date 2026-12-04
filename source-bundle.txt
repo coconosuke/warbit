@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-04T06:04:25.378Z）
+HARD ENTRY ソース一式（2026-12-04T06:23:13.010Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 232959
+@@@@ FILE DESIGN.md text 235425
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -557,6 +557,14 @@ HARD ENTRY ソース一式（2026-12-04T06:04:25.378Z）
     - 車の中の一人称（運転席・中の席で「視点」を自分の目に）: 頭だけ消す。ハンドルを握る両手・腕が見え、切るといっしょに回る。荷台・銃座は腕も消す
   - 砲塔のモーターの音のつなぎ目: 輪の終わりで音が切れていた（テスト一式で見つけた）。雑音を輪にして削り、歯車のかみ合いで短く弱まる所を輪の始まりにした
   - 運転席以外の武器（03:46「運転席以外の人が武器を使えるかどうかも確認」）: 本家の資料はない。いまは、銃座・砲手・車長の席、Humvee の荷台とクアッドの後ろ（外に出ている席）は撃てる。車の中の席は撃てない
+- 12-04 WAR BIT 0.1.91（道具・設置物・小さな不具合）:
+  - C4 の起爆（12:13「c4 が手持ち 0 になると再度構えれない…再度 c4 に切り替えて起爆ができない」）: 残りが 0 でも、貼った C4 があれば道具のボタン・道具の円・装備の円から C4 を選べ、起爆装置を持つ（構えのボタンで起爆）。ボタンは薄くならず、円には「起爆」と出る
+  - 爆発物を撃つ（12:15）: 貼った C4 は撃たれると爆発する（敵の弾でも。本家は撃たれたり傷を受けても爆発する。research の 95）。爆発は撃った人の物。近くの爆発（届く距離の半分まで）で誘爆する（0.1 秒あと）。クレイモア・対人地雷は前から撃つと爆発する
+  - 回収（12:15「設置済みの c4 などは回収できるようにしたい」）: 自分が貼った C4・置いたクレイモア・対人地雷の 1.8m 以内に立つと、「拾う」のボタンが「回収」になり、押すと持ち数へ戻る（出撃した時の数まで）。乗り物に貼った C4 も。弾倉が近くにあれば弾倉が先
+  - 持ち主が倒れた後の設置物（12:17）: 今のまま、C4・クレイモア・地雷・弾薬箱・ビーコンは残る（出直した後も自分の C4 を起爆できる）。地雷・クレイモアは 10 分で消え、1 人 4 つまで（5 つめで古い物が消える）。本家の掲示板では「クレイモアは死んでも残る」「置ける数に上限があり、古い物から消える」という声（research の 96）。C4 は本家の資料がない
+  - 弾薬箱を壊せる（12:33「弾薬箱とかも破壊可能に」）: 敵の弾 4 発（1 発 25・耐久 100。推測）か、近くの爆発で壊れる。味方の弾では壊れない。ビーコン（12:33「ビーコン破壊できない」）は前から敵の弾 3〜4 発・爆発で壊れる。味方の弾では壊れない（同士討ちが無いので）
+  - 運転席・中の席のリロードのボタン（12:20）: 銃が使えない席（運転・中の席・砲手・車長）では出さない。外に出ている席（荷台・バギーの後ろ）は出す
+  - 出撃した直後の色の薄さ（12:24「意図的？無くして」）: 倒れた時に色を抜く効果が、出撃の画面の間は減らず、出た直後に残っていた。生きている間は 0 にした
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -711,14 +719,14 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 229873
+@@@@ FILE src/app/game.js text 231264
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
 import { curWeapon, curW, ammoCount, makeWeapon, magCap, createActor } from '../engine/actor.js';
-import { contextOf, OP_NAME, doorOps, personOps, personPoint } from '../engine/interact.js';
+import { contextOf, OP_NAME, doorOps, personOps, personPoint, myC4 } from '../engine/interact.js';
 import { WAR_DOWN_T } from '../engine/status.js';
-import { spreadDeg, magNear, attMods } from '../engine/weapon.js';
+import { spreadDeg, magNear, depNear, attMods } from '../engine/weapon.js';
 import { warGun } from '../war/guns.js';
 import { vaultPlan, PRONE_TURN } from '../engine/move.js';
 import { depSpot, DEP_WHY } from '../engine/deploy.js';
@@ -1526,7 +1534,8 @@ export class Match {
   }
   _gearMenu(e) {
     const p = this.p;
-    const items = p.inv.gear.filter(g => g.n > 0).map(g => ({ label: GEAR[g.id].name.replace(/（.*）/, ''), sub: '×' + g.n, go: () => { this.gearSel = g.id; if (GEAR[g.id].kind === 'nade' || GEAR[g.id].kind === 'spray' || GEAR[g.id].kind === 'heal') this.acts.push({ a: 'gear', id: g.id }); } }));
+    const det = myC4(this.S, p).length > 0;
+    const items = p.inv.gear.filter(g => g.n > 0 || (g.id === 'c4' && det)).map(g => ({ label: GEAR[g.id].name.replace(/（.*）/, ''), sub: g.n > 0 ? '×' + g.n : '起爆', go: () => { this.gearSel = g.id; if (GEAR[g.id].kind === 'nade' || GEAR[g.id].kind === 'spray' || GEAR[g.id].kind === 'heal') this.acts.push({ a: 'gear', id: g.id }); } }));
     if (p.inv.long && p.inv.long !== 'none' && LONG[p.inv.long]) {
       const L = p.inv.long, on = L === 'shield' ? p.ws.slot === 1 : p.ws.slot === 3;
       const sub = L === 'm320' && p.inv.m320 ? '弾 ' + (p.inv.m320.flash + p.inv.m320.stinger + p.inv.m320.cs) : L === 'rpg' && p.inv.rpg ? '×' + (p.inv.rpg.in + p.inv.rpg.n) : on ? '銃に戻す' : '構える';
@@ -1570,8 +1579,9 @@ export class Match {
     const isNade = (id) => id && id !== '@long' && GEAR[id] && GEAR[id].kind === 'nade';
     if (held && (kind === 'nade') === isNade(held) && held !== 'bandage') { this.acts.push({ a: 'switch', slot: p.ws.prev >= 0 && p.ws.prev < 2 ? p.ws.prev : 0 }); return; }
     let id = kind === 'nade' ? this.nadeSel : this.gadSel;
-    const nOf = (q) => q === '@long' ? 1 : ((p.inv.gear.find(x => x.id === q) || { n: 0 }).n);
-    if (!id || nOf(id) <= 0) { for (const c of this._slotIds(kind)) { const it = this._slotItem(c); if (it && (it.n == null || it.n > 0)) { id = it.id; break; } } }
+    // C4 は残りが 0 でも、貼った物があれば持てる（起爆装置）
+    const nOf = (q) => q === '@long' ? 1 : q === 'c4' && myC4(this.S, p).length ? 1 : ((p.inv.gear.find(x => x.id === q) || { n: 0 }).n);
+    if (!id || nOf(id) <= 0) { for (const c of this._slotIds(kind)) { const it = this._slotItem(c); if (it && (it.n == null || nOf(it.id) > 0)) { id = it.id; break; } } }
     if (!id || nOf(id) <= 0) return;
     if (kind === 'nade') this.nadeSel = id; else this.gadSel = id;
     if (id === '@long') this.acts.push({ a: 'long' }); else this.acts.push({ a: 'gear', id });
@@ -1581,7 +1591,8 @@ export class Match {
     const p = this.p; if (!p.alive) return;
     const items = this._slotIds(kind).map(c => {
       const it = this._slotItem(c); if (!it) return null;
-      return { label: it.lb, sub: it.n == null ? '' : '×' + it.n, disabled: it.n === 0, go: () => {
+      const det = it.id === 'c4' && it.n === 0 && myC4(this.S, p).length > 0;
+      return { label: it.lb, sub: it.n == null ? '' : det ? '起爆' : '×' + it.n, disabled: it.n === 0 && !det, go: () => {
         if (kind === 'nade') this.nadeSel = it.id; else this.gadSel = it.id;
         if (it.id === '@long') { if (p.ws.slot !== 3) this.acts.push({ a: 'long' }); } else this.acts.push({ a: 'gear', id: it.id });
       } };
@@ -1596,25 +1607,28 @@ export class Match {
     for (const kind of ['nade', 'gad']) {
       const id = kind === 'nade' ? this.nadeSel : this.gadSel;
       const it = id ? this._slotItem(id === '@long' ? 'long' : id) : null;
-      out[kind] = it ? { lb: it.lb, n: it.n, dis: it.n === 0, on: held === id } : { lb: '', n: null, dis: true, on: false };
+      const det = !!it && it.id === 'c4' && it.n === 0 && myC4(this.S, p).length > 0; // 残り 0 でも貼った C4 があれば押せる（起爆装置）
+      out[kind] = it ? { lb: it.lb, n: it.n, dis: it.n === 0 && !det, on: held === id } : { lb: '', n: null, dis: true, on: false };
     }
     const b = p.inv.gear.find(x => x.id === 'bandage'), rt = b && b.n > 0 ? this._reviveTgt() : null;
     out.heal = { lb: rt ? '起こす' : '包帯', n: b ? b.n : 0, dis: !b || b.n <= 0, on: held === 'bandage' || !!rt };
     return out;
   }
-  // 拾う・引きずる・離す（大規模戦の「拾う」のボタンとキーボードの V）: 引きずっていれば離す、近くに倒れた味方がいれば引きずる、でなければ弾倉を拾う
+  // 拾う・引きずる・離す（大規模戦の「拾う」のボタンとキーボードの V）: 引きずっていれば離す、近くに倒れた味方がいれば引きずる、でなければ弾倉を拾う。
+  //  弾倉が無く、自分の貼った C4・置いた地雷が近くにあれば回収（12-04 12:15）
   _ctxUse() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return;
     if (p.drag != null) { this.acts.push({ a: 'op', k: 'person', id: p.drag, op: 'drag' }); return; }
     const rt = this._reviveTgt();
     if (rt) { this.acts.push({ a: 'op', k: 'person', id: rt.id, op: 'drag' }); return; }
     if (magNear(S, p)) this.acts.push({ a: 'pickmag' });
+    else if (depNear(S, p)) this.acts.push({ a: 'pickdep' });
   }
   _ctxView() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return null;
     if (p.drag != null) return 'drop';
     if (this._reviveTgt()) return 'drag';
-    return magNear(S, p) ? 'pick' : null;
+    return magNear(S, p) ? 'pick' : depNear(S, p) ? 'dep' : null;
   }
   // 起こせる倒れた味方（大規模戦）: 自分が立っていて、1.8m 以内（横たわった胴の点から。エンジンは 1.9m まで届く）の倒れた味方のうち、近くて前にいる人
   _reviveTgt() {
@@ -1946,7 +1960,10 @@ export class Match {
         case 'req': if (S.war && e.team === p.team) this._onReq(e); break;
         case 'reqDone': if (S.war && e.to === me) { const b = S.byId[e.id]; hud.feed(`<b style="color:#8fe08a">${nm(b)}</b>: ${e.k === 'ammo' ? '弾薬箱を置いたぞ' : '治療完了'}`, 'ok'); au.ui('radio'); } break;
         case 'score': if (e.id === me && S.war) this._score(e); break;
-        case 'ammoBox': if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
+        // 回収した C4・地雷（12-04 12:15）
+        case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
+        case 'ammoBox': if (e.k === 'gone' && e.broke) { fx.debris(e.x, e.y + 0.2, e.z, [0.3, 0.36, 0.2]); au.sfx('impMetal', [e.x, e.y + 0.2, e.z], { vol: 1, rate: 0.8 }); if (e.by === me) hud.feed('敵の弾薬箱を壊した', 'ok'); break; }
+          if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
         case 'medkit': if (e.id === me) { au.sfx('bandage', null, { vol: 0.35, rate: 1.2 }); const t = S.byId[e.tgt]; (S.war ? () => {} : hud.feed.bind(hud))(t === p ? `自分を手当て（体力 ${e.hp}）` : `${t ? t.name : '仲間'} を手当て（体力 ${e.hp}）`, 'ok'); } else if (e.tgt === me) (S.war ? () => {} : hud.feed.bind(hud))(`${S.byId[e.id] ? S.byId[e.id].name : '衛生'} が手当てしている（体力 ${e.hp}）`, 'ok'); break;
         case 'resupply': if (e.id === me) { au.ui('pickup'); (S.war ? () => {} : hud.feed.bind(hud))(e.g ? `${e.g === 'rpg' ? 'RPG-7 の弾' : GEAR[e.g] ? GEAR[e.g].name.replace(/（.*）/, '') : ''}を補給した` : `弾倉を補給した（+${e.n}発）`, 'ok'); } break;
         case 'magDrop': au.sfx('magOut', [e.x, e.y + 0.1, e.z], { vol: 0.5, rate: 0.8 }); break;
@@ -2505,7 +2522,8 @@ export class Match {
     const frac = (p.hp || 0) / (p.maxHp || 100);
     const hpK = alive ? Math.max(0, Math.min(1, (0.4 - frac) / 0.3)) : 0; // 体力40%から下で増え、10%で最大
     this.hpK = hpK;
-    this.deathK = Math.max(0, (this.deathK || 0) - dt / 2.5);
+    // 倒れた時の色の抜け: 生きている間は 0（12-04 12:24「リスポーンした直後色味が薄い…無くして」。出撃の画面の間は減らないので、出た直後に残っていた）
+    this.deathK = alive ? 0 : Math.max(0, (this.deathK || 0) - dt / 2.5);
     this.heat = Math.max(0, (this.heat || 0) - dt / 14);
     // 最後の1人（攻守のモードの行動中。味方が全員倒れ、相手が残っている）
     let clutch = false;
@@ -7875,7 +7893,7 @@ function search(S, w, a, inp, dt, o, people) {
   return true;
 }
 
-@@@@ FILE src/engine/ammobox.js text 6356
+@@@@ FILE src/engine/ammobox.js text 7220
 // 弾薬箱（大規模戦）: 援護は大きい弾薬箱 ×2、突撃は小さい弾薬箱 ×1。手に持って引き金で足もとの前へ置く（拾えない）。
 // 味方（人）が近く（2m）に立っていると、0.8 秒ごとに弾倉を1本ずつ補給する（スマホ向けに、見て押すのではなく近くにいれば補給）。
 // 主の銃と拳銃はかわるがわる。包帯・投げ物・道具は 4 秒ごとに枠ごと1つ。
@@ -7883,7 +7901,21 @@ function search(S, w, a, inp, dt, o, people) {
 // 中身がなくなるか、4 分で消える。置いた人以外に補給すると、置いた人に点（1本 10。推測）。research/WARBIT.md §32
 import { magCap } from './actor.js';
 
-export const AMMOBOX = { big: 244, small: 150, r: 2.0, every: 0.8, life: 240, pts: 10 };
+export const AMMOBOX = { big: 244, small: 150, r: 2.0, every: 0.8, life: 240, pts: 10, hp: 100, bullet: 25 };
+// 壊れる（12-04 12:33「弾薬箱とかも破壊可能に」）: 敵の弾 4 発（1 発 25。推測）か、近くの爆発で壊れる。味方の弾では壊れない
+export function ammoHitR(b) { return b.big ? 0.3 : 0.23; }
+export function hitAmmo(S, b, dmg, by, ev, x, y, z) {
+  if (!b || b.left <= 0) return;
+  const sh = S.byId[by]; if (sh && sh.team === b.team) return;
+  b.hp = (b.hp ?? AMMOBOX.hp) - dmg;
+  if (b.hp > 0) return;
+  const L = S.ammo || [], i = L.indexOf(b); if (i >= 0) L.splice(i, 1);
+  if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id, broke: true, by, x: b.x, y: b.y, z: b.z });
+}
+export function blastAmmo(S, x, y, z, R, by, ev) {
+  if (!S.ammo || !S.ammo.length) return;
+  for (const b of S.ammo.slice()) if (Math.hypot(b.x - x, b.y + 0.17 - y, b.z - z) < Math.max(2.5, R)) hitAmmo(S, b, 999, by, ev);
+}
 // 救急（包帯）と投げ物・RPG の弾も補給する（BattleBit の重い弾薬箱: 救急 100・投げ物 50・重い道具 100。小さい箱は救急 40 だけ）。
 //  包帯・投げ物は 1つ 25、RPG は 1 発 40（Wiki の補給の重さ）。4 秒に1つ
 export const AIDBOX = { aid: 100, thr: 50, gad: 100, aidSmall: 40, cost: 25, rpg: 40, c4: 20, every: 4 };
@@ -8115,7 +8147,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 38731
+@@@@ FILE src/engine/combat.js text 40245
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -8132,6 +8164,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
+import { AMMOBOX, hitAmmo, ammoHitR } from './ammobox.js';
 import { rayVeh, bulletVeh, VH, holdsGun, shellHit, glassHit, VEH } from '../war/vehicles.js';
 
 const G = 9.81;
@@ -8292,6 +8325,18 @@ function stepBullet(S, w, b, dt, ev) {
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, m.x, m.y + 0.06, m.z, m.kind === 'clay' ? 0.14 : 0.12);
     if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'mine', m });
   }
+  // 弾薬箱（大規模戦）: 敵の弾だけ当たる。弾はそこで止まる
+  if (S.ammo && S.ammo.length) for (const q of S.ammo) {
+    if (q.team === b.team) continue;
+    const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, q.x, q.y + 0.17, q.z, ammoHitR(q));
+    if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'abox', q });
+  }
+  // 貼った C4（大規模戦）: 撃たれると爆発する（本家: 撃たれたり傷を受けても爆発。research の 95）。どちらの側の弾でも。弾はそこで止まる
+  if (S.war && S.nades && S.nades.length) for (const n of S.nades) {
+    if (n.type !== 'c4' || !n.rest || n.t >= n.fuse) continue;
+    const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, n.x, n.y, n.z, 0.08);
+    if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'c4', n });
+  }
   // 乗り物（大規模戦）: 車体と防弾ガラスで止まる（車の中の人には当たらない。荷台の人は外）
   if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1, b.penV ?? -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz, glass: hv.glass }); }
   hits.sort((p, q) => p.t0 - q.t0);
@@ -8313,6 +8358,9 @@ function stepBullet(S, w, b, dt, ev) {
       if (b.cal === '50bmg' && b.penV == null && !VD.apc && !VD.tank && !b.less) { b.penV = h.v.id; b.k = (b.k || 1) * 0.6; continue; }
       return false;
     }
+    // 撃たれた C4: 次のステップで爆発。爆発は撃った人の物（敵の C4 を撃てば、そばの敵が傷つく。推測）
+    if (h.kind === 'abox') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'rally', pen: false, o: b.owner, w: b.wid }); if (!b.less) hitAmmo(S, h.q, AMMOBOX.bullet, b.owner, ev, hx, hy, hz); return false; }
+    if (h.kind === 'c4') { if (!b.less) { h.n.t = h.n.fuse; h.n.by = b.owner; h.n.team = b.team; } ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }
     if (h.kind === 'mine') { shootMine(S, h.m, b); ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }
     if (h.kind === 'rally') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'rally', pen: false, o: b.owner, w: b.wid }); hitRally(S, h.r, RALLY.bullet, b.owner, ev, hx, hy, hz); return false; }
     if (h.kind === 'cam') { breakCamAt(S, h.i, b.owner, ev, hx, hy, hz); b.pen -= 40; b.k = Math.max(0.05, b.pen / b.pen0); if (b.pen <= 0) return false; continue; }
@@ -9096,7 +9144,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.90';
+export const VERSION = '0.1.91';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -10374,7 +10422,7 @@ export function load(o) {
 }
 export { CS, LH };
 
-@@@@ FILE src/engine/interact.js text 69363
+@@@@ FILE src/engine/interact.js text 69583
 // 調べる・使う: 見ている物（扉・人・落ちている物・爆弾・壁）と、そのときできる操作。時間のかかる動作の進み。
 import { placeAmmo } from './ammobox.js';
 import { placeMine } from './mines.js';
@@ -11216,7 +11264,8 @@ function selectGear(S, a, id, ev) {
   const G = GEAR[id];
   if (!G) return;
   const g = a.inv.gear.find(x => x.id === id);
-  if (!g || g.n <= 0) { ev.push({ e: 'deny', id: a.id, why: 'nogear' }); return; }
+  // C4 は残りが 0 でも、貼った物があれば持てる（起爆装置。12-04 12:13「c4 が手持ち 0 になると再度構えれない…起爆ができない」）
+  if (!g || (g.n <= 0 && !(id === 'c4' && myC4(S, a).length))) { ev.push({ e: 'deny', id: a.id, why: 'nogear' }); return; }
   // 回復の道具は、体力が満タンで血も止まっているときは使えない（11-13 20:50。道具が変わっても同じ）
   if (G.kind === 'heal') { if (a.act) return; if (!needsHeal(a)) { ev.push({ e: 'deny', id: a.id, why: 'fullhp' }); return; } if (g.n > 0) { g.n--; a.act = { k: 'bandage', t: 0, dur: ACT_T.bandage * (S.war && a.warCls === 'medic' ? 0.5 : 1), kind: 'self', id: a.id, still: false, noAds: true, x: a.x, z: a.z, pose: 'bandage', tgt: null }; ev.push({ e: 'act', id: a.id, k: 'bandage', dur: ACT_T.bandage }); } return; }
   if (G.kind === 'nade' || G.kind === 'spray' || G.kind === 'deploy' || G.kind === 'ammo' || G.kind === 'medkit' || G.kind === 'binoc' || G.kind === 'hammer' || G.kind === 'c4' || G.kind === 'mine') {
@@ -15890,7 +15939,7 @@ function pushLeaves(S, w, a, vx, vz, dt) {
   }
 }
 
-@@@@ FILE src/engine/nades.js text 22451
+@@@@ FILE src/engine/nades.js text 22957
 // 投げ物と爆発: 閃光・スティンガー・CSガス・罠（破片）・C2・壁用の爆破薬。ガスの雲。
 import { raycast, los, CS, LH, levelOfY, NB } from './world.js';
 import { hrand } from './rng.js';
@@ -15900,6 +15949,7 @@ import { M, MATS } from './data/materials.js';
 import { blastBars } from './barricade.js';
 import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
+import { blastAmmo } from './ammobox.js';
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
@@ -16195,8 +16245,11 @@ export function stepBlasts(S, w, dt, ev) {
     blastDeps(S, w, b.x, b.y, b.z, b.kind === 'c2' ? 2.4 : b.kind === 'frame' ? 2.0 : 1.7, ev, b.by ?? -1);
     // 集合地点（大規模戦）
     blastRallies(S, b.x, b.y, b.z, (b.r || 4) * 0.6, b.by ?? -1, ev);
+    blastAmmo(S, b.x, b.y, b.z, (b.r || 4) * 0.5, b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
     blastMines(S, b.x, b.y, b.z, b.r || 4, b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
+    // 貼った C4 の誘爆（本家: 傷を受けても爆発する。research の 95）: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
+    if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
     if (w.war && (b.kind === 'rpg' || b.kind === 'c4')) {
       // C4 はコンクリートも 1 回で、穴も大きい（2m）
@@ -16966,7 +17019,7 @@ export function stepStatus(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/weapon.js text 32852
+@@@@ FILE src/engine/weapon.js text 34498
 // 銃の動き: 撃つ・弾倉（1本ずつ残弾）・通常/速いリロード・1発ずつ込める・ポンプ・持ち替え・反動（BattleBit式）・散らばり
 import { WEAPONS, AMMO, ATTACH, zoomsOf, zoomOf, swayOf, isSupp } from './data/weapons.js';
 import { LONG, HAND_LONG, GEAR } from './data/equipment.js';
@@ -17147,6 +17200,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
     else if ((ac.a === 'zoom' || (ac.a === 'mode' && ac.zoom === true)) && W && wi && zoomsOf(wi.att)) { const zs = zoomsOf(wi.att); wi.zi = ((wi.zi || 0) + 1) % zs.length; ev.push({ e: 'zoom', id: a.id, z: zs[wi.zi], sight: wi.att.sight }); }
     else if (ac.a === 'mode' && W && wi && W.modes.length > 1 && ws.st === 'ready') { wi.mode = (wi.mode + 1) % W.modes.length; ev.push({ e: 'fmode', id: a.id, m: W.modes[wi.mode] }); }
     else if (ac.a === 'pickmag') pickMagNear(S, a, ev);
+    else if (ac.a === 'pickdep') pickDepNear(S, a, ev);
     else if (ac.a === 'light' && wi && (wi.att.light || wi.att.laser)) { wi.lightOn = !wi.lightOn; ev.push({ e: 'lightsw', id: a.id, on: wi.lightOn }); }
   }
   // a.light: ライトが点いている（レーザーだけなら false）。a.laser: レーザーが点いている
@@ -17283,6 +17337,31 @@ export function pickMags(S, ev) {
       break;
     }
   }
+}
+// 回収（12-04 12:15「設置済みの c4 などは回収できるようにしたい」）: 自分が貼った C4・置いたクレイモア・地雷のうち、
+//  足もとから 1.8m 以内（高さは腰から上下 1.5m）でいちばん近い物。拾うと持ち数へ戻る（出撃した時の数まで）。乗り物に貼った C4 も
+export function depNear(S, a, R = 1.8) {
+  if (!S.war || !a || !a.alive || a.down || a.veh) return null;
+  let best = null, bd = R;
+  const room = (id) => { const g = a.inv && a.inv.gear.find(x => x.id === id); return !!g && g.n < (g.n0 || 0); };
+  for (const n of S.nades || []) {
+    if (n.type !== 'c4' || n.by !== a.id || !n.rest || n.t >= n.fuse || Math.abs(n.y - (a.y + 0.9)) > 1.5) continue;
+    const d = Math.hypot(a.x - n.x, a.z - n.z); if (d < bd && room('c4')) { bd = d; best = { id: 'c4', o: n }; }
+  }
+  for (const m of S.mines || []) {
+    if (!m.kind || m.by !== a.id || m.armAt === -1 || Math.abs(m.y - (a.y + 0.9)) > 1.5) continue;
+    const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < bd && room(m.kind)) { bd = d; best = { id: m.kind, o: m }; }
+  }
+  return best;
+}
+export function pickDepNear(S, a, ev) {
+  const d = depNear(S, a); if (!d) return false;
+  const L = d.id === 'c4' ? S.nades : S.mines, i = L.indexOf(d.o); if (i < 0) return false;
+  L.splice(i, 1);
+  const g = a.inv.gear.find(x => x.id === d.id); g.n++;
+  if (d.id !== 'c4' && ev) ev.push({ e: 'mine', k: 'gone', id: d.o.id, kind: d.id });
+  if (ev) ev.push({ e: 'depPick', id: a.id, g: d.id, n: g.n, x: d.o.x, y: d.o.y, z: d.o.z });
+  return true;
 }
 // 拾うボタン（11-20）: 近く（2m）の、弾の残った弾倉（持っている銃と同じ物）。落とした本人もすぐ拾える
 export function magNear(S, a, R = 2) {
@@ -27838,7 +27917,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 84037
+@@@@ FILE src/ui/hud.js text 84062
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -28191,7 +28270,7 @@ export class Hud {
       const k = v.pick && p && p.alive ? (v.pick === true ? 'pick' : v.pick) : '';
       if (this.cache.pickOn !== k && !this.editing) {
         this.cache.pickOn = k; this.btn.pick.classList.toggle('ads-off', !k);
-        if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
+        if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : k === 'dep' ? '回収' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
       }
     }
     // 手に持つ物でボタンの絵を変える（11-26）:
@@ -30513,7 +30592,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 93844
+@@@@ FILE src/ui/style.css text 93819
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
@@ -30976,7 +31055,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 倒れている間: 這うスティック・一時停止・GIVE UP・倒れている表示だけ（11-27 14:22: スティックも出す） */
 #hud.downed .hb:not([data-btn="pause"]):not([data-btn="comm"]), #hud.downed .hud-cross, #hud.downed .hud-reticle, #hud.downed .hud-scope, #hud.downed .hud-ammo, #hud.downed .hud-breath, #hud.downed .hud-prompt { visibility: hidden !important; pointer-events: none !important; }
 /* 乗り物（12-04）: 車の中（運転・中の席）は撃つ・歩くボタンを隠す（降りる・席・印・要請・リロードは残す）。荷台（撃てる席）は体を動かすボタンだけ隠す */
-#hud.inveh .hb:not([data-btn="pause"]):not([data-btn="comm"]):not([data-btn="veh"]):not([data-btn="view"]):not([data-btn="spot"]):not([data-btn="reload"]), #hud.inveh .hud-cross, #hud.inveh .hud-reticle, #hud.inveh .hud-scope, #hud.inveh .hud-breath, #hud.inveh .hud-prompt, #hud.inveh .hud-ammo, #hud.inveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
+#hud.inveh .hb:not([data-btn="pause"]):not([data-btn="comm"]):not([data-btn="veh"]):not([data-btn="view"]):not([data-btn="spot"]), #hud.inveh .hud-cross, #hud.inveh .hud-reticle, #hud.inveh .hud-scope, #hud.inveh .hud-breath, #hud.inveh .hud-prompt, #hud.inveh .hud-ammo, #hud.inveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
 #hud.openveh .hb[data-btn="view"], #hud.openveh .hb[data-btn="crouch"], #hud.openveh .hb[data-btn="vault"], #hud.openveh .hb[data-btn="jump"], #hud.openveh .hb[data-btn="melee"], #hud.openveh .hb[data-btn="pick"], #hud.openveh .hb[data-btn="leanL"], #hud.openveh .hb[data-btn="leanR"], #hud.openveh .hud-stick .spr { visibility: hidden !important; pointer-events: none !important; }
 .hud-veh { position: absolute; display: none; padding: 4px 10px; border-radius: 5px; background: rgba(8,12,18,.5); font-family: var(--f-body); color: #e8ecef; pointer-events: none; white-space: nowrap; }
 .hud-veh.on { display: flex; gap: 10px; align-items: center; }
@@ -41800,7 +41879,7 @@ test('拠点の近くの建物では、敵の来る方へ向いた窓を見張�
   ok(faced === found, '敵の方へ向いた窓 ' + faced + '/' + found);
 });
 
-@@@@ FILE tests/unit/war_ammo.test.mjs text 6332
+@@@@ FILE tests/unit/war_ammo.test.mjs text 7646
 // 弾薬箱: 援護は大きい ×2・突撃は小さい ×1。置くと、近くに立った味方（人）に弾倉を補給。中身が尽きると消える。置いた人に点
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -41904,6 +41983,25 @@ test('散弾銃（筒に込める銃）も予備の弾が戻る・包帯と手�
   S.ammo = [{ id: 1, team: me.team, big: true, aid: 100, thr: 50, gad: 100, left: 244, x: me.x + 1, y: me.y, z: me.z, yaw: 0, t: S.t, by: me.id }];
   for (let i = 0; i < Math.round(1.5 / S.dt); i++) step(G, { [me.id]: idle(me) });
   ok(ban.n === 1 && fr.n === 1, '包帯 ' + ban.n + '・投げ物 ' + fr.n);
+});
+
+// 12-04 12:33「弾薬箱とかも破壊可能に」: 敵の弾 4 発か近くの爆発で壊れる。味方の弾では壊れない
+test('弾薬箱は敵の弾 4 発・爆発で壊れる（味方の弾では壊れない）', async () => {
+  const { createGame, step } = await import('../../src/engine/engine.js');
+  const { placeAmmo, hitAmmo, blastAmmo, AMMOBOX } = await import('../../src/engine/ammobox.js');
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 2, bots: true, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team), mate = S.actors.find(b => b !== me && b.team === me.team);
+  const b = placeAmmo(S, me, 'ammobig', []);
+  for (let i = 0; i < 6; i++) hitAmmo(S, b, AMMOBOX.bullet, mate.id, []);
+  ok(S.ammo.includes(b), '味方の弾では壊れない');
+  const ev = [];
+  for (let i = 0; i < 3; i++) hitAmmo(S, b, AMMOBOX.bullet, foe.id, ev);
+  ok(S.ammo.includes(b), '3 発では残る');
+  hitAmmo(S, b, AMMOBOX.bullet, foe.id, ev);
+  ok(!S.ammo.includes(b) && ev.some(e => e.e === 'ammoBox' && e.k === 'gone' && e.broke), '4 発で壊れる');
+  const b2 = placeAmmo(S, me, 'ammosmall', []);
+  blastAmmo(S, b2.x + 1, b2.y + 0.3, b2.z, 4, foe.id, []);
+  ok(!S.ammo.includes(b2), '近くの爆発で壊れる');
 });
 
 @@@@ FILE tests/unit/war_attach.test.mjs text 1929
@@ -42368,13 +42466,14 @@ test('包帯: 体力が満タンなら使えない（減っていると使える
   ok(g.n === n0 - 1 && a.act && a.act.k === 'bandage', '減っている: 巻き始める');
 });
 
-@@@@ FILE tests/unit/war_c4.test.mjs text 6273
+@@@@ FILE tests/unit/war_c4.test.mjs text 12169
 // C4（副の道具。既定）: 引き金で投げると物に貼りつく → 構えのボタン（c4det）でまとめて爆発（11-26 から本家と同じ）。壁に 2m の穴（コンクリートも 1 回）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { classLoadout } from '../../src/war/classes.js';
 import { heightAt, los } from '../../src/war/world.js';
 import { M } from '../../src/engine/data/materials.js';
+import { eyeOf } from '../../src/engine/combat.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
 
@@ -42454,6 +42553,84 @@ test('構えのボタンの起爆: 貼った C4 が無ければ何も起きな�
   const n = S.nades.filter(q => q.type === 'c4' && q.by === me.id).length;
   eq(n, 1, '引き金で1つ投げた（押し続けても1つ）');
   ok(S.nades.every(q => q.type !== 'c4' || q.t < q.fuse), 'まだ爆発しない');
+});
+
+// 12-04（本家: C4 は撃たれたり傷を受けても爆発する。research の 95）
+test('貼った C4 は撃たれると爆発する（敵の弾でも）。近くの爆発でも誘爆する', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team);
+  for (const b of S.actors) if (b !== me && b !== foe) { b.alive = false; b.dead = true; }
+  foe.ai = null; if (foe.pid == null) foe.pid = 777;
+  if (!me.inv.gear.some(g => g.id === 'c4')) me.inv.gear.push({ id: 'c4', n: 4, n0: 4 });
+  me.inv.gear.find(g => g.id === 'c4').n = 4;
+  // 乾いた平らな所（川や坂でなく、まわり 8m に壁・箱がない）
+  const w = G.w, flat = (x, z) => { const h = heightAt(w, x, z); if (!(h > 0.5)) return false; for (const [ox, oz] of [[8, 0], [-8, 0], [0, 8], [0, -8], [5, 5], [-5, -5]]) if (Math.abs(heightAt(w, x + ox, z + oz) - h) > 0.4) return false; return !w.boxes.some(q => q.alive && q.x1 > x - 9 && q.x0 < x + 9 && q.z1 > z - 9 && q.z0 < z + 9 && q.y1 > h + 0.3); };
+  let px = null, pz = null;
+  for (let r = 0; r < 300 && px == null; r += 6) for (let k = 0; k < 12 && px == null; k++) { const x = me.x + Math.cos(k * 0.52) * r, z = me.z + Math.sin(k * 0.52) * r; if (flat(x, z)) { px = x; pz = z; } }
+  ok(px != null, '平らな所');
+  me.x = px; me.z = pz; me.y = heightAt(w, px, pz); me.vx = me.vz = 0; me.yaw = 0;
+  me.pitch = -0.6;
+  for (let i = 0; i < 60 && me.ws.st !== 'ready'; i++) step(G, { [me.id]: idle(me) });
+  step(G, { [me.id]: idle(me, { act: [{ a: 'gear', id: 'c4' }] }) });
+  for (let i = 0; i < 120 && !(me.ws.slot === 2 && me.ws.st === 'gear'); i++) step(G, { [me.id]: idle(me) });
+  const throwOnce = () => { step(G, { [me.id]: idle(me, { fire: true }) }); for (let i = 0; i < 60; i++) step(G, { [me.id]: idle(me) }); };
+  throwOnce();
+  const n = S.nades.find(q => q.type === 'c4' && q.by === me.id && q.rest);
+  ok(n, '地面に貼った');
+  // 自分は離れる。敵が 6m から撃つ
+  me.x += 40; me.z += 40; me.y = heightAt(G.w, me.x, me.z);
+  const ax = n.x - Math.sin(0.4) * 6, az = n.z - Math.cos(0.4) * 6;
+  foe.x = ax; foe.z = az; foe.y = heightAt(G.w, ax, az); foe.vx = foe.vz = 0;
+  let gone = false;
+  for (let i = 0; i < 240 && !gone; i++) {
+    const e = eyeOf(S, foe), dx = n.x - e[0], dy = n.y - e[1], dz = n.z - e[2];
+    const yaw = Math.atan2(dx, dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    foe.yaw = yaw; foe.pitch = pitch;
+    step(G, { [me.id]: idle(me), [foe.id]: idle(foe, { yaw, pitch, ads: true, fire: i > 50 && i % 12 < 2 }) });
+    gone = !S.nades.includes(n);
+  }
+  ok(gone, '撃たれて爆発した');
+  ok(me.alive, '離れた持ち主は無事');
+  // 誘爆: 2 つ貼って、そばで手榴弾の爆発
+  me.x -= 40; me.z -= 40; me.y = heightAt(G.w, me.x, me.z);
+  for (let i = 0; i < 60; i++) step(G, { [me.id]: idle(me) });
+  throwOnce();
+  const n2 = S.nades.find(q => q.type === 'c4' && q.by === me.id && q.rest);
+  ok(n2, '2 つめを貼った');
+  me.x += 40; me.z += 40; me.y = heightAt(G.w, me.x, me.z);
+  foe.x += 40; foe.z -= 40; foe.y = heightAt(G.w, foe.x, foe.z);
+  S.blasts.push({ x: n2.x + 2, y: n2.y + 0.2, z: n2.z, r: 8, dmg: 150, fall: 0.7, kind: 'frag', by: foe.id, t: 0 });
+  for (let i = 0; i < 20; i++) step(G, { [me.id]: idle(me), [foe.id]: idle(foe) });
+  ok(!S.nades.includes(n2), '近くの爆発で誘爆した');
+});
+
+// 12-04 12:13・12:15: 残り 0 でも貼った C4 があれば持ち替えて起爆できる。自分の C4 は「拾う」で回収できる
+test('残り 0 の C4: 銃に持ち替えた後でも C4 を選ぶと起爆装置を持ち、起爆できる。回収すると持ち数へ戻る', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 5, bots: false, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  let g = me.inv.gear.find(x => x.id === 'c4'); if (!g) { g = { id: 'c4', n: 1, n0: 4 }; me.inv.gear.push(g); }
+  g.n = 1; g.n0 = 4; me.pitch = -0.7;
+  for (let i = 0; i < 60 && me.ws.st !== 'ready'; i++) step(G, { [me.id]: idle(me) });
+  step(G, { [me.id]: idle(me, { act: [{ a: 'gear', id: 'c4' }] }) });
+  for (let i = 0; i < 120 && !(me.ws.slot === 2 && me.ws.st === 'gear'); i++) step(G, { [me.id]: idle(me) });
+  step(G, { [me.id]: idle(me, { fire: true }) }); for (let i = 0; i < 60; i++) step(G, { [me.id]: idle(me) });
+  const n = S.nades.find(q => q.type === 'c4' && q.by === me.id);
+  ok(n && n.rest && g.n === 0, '貼って残り 0');
+  // 銃へ
+  step(G, { [me.id]: idle(me, { act: [{ a: 'switch', slot: 0 }] }) }); for (let i = 0; i < 60; i++) step(G, { [me.id]: idle(me) });
+  ok(me.ws.slot === 0, '銃に戻った');
+  // もう一度 C4 を選ぶ → 起爆装置
+  step(G, { [me.id]: idle(me, { act: [{ a: 'gear', id: 'c4' }] }) });
+  for (let i = 0; i < 120 && !(me.ws.slot === 2 && me.ws.st === 'gear'); i++) step(G, { [me.id]: idle(me) });
+  ok(me.ws.slot === 2 && me.ws.gear === 'c4' && me.ws.c4m === 'det', '起爆装置を持つ ' + me.ws.slot + ' ' + me.ws.gear + ' ' + me.ws.c4m);
+  // 回収: 近くへ寄って拾う
+  me.x = n.x - Math.sin(me.yaw) * 0.8; me.z = n.z - Math.cos(me.yaw) * 0.8; me.y = heightAt(G.w, me.x, me.z); me.vx = me.vz = 0;
+  step(G, { [me.id]: idle(me, { act: [{ a: 'pickdep' }] }) });
+  ok(!S.nades.includes(n) && g.n === 1, '回収して持ち数 1 ' + g.n);
+  // 貼った物が無く残りも 0 なら選べない
+  g.n = 0; step(G, { [me.id]: idle(me, { act: [{ a: 'switch', slot: 0 }] }) }); for (let i = 0; i < 60; i++) step(G, { [me.id]: idle(me) });
+  step(G, { [me.id]: idle(me, { act: [{ a: 'gear', id: 'c4' }] }) }); for (let i = 0; i < 30; i++) step(G, { [me.id]: idle(me) });
+  ok(me.ws.slot === 0, '何も無ければ持たない');
 });
 
 @@@@ FILE tests/unit/war_class_look.test.mjs text 1435
