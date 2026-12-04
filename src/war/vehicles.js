@@ -26,7 +26,7 @@ export const VEH = {
   // cat: 大まかな種類（ground 地上・water 水上・air 空）。HUD の組を分ける（水上は地上と同じ HUD）
   humvee: {
     name: 'HUMVEE', jp: 'ハンヴィー', cat: 'ground', L: 4.9, W: 2.2, H: 1.92, wb: 3.3, tr: 1.84, wr: 0.46,
-    hp: 1000, vmax: 22, vrev: 6.5, acc: 4.4, brk: 10, steer: 0.54, lat: 10, respawn: 180,
+    hp: 1000, vmax: 22, vrev: 6.5, acc: 4.4, brk: 10, steer: 0.54, lat: 10, respawn: 60,
     // 弾の当たる箱（車体の下・車室）。荷台（後ろ 1.1m）の上は空いている
     hull: [[-1.1, 0.38, -2.45, 1.1, 1.25, 2.45], [-1.06, 1.25, -1.38, 1.06, 1.92, 0.88]],
     circ: [[-1.35, 1.1], [0, 1.1], [1.35, 1.1]],
@@ -35,7 +35,7 @@ export const VEH = {
   // ガスタイガー（本家の RU の車。GAZ ティーグルの大きさ: 長さ 5.3・幅 2.3・高さ 2.15m。背が高く、窓が小さい）
   tigr: {
     name: 'GAS TIGER', jp: 'ガスタイガー', cat: 'ground', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
-    hp: 1050, vmax: 22, vrev: 6.5, acc: 4.2, brk: 10, steer: 0.54, lat: 10, respawn: 180,
+    hp: 1050, vmax: 22, vrev: 6.5, acc: 4.2, brk: 10, steer: 0.54, lat: 10, respawn: 60,
     hull: [[-1.15, 0.4, -2.65, 1.15, 1.3, 2.65], [-1.1, 1.3, -1.5, 1.1, 2.15, 0.95]],
     circ: [[-1.5, 1.15], [0, 1.15], [1.5, 1.15]],
     seats: SEATS6(0.16, -0.88, -2.1, 0.62, 0.82, 1.8),
@@ -44,17 +44,17 @@ export const VEH = {
 // 武器のある車（本家: HUMVEE に M2 の機関銃をのせた物は 5 席）。上の銃座の人が撃つ。中の 4 席は同じ。荷台の 2 席はない
 //  RU の物はガスタイガーにコルド（12.7mm）。本家の名前・席は資料がないので、US の物に合わせた（推測）
 const gunner = (zr, y) => ({ x: 0, y, z: zr, yaw: 0, open: true, gun: true, turret: true, door: [1.75, zr], nm: '銃座' });
-VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 300,
+VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 120,
   seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
   // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
   turret: { gun: 'm2hb', shield: true, x: 0, y: 1.93, z: -0.42, gy: 0.42, gz: 0.5, len: 1.62, pitch: [-0.21, 0.7], rate: 2.6 } };
-VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 300,
+VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 120,
   seats: [...VEH.tigr.seats.slice(0, 4), gunner(-0.5, 1.2)],
   turret: { gun: 'kord', shield: true, x: 0, y: 2.15, z: -0.5, gy: 0.4, gz: 0.5, len: 1.68, pitch: [-0.21, 0.7], rate: 2.6 } };
 // 四輪バギー（本家: 2 席・武器なし）。運転も後ろの席も外（撃たれる）。後ろの人は銃を撃てる。軽くて速いが弱い
 VEH.quad = {
   name: 'QUAD BIKE', jp: '四輪バギー', cat: 'ground', small: true, L: 2.05, W: 1.18, H: 1.15, wb: 1.28, tr: 0.96, wr: 0.3,
-  hp: 320, vmax: 25, vrev: 6, acc: 6.8, brk: 10, steer: 0.62, lat: 11, respawn: 180,
+  hp: 320, vmax: 25, vrev: 6, acc: 6.8, brk: 10, steer: 0.62, lat: 11, respawn: 60,
   hull: [[-0.55, 0.22, -1.0, 0.55, 0.72, 1.0]],
   circ: [[-0.5, 0.62], [0.5, 0.62]],
   seats: [
@@ -71,7 +71,7 @@ const apcSeats = (zd, zr, yIn, xs, back) => [
 ];
 VEH.lav25 = {
   name: 'LAV-25A1', jp: 'LAV-25', cat: 'ground', apc: true, L: 6.4, W: 2.5, H: 2.7, wb: 3.6, tr: 2.08, wr: 0.55, axles: [1.85, 0.62, -0.62, -1.85],
-  hp: 2400, vmax: 20, vrev: 6, acc: 3.0, brk: 7, steer: 0.42, lat: 8, respawn: 300,
+  hp: 2400, vmax: 20, vrev: 6, acc: 3.0, brk: 7, steer: 0.42, lat: 8, respawn: 240,
   hull: [[-1.25, 0.5, -3.2, 1.25, 2.02, 3.2], [-0.85, 2.02, -0.55, 0.85, 2.62, 1.05]],
   circ: [[-2.1, 1.25], [-0.7, 1.25], [0.7, 1.25], [2.1, 1.25]],
   seats: apcSeats(2.0, -0.55, 0.75, 0.68, -4.4),
@@ -79,7 +79,7 @@ VEH.lav25 = {
 };
 VEH.btr82 = {
   name: 'BTR-82', jp: 'BTR-82', cat: 'ground', apc: true, L: 7.65, W: 2.9, H: 2.8, wb: 4.3, tr: 2.4, wr: 0.6, axles: [2.15, 0.75, -0.6, -2.0],
-  hp: 2400, vmax: 20, vrev: 6, acc: 3.0, brk: 7, steer: 0.4, lat: 8, respawn: 300,
+  hp: 2400, vmax: 20, vrev: 6, acc: 3.0, brk: 7, steer: 0.4, lat: 8, respawn: 240,
   hull: [[-1.45, 0.5, -3.8, 1.45, 2.05, 3.8], [-0.8, 2.05, -0.3, 0.8, 2.72, 1.2]],
   circ: [[-2.6, 1.45], [-0.9, 1.45], [0.9, 1.45], [2.6, 1.45]],
   seats: apcSeats(2.6, -0.4, 0.78, 0.8, -5.0),
@@ -97,7 +97,7 @@ const tankSeats = (zd, back) => [
 VEH.m1 = {
   name: 'M1 ABRAMS', jp: 'M1 エイブラムス', cat: 'ground', tank: true, tracked: true, L: 7.9, W: 3.66, H: 2.44, wb: 4.6, tr: 2.9, wr: 0.38,
   axles: [2.75, 1.85, 0.95, 0.05, -0.85, -1.75, -2.65],
-  hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 300,
+  hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 360,
   hull: [[-1.83, 0.42, -3.95, 1.83, 1.5, 3.95], [-1.25, 1.5, -2.2, 1.25, 2.44, 1.45]],
   circ: [[-2.9, 1.8], [-1.0, 1.8], [1.0, 1.8], [2.9, 1.8]],
   seats: tankSeats(2.7),
@@ -106,7 +106,7 @@ VEH.m1 = {
 VEH.t90 = {
   name: 'T-90A', jp: 'T-90A', cat: 'ground', tank: true, tracked: true, L: 6.9, W: 3.78, H: 2.22, wb: 4.2, tr: 2.95, wr: 0.38,
   axles: [2.45, 1.6, 0.75, -0.1, -0.95, -1.8],
-  hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 300,
+  hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 360,
   hull: [[-1.89, 0.42, -3.45, 1.89, 1.38, 3.45], [-1.3, 1.38, -1.6, 1.3, 2.22, 1.5]],
   circ: [[-2.5, 1.85], [-0.85, 1.85], [0.85, 1.85], [2.5, 1.85]],
   seats: tankSeats(2.3),
@@ -190,7 +190,7 @@ export const covered = (S, a) => { const s = seatOf(S, a); return !!(s && !s.ope
 // ---- 置く
 export function makeVehicle(S, type, team, x, z, yaw, w) {
   const D = VEH[type];
-  const v = { id: S.vehN = (S.vehN || 0) + 1, type, team, x, z, y: 0, yaw, pitch: 0, roll: 0, spd: 0, vy: 0, steer: 0, thr: 0, hp: D.hp, hp0: D.hp, seats: D.seats.map(() => null), dead: false, deadT: 0, wheel: 0, home: { x, z, yaw }, last: -1, lastT: -1e9, used: false };
+  const v = { id: S.vehN = (S.vehN || 0) + 1, type, team, x, z, y: 0, yaw, pitch: 0, roll: 0, spd: 0, vy: 0, steer: 0, thr: 0, hp: D.hp, hp0: D.hp, seats: D.seats.map(() => null), dead: false, deadT: 0, wheel: 0, home: { x, z, yaw }, homeTeam: team, idleT: 0, last: -1, lastT: -1e9, used: false };
   if (w) settleOn(w, v, true);
   (S.veh || (S.veh = [])).push(v);
   return v;
@@ -292,12 +292,13 @@ export function spawnVehicles(S, w) {
 }
 
 // ---- 乗る・降りる・席を替える
-// 乗れる車: 2.2m 以内（車体の四角からの距離）・同じ側・壊れていない・ゆっくり（4m/s まで）
+// 乗れる車: 2.2m 以内（車体の四角からの距離）・同じ側か、だれも乗っていない敵の車（奪う。12-04 03:50「鹵獲」）・壊れていない・ゆっくり（4m/s まで）
+const canBoard = (v, a) => v.team === a.team || v.seats.every(q => q == null);
 export function vehNear(S, a, maxD = 2.2) {
   if (!S.veh || !a || !a.alive || a.down || a.veh) return null;
   let best = null, bd = maxD;
   for (const v of S.veh) {
-    if (v.dead || v.team !== a.team || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) continue;
+    if (v.dead || !canBoard(v, a) || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) continue;
     const D = VEH[v.type];
     toLocal(v, a.x, v.y, a.z, _l0);
     const ex = Math.max(0, Math.abs(_l0[0]) - D.W / 2), ez = Math.max(0, Math.abs(_l0[2]) - D.L / 2), d = Math.hypot(ex, ez);
@@ -307,12 +308,16 @@ export function vehNear(S, a, maxD = 2.2) {
 }
 export function vehEnter(S, w, a, ev, o = {}) {
   const v = o.id != null ? vehById(S, o.id) : vehNear(S, a);
-  if (!v || v.dead || v.team !== a.team || a.veh || !a.alive || a.down || a.drag != null) return false;
+  if (!v || v.dead || !canBoard(v, a) || a.veh || !a.alive || a.down || a.drag != null) return false;
+  // 空の敵の車に乗った: その車はこちらの物（壊れたら元の側の本陣で出直す）
+  if (v.team !== a.team) { v.team = a.team; ev.push({ e: 'vehCapture', v: v.id, id: a.id, team: a.team, x: v.x, y: v.y, z: v.z }); }
   const D = VEH[v.type];
-  // 車を名指しした時も、近く（車体から 2.6m）・ゆっくり（4m/s まで）でなければ乗れない
-  if (o.id != null) { toLocal(v, a.x, v.y, a.z, _l0); const ex = Math.max(0, Math.abs(_l0[0]) - D.W / 2), ez = Math.max(0, Math.abs(_l0[2]) - D.L / 2); if (Math.hypot(ex, ez) > 2.6 || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) return false; }
+  // 車を名指しした時も、近く（車体から 2.6m）・ゆっくり（4m/s まで）でなければ乗れない（出撃の画面から乗って出る時は別）
+  if (o.id != null && !o.spawn) { toLocal(v, a.x, v.y, a.z, _l0); const ex = Math.max(0, Math.abs(_l0[0]) - D.W / 2), ez = Math.max(0, Math.abs(_l0[2]) - D.L / 2); if (Math.hypot(ex, ez) > 2.6 || Math.abs(v.spd) > 4 || Math.abs(a.y - v.y) > 2.2) return false; }
   let seat = o.seat != null && v.seats[o.seat] == null ? o.seat : -1;
   if (seat < 0 && v.seats[0] == null) seat = 0;
+  // 出撃して乗る: 運転 → 銃座・砲手 → 空いた最初の席
+  if (seat < 0 && o.spawn) { seat = D.seats.findIndex((s, i) => s.gun && v.seats[i] == null); if (seat < 0) seat = v.seats.findIndex(q => q == null); }
   if (seat < 0) {
     // 空いている席のうち、乗る口がいちばん近い席
     let bd = 1e9; toLocal(v, a.x, v.y, a.z, _l0);
@@ -385,7 +390,7 @@ function placeSeat(S, v, i, a, inp, dt) {
   else if (s.cmdr && inp && Number.isFinite(inp.yaw)) { a.yaw = inp.yaw; a.pitch = clamp(inp.pitch || 0, -0.5, 0.6); }
   else if (!s.fire) { a.yaw = base; a.pitch = s.drive ? 0 : clamp((inp && inp.pitch) || 0, -0.5, 0.5); }
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-  a.vx = fx * v.spd; a.vz = fz * v.spd; a.vy = 0; a.mvx = 0; a.mvz = 0;
+  a.vx = fx * v.spd + fz * (v.lat || 0); a.vz = fz * v.spd - fx * (v.lat || 0); a.vy = 0; a.mvx = 0; a.mvz = 0;
   a.st = 0; a.stance = 0; a.lean = 0; a.sprint = false; a.ground = true; a.air = false; a.vault = null; a.spd = 0;
   a.seatK = seatCode(s);
   a.mountW = s.gun ? VEH[v.type].turret.gun : null;
@@ -400,6 +405,7 @@ export function hitsVeh(S, x, z, r) {
 }
 
 // ---- 毎ステップ
+export const ABANDON_T = 180;
 export function stepVehicles(S, w, dt, ev) {
   if (!S.veh) return;
   // 乗っている人の確かめ: 倒れた・死んだ・いなくなった人は降ろす（倒れた人は車の横に）
@@ -419,6 +425,18 @@ export function stepVehicles(S, w, dt, ev) {
   for (const v of S.veh) pushPeople(S, w, v, dt, ev);
   // 乗っている人を席へ
   for (const v of S.veh) for (let i = 0; i < v.seats.length; i++) { const a = v.seats[i] != null ? S.byId[v.seats[i]] : null; if (a) placeSeat(S, v, i, a, a._inp, dt); }
+  // 置き去りの車（推測。本家の値はない）: だれも乗らず、本陣の置き場から 40m より離れて 3 分。近く 60m にだれもいなければ消え、
+  //  元の側の本陣で、その車の出直しの時間のあとに出直す（奪われた車も同じ）
+  for (let i = S.veh.length - 1; i >= 0; i--) {
+    const v = S.veh[i]; if (v.dead) continue;
+    const away = Math.hypot(v.x - v.home.x, v.z - v.home.z) > 40 || v.team !== (v.homeTeam ?? v.team);
+    v.idleT = v.seats.every(q => q == null) && away ? (v.idleT || 0) + dt : 0;
+    if (v.idleT < ABANDON_T) continue;
+    if (S.actors.some(a => a.alive && Math.hypot(a.x - v.x, a.z - v.z) < 60)) continue;
+    S.veh.splice(i, 1);
+    ev.push({ e: 'vehGone', v: v.id });
+    (S.vehQ || (S.vehQ = [])).push({ type: v.type, team: v.homeTeam ?? v.team, home: v.home, at: S.t + Math.round(VEH[v.type].respawn / S.dt) });
+  }
   // 壊れた車の残骸は 25 秒で消える。本陣で出直し
   for (let i = S.veh.length - 1; i >= 0; i--) { const v = S.veh[i]; if (v.dead && v.deadT > 25) S.veh.splice(i, 1); }
   if (S.vehQ) for (let i = S.vehQ.length - 1; i >= 0; i--) {
@@ -431,15 +449,12 @@ export function stepVehicles(S, w, dt, ev) {
 }
 function stepOne(S, w, v, dt, ev) {
   const D = VEH[v.type];
-  if (v.dead) {
-    v.deadT += dt;
-    v.spd *= Math.max(0, 1 - dt * 3);
-    if (Math.abs(v.spd) > 0.05) { v.x += Math.sin(v.yaw) * v.spd * dt; v.z += Math.cos(v.yaw) * v.spd * dt; }
-    return;
-  }
-  const drv = v.seats[0] != null ? S.byId[v.seats[0]] : null, inp = drv && drv._inp;
+  // 壊れた車の残骸も、押されたら滑って止まる（壁を抜けない）。運転はできない
+  if (v.dead) v.deadT += dt;
+  const drv = !v.dead && v.seats[0] != null ? S.byId[v.seats[0]] : null, inp = drv && drv._inp;
   let thr = 0, st = 0;
-  if (inp) { thr = clamp(inp.mz || 0, -1, 1); st = clamp(inp.mx || 0, -1, 1); if (Math.abs(thr) < 0.15) thr = 0; if (Math.abs(st) < 0.1) st = 0; }
+  // スティックの横: 斜め前（45°）に倒せばハンドルはいっぱい（12-04 03:45「若干小回りきかなすぎる」: 前は斜めに倒すと 7 割しか切れなかった）
+  if (inp) { thr = clamp(inp.mz || 0, -1, 1); st = clamp(inp.mx || 0, -1, 1); if (Math.abs(thr) < 0.15) thr = 0; st = Math.abs(st) < 0.1 ? 0 : Math.sign(st) * Math.min(1, (Math.abs(st) - 0.1) / 0.6); }
   // ハンドル: 2.6/s で寄せる（離すと戻る）
   v.steer += clamp(st - v.steer, -2.6 * dt, 2.6 * dt);
   v.thr = thr;
@@ -461,16 +476,27 @@ function stepOne(S, w, v, dt, ev) {
       v.spd = ns;
     }
   }
+  // 横すべりと回り（12-04 03:06「乗り物の物理演算、挙動は慎重かつ細かくこだわって」）:
+  //  速さは前後（spd）と横（lat。左が +）を持つ。向きが変わると、今の速さ（世界の向き）を新しい向きで分け直し、
+  //  横の分はタイヤ（履帯）の横の摩擦で消える（1 秒に grip m/s まで）。ゆっくり曲がる間は毎こま消えきり、向いた方へ進む（前と同じ）。
+  //  限界を超えて曲がる・横から押される・宙にいる間は消しきれず、滑る。回り（spin）はぶつかった所が真ん中から外れると生まれ、タイヤで止まる
+  const grip = air ? 0 : D.lat * (D.tracked ? 1.6 : 1);
+  const ox = Math.sin(v.yaw), oz = Math.cos(v.yaw), Vx = ox * v.spd + oz * (v.lat || 0), Vz = oz * v.spd - ox * (v.lat || 0);
+  let r = 0;
   // 履帯（戦車）: その場でも回れる。速いほど少し回りにくい。下がる時は向きが逆
-  if (!air && D.tracked) { if (v.steer) v.yaw -= v.steer * D.turn * (1 - 0.35 * Math.min(1, Math.abs(v.spd) / D.vmax)) * (v.spd < -0.5 ? -1 : 1) * dt; }
-  // 向き: 前の車輪の角度（速いほど小さく。横の加速度 lat まで）
+  if (!air && D.tracked) { if (v.steer) r = v.steer * D.turn * (1 - 0.35 * Math.min(1, Math.abs(v.spd) / D.vmax)) * (v.spd < -0.5 ? -1 : 1); }
+  // 車輪: 前の車輪の角度で回る。速い時は、横の摩擦の 1.35 倍の回りまで（限界の少し先で、後ろが少し流れる）
   else if (!air && Math.abs(v.spd) > 0.05) {
-    const tMax = Math.min(Math.tan(D.steer), D.lat * D.wb / Math.max(1, v.spd * v.spd));
-    v.yaw -= v.spd * v.steer * tMax / D.wb * dt;
+    r = v.spd * v.steer * Math.tan(D.steer) / D.wb;
+    const rMax = D.lat * 1.5 / Math.max(1, Math.abs(v.spd)); r = clamp(r, -rMax, rMax);
   }
-  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
-  const x0 = v.x, z0 = v.z;
-  let nx = x0 + fx * v.spd * dt, nz = z0 + fz * v.spd * dt;
+  v.yaw += (v.spin || 0) * dt - r * dt;
+  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), lx = fz, lz = -fx;
+  v.spd = Vx * fx + Vz * fz; v.lat = Vx * lx + Vz * lz;
+  v.lat -= Math.sign(v.lat) * Math.min(Math.abs(v.lat), grip * dt);
+  if (v.spin) v.spin -= Math.sign(v.spin) * Math.min(Math.abs(v.spin), (air ? 0 : grip * 0.45 + 0.6) * dt);
+  const x0 = v.x, z0 = v.z, wx = fx * v.spd + lx * v.lat, wz = fz * v.spd + lz * v.lat;
+  let nx = x0 + wx * dt, nz = z0 + wz * dt;
   // 壁・木・高い段差（車体の下 0.55m までの物は乗り越える）
   for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) {
     pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po);
@@ -480,17 +506,16 @@ function stepOne(S, w, v, dt, ev) {
   let h = wheelGround(w, v, nx, nz, v.yaw, wh0);
   // 車輪の下が 0.62m より急に高くなった（段・塀の根もと）: 進めない
   let wall = false; for (let k = 0; k < 4; k++) if (h[k] > wh0[k] + 0.62) wall = true;
-  if (wall && !air) { nx = x0; nz = z0; h = wheelGround(w, v, nx, nz, v.yaw, wh0); hitWall(S, v, Math.abs(v.spd), ev); v.spd *= -0.15; }
+  if (wall && !air) { nx = x0; nz = z0; h = wheelGround(w, v, nx, nz, v.yaw, wh0); hitWall(S, v, Math.hypot(v.spd, v.lat), ev); v.spd *= -0.15; v.lat *= -0.15; v.spin = (v.spin || 0) * 0.5; }
   v.wh = h.slice();
-  // ぶつかった: 押し戻された向きの速さを消す（少し跳ね返る）
-  const px = nx - (x0 + fx * v.spd * dt), pz = nz - (z0 + fz * v.spd * dt), pl = Math.hypot(px, pz);
+  // ぶつかった: 押し戻された向きの速さを消す（少し跳ね返る。壁に沿う分は残り、横の分は滑る）
+  const px = nx - (x0 + wx * dt), pz = nz - (z0 + wz * dt), pl = Math.hypot(px, pz);
   if (pl > 1e-4) {
-    const ux = px / pl, uz = pz / pl, vn = (fx * ux + fz * uz) * v.spd;
+    const ux = px / pl, uz = pz / pl, vn = wx * ux + wz * uz;
     if (vn < 0) {
       hitWall(S, v, -vn, ev);
-      // 前の向きの速さ: 壁の向きの分を消す（壁に沿う分は残る）
-      const vx = fx * v.spd - ux * vn * 1.1, vz = fz * v.spd - uz * vn * 1.1;
-      v.spd = vx * fx + vz * fz;
+      const vx = wx - ux * vn * 1.1, vz = wz - uz * vn * 1.1;
+      v.spd = vx * fx + vz * fz; v.lat = vx * lx + vz * lz;
     }
   }
   v.x = nx; v.z = nz;
@@ -527,6 +552,9 @@ function hitWall(S, v, imp, ev) {
 const MASS = { humvee: 4.6, humvee_m2: 4.8, tigr: 7.2, tigr_mg: 7.4, quad: 0.45, lav25: 12.8, btr82: 15.4, m1: 62, t90: 46 };
 const massOf = (v) => (MASS[v.type] || 5) * (v.dead ? 3 : 1); // 残骸は車輪が回らないので重く
 const BOUNCE = 0.15;
+// 世界の向きの速さ（前後 spd・横 lat から）と、その逆
+const velOf = (v) => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), l = v.lat || 0; return [fx * v.spd + fz * l, fz * v.spd - fx * l]; };
+const setVel = (v, x, z) => { const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); v.spd = x * fx + z * fz; v.lat = x * fz - z * fx; };
 function bump(S, a, b, ev) {
   if (a.dead && b.dead) return;
   const A = VEH[a.type], B = VEH[b.type];
@@ -536,26 +564,31 @@ function bump(S, a, b, ev) {
     const ax = a.x + Math.sin(a.yaw) * ca, az = a.z + Math.cos(a.yaw) * ca, bx = b.x + Math.sin(b.yaw) * cb, bz = b.z + Math.cos(b.yaw) * cb;
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), oo = ra + rb - d;
     if (oo <= o || d < 1e-4) continue;
-    ux = dx / d; uz = dz / d; o = oo; cx = (ax + bx) / 2; cz = (az + bz) / 2;
+    ux = dx / d; uz = dz / d; o = oo;
+    // ぶつかった点: 2 つの円の重なりの真ん中
+    cx = ax + ux * (ra - oo / 2); cz = az + uz * (ra - oo / 2);
   }
   if (o <= 0) return;
-  const ia = 1 / massOf(a), ib = 1 / massOf(b);
+  const ma = massOf(a), mb = massOf(b), ia = 1 / ma, ib = 1 / mb;
   // 位置: 重さで分けて離す
   const ka = ia / (ia + ib), kb = 1 - ka;
   a.x -= ux * o * ka; a.z -= uz * o * ka; b.x += ux * o * kb; b.z += uz * o * kb;
-  // 速さ: 近づく向きの速さ vn（a から b へ）だけを衝撃で変える
-  const fa = Math.sin(a.yaw) * ux + Math.cos(a.yaw) * uz, fb = Math.sin(b.yaw) * ux + Math.cos(b.yaw) * uz;
-  const vn = a.spd * fa - b.spd * fb;
+  // 速さ: ぶつかった点の速さ（車の速さ＋回り）の、近づく向きの分 vn を、重さと回りにくさ（I）で決まる衝撃で変える
+  //  回り: 点の速さへの回りの分は ω×(r_z, -r_x)（向き yaw が増える＝左へ回る）
+  const Ia = ma * (A.L * A.L + A.W * A.W) / 12, Ib = mb * (B.L * B.L + B.W * B.W) / 12;
+  const rax = cx - a.x, raz = cz - a.z, rbx = cx - b.x, rbz = cz - b.z, wa0 = a.spin || 0, wb0 = b.spin || 0;
+  const [vax, vaz] = velOf(a), [vbx, vbz] = velOf(b);
+  const vn = (vax + wa0 * raz - vbx - wb0 * rbz) * ux + (vaz - wa0 * rax - vbz + wb0 * rbx) * uz;
   if (vn <= 0) return;
-  const wa = a.dead ? 0 : ia * fa * fa, wb = b.dead ? 0 : ib * fb * fb;
-  if (wa + wb < 1e-6) return; // どちらも横から: 押し戻すだけ
-  const J = (1 + BOUNCE) * vn / (wa + wb);
-  const da = a.dead ? 0 : J * ia * fa, db = b.dead ? 0 : J * ib * fb;
-  a.spd -= da; b.spd += db;
+  const ta = raz * ux - rax * uz, tb = rbz * ux - rbx * uz;
+  const J = (1 + BOUNCE) * vn / (ia + ta * ta / Ia + ib + tb * tb / Ib);
+  setVel(a, vax - J * ia * ux, vaz - J * ia * uz); a.spin = wa0 - J * ta / Ia;
+  setVel(b, vbx + J * ib * ux, vbz + J * ib * uz); b.spin = wb0 + J * tb / Ib;
   if (vn > 2) ev.push({ e: 'vehHit', v: a.id, k: vn, x: cx, y: a.y + 0.8, z: cz });
-  // 傷み: 速さが急に変わった分（壁と同じ。軽い車ほど大きく変わる）
-  if (Math.abs(da) > 6) damageVeh(S, a, (Math.abs(da) - 6) ** 2 * 1.6, -1, ev, 'crash');
-  if (Math.abs(db) > 6) damageVeh(S, b, (Math.abs(db) - 6) ** 2 * 1.6, -1, ev, 'crash');
+  // 傷み: 速さが急に変わった分（壁と同じ式。軽い車ほど大きく変わる）
+  const da = J * ia, db = J * ib;
+  if (!a.dead && da > 6) damageVeh(S, a, (da - 6) ** 2 * 1.6, -1, ev, 'crash');
+  if (!b.dead && db > 6) damageVeh(S, b, (db - 6) ** 2 * 1.6, -1, ev, 'crash');
 }
 function pushPeople(S, w, v, dt, ev) {
   const D = VEH[v.type], fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), lx = Math.cos(v.yaw), lz = -Math.sin(v.yaw);
@@ -614,7 +647,7 @@ export function damageVeh(S, v, d, by, ev, why) {
   // 車の爆発（まわりの人へ。壊した人の手柄）
   S.blasts.push({ x: v.x, y: v.y + 0.9, z: v.z, r: 7, dmg: 110, fall: 1.4, kind: 'veh', by: killer ? killer.id : -1, t: 0, vskip: v.id });
   // 本陣で出直し（3 分。本家の Wiki の武器のないヘリの値を使う。地上の車の値は Wiki にない）
-  (S.vehQ || (S.vehQ = [])).push({ type: v.type, team: v.team, home: v.home, at: S.t + Math.round(D.respawn / S.dt) });
+  (S.vehQ || (S.vehQ = [])).push({ type: v.type, team: v.homeTeam ?? v.team, home: v.home, at: S.t + Math.round(D.respawn / S.dt) });
 }
 // 弾が車に当たるか: いちばん近い当たり { v, t, nx, ny, nz }（なければ null）
 const _ro = [0, 0, 0], _rd = [0, 0, 0];

@@ -44,7 +44,8 @@ export function stepAmmo(S, ev, award) {
     if (b.left <= 0 || S.t - b.t > life) { L.splice(i, 1); if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id }); continue; }
     for (const a of S.actors) {
       // 人もボットも（ボットの弾も 11-27 から減る）
-      if (a.team !== b.team || !a.alive || a.down || a.sprint) continue;
+      // 乗り物に乗っている間は補給しない（12-04 03:47。本家は箱に近づいて、歩いている人が箱から取る）
+      if (a.team !== b.team || !a.alive || a.down || a.sprint || a.veh) continue;
       if (Math.abs(a.y - b.y) > 1.6 || Math.hypot(a.x - b.x, a.z - b.z) > AMMOBOX.r) continue;
       const due = a._ammoT == null || S.t - a._ammoT >= every;
       if (!due) continue;

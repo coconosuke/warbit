@@ -76,6 +76,26 @@ export const VEH_BTNS = new Set(['veh', 'view', 'fire', 'fireL', 'ads', 'reload'
 // 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
 const VB_G = { veh: { x: 250, y: 196, s: 54 }, view: { x: 318, y: 196 } };
 export const VBTN = { 'g.d': VB_G, 'g.p': VB_G, 'a.d': VB_G, 'a.p': VB_G };
+// 歩兵と乗り物の HUD の同期（12-04 03:09「歩兵でも乗り物でも共通の項目の配置や大きさ、濃度は同期できるようにして」）:
+//  共通の項目（乗り物でも使うボタン・情報・移動スティック。乗る／降りる・視点・乗り物の様子・席の一覧は乗り物だけ）は、
+//  乗り物の HUD で「歩兵と同期」にすると、場所・大きさ・濃さは歩兵の HUD の値をそのまま使う（どちらで動かしても両方が変わる）。
+//  隠すかどうかは HUD ごと。既定は同期（乗り物の HUD で自分で動かした項目は、同期を切った物として扱う＝0.1.85 で動かした配置を残す）
+export const SYNC_KEYS = ['x', 'y', 's', 'o', 'ay', 'preset'];
+export const isCommon = (id) => id === 'stick' ? true : id.startsWith('i_') ? !!INFO[id.slice(2)] && !INFO[id.slice(2)].vehOnly : !!BTN[id] && VEH_BTNS.has(id) && id !== 'veh' && !BTN[id].vehOnly;
+const ownKeys = (ov) => SYNC_KEYS.some(k => ov[k] != null);
+export const isSynced = (id, ov) => isCommon(id) && (ov.sync === true || (ov.sync !== false && !ownKeys(ov)));
+// 歩兵の HUD の項目（投げ物のボタンは、前の「投げ物・装備」のボタンを動かしていればその場所）
+export const infOv = (hud, id) => (hud && (hud[id] || (id === 'nade' && hud.gear))) || {};
+// 乗り物の HUD の組 prof で、項目 id に使う値
+export function vehOv(S, prof, id) {
+  const v = ((S.hudVeh || {})[prof] || {})[id] || {};
+  if (!isSynced(id, v)) return v;
+  const i = infOv(S.hud, id), o = {};
+  for (const k of SYNC_KEYS) if (i[k] != null) o[k] = i[k];
+  if (v.hide) o.hide = true;
+  if (v.spr != null) o.spr = v.spr;
+  return o;
+}
 export const ICONS = {
   loadout: '<path d="M4 8h11l2-2h3v4h-3l-1 1H8l-1 3H5l1-3H4z" fill="currentColor"/><path d="M6 17h12M15 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   cams: '<path d="M3 8l12-3 2 6-12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="15.2" cy="9.2" r="1.3" fill="currentColor"/><path d="M8 13l1 4H5M17 9l4-1v4l-4 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',

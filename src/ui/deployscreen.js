@@ -15,6 +15,14 @@ const CLS_ICON = {
   support: '<path d="M2 11h14l3-2h3v4h-3l-2 1H8l1 5H6l-1-5H2z M16 9V6h2v3" fill="currentColor"/>',
   recon: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="currentColor" stroke-width="2"/>',
 };
+// 乗り物の印（小さな横向きの絵。独自の形）
+const VEH_ICON = {
+  car: '<path d="M3 15v-3l2-4h9l3 4h3a1 1 0 0 1 1 1v2z" fill="currentColor"/><circle cx="7" cy="16" r="2" fill="currentColor"/><circle cx="17" cy="16" r="2" fill="currentColor"/>',
+  armed: '<path d="M3 15v-3l2-4h9l3 4h3a1 1 0 0 1 1 1v2z" fill="currentColor"/><path d="M10 8V5h2v3M11 5h7" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="7" cy="16" r="2" fill="currentColor"/><circle cx="17" cy="16" r="2" fill="currentColor"/>',
+  quad: '<path d="M6 13l3-4h5l2 2h3l1 2z" fill="currentColor"/><circle cx="6" cy="16" r="2.6" fill="currentColor"/><circle cx="18" cy="16" r="2.6" fill="currentColor"/>',
+  apc: '<path d="M2 15v-3l3-4h14l3 4v3z" fill="currentColor"/><path d="M10 8V6h4v2M14 7h7" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="6" cy="16.5" r="1.8" fill="currentColor"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><circle cx="14.5" cy="16.5" r="1.8" fill="currentColor"/><circle cx="19" cy="16.5" r="1.8" fill="currentColor"/>',
+  tank: '<rect x="2" y="13" width="20" height="5" rx="2.5" fill="currentColor"/><path d="M5 13l2-3h9l2 3z" fill="currentColor"/><path d="M8 10V8h6v2M14 8.6h8" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+};
 export const clsIcon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CLS_ICON[id] || ''}</svg>`;
 
 
@@ -35,6 +43,8 @@ export class DeployScreen {
     this.mapw = el('div', 'dps-mapw'); root.appendChild(this.mapw);
     this.cv = document.createElement('canvas'); this.cv.className = 'dps-cv'; this.mapw.appendChild(this.cv);
     this.pts = el('div', 'dps-pts'); this.mapw.appendChild(this.pts);
+    // 乗り物に乗って出る（12-04 03:05）: 地図の下に札を並べる（本陣の乗り物は地図の上で重なって押せないので）
+    this.vehs = el('div', 'dps-vehs'); this.mapw.appendChild(this.vehs);
     this.sq = el('div', 'dps-sq'); root.appendChild(this.sq);
     this.card = el('div', 'dps-card'); root.appendChild(this.card);
     this.bot = el('div', 'dps-bot'); root.appendChild(this.bot);
@@ -193,11 +203,20 @@ export class DeployScreen {
     // 出撃の場所の印（押せる）は、場所と選び方が変わったときだけ作り直す（押している間に消えないように）
     //  仲間の印は動くので、作り直さずに位置だけ動かす（11-27: 仲間が動くたびに作り直して、本陣を押した指が消えた印に当たり、
     //  重なった仲間の印が選ばれて本陣から離れた所に出ていた）。仲間の印は下に（本陣・拠点・ビーコンの印が上で、押せる）
-    const k2 = W + 'x' + H + '|' + L + '|' + Rx + '|' + d.rect.join(',') + '|' + d.opts.map(o => o.id + (o.id === d.sel ? '*' : '')).join(',');
-    const ord = d.opts.filter(o => o.mate).concat(d.opts.filter(o => !o.mate));
+    const vo = d.opts.filter(o => o.veh), po = d.opts.filter(o => !o.veh);
+    const kv = vo.map(o => o.id + ':' + o.free + (o.id === d.sel ? '*' : '')).join(',');
+    if (this.cache.vehs !== kv) {
+      this.cache.vehs = kv;
+      this.vehs.classList.toggle('on', vo.length > 0);
+      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物で出る</span>' + vo.map(o => `<div class="dps-v${o.id === d.sel ? ' on' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}に乗って出る"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}</b><span>${o.at === 'HQ' ? '' : o.at + '・'}席 ${o.free}/${o.n}</span></div>`).join('') : '';
+    }
+    // 選んだ乗り物の場所（地図の上の小さな印。押せない）
+    const sv = vo.find(o => o.id === d.sel);
+    const k2 = W + 'x' + H + '|' + L + '|' + Rx + '|' + d.rect.join(',') + '|' + po.map(o => o.id + (o.id === d.sel ? '*' : '')).join(',') + '|' + (sv ? sv.id : '');
+    const ord = po.filter(o => o.mate).concat(po.filter(o => !o.mate)).concat(sv ? [{ ...sv, vm: true }] : []);
     if (this.cache.pts !== k2) {
       this.cache.pts = k2;
-      this.pts.innerHTML = ord.map(o => { const [x, y] = toXY(o.x, o.z); return `<div class="dps-p${o.id === d.sel ? ' on' : ''}${o.hq ? ' hq' : ''}${o.mate ? ' mate' : ''}${o.id === 'rally' ? ' bcn' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" style="left:${x}px;top:${y}px"><b>${esc(o.label)}</b></div>`; }).join('');
+      this.pts.innerHTML = ord.map(o => { const [x, y] = toXY(o.x, o.z); if (o.vm) return `<div class="dps-p vm" style="left:${x}px;top:${y}px"><i></i></div>`; return `<div class="dps-p${o.id === d.sel ? ' on' : ''}${o.hq ? ' hq' : ''}${o.mate ? ' mate' : ''}${o.id === 'rally' ? ' bcn' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" style="left:${x}px;top:${y}px"><b>${esc(o.label)}</b></div>`; }).join('');
     } else {
       for (const o of ord) {
         if (!o.mate) continue;

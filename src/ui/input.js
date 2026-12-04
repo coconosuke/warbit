@@ -126,7 +126,8 @@ export class Input {
       //  （残っていると、スティックの所に触れても見回しになり、離すまでスティックが効かなかった）
       if (this.stick && e.pointerType === 'touch' && this._touchN === 0 && this.stick.id !== e.pointerId) this._dropStale('stick');
       const leftZone = this.S.handed === 'left' ? sx > this.stage.w * 0.55 : sx < this.stage.w * 0.45;
-      const onStick = fixed ? Math.hypot(sx - home.x, sy - home.y) < 95 * (home.s || 1) : leftZone;
+      // 乗り物の運転席以外（noMove。12-04 03:42「運転席以外でジョイスティックでるのは不要」）: スティックは出さず、左側も見回し
+      const onStick = !this.noMove && (fixed ? Math.hypot(sx - home.x, sy - home.y) < 95 * (home.s || 1) : leftZone);
       if (onStick && !this.stick) {
         // 触れたら固定をやめる。もう一度ダッシュの所まで押し込むと「入れ直し」（リロードをやめて走る）
         this.sprintLock = false; this.sprintArm = false;
@@ -378,6 +379,8 @@ export class Input {
     if (r && ((r.pid != null && !this.ptr.has(r.pid)) || (r.pid == null && performance.now() - (r.t0 || 0) > 4000 && ![...this.ptr.values()].some(q => q.kind === 'radialTap')))) this.closeRadial();
     let mx = this.mx, mz = this.mz;
     if (this.noSprint && (this.sprintLock || this.sprintArm)) { this.sprintLock = false; this.sprintArm = false; if (this.onStick) this.onStick(null); }
+    // 運転席から別の席へ移った時: 触れていたスティックの指は、そのまま見回しの指にする
+    if (this.noMove && this.stick) { const s = this.stick; this.stick = null; this.mx = 0; this.mz = 0; if (this.ptr.has(s.id)) this.ptr.set(s.id, { kind: 'look', x: s.x, y: s.y, pt: 'touch' }); if (this.onStick) this.onStick(null); }
     if (this.sprintLock) { mx = 0; mz = 1; }
     const K = this.keys;
     if (K.size) {

@@ -21,7 +21,7 @@ import { pickMags } from '../weapon.js';
 import { stepAmmo, placeAmmo } from '../ammobox.js';
 import { stepMines } from '../mines.js';
 import { request, stepRequests } from '../../war/requests.js';
-import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh, vehAmmo } from '../../war/vehicles.js';
+import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh, vehAmmo, vehById } from '../../war/vehicles.js';
 
 export const OUT_LIMIT = 10;
 // 落ちた弾倉の落ちる先（11-20）: 前は落とした人の足の高さに置いていて、坂や段の上では地面に埋まった。
@@ -159,6 +159,9 @@ export function canSpawnOn(S, a, b) {
   if (b.lastHit && S.t - b.lastHit.t < calm) return false;
   if (b.ws && b.ws.lastShot != null && b.ws.lastShot >= 0 && S.t - b.ws.lastShot < calm) return false; // -99 はまだ撃っていない
   if (b.vault || b.air) return false;
+  // 乗り物に乗っている仲間（12-04 03:48「リスポーン位置が酷い時が増えた」: ボットが車に乗るようになり、走る車の横の道に出ていた）:
+  //  空いた席があれば、その車に乗って出る（乗り物に乗って出撃と同じ）。満席なら出られない
+  if (b.veh) { const v = vehById(S, b.veh.id); if (!v || v.dead || !v.seats.some(q => q == null)) return false; }
   for (const e of S.actors) if (e.alive && !e.down && e.team !== b.team && e.team >= 0 && Math.hypot(e.x - b.x, e.z - b.z) < 25) return false;
   return true;
 }
@@ -193,10 +196,22 @@ function zoneSpot(S, w, a, k) {
 export function inArea(S, x, z) { const r = S.m.rect; return x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]; }
 // 出撃できる拠点（コンクエストだけ。自軍の物で、敵が奪いかけていない）
 export function canSpawnAt(S, f, team) { return S.m.mode === 'conquest' && f.owner === team && !f.contested && !(team === 0 ? f.prog < 0.999 : f.prog > -0.999); }
+// 乗り物に乗って出撃できるか（12-04 03:05「本家って出撃画面で乗り物選択して乗った状態から出撃できるよね？」）:
+//  本家（Steam の掲示板の観察。公式の資料はない）: 出撃できる所の範囲にある味方の乗り物へ、乗った状態で出られる。本陣は安全地帯の全体、
+//  拠点はその拠点の範囲。拠点を奪い合っている（点滅している）間は出られない。WAR BIT: 本陣から 75m・拠点の範囲 +15m。空いた席があること
+export const VEH_SPAWN_HQ = 75;
+export function vehSpawnOK(S, team, v) {
+  const m = S.m;
+  if (!m || m.mode !== 'conquest' || !v || v.dead || v.team !== team || !v.seats.some(q => q == null)) return false;
+  const h = m.hq[team];
+  if (Math.hypot(v.x - h[0], v.z - h[1]) < VEH_SPAWN_HQ) return true;
+  return m.flags.some(f => canSpawnAt(S, f, team) && Math.hypot(v.x - f.x, v.z - f.z) < f.r + 15);
+}
 // 予約した出撃の場所が使えなくなったか（理由を返す。使えるなら null）: ビーコンが壊された・仲間が死んだ／倒れた／撃ち合いを始めた・拠点を奪われかけている
 export function deployLost(S, a, at) {
   if (!at || at === 'hq' || at === 'auto') return null;
   if (at === 'rally') return rallyOf(S, a.team, a.squad) ? null : 'rally';
+  if (typeof at === 'string' && at.startsWith('veh:')) return vehSpawnOK(S, a.team, vehById(S, +at.slice(4))) ? null : 'veh';
   if (typeof at === 'string' && at.startsWith('sq:')) {
     const b = S.byId[+at.slice(3)];
     if (!b || !b.alive) return 'dead';
@@ -219,12 +234,12 @@ function setClass(a, cls, gun, sec, att, gad) {
 }
 
 // 出撃し直す（at: 'hq' か拠点の id。ドミネーション・TDM は出撃の場所から）
-function redeploy(S, w, a, at) {
+function redeploy(S, w, a, at, ev) {
   const m = S.m, k = (m.spawnN = (m.spawnN || 0) + 1);
   let p;
   if (a.dummy) p = { x: a.dummy.x, z: a.dummy.z, y: groundAt(w, a.dummy.x, a.dummy.z, heightAt(w, a.dummy.x, a.dummy.z) + 0.3), yaw: a.dummy.yaw };
   else if (at === 'rally' && rallyOf(S, a.team, a.squad)) p = rallySpot(S, w, rallyOf(S, a.team, a.squad), k);
-  else if (typeof at === 'string' && at.startsWith('sq:') && canSpawnOn(S, a, S.byId[+at.slice(3)])) p = mateSpot(S, w, S.byId[+at.slice(3)], k);
+  else if (typeof at === 'string' && at.startsWith('sq:') && canSpawnOn(S, a, S.byId[+at.slice(3)])) { const b = S.byId[+at.slice(3)]; p = b.veh ? { x: b.x, z: b.z, y: b.y, yaw: b.yaw } : mateSpot(S, w, b, k); }
   if (!p && typeof at === 'string' && at.startsWith('sq:')) at = 'hq';
   if (p) { /* 決まった */ }
   else if (m.mode === 'conquest') {
@@ -244,6 +259,10 @@ function redeploy(S, w, a, at) {
   // 出撃し直しても発煙弾の間（1 人 60 秒）は残す（12-03: 死んで出直した直後に、前の命の 59 秒後に投げていた）
   if (a.ai) { const keep = { type: a.ai.type, skill: a.ai.skill, smokeT: a.ai.smokeT }; a.ai = keep; }
   if (m.mode === 'conquest') m.tickets[a.team] = Math.max(0, m.tickets[a.team] - 1);
+  // 乗り物に乗って出る（出る時にもう一度確かめ、だめなら本陣に立つ）
+  if (typeof at === 'string' && at.startsWith('veh:') && ev) { const v = vehById(S, +at.slice(4)); if (vehSpawnOK(S, a.team, v)) vehEnter(S, w, a, ev, { id: v.id, spawn: true }); }
+  // 車に乗っている仲間の上に出る: その車の空いた席へ
+  if (onMate && ev) { const b = S.byId[+at.slice(3)]; if (b && b.veh) { const v = vehById(S, b.veh.id); if (v && !v.dead && v.seats.some(q => q == null)) vehEnter(S, w, a, ev, { id: v.id, spawn: true }); } }
 }
 
 // 印: S.m.spots = [{ id, team, sq, by, until }]（7 秒。付け直すと延びる。BF と同じくチーム全員に見える）。チームのボットも場所を知る（ai の intel）
@@ -563,7 +582,7 @@ export default {
           if (Math.hypot(rl.x - g.x, rl.z - g.z) < d0 - 20) at = 'rally';
         }
       }
-      redeploy(S, w, a, at);
+      redeploy(S, w, a, at, ev);
       ev.push({ e: 'respawn', id: a.id, at });
     }
     if (m.mode === 'range' && S.t % 30 === 0) refill(S);
