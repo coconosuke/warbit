@@ -34,7 +34,7 @@ import { LINES } from '../audio/lines.js';
 import { vfovOf } from './settings.js';
 import { gfxOf, WAR_SKY, WAR_GRADE } from '../render/renderer.js';
 import { sunVisAt } from '../war/render.js';
-import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar } from '../war/destruct.js';
+import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole } from '../war/destruct.js';
 import { los as warLos, camClear, heightAt, raycast as warRay } from '../war/world.js';
 // 目と壁の間（m）。近くを切る面（0.08m 先・画面の隅まで約 0.13m）が壁に入らないように
 const CAM_CLR = 0.16;
@@ -42,6 +42,7 @@ import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
+import { WarFallen } from '../render/fallen.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
 import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
@@ -137,9 +138,11 @@ export class Match {
       this.wf = new WarFlags(this.r); this.wf.set(this.S.m.flags, this.w, this.p.team); this.wf.S = this.S;
       if (this.wv) this.wv.dispose();
       this.wv = this.S.veh ? new WarVehicles(this.r) : null;
+      if (this.wfall) this.wfall.dispose();
+      this.wfall = new WarFallen(this.r); this.wfall.lite = !!this.r.warLite;
     } else this.r.setMap(this.w, this.def, this.S);
   }
-  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
+  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
   rebind(r) {
     if (r) { if (this.av) { this.av.dispose(); this.fx.dispose(); this.vm.dispose(); } this.r = r; this.av = new ActorView(r); this.fx = new FX(r); this.vm = new ViewModel(r, this.av); this.fx.blood = this.app.settings.blood !== false; { const g = gfxOf(this.app.settings); this.fx.amount = { low: 0.5, normal: 1, high: 1.5 }[g.fx] || 1; this.fx.shells = g.shells !== false; } this.av.hidden.add(this.p.id); this.vm.setColors(this.av.look(this.p).pal.slice(3, 6), [0.02, 0.02, 0.025]); this.fx.onClink = (x, y, z) => this.au.sfx('shell', [x, y, z], { vol: 0.35 }); }
     this._setWorld();
@@ -504,7 +507,7 @@ export class Match {
 
         // 視点: 車の外から ↔ 自分の目（運転・車の中の席）
         // 視点: 車の外から・自分の目の切り替え。戦車の車長は熱線の像の切り替え
-        case 'view': if (k === 'down' && this.S.war && p.alive && p.veh) { if (seatView(this.S, p) === 'cmdr') this.cmdrTh = !this.cmdrTh; else this.vehFP = !this.vehFP; this.au.ui('tap'); } break;
+        case 'view': if (k === 'down' && this.S.war && p.alive && p.veh) { if (seatView(this.S, p) === 'cmdr') this.cmdrTh = !this.cmdrTh; else if (this._isDriver(p)) this.vehFP = !this.vehFP; else this.psgFP = !this._fpOn(p); this.au.ui('tap'); } break;
         case 'light': if (k === 'down') this.acts.push({ a: 'light' }); break;
         case 'nvg': if (k === 'down' && p.armor.head === 'nvg') { this.nvgOn = !this.nvgOn; p.nvgOn = this.nvgOn; this.au.sfx('nvg', null, { vol: 0.5 }); } break;
         case 'map': if (k === 'tap' || (k === 'longup' && !e.key)) this.app.openTablet(); break;
@@ -595,6 +598,8 @@ export class Match {
         cmd.mx = 0; cmd.mz = 0; cmd.fire = false; cmd.ads = false;
       }
     }
+    // 荷台など撃てる席を三人称で見ている間は撃てない・構えられない（12-04 20:18「三人称にも切り替えれてもいいけど流石にその状態で銃は撃てないように」）
+    if (this.S.war && p.veh && seatView(this.S, p) === 'arms' && !this._fpOn(p)) { cmd.fire = false; cmd.ads = false; }
     // のぞいている間: 撃つ・動くとやめる
     if (p.peek) { if (cmd.fire || Math.hypot(cmd.mx, cmd.mz) > 0.3) this._peekQuit(); cmd.fire = false; cmd.ads = false; }
     // しゃがみの状態を体に合わせる（伏せられないなど）
@@ -1124,7 +1129,9 @@ export class Match {
         // 乗り物が倒した木・円柱（12-04 15:19）: 葉と木くず・幹の折れる音。オンラインの参加側は同じ木をここで倒す
         case 'tbreak': {
           let ks = e.ks || [];
-          if (this.w && this.w.war) { const c = this.w.cyls[e.id]; if (c && c.alive) ks = knockCyl(this.w, c, e.dx, e.dz); }
+          if (this.w && this.w.war) { const c = this.w.cyls[e.id]; if (c && c.alive) ks = e.kind === 'pole' && c.pole ? fellPole(this.w, c, e.dx, e.dz) : knockCyl(this.w, c, e.dx, e.dz); }
+          // 電柱: 根もとから倒れていく（render/fallen.js）
+          if (e.kind === 'pole' && this.wfall) this.wfall.animate(e.id, e.w0 || 0.6);
           this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree ? 'tree' : undefined);
           if (fx.debris) { const n = e.tree ? 6 : 3; for (let i = 0; i < n; i++) fx.debris(e.x + (Math.random() - 0.5) * 1.6, e.y + Math.random() * (e.tree ? 3 : 0.8), e.z + (Math.random() - 0.5) * 1.6, e.tree && i % 2 ? [0.2, 0.32, 0.14] : [0.4, 0.3, 0.2]); }
           au.sfx(e.kind === 'barrel' ? 'impMetal' : 'barricade', [e.x, e.y, e.z], { vol: e.tree ? 1 : 0.7, rate: e.tree ? 0.62 : 1 });
@@ -1173,7 +1180,9 @@ export class Match {
           if (e.by === me && e.team !== p.team) hud.hit('kill');
           break;
         }
-        case 'boom': case 'c2': { fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / 18)); this._heatUp(0.5 * Math.max(0, 1 - d / 40)); break; }
+        case 'boom': case 'c2': { const hv = e.kind === 'he105' || e.kind === 'he125'; fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: hv ? 1.7 : e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / (hv ? 45 : 18))); this._heatUp(0.5 * Math.max(0, 1 - d / (hv ? 70 : 40))); break; }
+        // 大きな爆発の爆風（傷の外。12-04 16:08）: 揺れ・耳鳴り・ぼやけ
+        case 'shock': if (e.id === me) { this.shake = Math.max(this.shake, 0.35 + 0.5 * e.k); this.blurK = Math.max(this.blurK, 0.5 * e.k); this.suppK = Math.max(this.suppK || 0, e.k); if (au.deafen) au.deafen(1 + 2.5 * e.k); } break;
         case 'flashed': if (e.id === me) { this.flashW = Math.max(this.flashW, Math.min(1, 0.4 + e.k * 1.2)); au.deafen(2 + 4 * e.k); } break;
         case 'stung': if (e.id === me) { this.shake = 1; this.blurK = Math.max(this.blurK, 0.8); } break;
         case 'tase': au.sfx('taser', S.byId[e.id] ? [S.byId[e.id].x, S.byId[e.id].y + 1, S.byId[e.id].z] : null); break;
@@ -1550,6 +1559,9 @@ export class Match {
     return { yaw: Math.atan2(ax - P[0], az - P[2]), pitch: Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2])) };
   }
   // HUD: 乗る・降りるのボタンと、乗っている車の様子
+  // 一人称か（12-04 16:29「運転席以外は基本一人称でいい」）: 運転席は vehFP（最初は三人称）、ほかの席は psgFP（最初は一人称）。どちらも「視点」で切り替え
+  _isDriver(p) { const s = p && p.veh && seatOf(this.S, p); return !!(s && s.drive); }
+  _fpOn(p) { return this._isDriver(p) ? !!this.vehFP : this.psgFP !== false; }
   _vehView() {
     const S = this.S, p = this.p;
     if (!p || !p.alive || p.down) return null;
@@ -1560,8 +1572,8 @@ export class Match {
       // 戦車の砲手: 今の弾（徹甲・榴弾・同軸の機関銃）と込め直し
       const tm = s && s.gun && D.tank ? (v.gunMode || 'ap') : null, gg = v.gun || {};
       const ammo = !tm ? '' : tm === 'mg' ? '' : `${tm === 'ap' ? '徹甲 APFSDS' : '榴弾 HE'} ・ ${gg.rl > 0 ? '装填中 ' + gg.rl.toFixed(1) + '秒' : '発射可'}`;
-      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : s && s.cmdr && D.cmg ? (WEAPONS[D.cmg.gun] || {}).name || '' : '',
-        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this.vehFP && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
+      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p) === 'arms' && !this._fpOn(p) ? 'third' : seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : s && s.cmdr && D.cmg ? (WEAPONS[D.cmg.gun] || {}).name || '' : '',
+        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this._fpOn(p) && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
         prof: profOf(D.cat || 'ground', !!(s && s.drive)), drive: !!(s && s.drive),
         // 席の見取り図: 車の大きさ・席の場所（+x 左・+z 前）・役割（運転・撃つ・車長・自分の銃・守られる）・乗っている人
         L: D.L, W: D.W, vtype: v.type,
@@ -1625,7 +1637,7 @@ export class Match {
         cam = { x: z.x, y: 2.6, z: z.z, yaw: Math.atan2(tx - z.x, tz - z.z), pitch: -0.1, roll: 0, fov: 62 * DEG };
       }
       this.av.hidden.delete(p.id);
-    } else if (S.war && p.alive && !p.down && p.veh && (seatView(S, p) === 'tgun' || seatView(S, p) === 'cmdr' || (seatView(S, p) === 'third' && !this.vehFP)) && (cam = this._vehCam(p, dt))) {
+    } else if (S.war && p.alive && !p.down && p.veh && (seatView(S, p) === 'tgun' || seatView(S, p) === 'cmdr' || ((seatView(S, p) === 'third' || seatView(S, p) === 'arms') && !this._fpOn(p))) && (cam = this._vehCam(p, dt))) {
       // 車の中（運転・中の席）: 車の後ろの上から（見回しは指で。運転中は放すと車の後ろへ戻る）
       this.av.hidden.delete(p.id);
     } else if (p.alive && !(p.down && !S.pvp)) {
@@ -1728,6 +1740,7 @@ export class Match {
     if (S.veh) this._vehFx(dt);
     const keep = this._lerpActors();
     if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
+    if (this.wfall && this.w && this.w.war) { this.wfall.update(this.w, dt); if (this.wfall.thud) { const f = this.wfall.thud; this.wfall.thud = null; const tx = f.x + f.dx * f.h * 0.8, tz = f.z + f.dz * f.h * 0.8; this.au.sfx('barricade', [tx, f.top + 0.3, tz], { vol: 1, rate: 0.55 }); if (this.fx.debris) for (let i = 0; i < 5; i++) this.fx.debris(tx + (Math.random() - 0.5) * 2, f.top + 0.2, tz + (Math.random() - 0.5) * 2, [0.42, 0.36, 0.28]); } } // 倒れた電柱が地面に着いた音と土
     // 大規模戦: 遠すぎる人・画面の横より後ろの人は描かない（構えた倍率の分だけ遠くまで描く）
     let cull = null;
     if (S.war) {
@@ -1738,7 +1751,7 @@ export class Match {
     this.av.prepare(S, this.w, { cull });
     this._unlerp(keep);
     this.av.hideCam = this.camView; // 見ているカメラ自身は描かない
-    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && seatView(S, p) !== 'arms');
+    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && (seatView(S, p) !== 'arms' || !this._fpOn(p)));
     if (fp) this.vm.update(p, cam, dt, { pip: !!this._pipMode, vmFov: (st.vmFov || 54) * DEG, aspect: r.canvas.width / Math.max(1, r.canvas.height) }); else this.vm.on = false;
     // スコープの中の像: レンズの画面の上の位置と大きさ。像の向きは銃の向き（揺れ・反動の跳ねも映る）
     this._pip = null;

@@ -112,6 +112,19 @@ export class FX {
     for (let i = 0; i < (big ? 10 : 6); i++) this.smoke(x, y + 0.3, z, big ? 1.4 : 0.8, big ? [0.35, 0.33, 0.32] : [0.85, 0.85, 0.85], big ? 0.55 : 0.45, big ? 4 : 2.5);
     this.flashes.push({ x, y: y + 0.3, z, r: big ? 12 : 9, col: kind === 'flash' ? [60, 60, 60] : [40, 22, 8], t: kind === 'flash' ? 0.09 : 0.14 });
     if (big) this.decal(x, Math.floor((y + 0.2) / 3) * 3 + 0.01, z, 0, 1, 0, r * 0.25, [0.05, 0.05, 0.05, 0.85], SH.soft, this.rnd() * 6);
+    // 戦車の榴弾（12-04 16:08「爆破、爆風をより作り込んで」）: 一瞬の大きな火の玉・地面を這って広がる土ぼこりの輪（衝撃波）・
+    //  高く飛ぶ土の塊と石・黒い煙の柱（ゆっくり昇って長く残る）・大きな焦げ跡
+    if (kind === 'he105' || kind === 'he125') {
+      const R = kind === 'he125' ? 1.1 : 1;
+      this.add({ x, y: y + 0.5, z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 2.4 * R, s1: 4.6 * R, c: [16, 7, 1.8, 1], add: true, sh: SH.soft });
+      for (let i = 0; i < 6; i++) this.add({ x: x + this.rs(0.8), y: y + 0.6 + this.rnd(), z: z + this.rs(0.8), vx: this.rs(2), vy: 2 + this.rnd() * 3, vz: this.rs(2), life: 0.45, s0: 1.0, s1: 1.8, c: [8, 3, 0.7, 0.9], add: true, sh: SH.soft, drag: 3 });
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, v = 7 + this.rnd() * 3; this.add({ x, y: y + 0.25, z, vx: Math.cos(a) * v, vy: 0.3 + this.rnd() * 0.4, vz: Math.sin(a) * v, life: 1.4 + this.rnd() * 0.6, s0: 0.6, s1: 2.6, c: [0.5, 0.45, 0.38, 0.5], sh: SH.soft, lit: true, drag: 2.2 }); }
+      for (let i = 0; i < 26; i++) this.add({ x, y: y + 0.2, z, vx: this.rs(7), vy: 4 + this.rnd() * 9, vz: this.rs(7), life: 1.6 + this.rnd() * 0.8, s0: 0.06 + this.rnd() * 0.08, s1: 0.05, c: [0.22, 0.19, 0.15, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+      for (let i = 0; i < 14; i++) this.smoke(x + this.rs(1.6), y + 0.5 + this.rnd() * 3.5, z + this.rs(1.6), 2.2 + this.rnd() * 1.2, [0.2, 0.19, 0.18], 0.62, 7 + this.rnd() * 4);
+      for (let i = 0; i < 6; i++) this.smoke(x + this.rs(1), y + 3 + this.rnd() * 3, z + this.rs(1), 2.6, [0.28, 0.26, 0.24], 0.45, 10 + this.rnd() * 4);
+      this.flashes.push({ x, y: y + 0.6, z, r: 24 * R, col: [46, 24, 8], t: 0.2 });
+      this.decal(x, Math.floor((y + 0.2) / 3) * 3 + 0.012, z, 0, 1, 0, 1.9 * R, [0.04, 0.035, 0.03, 0.9], SH.soft, this.rnd() * 6);
+    }
     // RPG（HEAT）: 大きい火の玉と、巻き上がる土ぼこりの柱
     if (kind === 'rpg' || kind === 'c4') {
       this.add({ x, y: y + 0.4, z, vx: 0, vy: 0, vz: 0, life: 0.22, s0: 1.6, s1: 3.2, c: [14, 6, 1.6, 1], add: true, sh: SH.soft });

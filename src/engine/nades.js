@@ -11,7 +11,7 @@ import { blastAmmo } from './ammobox.js';
 // 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
 const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
 import { GEAR } from './data/equipment.js';
-import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
+import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
 import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
@@ -278,10 +278,13 @@ export function stepBlasts(S, w, dt, ev) {
       // 車の中の人は車が守る（車が壊れれば中の人も助からない）
       if (a.veh && covered(S, a)) continue;
       const d = Math.hypot(a.x - b.x, a.y + 0.9 - b.y, a.z - b.z);
-      if (d > b.r) continue;
+      // 爆風（大きな爆発。12-04 16:08）: 傷の届く外でも、shock までは怯んで耳が遠くなり、押さえつけられる（傷はない。見えない所は半分）
+      if (d > b.r) { if (b.shock && d < b.shock && !(S.war && by && a.team === by.team && a.id !== by.id)) { const q = (1 - (d - b.r) / (b.shock - b.r)) * (los(w, b.x, b.y + 0.3, b.z, a.x, a.y + 1.4, a.z, S.doors) ? 1 : 0.5); a.stun = Math.max(a.stun, 0.6 * q); a.deaf = Math.max(a.deaf, 1 + 3 * q); a.supp = Math.max(a.supp || 0, q); ev.push({ e: 'shock', id: a.id, k: q }); } continue; }
       // クレイモア: 前の扇の中だけ
       if (b.dir) { const dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz); if (l > 0.4 && (dx * b.dir[0] + dz * b.dir[1]) / l < b.cone) continue; }
-      if (!los(w, b.x, b.y, b.z, a.x, a.y + 0.9, a.z, S.doors) && !los(w, b.x, b.y, b.z, a.x, a.y + 1.6, a.z, S.doors)) continue;
+      // 見通し: 爆発の点と、その 0.3m 上（地面すれすれの爆発でも、小さな起伏で全部さえぎられないように。上が天井なら使わない）
+      const up = los(w, b.x, b.y + 0.02, b.z, b.x, b.y + 0.3, b.z, S.doors), see = (yy) => los(w, b.x, b.y, b.z, a.x, yy, a.z, S.doors) || (up && los(w, b.x, b.y + 0.3, b.z, a.x, yy, a.z, S.doors));
+      if (!see(a.y + 0.9) && !see(a.y + 1.6) && !(a.st > 1.5 && see(a.y + 0.3))) continue;
       const k = Math.pow(1 - d / b.r, b.fall || 1.3);
       const dmg = b.dmg * k;
       a.stun = Math.max(a.stun, 1.5 * k + 0.5); a.deaf = Math.max(a.deaf, 4);
@@ -304,10 +307,10 @@ export function stepBlasts(S, w, dt, ev) {
     // 置ける盾・有刺鉄線も吹き飛ぶ
     blastDeps(S, w, b.x, b.y, b.z, b.kind === 'c2' ? 2.4 : b.kind === 'frame' ? 2.0 : 1.7, ev, b.by ?? -1);
     // 集合地点（大規模戦）
-    blastRallies(S, b.x, b.y, b.z, (b.r || 4) * 0.6, b.by ?? -1, ev);
-    blastAmmo(S, b.x, b.y, b.z, (b.r || 4) * 0.5, b.by ?? -1, ev);
+    blastRallies(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.6), b.by ?? -1, ev);
+    blastAmmo(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.5), b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
-    blastMines(S, b.x, b.y, b.z, b.r || 4, b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
+    blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
     // 貼った C4 の誘爆（本家: 傷を受けても爆発する。research の 95）: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
     if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）・C4・戦車の砲弾は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
@@ -323,6 +326,8 @@ export function stepBlasts(S, w, dt, ev) {
     }
     // 大規模戦: 爆発のまわりの窓ガラスは割れる（届く距離の 0.8 倍まで）
     if (w.war) shatterNear(S, w, b.x, b.y, b.z, Math.max(2.5, (b.r || 4) * 0.8), ev);
+    // 大規模戦: 近くの電柱・細い木は折れて倒れる（車でぶつけて折れる物は、同じくらいの爆発でも折れる。war/destruct.js の CYL_BREAK）
+    if (w.war) blastCyls(w, b.x, b.y, b.z, b.kind, ev);
     // 壁（石膏・木）を壊す
     if (!w.war && (b.kind === 'c2' || b.kind === 'frame' || b.kind === 'frag')) {
       const R = b.kind === 'frame' ? 1.4 : b.kind === 'c2' ? 0.9 : 0.6;

@@ -196,7 +196,7 @@ function stepBullet(S, w, b, dt, ev) {
   // 機関砲の榴弾（装甲車）: 最初に当たった物で爆発して止まる（撃った人の体は抜ける）
   if (b.shell) {
     const h = hits.find(q => q.t0 <= segL && !(q.kind === 'actor' && (q.a.id === b.owner || !q.a.alive)));
-    if (h) { shellHit(S, b, h, b.x + dx * h.t0, b.y + dy * h.t0, b.z + dz * h.t0, ev); return false; }
+    if (h) { shellHit(S, b, h, b.x + dx * h.t0, b.y + dy * h.t0, b.z + dz * h.t0, ev, w); return false; }
   }
   for (const h of hits) {
     if (h.t0 > segL) break;

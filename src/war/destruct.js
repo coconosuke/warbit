@@ -54,7 +54,7 @@ function cut(ww, b, hx0, hy0, hz0, hx1, hy1, hz1, ax) {
   return made;
 }
 // 試合で変えた物の記録（マップの形は試合をまたいで使い回すので、次の試合の前に戻す）
-function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [] }); }
+function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [], wires: [] }); }
 export function restoreWorld(ww) {
   if (ww) { ww._carveN = 0; ww._bdmg = null; }
   const m = ww && ww._mods; if (!m) return false;
@@ -64,6 +64,8 @@ export function restoreWorld(ww) {
   for (const r of m.ramps || []) r.dead = false;
   for (const bd of m.blds || []) { bd.down = false; bd.sdmg = 0; }
   for (const c of m.cyls || []) c.alive = true;
+  for (const wi of m.wires || []) { wi.a = wi.a0; wi.b = wi.b0; wi.sag = wi.sag0; wi.down = false; }
+  ww.fallen = [];
   ww._treeGrid = null;
   if (ww.boxes.length > m.base) { ww.boxes.length = m.base; for (const c of ww.cellBox) for (let i = c.length - 1; i >= 0; i--) if (c[i] >= m.base) c.splice(i, 1); }
   ww._mods = null; ww._chunkItems = null;
@@ -190,6 +192,72 @@ export function knockCyl(ww, c, dx = 0, dz = 1) {
     const k2 = chunkOf(ww, (nb.x0 + nb.x1) / 2, (nb.z0 + nb.z1) / 2); if (!ks.includes(k2)) ks.push(k2);
   }
   return ks;
+}
+// 電柱が折れて倒れる（12-04 16:06「電柱は一瞬で消失する…電柱なら折れて倒れる。電線は垂れ下がる」）:
+//  根もと（地面から 0.3m）で折れ、(dx,dz) の向きへ倒れる。向きは x か z の近い方へそろえる（倒れた柱の当たりの箱が見た目と重なるように）。
+//  腕木と碍子は柱といっしょに倒れる（箱を消し、描くのは render/fallen.js が倒れた柱の形として）。倒れた柱の当たり: 地面に寝た細長い箱（描かない）。
+//  電線: 倒れた柱の側のつなぎ点は地面へ（柱の高さの分だけ倒れた向きへ）。たるみは 3 倍（張りが抜ける）。もう片方の柱が立っていれば、そこから垂れ下がる
+//  ww.fallen に { id, x, z, y（根もとの地面）, dx, dz, h（地面からの高さ）, ax（腕木の向き）, top（倒れた先の地面の高さ） }
+export function fellPole(ww, c, dx = 0, dz = 1) {
+  if (!c || !c.alive || c.kind !== 'pole' || !c.pole) return [];
+  const along = Math.abs(dx) >= Math.abs(dz), ux = along ? Math.sign(dx || 1) : 0, uz = along ? 0 : Math.sign(dz || 1);
+  const ks = new Set(knockCyl(ww, c, ux, uz));
+  const m = mods(ww), C = ww._chunkItems;
+  const parts = ((ww.poleParts && ww.poleParts[c.id]) || []).map(id => ww.boxes[id]).filter(b => b && b.alive);
+  for (const b of parts) { b.alive = false; m.dead.push(b); ks.add(chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)); }
+  fixItems(ww, parts, [], []);
+  const y = c.pole.y, H = c.y1 - y, tx = c.x + ux * H, tz = c.z + uz * H, top = heightAt(ww, tx, tz);
+  // 倒れた柱の当たり（細い。描かない）: 根もとから先まで、地面の高さの低い方から 0.3m
+  const th = 0.28, gy = Math.min(y, top), a0 = along ? c.x : c.z;
+  const box = along ? { x0: Math.min(a0, a0 + ux * H), x1: Math.max(a0, a0 + ux * H), z0: c.z - th / 2, z1: c.z + th / 2 } : { z0: Math.min(a0, a0 + uz * H), z1: Math.max(a0, a0 + uz * H), x0: c.x - th / 2, x1: c.x + th / 2 };
+  const nb = addBox(ww, { ...box, y0: gy, y1: Math.max(y, top) + th * 0.5, mat: M.WOOD, kind: 'plog', hide: true, opaque: false });
+  reindexBox(ww, nb);
+  if (C) C.it[chunkOf(ww, (nb.x0 + nb.x1) / 2, (nb.z0 + nb.z1) / 2)].boxes.push(nb);
+  (ww.fallen || (ww.fallen = [])).push({ id: c.id, x: c.x, z: c.z, y, dx: ux, dz: uz, h: H, ax: c.pole.ax, top, r: c.r, r1: c.r1 ?? c.r, col: c.col });
+  // 電線: 倒れた柱の側のはしを地面へ
+  const down = (p) => { const rx = p[0] - c.x, ry = p[1] - y, rz = p[2] - c.z, la = rx * ux + rz * uz; const nx = c.x + (rx - la * ux) + ux * ry, nz = c.z + (rz - la * uz) + uz * ry; return [nx, heightAt(ww, nx, nz) + 0.06 + Math.max(0, -la) * 0.2, nz]; };
+  for (const wi of ww.wires || []) {
+    if (wi.pa !== c.id && wi.pb !== c.id) continue;
+    if (!wi.down) { wi.a0 = wi.a; wi.b0 = wi.b; wi.sag0 = wi.sag; m.wires.push(wi); }
+    if (wi.pa === c.id) wi.a = down(wi.a0);
+    if (wi.pb === c.id) wi.b = down(wi.b0);
+    wi.down = true; wi.sag = 0.036 * Math.hypot(wi.b[0] - wi.a[0], wi.b[2] - wi.a[2]);
+    if (C) { for (const L of C.it) { const i = L.wires.indexOf(wi); if (i >= 0) { L.wires.splice(i, 1); break; } } }
+    ks.add(chunkOf(ww, (wi.a0[0] + wi.b0[0]) / 2, (wi.a0[2] + wi.b0[2]) / 2));
+  }
+  return [...ks];
+}
+// 爆発や砲弾で円柱（電柱・細い木）が折れる（12-04 16:06「電柱戦車で当たる壊れるけど砲台で壊れない…整合性とってね」）:
+//  ぶつけた車で折れる物は、同じくらいの力の爆発でも折れる。届く距離（柱の軸までの近さ）と折れる太さ（木の幹の半径）:
+//   RPG 1.6m・0.18 / C4 1.6m・0.22 / 戦車の榴弾 3m・0.24（125mm は 3.2m・0.26）/ 機関砲の榴弾 0.6m（電柱だけ）/ 車の爆発 2.2m・0.16
+//   電柱（半径 0.15）はどれでも折れる。木は太さ以下だけ。ドラム缶は飛ぶ（ここでは折らない）。向きは爆発から離れる向き
+export const CYL_BREAK = { rpg: [1.6, 0.18], c4: [1.6, 0.22], he105: [3, 0.24], he125: [3.2, 0.26], he25: [0.6, 0], he30: [0.7, 0], veh: [2.2, 0.16] };
+export function cylsNear(ww, x, z, R) {
+  const out = new Set(); if (!ww.cellCyl) return [];
+  const i0 = Math.max(0, Math.floor((x - R) / G)), i1 = Math.min(ww.GW - 1, Math.floor((x + R) / G));
+  const j0 = Math.max(0, Math.floor((z - R) / G)), j1 = Math.min(ww.GD - 1, Math.floor((z + R) / G));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const id of ww.cellCyl[j * ww.GW + i]) out.add(id);
+  return [...out].map(id => ww.cyls[id]).filter(c => c && c.alive);
+}
+// 円柱を折る（車・爆発・砲弾で共通）: 電柱は倒れる（fellPole）、木は倒れて丸太、ほか（干し草・ドラム缶・柵の柱）は消える。'tbreak' を出す
+export function breakCyl(ww, c, dx, dz, ev, w0 = 0.6) {
+  if (!c || !c.alive) return null;
+  const tree = !c.col, ks = c.kind === 'pole' && c.pole ? fellPole(ww, c, dx, dz) : knockCyl(ww, c, dx, dz);
+  if (!ks.length) return null;
+  const e = { e: 'tbreak', id: c.id, dx, dz, ks, tree, kind: c.kind, x: c.x, y: c.y0 + 1, z: c.z, h: c.y1 - c.y0, w0 };
+  ev && ev.push(e);
+  return e;
+}
+export function blastCyls(ww, x, y, z, kind, ev) {
+  const B = CYL_BREAK[kind]; if (!B) return;
+  for (const c of cylsNear(ww, x, z, B[0] + 0.5)) {
+    const tree = !c.col;
+    if (tree ? c.r > B[1] : c.kind !== 'pole') continue;
+    if (y < c.y0 - 0.5 || y > c.y1 + 0.5) continue;
+    const dx = c.x - x, dz = c.z - z, d = Math.max(0, Math.hypot(dx, dz) - c.r);
+    if (d > B[0]) continue;
+    breakCyl(ww, c, dx || 0.01, dz, ev, 0.9 + (1 - d / B[0]) * 0.8);
+  }
 }
 // 戦車が止めてある車を踏みつぶす: その車の箱（つながった 'car' の箱）を消し、つぶれた低い箱を 1 つ置く
 export function crushCar(ww, b) {

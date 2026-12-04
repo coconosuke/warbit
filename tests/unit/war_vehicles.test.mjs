@@ -6,9 +6,10 @@ import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
 import { M } from '../../src/engine/data/materials.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
+import { restoreWorld } from '../../src/war/destruct.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
 import { vaultPlan } from '../../src/engine/move.js';
 import { poseInput, eyeOf } from '../../src/engine/combat.js';
@@ -287,9 +288,9 @@ test('機関銃の車（第 2 段）: 5 席（銃座 1）。銃座は撃つ人�
   eq(me.inv.w[0].mag, me.inv.w[0].cap, '自分の銃の弾は減らない');
 });
 
-test('12.7mm: 人は 2 発で倒れ（60）、車は 5.56mm の 3 倍傷む。銃座の盾は前からの弾を止める', () => {
+test('12.7mm: 人は 2 発で倒れ（60）、車は 5.56mm の 3 倍傷む（どちらも抜けるバギーで比べる）。銃座の盾は前からの弾を止める', () => {
   ok(warGun('m2hb').dmg === 60 && warGun('kord').dmg === 60, '60');
-  const G = game(), S = G.S, v = S.veh.find(q => q.type !== 'quad');
+  const G = game(), S = G.S, v = S.veh.find(q => q.type === 'quad');
   const h0 = v.hp; bulletVeh(S, v, 30, -1, [], '556'); const d556 = h0 - v.hp; bulletVeh(S, v, 30, -1, [], '50bmg'); const d50 = h0 - d556 - v.hp;
   ok(Math.abs(d50 / d556 - 3) < 0.01, `3 倍 ${d556.toFixed(2)} / ${d50.toFixed(2)}`);
   const G2 = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G2, {});
@@ -824,19 +825,103 @@ test('戦車・装甲車の中の人（運転・砲手・車長・後ろの席�
       if (me.veh && me.veh.seat !== seat) step(G, { [me.id]: idle(me, { act: [{ a: 'vehSeat', seat }] }) });
       eq(me.veh && me.veh.seat, seat, type + ' の席 ' + seat);
       me.hp = me.maxHp; v.hp = v.hp0;
-      const hp0 = me.hp;
+      const hp0 = me.hp; let vHits = 0;
       // 頭・胸へ、上（45°）・横・前・後ろから
       const e = eyeOf(S, me), tg = [[e[0], e[1], e[2]], [me.x, me.y + 0.9, me.z]];
       for (const [tx, ty, tz] of tg) for (const [ax, ay, az] of [[0, 1, 1], [1, 0.3, 0], [-1, 0.3, 0], [0, 0.5, 1], [0, 0.6, -1], [0.3, 2, 0.2]]) for (const cal of ['556', '50bmg']) {
         const l = Math.hypot(ax, ay, az), dx = -ax / l, dy = -ay / l, dz = -az / l, R = 12;
         S.bullets.push({ x: tx - dx * R, y: ty - dy * R, z: tz - dz * R, vx: dx * 900, vy: dy * 900, vz: dz * 900, pen: 2600, pen0: 2600, k: 1, owner: foe.id, team: foe.team, wid: cal === '556' ? 'm4a1' : 'm2hb', cal, am: 'ap', t: 0, dist: 0, pellet: false, tr: false, lag: 0, skip: foe.id, less: false, shell: null });
-        run(G, 3, () => ({}));
+        for (const e of run(G, 3, () => ({}))) if (e.e === 'imp' && e.k === 'veh') vHits++;
       }
       ok(me.alive && me.hp === hp0, `${type} の ${D.seats[seat].nm} は撃たれない ${me.hp}`);
-      ok(v.hp < v.hp0, '弾は車体に当たる');
+      ok(D.tank ? v.hp === v.hp0 : v.hp < v.hp0 && v.hp > v.hp0 * 0.95, `戦車は小銃の弾も 12.7mm も傷まない・装甲車は 12.7mm で少しだけ（16:18） ${v.hp.toFixed(1)}`);
+      ok(vHits >= 12, '弾は車体に当たって止まる ' + vHits);
     }
     step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
     for (const q of S.veh) if (q !== v) q.z -= 200;
   }
+});
+
+// 12-04 16:08「戦車の砲弾の攻撃範囲や爆破、爆風をより作り込んで。現状弱いし当たってるのにダメージ判定なしの時がある」
+test('戦車の榴弾: 5m までなら倒れ、12m まで傷つき、26m まで爆風で怯む（傷はない）。地面すれすれの爆発でも小さな起伏でさえぎられない。徹甲が足元に当たっても土と破片で少し傷む', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team);
+  for (const b of S.actors) if (b !== me && b !== foe) { b.alive = false; b.dead = true; }
+  for (const q of S.veh) q.z += 2000;
+  const px = 300, pz = 600;
+  const at = (d, kind, sh) => {
+    foe.alive = true; foe.dead = false; foe.down = false; foe.hp = 100; foe.stun = 0; foe.supp = 0; foe.deaf = 0;
+    foe.x = px; foe.z = pz; foe.y = heightAt(G.w, px, pz);
+    me.x = px - 200; me.z = pz; me.y = heightAt(G.w, me.x, me.z);
+    const P = SHELL[sh] || { r: 2.2, dmg: 55, fall: 1.2, shock: 7 };
+    const bx = px - d, bz = pz;
+    S.blasts.push({ x: bx, y: heightAt(G.w, bx, bz) + 0.05, z: bz, r: P.r, dmg: P.dmg, fall: P.fall || 1.4, kind, by: me.id, t: 0, vr: P.vr, shock: P.shock });
+    const ev = step(G, { [foe.id]: idle(foe) });
+    return { hp: foe.alive && !foe.down ? foe.hp : 0, stun: foe.stun, shock: ev.some(e => e.e === 'shock' && e.id === foe.id) };
+  };
+  ok(at(4, 'he105', 'he105').hp <= 0, '105mm 4m で倒れる');
+  const m = at(8, 'he105', 'he105'); ok(m.hp > 20 && m.hp < 90, '8m で傷つく ' + m.hp.toFixed(0));
+  const f = at(18, 'he105', 'he105'); ok(f.hp === 100 && f.stun > 0 && f.shock, '18m は傷まず怯む ' + f.hp + ' ' + f.stun.toFixed(2));
+  ok(at(30, 'he125', 'he125').stun === 0, '30m は何もない');
+  const ap = at(1.2, 'apimp', null); ok(ap.hp < 100 && ap.hp > 60, '徹甲が 1.2m 先の地面: 少し傷む ' + ap.hp.toFixed(0));
+});
+
+// 12-04 16:18「戦車に対して普通の銃でゴリゴリ耐久削れたらかえってリアリティない…銃のパワー、口径などによって変わるように」
+test('装甲と弾の強さ: 小銃の弾は戦車・装甲車を傷めず、Humvee は半分、バギーはそのまま。12.7mm は戦車を傷めず装甲車は半分。手榴弾は戦車を傷めず、RPG・戦車の砲弾は傷める', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  const S = G.S, foe = S.actors[0];
+  const of = (t) => S.veh.find(v => v.type === t && v.team !== foe.team) || S.veh.find(v => v.type === t);
+  const shot = (v, cal, dmg) => { v.hp = v.hp0; bulletVeh(S, v, dmg, foe.id, [], cal); return v.hp0 - v.hp; };
+  const T = of(foe.team === 0 ? 't90' : 'm1'), A = of(foe.team === 0 ? 'btr82' : 'lav25'), H = of(foe.team === 0 ? 'tigr' : 'humvee'), Q = of('quad');
+  for (const v of [T, A, H, Q]) v.team = 1 - foe.team;
+  eq([T, A, H, Q].map(v => ARMOR(VEH[v.type])).join(','), '9,7,5,0', '装甲');
+  eq(shot(T, '556', 30), 0, '5.56mm は戦車を傷めない'); eq(shot(A, '556', 30), 0, '装甲車も'); eq(shot(T, '50bmg', 60), 0, '12.7mm も戦車は傷めない');
+  const h556 = shot(H, '556', 30), q556 = shot(Q, '556', 30);
+  ok(h556 > 0 && Math.abs(h556 / q556 - 0.5) < 0.01, `Humvee は半分 ${h556.toFixed(2)} / ${q556.toFixed(2)}`);
+  ok(Math.abs(shot(H, '762x51', 30) - q556) < 1e-6, '7.62×51 は Humvee をそのまま');
+  const a50 = shot(A, '50bmg', 60), h50 = shot(H, '50bmg', 60); ok(a50 > 0 && Math.abs(a50 / h50 - 0.5) < 0.01, '12.7mm は装甲車を半分');
+  eq(shot(H, '9mm', 30), 0, '拳銃の弾は Humvee も傷めない');
+  // 爆発
+  const boom = (v, kind, r, dmg) => { v.hp = v.hp0; const yy = v.yaw + Math.PI / 2; S.blasts.push({ x: v.x + Math.sin(yy) * (VEH[v.type].W / 2 + 0.6), y: v.y + 1, z: v.z + Math.cos(yy) * (VEH[v.type].W / 2 + 0.6), r, dmg, fall: 1.4, kind, by: foe.id, t: 0 }); step(G, {}); return v.hp0 - v.hp; };
+  eq(boom(T, 'frag', 5, 140), 0, '手榴弾は戦車を傷めない');
+  ok(boom(H, 'frag', 5, 140) > 0, '手榴弾は Humvee を傷める');
+  ok(boom(T, 'rpg', 4.5, 140) > 200, 'RPG は戦車を傷める');
+  ok(boom(T, 'he105', 12, 240) > 100, '戦車の榴弾は戦車を傷める');
+});
+
+// 12-04 16:06「電柱戦車で当たる壊れるけど砲台で壊れない…電柱が壊れた時電線が宙に浮いて残り続けるのと電柱は一瞬で消失する…電柱なら折れて倒れる。電線は垂れ下がる」
+test('電柱: 車でぶつけても、戦車の榴弾・徹甲・RPG でも折れて倒れる（手榴弾では折れない）。腕木もいっしょに倒れ、寝た柱の当たりが残る。電線は倒れた側が地面まで垂れる。次の試合で元に戻る', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
+  const S = G.S, w = G.w, me = S.actors[0];
+  const poles = w.cyls.filter(c => c.alive && c.kind === 'pole' && c.pole && (w.wires || []).some(wi => wi.pa === c.id || wi.pb === c.id));
+  ok(poles.length >= 5, '電線のある電柱 ' + poles.length);
+  const blast = (c, kind, r, dmg, off) => { S.blasts.push({ x: c.x - off, y: heightAt(w, c.x - off, c.z) + 0.3, z: c.z, r, dmg, fall: 1.4, kind, by: me.id, t: 0 }); return step(G, {}); };
+  // 手榴弾 1m では折れない
+  let ev = blast(poles[0], 'frag', 5, 140, 1); ok(poles[0].alive, '手榴弾では折れない');
+  // 戦車の榴弾 2.5m: 折れて +x へ倒れる
+  const c = poles[0], parts = w.poleParts[c.id].map(id => w.boxes[id]), wires = w.wires.filter(wi => wi.pa === c.id || wi.pb === c.id);
+  ev = blast(c, 'he105', 12, 240, 2.5);
+  ok(!c.alive && ev.some(e => e.e === 'tbreak' && e.id === c.id && e.kind === 'pole'), '榴弾で折れる');
+  ok(parts.every(b => !b.alive), '腕木と碍子もいっしょに倒れる');
+  const f = w.fallen.find(q => q.id === c.id);
+  ok(f && f.dx === 1 && f.dz === 0 && f.h > 8, '爆発から離れる向き（+x）へ倒れる');
+  const log = w.boxes.find(b => b.alive && b.kind === 'plog' && b.x0 >= c.x - 0.01 && b.x1 > c.x + 8 && Math.abs((b.z0 + b.z1) / 2 - c.z) < 0.01);
+  ok(log && log.y1 - log.y0 < 1.5, '寝た柱の当たり（倒れた向きに細長い）');
+  ok(wires.length >= 3 && wires.every(wi => wi.down), '電線は垂れる ' + wires.length);
+  for (const wi of wires) { const e2 = wi.pa === c.id ? wi.a : wi.b; ok(Math.abs(e2[1] - heightAt(w, e2[0], e2[2])) < 0.4, '倒れた側のはしは地面 ' + (e2[1] - heightAt(w, e2[0], e2[2])).toFixed(2)); }
+  // 徹甲が柱に当たる
+  const c2 = poles.find(q => q.alive && Math.hypot(q.x - c.x, q.z - c.z) > 30);
+  const y2 = heightAt(w, c2.x, c2.z) + 2;
+  S.bullets.push({ x: c2.x, y: y2, z: c2.z - 30, vx: 0, vy: 0, vz: 1500, pen: 9000, pen0: 9000, k: 1, owner: me.id, team: me.team, wid: 'm68', cal: '50bmg', am: 'ap', t: 0, dist: 0, pellet: false, tr: false, lag: 0, skip: me.id, less: false, shell: 'ap105' });
+  for (let i = 0; i < 6; i++) step(G, {});
+  ok(!c2.alive && w.fallen.some(q => q.id === c2.id && q.dz === 1), '徹甲が当たると弾の向きへ倒れる');
+  // RPG
+  const c3 = poles.find(q => q.alive && Math.hypot(q.x - c.x, q.z - c.z) > 30 && Math.hypot(q.x - c2.x, q.z - c2.z) > 30);
+  blast(c3, 'rpg', 4.5, 140, 1.2); ok(!c3.alive, 'RPG 1.2m で折れる');
+  // 次の試合
+  restoreWorld(w);
+  ok(c.alive && parts.every(b => b.alive) && wires.every(wi => !wi.down && wi.a === wi.a0 && wi.b === wi.b0) && !w.fallen.length, '元に戻る');
+  ok(!w.boxes.some(b => b.kind === 'plog'), '寝た柱の当たりも消える');
 });
 

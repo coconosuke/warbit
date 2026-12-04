@@ -5,9 +5,10 @@
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
 import { groundAt, heightAt, pushOut, PO_HITS } from './world.js';
-import { knockDown, carve, shatter, knockCyl, crushCar } from './destruct.js';
+import { knockDown, carve, shatter, knockCyl, crushCar, breakCyl } from './destruct.js';
 import { M } from '../engine/data/materials.js';
 import { hrand } from '../engine/rng.js';
+import { AMMO } from '../engine/data/weapons.js';
 // 倒す・傷つける関数は combat.js が入れる（combat.js がこのファイルを読むので、ここからは読まない）
 export const VH = { kill: null, dmg: null };
 const killActor = (...a) => VH.kill(...a), pvpDamage = (...a) => VH.dmg(...a);
@@ -177,11 +178,25 @@ export const MOUNTS = {
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。HUMVEE は RPG 2 発・C4 2 個（推測。本家の wiki に値はない）
 export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360 };
 // 機関砲・主砲の弾が当たった時（人へ）: 爆発の半径・中心の強さ・直撃。kinetic: 徹甲（爆発しない。車へ vdmg）
+//  戦車の榴弾（12-04 16:08「戦車の砲弾の攻撃範囲や爆破、爆風をより作り込んで。現状弱いし当たってるのにダメージ判定なしの時がある」）:
+//   実物の 105・125mm の榴弾は破片で 20m 以上まで人を傷つける。遊びやすさのため、倒れる範囲を 5m ほど（立っていて 105mm 5m で 107）・傷つく範囲を
+//   12〜13m・爆風で怯んで耳が遠くなる範囲を 26〜28m（傷はない。shock）にする。車へ傷が入るのは 5〜5.5m まで（vr。装甲は破片では傷まない）
+//   前は 6m・中心 170 で、3m 離れると 33 しか傷まなかった
+//  徹甲（APFSDS）: 爆発しないが、地面や物に当たると土や破片が飛ぶ（apimp。2.2m・55。前は 1.2m・20 で、1m 外れると傷がなかった）
 export const SHELL = {
-  he25: { r: 2.4, dmg: 75, direct: 60 }, he30: { r: 2.7, dmg: 85, direct: 70 },
-  he105: { r: 6, dmg: 170, direct: 200 }, he125: { r: 6.5, dmg: 180, direct: 200 },
+  he25: { r: 2.4, dmg: 75, direct: 60, shock: 6 }, he30: { r: 2.7, dmg: 85, direct: 70, shock: 7 },
+  he105: { r: 12, dmg: 240, fall: 1.5, direct: 250, vr: 5, shock: 26 }, he125: { r: 13, dmg: 260, fall: 1.5, direct: 250, vr: 5.5, shock: 28 },
   ap105: { kinetic: true, vdmg: 900, direct: 250 }, ap125: { kinetic: true, vdmg: 950, direct: 250 },
 };
+// 装甲と弾の強さ（12-04 16:18「戦車に対して普通の銃でゴリゴリ耐久削れたらかえってリアリティない…銃のパワー、口径などによって変わるように」）:
+//  弾の貫く強さ（AMMO の apen: 拳銃 0〜3・5.56mm 4・7.62×51 5・12.7mm 6・機関砲 8）と車の装甲（ARMOR）を比べ、装甲より 2 以上弱い弾は車を傷めない。
+//  そこから装甲と同じ強さまでで 0 → 1 倍。装甲: バギー 0（ない）・Humvee とタイガー 5（小銃の弾を止める防弾）・装甲車 7（12.7mm に耐える）・戦車 9
+//   → 5.56mm は Humvee を半分だけ・装甲車と戦車は傷めない。7.62×51 は Humvee をそのまま。12.7mm は装甲車を半分・戦車は傷めない
+//  爆発（BLAST_PEN）も同じ: 手榴弾・対人地雷 3.5（Humvee は 4 分の 1・装甲車と戦車は傷めない）・機関砲の榴弾 7〜7.5（戦車には 25mm は効かず、30mm は 4 分の 1）。RPG・C4・戦車の砲弾・車の爆発は装甲を問わない
+export const ARMOR = (D) => D.tank ? 9 : D.apc ? 7 : D.small ? 0 : 5;
+const BLAST_PEN = { frag: 3.5, nade: 3.5, mine: 3.5, he25: 7, he30: 7.5, apimp: 6 };
+export const penK = (pen, A) => pen >= A ? 1 : pen <= A - 2 ? 0 : (pen - (A - 2)) / 2;
+export const blastK = (kind, D) => penK(BLAST_PEN[kind] ?? 99, ARMOR(D));
 // 弾の、車への強さ（人への強さ × この値）。5.56mm 1 発で 1 ほど
 export const VBULLET = 0.04;
 // 人をはねる: 3.5m/s より速いと、速さに比例して（12m/s で倒れる強さ）
@@ -765,8 +780,7 @@ function breakCylByVeh(S, w, v, c, P, ev, dx, dz) {
   if (!c || !c.alive) return 0;
   const tree = !c.col, need = tree ? 2600 * c.r * c.r : c.kind === 'barrel' ? 3 : c.kind === 'hay' ? 30 : c.kind === 'pole' ? 40 : c.kind === 'cover' && c.mat !== M.CONCRETE ? 30 : 0;
   if (!need || P < need) return 0;
-  const ks = knockCyl(w, c, dx, dz); if (!ks.length) return 0;
-  ev.push({ e: 'tbreak', id: c.id, dx, dz, ks, tree, kind: c.kind, x: c.x, y: c.y0 + 1, z: c.z, h: c.y1 - c.y0 });
+  if (!breakCyl(w, c, dx, dz, ev, 0.3 + Math.min(1.2, (P - need) / (need * 6)))) return 0;
   return lostOf(need, P);
 }
 // 世界の向きの速さ（前後 spd・横 lat から）と、その逆
@@ -996,9 +1010,9 @@ export function blastVeh(S, b, ev) {
       const qx = clamp(_l0[0], h[0], h[3]), qy = clamp(_l0[1], h[1], h[4]), qz = clamp(_l0[2], h[2], h[5]);
       d = Math.min(d, Math.hypot(_l0[0] - qx, _l0[1] - qy, _l0[2] - qz));
     }
-    const R = b.r || 4;
-    if (d >= R) continue;
-    const k = Math.pow(1 - d / R, b.fall || 1.3);
+    const R = b.vr || b.r || 4, kA = blastK(b.kind, D);
+    if (d >= R || kA <= 0) continue;
+    const k = Math.pow(1 - d / R, b.fall || 1.3) * kA;
     const by = S.byId[b.by];
     // 味方の爆発では傷まない（本家は味方撃ちなし）。自分の車は傷む
     if (by && by.team === v.team && S.war && !v.seats.includes(by.id) && b.kind !== 'veh') continue;
@@ -1010,8 +1024,10 @@ export function blastVeh(S, b, ev) {
 export function bulletVeh(S, v, dmg, by, ev, cal, hx, hz) {
   const sh = S.byId[by];
   if (sh && sh.team === v.team && S.war && !S.rules.ff) return;
-  // 12.7mm（銃座の機関銃）は車を 3 倍傷める
-  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1), by, ev, 'bullet', hx, hz);
+  // 装甲で止まる弾は傷めない（ARMOR）。12.7mm（銃座の機関銃）は抜ける車を 3 倍傷める
+  const A = AMMO[cal], pen = A ? (A.ap || Object.values(A)[0]).apen ?? 0 : 0, k = penK(pen, ARMOR(VEH[v.type]));
+  if (k <= 0) return;
+  damageVeh(S, v, dmg * VBULLET * (cal === '50bmg' ? 3 : 1) * k, by, ev, 'bullet', hx, hz);
 }
 // 描く・HUD 用: 車の速さ km/h
 export const kmh = (v) => Math.round(Math.abs(v.spd) * 3.6);
@@ -1106,21 +1122,21 @@ export function stepCmg(S, w, a, v, inp, dt, ev) {
 }
 
 // 機関砲の榴弾が当たった（combat.js の弾の当たりから）: 当たった人へ直撃の傷・その場で小さな爆発（車への傷は爆発の側で）
-export function shellHit(S, b, h, x, y, z, ev) {
+export function shellHit(S, b, h, x, y, z, ev, w) {
   const P = SHELL[b.shell]; if (!P) return;
   const sh = S.byId[b.owner];
   // 徹甲: 爆発しない。車へ大きな傷・人は倒れる・世界は当たった印だけ
   if (P.kinetic) {
     if (h && h.kind === 'veh' && h.v) { if (!(sh && sh.team === h.v.team && !S.rules.ff)) damageVeh(S, h.v, P.vdmg, b.owner, ev, b.shell, x, z); ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 0, nz: -b.vz, m: 3, k: 'veh', pen: false, o: b.owner, w: b.wid }); }
     else if (h && h.kind === 'actor' && h.a && h.a.alive && (!sh || h.a.team !== sh.team)) VH.dmg(S, h.a, P.direct, sh, 'chest', b.vx * 0.001, b.vz * 0.001, ev, 'blast');
-    else ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 1, nz: -b.vz, m: 1, k: 'shell', pen: false, o: b.owner, w: b.wid });
-    S.blasts.push({ x, y, z, r: 1.2, dmg: 20, fall: 1.5, kind: 'apimp', by: b.owner, t: 0 });
+    else { ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 1, nz: -b.vz, m: 1, k: 'shell', pen: false, o: b.owner, w: b.wid }); const c = w && h && h.kind === 'prop' && w.cyls[h.cyl]; if (c && c.alive && (c.kind === 'pole' || (!c.col && c.r <= 0.3))) breakCyl(w, c, b.vx, b.vz, ev, 1.6); } // 徹甲が電柱・細い木の幹に当たった: 折れる
+    { const sp0 = Math.hypot(b.vx, b.vy, b.vz) || 1; S.blasts.push({ x: x - b.vx / sp0 * 0.15, y: y - b.vy / sp0 * 0.15, z: z - b.vz / sp0 * 0.15, r: 2.2, dmg: 55, fall: 1.2, kind: 'apimp', by: b.owner, t: 0, shock: 7 }); } // 当たった面の少し手前（面の上だと見通しが地面でさえぎられた）
     return;
   }
   if (h && h.kind === 'actor' && h.a && h.a.alive && (!sh || h.a.team !== sh.team)) VH.dmg(S, h.a, P.direct, sh, h.part || 'chest', b.vx * 0.001, b.vz * 0.001, ev, 'blast');
   // 爆発の点は当たった面の少し手前
   const sp = Math.hypot(b.vx, b.vy, b.vz) || 1;
-  S.blasts.push({ x: x - b.vx / sp * 0.15, y: y - b.vy / sp * 0.15, z: z - b.vz / sp * 0.15, r: P.r, dmg: P.dmg, fall: 1.4, kind: b.shell, by: b.owner, t: 0 });
+  S.blasts.push({ x: x - b.vx / sp * 0.15, y: y - b.vy / sp * 0.15, z: z - b.vz / sp * 0.15, r: P.r, dmg: P.dmg, fall: P.fall || 1.4, kind: b.shell, by: b.owner, t: 0, vr: P.vr, shock: P.shock });
 }
 // 機関銃の熱は、主砲を撃っている間も冷める
 function coolOnly(g, M, dt, a, v, ev) {

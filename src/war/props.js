@@ -212,24 +212,29 @@ export function logs(ww, cx, cz, rot = 0, o = {}) {
 }
 // 電柱（木。上に腕木）
 // 電柱: 腕木は電線（o.dir: 'x' | 'z' の向き）に直角。碍子3つ。返り値は電線をつなぐ点（左・真ん中・右）
+//  倒れる（12-04 16:06「電柱なら折れて倒れる。電線は垂れ下がる」）: 柱の円柱に腕木と碍子の箱（ww.poleParts）と形（c.pole）を覚えておく。
+//  電線は両はしの電柱（pa・pb）を覚える（war/destruct.js の fellPole）
 export function pole(ww, cx, cz, o = {}) {
   const y = heightAt(ww, cx, cz), h = o.h ?? 9, ax = o.dir === 'z';
-  addCyl(ww, { x: cx, z: cz, r: 0.15, r1: 0.11, y0: y - 0.3, y1: y + h, mat: M.WOOD, kind: 'pole', col: '#5f4b34', seg: 6, layer: 11, far: true });
+  const c = addCyl(ww, { x: cx, z: cz, r: 0.15, r1: 0.11, y0: y - 0.3, y1: y + h, mat: M.WOOD, kind: 'pole', col: '#5f4b34', seg: 6, layer: 11, far: true });
+  c.pole = { y, h, ax };
+  const parts = (ww.poleParts || (ww.poleParts = {}))[c.id] = [];
   const ya = y + h - 0.7;
   const arm = { y0: ya, y1: ya + 0.15, mat: M.WOOD, kind: 'pole', col: '#5f4b34', layer: 11, walk: false, detail: true };
-  addBox(ww, ax ? { x0: cx - 1.0, z0: cz - 0.06, x1: cx + 1.0, z1: cz + 0.06, ...arm } : { x0: cx - 0.06, z0: cz - 1.0, x1: cx + 0.06, z1: cz + 1.0, ...arm });
+  parts.push(addBox(ww, ax ? { x0: cx - 1.0, z0: cz - 0.06, x1: cx + 1.0, z1: cz + 0.06, ...arm } : { x0: cx - 0.06, z0: cz - 1.0, x1: cx + 0.06, z1: cz + 1.0, ...arm }).id);
   const pts = [];
   for (const d of [-0.85, 0, 0.85]) {
     const px = ax ? cx + d : cx, pz = ax ? cz : cz + d, py = d === 0 ? y + h + 0.05 : ya + 0.15;
-    addBox(ww, { x0: px - 0.04, z0: pz - 0.04, x1: px + 0.04, z1: pz + 0.04, y0: py, y1: py + 0.16, mat: M.CERAMIC, kind: 'pole', col: '#c9cfc9', layer: 1, walk: false, detail: true });
+    parts.push(addBox(ww, { x0: px - 0.04, z0: pz - 0.04, x1: px + 0.04, z1: pz + 0.04, y0: py, y1: py + 0.16, mat: M.CERAMIC, kind: 'pole', col: '#c9cfc9', layer: 1, walk: false, detail: true }).id);
     pts.push([px, py + 0.14, pz]);
   }
+  pts.pole = c.id;
   return pts;
 }
 // 電線（描くだけ）: 2つの電柱のつなぎ点の間をたるませて張る
 export function wires(ww, A, Bp) {
   if (!A || !Bp) return;
-  (ww.wires || (ww.wires = [])).push(...A.map((a, i) => ({ a, b: Bp[i], sag: 0.012 * Math.hypot(Bp[i][0] - a[0], Bp[i][2] - a[2]) })));
+  (ww.wires || (ww.wires = [])).push(...A.map((a, i) => ({ a, b: Bp[i], sag: 0.012 * Math.hypot(Bp[i][0] - a[0], Bp[i][2] - a[2]), pa: A.pole ?? -1, pb: Bp.pole ?? -1 })));
 }
 // 街灯（細い柱・腕・灯り）
 export function lamp(ww, cx, cz, rot = 0, o = {}) {
