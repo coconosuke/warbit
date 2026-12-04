@@ -271,14 +271,18 @@ function boardThink(S, w, a, inp, ctx, sk, dt) {
   if (ai.board == null || (S.t + a.id) % 30 === 0) {
     ai.board = null;
     const g = goalOf(S, a);
-    let best = null, bd = 30;
+    let best = null, bd = Infinity;
     for (const v of S.veh) {
       if (v.dead || v.team !== a.team || v.seats[0] == null || Math.abs(v.spd) > 2) continue;
+      // 戦車の乗員（12-04 15:11: 運転手は撃てない 3 人乗りのまま。代わりに、止まった戦車の空いた砲手・車長の席へ 45m 以内のボットが乗る。
+      //  目標の遠さは見ない。運転する人の分隊の仲間を先に（近さを 0.6 倍で見る））
+      const crew = crewFree(v);
       // 空いた席の数より多くは向かわない（みんなで 1 台へ走らない）
-      const free = v.seats.filter((q, i) => i > 0 && q == null).length;
+      const free = crew || v.seats.filter((q, i) => i > 0 && q == null).length;
       if (free <= 0 || S.actors.filter(b => b.ai && b.ai.board === v.id).length >= free) continue;
-      if (g && Math.hypot(g.x - v.x, g.z - v.z) < 90) continue;
-      const d = Math.hypot(v.x - a.x, v.z - a.z); if (d < bd) { bd = d; best = v; }
+      if (!crew && g && Math.hypot(g.x - v.x, g.z - v.z) < 90) continue;
+      const dr = S.byId[v.seats[0]], sq = dr && dr.squad != null && dr.squad === a.squad ? 0.6 : 1;
+      const d = Math.hypot(v.x - a.x, v.z - a.z) * sq; if (d < (crew ? 45 : 30) && d < bd) { bd = d; best = v; }
     }
     if (best) ai.board = best.id;
   }
@@ -294,14 +298,22 @@ function boardThink(S, w, a, inp, ctx, sk, dt) {
   moveToPoint(S, w, a, inp, [px, pz, v.y], ctx, sk, dt, { sprint: Math.hypot(px - a.x, pz - a.z) > 8, face: true });
   return true;
 }
-// 乗っている間: 降りる（車がひどく傷んだ・運転する人がいない・止まったまま・目標の拠点の近くで止まった）。銃座と荷台は敵を撃つ
+// 戦車の空いた乗員の席（砲手・車長）の数
+function crewFree(v) {
+  const D = VEH[v.type]; if (!D.tank) return 0;
+  let n = 0; for (let i = 1; i < D.seats.length; i++) if ((D.seats[i].gun || D.seats[i].cmdr) && v.seats[i] == null) n++;
+  return n;
+}
+// 乗っている間: 降りる（車がひどく傷んだ・運転する人がいない・止まったまま・目標の拠点の近くで止まった）。銃座と荷台は敵を撃つ。
+//  戦車の乗員（砲手・車長）は、運転する人がいる間は降りない
 function rideThink(S, w, a, inp, ctx, sk, dt) {
   const ai = a.ai, v = vehById(S, a.veh.id), s = seatOf(S, a);
   inp.mx = 0; inp.mz = 0; inp.stance = 0;
   if (!v || !s) return inp;
   ai.vehStill = Math.abs(v.spd) < 1 ? (ai.vehStill || 0) + dt : 0;
   const g = goalOf(S, a), dGoal = g ? Math.hypot(g.x - v.x, g.z - v.z) : 1e9;
-  if (v.hp < v.hp0 * 0.25 || (v.seats[0] == null && ai.vehStill > 1.5) || (ai.vehStill > 1.2 && dGoal < 70) || ai.vehStill > 15) {
+  const crewS = VEH[v.type].tank && (s.gun || s.cmdr);
+  if (v.hp < v.hp0 * 0.25 || (v.seats[0] == null && ai.vehStill > 1.5) || (!crewS && ((ai.vehStill > 1.2 && dGoal < 70) || ai.vehStill > 15))) {
     pushAct(inp, { a: 'vehOut' }); ai.vehOutT = S.t; return inp;
   }
   if (!s.gun && !s.fire) return inp;
@@ -1185,6 +1197,7 @@ function treeGrid(w) {
   if (w._treeGrid) return w._treeGrid;
   const m = new Map();
   for (const q of w.trees || []) {
+    if (q.cyl != null && w.cyls && w.cyls[q.cyl] && !w.cyls[q.cyl].alive) continue; // 倒れた木の葉は隠さない
     const c = crownOf(q);
     for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const key = Math.floor((c[0] + ox * c[3]) / 16) + ',' + Math.floor((c[2] + oz * c[3]) / 16);

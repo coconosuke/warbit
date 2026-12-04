@@ -359,22 +359,25 @@ function engineLoop(sr, seed, o) {
 function turbineLoop(sr, seed) {
   const r = rng(seed), L = 1.2, n = S(sr, L);
   const tri = (a) => { const t = new Float32Array(n * 3); t.set(a, 0); t.set(a, n); t.set(a, n * 2); return t; };
-  const A = tri(noise(n, r)), B = tri(noise(n, r)), C = tri(noise(n, r));
-  bp(A, 1800, 0.7, sr); lp(B, 160, sr); lp(B, 160, sr); bp(C, 520, 0.9, sr);
+  //  12-04 15:16「高い機械音みたい」: 前は圧縮機の高い音（純音）が強く、低い重さが足りなかった。排気の「ゴーッ」（300〜900Hz の広い雑音）と
+  //  地響き（80Hz より下）を太くし、高いうなりは弱く（ジェットの笛のような音は残す）
+  const A = tri(noise(n, r)), B = tri(noise(n, r)), C = tri(noise(n, r)), Dd = tri(noise(n, r));
+  bp(A, 1800, 0.7, sr); lp(B, 110, sr); lp(B, 110, sr); lp(B, 110, sr); bp(C, 520, 0.6, sr); lp(Dd, 70, sr); lp(Dd, 70, sr);
   const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) out[i] = A[n + i] * 0.5 + B[n + i] * 2.4 + C[n + i] * 0.6;
+  for (let i = 0; i < n; i++) out[i] = A[n + i] * 0.22 + B[n + i] * 3.4 + C[n + i] * 1.0 + Dd[n + i] * 5.0;
   let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(out[i]));
-  for (const [f0, g] of [[2850, 0.22], [5700, 0.1], [1425, 0.12], [4100, 0.06]]) { const f = Math.round(f0 * L) / L; for (let i = 0; i < n; i++) out[i] += Math.sin(TAU * f * i / sr + g * 7) * g * pk; }
+  for (const [f0, g] of [[2850, 0.07], [5700, 0.025], [1425, 0.05], [4100, 0.02]]) { const f = Math.round(f0 * L) / L; for (let i = 0; i < n; i++) out[i] += Math.sin(TAU * f * i / sr + g * 7) * g * pk; }
   return loopTidy(normalize(out, 0.75));
 }
 // 履帯の音（戦車。速さで再生の速さを上げる）: 板がかみ合うガチャガチャ（1.2 秒に 14 回）と、転輪のゴロゴロ・きしみ
 function trackLoop(sr, seed) {
   const r = rng(seed), L = 1.2, n = S(sr, L), out = new Float32Array(n);
   const addWrap = (src, at, g) => { for (let i = 0; i < src.length; i++) out[(at + i) % n] += src[i] * g; };
-  for (let k = 0; k < 14; k++) { const c = clack(sr, r, 900 + r() * 1400, 0.06 + r() * 0.05, 0.6 + r() * 0.4); addWrap(c, S(sr, k * L / 14 + (r() - 0.5) * 0.01), 1); }
+  //  12-04 15:16: 板の音を低く重い鉄（350〜800Hz・胴の響き付き）に。転輪のきしみ（3.2kHz）は控えめに
+  for (let k = 0; k < 14; k++) { const c = clack(sr, r, 350 + r() * 450, 0.07 + r() * 0.05, 0.55 + r() * 0.35); addWrap(c, S(sr, k * L / 14 + (r() - 0.5) * 0.01), 1); const th = thump(sr, r, 120 + r() * 40, 70, 0.09, 0.5); addWrap(th, S(sr, k * L / 14), 1); }
   const tri = (a) => { const t = new Float32Array(n * 3); t.set(a, 0); t.set(a, n); t.set(a, n * 2); return t; };
-  const G = tri(noise(n, r)), Q = tri(noise(n, r)); lp(G, 220, sr); lp(G, 220, sr); bp(Q, 3200, 6, sr);
-  for (let i = 0; i < n; i++) out[i] += G[n + i] * 2.2 + Q[n + i] * 0.25 * (0.5 + 0.5 * Math.sin(TAU * i / n * 3));
+  const G = tri(noise(n, r)), Q = tri(noise(n, r)); lp(G, 200, sr); lp(G, 200, sr); bp(Q, 3200, 6, sr);
+  for (let i = 0; i < n; i++) out[i] += G[n + i] * 2.8 + Q[n + i] * 0.08 * (0.5 + 0.5 * Math.sin(TAU * i / n * 3));
   return loopTidy(normalize(out, 0.7));
 }
 // 砲塔・銃座を回す電動機（細い高いうなりと、歯車のこまかい音）

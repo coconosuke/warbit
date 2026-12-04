@@ -21,7 +21,7 @@ import { pickMags } from '../weapon.js';
 import { stepAmmo, placeAmmo } from '../ammobox.js';
 import { stepMines } from '../mines.js';
 import { request, stepRequests } from '../../war/requests.js';
-import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh, vehAmmo, vehById } from '../../war/vehicles.js';
+import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh, vehAmmo, vehById, rideDeps } from '../../war/vehicles.js';
 
 export const OUT_LIMIT = 10;
 // 落ちた弾倉の落ちる先（11-20）: 前は落とした人の足の高さに置いていて、坂や段の上では地面に埋まった。
@@ -520,6 +520,7 @@ export default {
     if (m.spots && m.spots.length && S.t % 30 === 0) m.spots = m.spots.filter(q => q.until > S.t && S.byId[q.id] && S.byId[q.id].alive && !S.byId[q.id].down);
     stepFlags(S, w, dt, ev);
     if (S.mdrops && S.mdrops.length) { settleDrops(S, w); pickMags(S, ev); }
+    if (S.veh && S.veh.length && ((S.ammo && S.ammo.length) || (S.mines && S.mines.length))) rideDeps(S, w); // 車の上に置いた物
     if (S.ammo && S.ammo.length) stepAmmo(S, ev, (a, pts, why, ex) => award(S, a, pts, why, ev, ex));
     if (S.mines && S.mines.length) stepMines(S, ev);
     if (m.mode !== 'range') stepRequests(S, w, ev);

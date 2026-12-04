@@ -471,6 +471,9 @@ export function killActor(S, a, by, ev, kind = 'bullet', part = '') {
   a.alive = false; a.dead = true; a.down = false; a.stateT = wasDown ? a.stateT : 0; a.comply = 0; a.hp = Math.min(0, a.hp);
   a.vx = a.vz = 0; if (a.act && a.act.k === 'restrain') { const b = S.byId[a.act.id]; if (b) { b.cuffBy = null; b.cuffYaw = null; b.cuffK = 0; } } a.act = null; a.ads = 0; a.dbno = 0;
   dropWeapon(S, a, ev);
+  // 大規模戦: 死ぬと自分の C4 は消える（12-04 15:25「死ぬ前に貼った c4 を再出撃後に起爆は強すぎだからなしで。…c4 は死んだら消そう」）。
+  //  クレイモア・地雷・弾薬箱・ビーコンは残る。倒れている間（起こしてもらえる間）は残る
+  if (S.war && S.nades && S.nades.length) for (let i = S.nades.length - 1; i >= 0; i--) { const n = S.nades[i]; if (n.type === 'c4' && n.by === a.id) { S.nades.splice(i, 1); ev.push({ e: 'c4', id: a.id, k: 'gone', x: n.x, y: n.y, z: n.z }); } }
   const killer = by && by.id !== a.id ? by : (a.lastHit && S.byId[a.lastHit.by]);
   const assists = [];
   for (const [id, dmg] of Object.entries(a.dmgBy)) { if (killer && +id === killer.id) continue; if (dmg >= 30 && S.byId[id]) assists.push(+id); }

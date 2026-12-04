@@ -6,6 +6,7 @@
 // 11-27（BattleBit の wiki の各ページ。research の 64）: 撃たれると爆発する（どちらの側の弾でも）。爆発の届く距離 対人地雷 人 5m・クレイモア 人 4m、
 //  まわりの爆発物を誘爆させる距離（Triggerable）対人地雷 8m・クレイモア 4m・C4 5m。置いておけるのは 1 人 4 つまで（5 つ目で古い物が消える）。
 //  クレイモアのダメージは人 200。置いた人が死んでも残る。作動までの時間・扇の角度は推測
+import { vehPlace } from '../war/vehicles.js';
 const D = Math.PI / 180;
 export const MINE = {
   apmine: { arm: 1.5, r: 1.0, trig: 8, blast: { r: 5, dmg: 400, fall: 2.0 } },
@@ -20,6 +21,7 @@ export function placeMine(S, w, a, id, ev, groundY) {
   const x = a.x + fx * 0.8, z = a.z + fz * 0.8;
   const y = groundY ? groundY(x, z, a.y) : a.y;
   const m = { id: (S.mineN = (S.mineN || 0) + 1), kind: id, team: a.team, by: a.id, x, y, z, yaw: a.yaw, t: S.t, armAt: S.t + Math.round(MINE[id].arm / S.dt) };
+  if (S.veh && S.veh.length) vehPlace(S, m, a); // 車の上にも置ける（車といっしょに動く）
   const L = S.mines || (S.mines = []);
   L.push(m);
   // 1 人 4 つまで（種類ごと）。5 つ目を置くと、いちばん古い物が消える

@@ -130,6 +130,7 @@ export class ActorView {
       if (a.isDrone) { if (a.alive && !this.hidden.has(a.id)) this.list.push({ drone: true, a, x: a.x, y: a.y, z: a.z }); continue; }
       if (this.hidden.has(a.id)) continue;
       if (!a.alive && !a.dead) continue;
+      if (a.veh && a.vHide) continue; // 戦車・装甲車の中の人は外から見えない
       if (C) { const dx = a.x - C.x, dz = a.z - C.z, d = Math.hypot(dx, dz); if (d > C.d || (d > 8 && dx * sy + dz * cy < d * C.cos)) continue; }
       const me = this.self && this.self.id === a.id ? this.self : null;
       const pin = poseInput(a, this.pi);

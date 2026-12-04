@@ -163,3 +163,19 @@ test('残り 0 の C4: 銃に持ち替えた後でも C4 を選ぶと起爆装�
   step(G, { [me.id]: idle(me, { act: [{ a: 'gear', id: 'c4' }] }) }); for (let i = 0; i < 30; i++) step(G, { [me.id]: idle(me) });
   ok(me.ws.slot === 0, '何も無ければ持たない');
 });
+
+// 12-04 15:25「c4 は死んだら消そう」（クレイモア・地雷は残す）
+test('死ぬと自分の C4 は消える（クレイモアは残る。倒れている間は残る）', async () => {
+  const { killActor } = await import('../../src/engine/combat.js');
+  const { placeMine } = await import('../../src/engine/mines.js');
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 5, bots: false, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  S.nades.push({ id: 991, type: 'c4', x: me.x + 1, y: me.y + 0.1, z: me.z, vx: 0, vy: 0, vz: 0, rest: true, stuck: true, t: 0, fuse: 1e9, by: me.id, team: me.team });
+  const m = placeMine(S, G.w, me, 'clay', []);
+  me.down = true; step(G, { [me.id]: idle(me) });
+  ok(S.nades.some(n => n.id === 991), '倒れている間は残る');
+  me.down = false;
+  killActor(S, me, null, [], 'bullet', 'chest');
+  ok(!S.nades.some(n => n.type === 'c4' && n.by === me.id), 'C4 は消えた');
+  ok(!m || S.mines.includes(m), 'クレイモアは残る');
+});

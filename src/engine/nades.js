@@ -8,6 +8,8 @@ import { blastBars } from './barricade.js';
 import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
 import { blastAmmo } from './ammobox.js';
+// 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
+const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
@@ -308,14 +310,16 @@ export function stepBlasts(S, w, dt, ev) {
     blastMines(S, b.x, b.y, b.z, b.r || 4, b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
     // 貼った C4 の誘爆（本家: 傷を受けても爆発する。research の 95）: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
     if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
-    // 大規模戦: RPG（HEAT）は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
-    if (w.war && (b.kind === 'rpg' || b.kind === 'c4')) {
+    // 大規模戦: RPG（HEAT）・C4・戦車の砲弾は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
+    //  戦車の砲弾（12-04 12:05「戦車の…建物破壊判定もない」）: 榴弾は RPG より大きな穴（1.6・1.7m）、徹甲は当たった所に小さな穴（0.8m）
+    const CV = w.war ? CARVE[b.kind] : null;
+    if (CV) {
       // C4 はコンクリートも 1 回で、穴も大きい（2m）
-      const c4 = b.kind === 'c4', R = c4 ? 1.0 : 1.3, o = c4 ? { force: true, w: GEAR.c4.hole, h: GEAR.c4.hole, floor: GEAR.c4.hole } : {};
+      const c4 = b.kind === 'c4', R = CV[0], o = c4 ? { force: true, w: GEAR.c4.hole, h: GEAR.c4.hole, floor: GEAR.c4.hole } : {};
       const ks = carve(w, b.x, b.y, b.z, R, o);
       if (ks.length) { (S.carves || (S.carves = [])).push([b.x, b.y, b.z, R, c4 ? 2 : 0]); w._carveN = (w._carveN || 0) + 1; ev.push({ e: 'carve', x: b.x, y: b.y, z: b.z, r: R, ks, cn: w._carveN, o }); }
-      // 建物の構造の傷み（C4 1・RPG 0.7）。決まった量で崩れる（war/destruct.js の STRUCT）
-      for (const bd of structHit(w, b.x, b.y, b.z, c4 ? 1 : 0.7)) collapseWar(S, w, bd, by, ev);
+      // 建物の構造の傷み（C4 1・RPG 0.7・榴弾 1・徹甲 0.4）。決まった量で崩れる（war/destruct.js の STRUCT）
+      for (const bd of structHit(w, b.x, b.y, b.z, CV[1])) collapseWar(S, w, bd, by, ev);
     }
     // 大規模戦: 爆発のまわりの窓ガラスは割れる（届く距離の 0.8 倍まで）
     if (w.war) shatterNear(S, w, b.x, b.y, b.z, Math.max(2.5, (b.r || 4) * 0.8), ev);

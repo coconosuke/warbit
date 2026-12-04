@@ -329,7 +329,7 @@ export class Renderer {
   rebuildWarChunks(ks, what) {
     if (!this.war || !this.chunks) return;
     const D = this._dirty || (this._dirty = new Map());
-    for (const k of ks || []) { if (what === 'glass') { if (!D.has(k)) D.set(k, 'glass'); } else D.set(k, 'all'); }
+    for (const k of ks || []) { if (what === 'glass') { if (!D.has(k)) D.set(k, 'glass'); } else if (what === 'tree' || D.get(k) === 'tree') D.set(k, 'tree'); else D.set(k, 'all'); }
   }
   _flushDirty() {
     const D = this._dirty; if (!D || !D.size) return;
@@ -339,6 +339,8 @@ export class Renderer {
       // 作っている途中の近い形: 捨てずに作り終え、そのあと壊れた所（箱）だけ作り直す（11-27 20:22 の階段の描画の乱れ:
       //  撃ち合いで壁が削れ続ける塊は、作りかけを捨てて最初からを繰り返し、いつまでも遠い形（外の殻だけ）のままだった）
       if (what !== 'glass' && this._job && this._job.ch === ch) this._job.dirty = true;
+      // 木が倒れた（12-04 15:19）: 木は近い形（地面と木）の側なので、近い形を少しずつ作り直して、できたら差し替える（箱・ガラスも一緒に）
+      if (what === 'tree') { ch.farDirty = true; if (ch.near) (this._nearRe || (this._nearRe = new Map())).set(ch, buildWarNearJob(this.war, k, { lite: this.warLite, split: true })); continue; }
       if (ch.near) {
         if (what !== 'glass') {
           ch.farDirty = true;
@@ -395,6 +397,18 @@ export class Renderer {
         if (r.done) { this._setNearBox(ch, r.value); this._boxJobs.delete(ch); }
       }
       used = performance.now() - t0;
+    }
+    // 木が倒れた塊の近い形の作り直し（できたら古い形と差し替える）
+    if (this._nearRe && this._nearRe.size) {
+      const t0 = performance.now();
+      for (const [ch, g] of this._nearRe) {
+        if (!ch.near) { this._nearRe.delete(ch); continue; }
+        const lim = ch.d <= 60 ? 8 : 3;
+        if (budget >= 0 && performance.now() - t0 >= lim) continue;
+        let r; do r = g.next(); while (!r.done && (budget < 0 || performance.now() - t0 < lim));
+        if (r.done) { const was = ch.mesh2 === ch.nearBox; delMesh(gl, ch.near); delMesh(gl, ch.nearBox); delMesh(gl, ch.nearGlass); done(ch, r.value); if (was) ch.mesh2 = ch.nearBox; this._nearRe.delete(ch); if (this._boxJobs) this._boxJobs.delete(ch); }
+      }
+      used += performance.now() - t0;
     }
     if (budget < 0) { this._job = null; for (const ch of want) done(ch, buildWarNear(this.war, ch.k, { lite: this.warLite, split: true })); }
     else if (used < 3 || (want.length && want[0].d < 70)) {

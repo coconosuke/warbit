@@ -154,12 +154,17 @@ export class Hud {
   k() { return Math.max(0.8, Math.min(1.35, this.stage.h / 390)) * (this.S.hudScale || 1); }
   posOf(def, ov) {
     const st = this.stage, sf = st.safe, k = this.k();
+    // 置き場所の基準（左・真ん中・右）を変えた項目（def.axv）: 前の基準で動かした場所は使わない（12-04 15:21「座席の hud 見切れてる…hud 設定にも出てこない」:
+    //  0.1.90 で席の見取り図の基準を真ん中から左へ替え、前に真ん中から動かした数が左の端からの数になって画面の外へ出ていた）
+    if (ov && ov.x != null && def.axv && ov.ax0 !== def.ax) ov = { ...ov, x: null, y: null };
     const x = (ov && ov.x != null) ? ov.x : def.x, y = (ov && ov.y != null) ? ov.y : def.y;
     if (ov && ov.ay) def = { ...def, ay: ov.ay };
     let px, py;
     const left = this.S.handed === 'left' ? (def.ax === 'l' ? 'r' : def.ax === 'r' ? 'l' : 'c') : def.ax;
     if (left === 'l') px = sf.l + x * k; else if (left === 'r') px = st.w - sf.r - x * k; else px = st.w / 2 + (this.S.handed === 'left' ? -x : x) * k;
     if (def.ay === 't') py = Math.max(sf.t, 6) + y * k; else if (def.ay === 'b') py = st.h - Math.max(sf.b, 4) - y * k; else py = st.h / 2 + y * k;
+    // 真ん中の点は画面の中に（動かした場所が画面の大きさの違いで外へ出ても、押せて見える）
+    px = Math.max(sf.l + 12, Math.min(st.w - sf.r - 12, px)); py = Math.max(12, Math.min(st.h - 12, py));
     return [px, py];
   }
   // 乗り物の HUD の組（乗っている間・編集で選んだ間。'g.d' 地上・運転 など。歩兵なら null）。設定は hud（歩兵）と hudVeh[組]
@@ -969,7 +974,8 @@ export class Hud {
       const [sx, sy] = this.stage.toStage(e.clientX, e.clientY);
       const def = defOf(id);
       const ov = OV(id);
-      drag = { id, sx, sy, x0: ov.x ?? def.x, y0: ov.y ?? def.y, pid: e.pointerId, def };
+      const stale = def.axv && ov.x != null && ov.ax0 !== def.ax; // 前の基準の場所は使わない（posOf）
+      drag = { id, sx, sy, x0: stale ? def.x : ov.x ?? def.x, y0: stale ? def.y : ov.y ?? def.y, pid: e.pointerId, def };
       try { this.root.setPointerCapture(e.pointerId); } catch (er) { /* なし */ }
     };
     this._editMove = (e) => {
@@ -979,7 +985,7 @@ export class Hud {
       let dx = (sx - drag.sx) / k, dy = (sy - drag.sy) / k;
       const lr = this.S.handed === 'left' ? (d.ax === 'l' ? 'r' : d.ax === 'r' ? 'l' : 'c') : d.ax;
       const ov = TW(drag.id);
-      ov.x = Math.round(drag.x0 + (lr === 'r' ? -dx : lr === 'c' && this.S.handed === 'left' ? -dx : dx));
+      ov.x = Math.round(drag.x0 + (lr === 'r' ? -dx : lr === 'c' && this.S.handed === 'left' ? -dx : dx)); ov.ax0 = d.ax; // 動かした時の基準
       ov.y = Math.round(drag.y0 + ((ov.ay || d.ay) === 'b' ? -dy : dy));
       delete ov.preset;
       this.layout();

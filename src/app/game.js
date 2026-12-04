@@ -34,7 +34,7 @@ import { LINES } from '../audio/lines.js';
 import { vfovOf } from './settings.js';
 import { gfxOf, WAR_SKY, WAR_GRADE } from '../render/renderer.js';
 import { sunVisAt } from '../war/render.js';
-import { carve, breakPane, collapseBld, knockBox } from '../war/destruct.js';
+import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar } from '../war/destruct.js';
 import { los as warLos, camClear, heightAt, raycast as warRay } from '../war/world.js';
 // 目と壁の間（m）。近くを切る面（0.08m 先・画面の隅まで約 0.13m）が壁に入らないように
 const CAM_CLR = 0.16;
@@ -42,7 +42,7 @@ import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
-import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld } from '../war/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
 import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
 import { WAR_MAPS } from '../war/maps/index.js';
@@ -1121,6 +1121,24 @@ export class Match {
           au.sfx(metal ? 'vehCrash' : 'barricade', [e.x, e.y, e.z], { vol: 0.8, rate: metal ? 1.25 : 1.05 });
           break;
         }
+        // 乗り物が倒した木・円柱（12-04 15:19）: 葉と木くず・幹の折れる音。オンラインの参加側は同じ木をここで倒す
+        case 'tbreak': {
+          let ks = e.ks || [];
+          if (this.w && this.w.war) { const c = this.w.cyls[e.id]; if (c && c.alive) ks = knockCyl(this.w, c, e.dx, e.dz); }
+          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree ? 'tree' : undefined);
+          if (fx.debris) { const n = e.tree ? 6 : 3; for (let i = 0; i < n; i++) fx.debris(e.x + (Math.random() - 0.5) * 1.6, e.y + Math.random() * (e.tree ? 3 : 0.8), e.z + (Math.random() - 0.5) * 1.6, e.tree && i % 2 ? [0.2, 0.32, 0.14] : [0.4, 0.3, 0.2]); }
+          au.sfx(e.kind === 'barrel' ? 'impMetal' : 'barricade', [e.x, e.y, e.z], { vol: e.tree ? 1 : 0.7, rate: e.tree ? 0.62 : 1 });
+          break;
+        }
+        // 戦車がつぶした車
+        case 'wcrush': {
+          let ks = e.ks || [];
+          if (this.w && this.w.war) { const b = this.w.boxes[e.id]; if (b && b.alive) ks = crushCar(this.w, b); }
+          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks);
+          if (fx.debris) for (let i = 0; i < 5; i++) fx.debris(e.x + (Math.random() - 0.5) * 2, e.y, e.z + (Math.random() - 0.5) * 2, [0.35, 0.35, 0.36]);
+          au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 1, rate: 0.8 });
+          break;
+        }
         case 'wglass': {
           let ks = e.ks || [];
           if (this.w && this.w.war) { const gb = this.w.boxes[e.id]; if (gb && gb.alive && gb.kind === 'glass') ks = breakPane(this.w, gb); }
@@ -1432,9 +1450,27 @@ export class Match {
     const T = VEH[v.type].turret, t = v.tYaw || 0, c = Math.cos(t), s = Math.sin(t);
     return vehToWorld(v, T.x + x * c + z * s, T.y + y, T.z + z * c - x * s);
   }
+  // 砲塔・銃座の見る向き（12-04 12:23「カメラ操作の滑らかさや緻密さが阻害される…引っかかるような感覚」）:
+  //  前は試合のステップ（1/60 秒）ごとの砲塔の向きをそのまま使い、描くこまと合わず段々に動いた。描くこまごとに、試合と同じ速さの上限で
+  //  指の向きへ寄せる（同じ式なので試合の砲塔と同じ所へ着く）。試合の向きから離れたら（ステップが遅れた・乗り直した）寄せ直す
+  _turretView(v, dt) {
+    const T = VEH[v.type].turret, w = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const ty = v.tYaw || 0, tp = v.tPitch || 0;
+    let q = this._tv;
+    if (!q || q.id !== v.id) q = this._tv = { id: v.id, y: ty, p: tp };
+    const want = w(this.yaw - v.yaw), wp = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch)), r = T.rate * dt;
+    q.y = w(q.y + Math.max(-r, Math.min(r, w(want - q.y))));
+    q.p = q.p + Math.max(-r, Math.min(r, wp - q.p));
+    const ey = w(ty - q.y), ep = tp - q.p, lim = T.rate * 0.03; // 1 ステップ半ほど
+    if (Math.abs(ey) > lim) q.y = w(q.y + ey - Math.sign(ey) * lim);
+    if (Math.abs(ep) > lim) q.p = q.p + ep - Math.sign(ep) * lim;
+    return q;
+  }
   _vehCam(p, dt) {
     const v0 = vehById(this.S, p.veh.id); if (!v0) return null;
     const v = this._vehLerp(v0), D = VEH[v.type], s = seatOf(this.S, p);
+    // 外からの視点の広さとカメラの距離（12-04 12:05「乗り物乗ってる時の視野角（カメラ距離？）変えれるようにして」。設定 vehFov・vehDist）
+    const st0 = this.app.settings, vk = { f: (st0.vehFov ?? 100) / 100, d: (st0.vehDist ?? 100) / 100 };
     // 戦車の車長: 砲塔の上の覗き窓から（自分の目。見回しは自由）。構えのボタンで 3 倍、視点のボタンで熱線の像
     if (s && s.cmdr) {
       this.pitch = Math.max(-0.5, Math.min(0.6, this.pitch));
@@ -1444,18 +1480,18 @@ export class Match {
     // 戦車の砲手の照準をのぞく（構えのボタン）: 砲の横の照準から、砲の向いている向き（砲は回る速さに上限があるので遅れてついてくる）。4 倍
     if (s && s.gun && D.tank && this.adsOn) {
       const T = D.turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch));
-      const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), pt = v.tPitch || 0; // 砲身が映らない高さ（砲の軸より 0.8m 上）
-      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + (v.tYaw || 0), pitch: pt, roll: 0, fov: 62 / 4 * DEG, sight: true };
+      const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), tv = this._turretView(v0, dt); // 砲身が映らない高さ（砲の軸より 0.8m 上）
+      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / 4 * DEG, sight: true };
     }
     // 運転しながら上の砲を撃つ（装甲車）・戦車の砲手（外から）: 見る向きが狙う向き。カメラは車の後ろの上から、その向きのまま（照準の真ん中の先を砲が狙う）
     if (s && s.gun && (s.drive || s.tps)) {
       this.pitch = Math.max(-0.55, Math.min(0.6, this.pitch));
-      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6.5, D.L * 1.25);
+      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6.5, D.L * 1.25) * vk.d;
       const tx = v.x, ty = v.y + D.H + 1.0, tz = v.z;
       let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
       cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.6);
       const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 62 * DEG };
+      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 62 * DEG * vk.f };
     }
     // 運転中に見回していない（1.2 秒）: 車の後ろへゆっくり戻す
     if (s && s.drive && this.time - (this._lookAt ?? -9) > 1.2 && Math.abs(v.spd) > 1.5) {
@@ -1464,13 +1500,13 @@ export class Match {
       this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 1.5);
     }
     this.pitch = Math.max(-0.75, Math.min(0.55, this.pitch));
-    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5.2, D.L * 1.55 + 0.5);
+    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5.2, D.L * 1.55 + 0.5) * vk.d;
     const tx = v.x, ty = v.y + D.H + 0.35, tz = v.z;
     let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
     // 地面・壁に入らない
     cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.5);
     const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 66 * DEG };
+    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 66 * DEG * vk.f };
   }
   // 乗り物の音（エンジン・タイヤ）と、壊れた車の火と煙
   _vehFx(dt) {
@@ -1500,7 +1536,7 @@ export class Match {
       if (D.tracked) { if (Math.abs(v.spd) > 0.3 || Math.abs(v.steer || 0) > 0.2) this.au.veh('r' + v.id, 'vehTracks', [v.x, v.y + 0.4, v.z], 0.45 + Math.max(Math.abs(v.spd) / D.vmax, Math.abs(v.steer || 0) * 0.35) * 1.1, Math.min(1, 0.3 + Math.abs(v.spd) / 8) * 0.7); }
       else if (Math.abs(v.spd) > 0.5) this.au.veh('r' + v.id, 'vehRoad', [v.x, v.y + 0.3, v.z], 0.8 + f * 0.5, Math.min(1, Math.abs(v.spd) / 12) * 0.5);
       // 砲塔・銃座を回す電動機（回っている間）
-      if (D.turret) { const pt = this._tYawPrev.get(v.id) ?? (v.tYaw || 0), dyw = Math.abs(Math.atan2(Math.sin((v.tYaw || 0) - pt), Math.cos((v.tYaw || 0) - pt))) / Math.max(1e-3, dt); this._tYawPrev.set(v.id, v.tYaw || 0); if (dyw > 0.08 && (D.tank || D.apc)) this.au.veh('t' + v.id, 'vehTurret', [v.x, v.y + D.H * 0.8, v.z], 0.85 + Math.min(0.5, dyw * 0.5), Math.min(0.45, dyw * 0.6)); }
+      if (D.turret) { const pt = this._tYawPrev.get(v.id) ?? (v.tYaw || 0), dyw = Math.abs(Math.atan2(Math.sin((v.tYaw || 0) - pt), Math.cos((v.tYaw || 0) - pt))) / Math.max(1e-3, dt); this._tYawPrev.set(v.id, v.tYaw || 0); if (dyw > 0.08 && (D.tank || D.apc)) this.au.veh('t' + v.id, 'vehTurret', [v.x, v.y + D.H * 0.8, v.z], 0.85 + Math.min(0.5, dyw * 0.5), Math.min(0.22, dyw * 0.3)); }
     }
     this.au.vehSweep();
   }
@@ -1595,7 +1631,9 @@ export class Match {
     } else if (p.alive && !(p.down && !S.pvp)) {
       const e0 = eyeOf(S, p), q = this._prev && this._prev.get(p.id), kk = 1 - (this._alpha ?? 1);
       // 目の位置もステップの間を補間（大きく飛んだときはそのまま）
-      const e = q && kk > 0.001 && Math.hypot(q[0] - p.x, q[2] - p.z) < 1 ? [e0[0] + (q[0] - p.x) * kk, e0[1] + (q[1] - p.y) * kk, e0[2] + (q[2] - p.z) * kk] : e0;
+      let e = q && kk > 0.001 && Math.hypot(q[0] - p.x, q[2] - p.z) < 1 ? [e0[0] + (q[0] - p.x) * kk, e0[1] + (q[1] - p.y) * kk, e0[2] + (q[2] - p.z) * kk] : e0;
+      // 屋根のある車の中の一人称（12-04 15:27「屋根に視点がめり込んでる」）: 目は屋根の内側より下（車の向きの座標の高さ eyeMax まで）
+      if (S.war && p.veh) { const vv = vehById(S, p.veh.id), Dv = vv && VEH[vv.type], sv0 = vv && seatOf(S, p); if (Dv && Dv.eyeMax && sv0 && !sv0.open && !sv0.turret) { const l = toLocal(vv, e[0], e[1], e[2], [0, 0, 0]); if (l[1] > Dv.eyeMax) e = vehToWorld(vv, l[0], Dv.eyeMax, l[2]); } }
       // 向きは指の動きをすぐ映す（エンジンのステップを待たない）。体が勝手に向く状態（テーザー・拘束）だけは体の向き
       // 大規模戦で倒れている間: 体は倒れた時の向きのまま回らず、目（頭）の位置も動かない。向きはまわりをぐるっと見渡せる
       //  （11-27 03:53: 前の版で見回す角度を左右 ±75° に絞ったが、要望は「目が大きく動く・めり込む」を直すことだけだった）
@@ -1603,7 +1641,8 @@ export class Match {
       // 銃座: 見る向きは銃の向き（銃は回る速さに上限があるので、照準の真ん中と弾の向きをそろえる）。指の向きは銃の上下の範囲まで
       const gv = S.war && p.veh && seatView(S, p) === 'gun' ? vehById(S, p.veh.id) : null;
       if (gv) { const T = VEH[gv.type].turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch)); }
-      const cyaw = gv ? gv.yaw + (gv.tYaw || 0) : lookFree ? this.yaw : p.yaw, cpitch = gv ? gv.tPitch || 0 : lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
+      const gvl = gv ? this._vehLerp(gv) : null, tv = gv ? this._turretView(gv, dt) : null;
+      const cyaw = gv ? gvl.yaw + tv.y : lookFree ? this.yaw : p.yaw, cpitch = gv ? tv.p : lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
       const W = curW(p), wi = curWeapon(p);
       const zoom = binocZoom(p) || zoomOf(wi);
       const fov0 = vfovOf(st.hfov);
@@ -1611,7 +1650,9 @@ export class Match {
       //  前は 6倍未満だけ「レンズの中だけ拡大（外は寄せない）」で、倍率を変えると周りの見え方が変わっていた
       const pip = false;
       this._pipMode = pip; this._fov0 = fov0;
-      const z = pip ? 1 + 0.2 * p.ads : 1 + (zoom - 1) * p.ads;
+      // 銃座のズーム（12-04 12:21「銃座でのズーム、もしくは ads ほしい」）: 構えのボタンで 2.5 倍（照準器は無いので、寄せるだけ。0.12 秒で寄る）
+      if (gv) this._gvZ = (this._gvZ ?? 1) + ((this.adsOn ? 2.5 : 1) - (this._gvZ ?? 1)) * Math.min(1, dt * 9); else this._gvZ = 1;
+      const z = gv ? this._gvZ : pip ? 1 + 0.2 * p.ads : 1 + (zoom - 1) * p.ads;
       // 被弾のぶれ（エイムパンチ）と揺れ
       this.shake = Math.max(0, this.shake - dt * 1.8);
       const sh = this.shake * this.shake * (st.shakeK ?? 1);

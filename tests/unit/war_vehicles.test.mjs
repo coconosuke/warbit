@@ -5,7 +5,8 @@ import { createGame, step } from '../../src/engine/engine.js';
 import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN } from '../../src/war/vehicles.js';
+import { M } from '../../src/engine/data/materials.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
@@ -686,4 +687,107 @@ test('窓（03:41）: 防弾ガラスは小銃の弾を止めてひびが入り�
   const fwd = [tk.x + Math.sin(tk.yaw) * 4, tk.z + Math.cos(tk.yaw) * 4], back = [tk.x - Math.sin(tk.yaw) * 4, tk.z - Math.cos(tk.yaw) * 4], sideP = [tk.x + Math.cos(tk.yaw) * 2.5, tk.z - Math.sin(tk.yaw) * 2.5];
   eq(armorK(tk, fwd[0], fwd[1]), 0.5, '戦車の前は半分'); eq(armorK(tk, back[0], back[1]), 3, '後ろは 3 倍'); eq(armorK(tk, sideP[0], sideP[1]), 1, '横はそのまま');
   eq(armorK(v, fwd[0], fwd[1]), 1, '車は向きで変わらない');
+});
+
+// 12-04 15:11: 戦車は運転手が撃てない 3 人乗りのまま。止まった戦車の空いた砲手・車長の席へ、近くのボットが乗る（目標が近くても）
+test('戦車の乗員: 人が運転して止まっている戦車に、近くのボットが砲手・車長として乗る。運転する人がいる間は降りない', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  const v = S.veh.find(q => q.team === me.team && VEH[q.type].tank);
+  ok(v, '味方の戦車');
+  putBy(G, me, v); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.seat === 0, '運転席');
+  // 味方のボットを 2 人、戦車の近く（15m）へ
+  const mates = S.actors.filter(b => b !== me && b.team === me.team && b.ai && b.alive).slice(0, 2);
+  mates.forEach((b, i) => { b.x = v.x + 12 + i * 2; b.z = v.z + 8; b.y = v.y + 0.5; b.vx = b.vz = 0; });
+  let n = 0;
+  for (let i = 0; i < 60 * 20 && n < 2; i++) { step(G, { [me.id]: idle(me) }); n = [1, 2].filter(k => v.seats[k] != null).length; }
+  ok(n === 2, '砲手と車長が埋まる ' + JSON.stringify(v.seats));
+  for (let i = 0; i < 60 * 20; i++) step(G, { [me.id]: idle(me) });
+  ok([1, 2].every(k => v.seats[k] != null), '止まったままでも降りない ' + JSON.stringify(v.seats));
+});
+
+// 12-04 12:10・12:30: ぶつかった時の傷みは車の体力に合わせる（どの車も 22m/s の正面衝突で 4 割ほど）。外の席の人は体も打つ。走っている車から降りると体を打つ
+test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）・乗っている人は 85 ほど。走っている車から降りると速さで傷む', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  const q = S.veh.find(v => v.type === 'quad');
+  putBy(G, me, q); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.seat === 0, 'バギーに乗った');
+  me.hp = me.maxHp = 100;
+  const ev = []; crash(S, q, 22, ev);
+  const k = 1 - q.hp / q.hp0;
+  ok(!q.dead && k > 0.3 && k < 0.5, 'バギーの傷み ' + k.toFixed(2));
+  ok(me.alive && me.hp > 5 && me.hp < 25, '乗っている人 ' + me.hp);
+  me.hp = 100; crash(S, q, 11, []);
+  ok(me.hp >= 97, 'ゆっくりならほとんど傷まない ' + me.hp);
+  // Humvee: 中の席の人は打たない
+  const h = S.veh.find(v => v.type === (me.team === 0 ? 'humvee' : 'tigr'));
+  const m2 = S.actors.find(b => b !== me && b.team === me.team) || me;
+  // 走っている車から降りる: 16m/s で 65 ほど
+  me.hp = 100; q.spd = 16; q.lat = 0;
+  vehExit(S, G.w, me, [], { force: true });
+  ok(!me.veh && me.hp > 25 && me.hp < 45, '16m/s で降りた ' + me.hp);
+  ok(Math.hypot(me.vx, me.vz) > 10, '車の速さで出る ' + Math.hypot(me.vx, me.vz).toFixed(1));
+});
+
+// 12-04 15:23「弾薬箱とかも乗り物の上に設置できるように」
+test('車の上に置いた弾薬箱・クレイモアは車といっしょに動き、車が消えると地面へ落ちる', async () => {
+  const { placeAmmo } = await import('../../src/engine/ammobox.js');
+  const { placeMine } = await import('../../src/engine/mines.js');
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  const v = S.veh.find(q => q.type === (me.team === 0 ? 'humvee' : 'tigr'));
+  // 屋根の後ろの方に立って前を向く（前 0.75m に置く）
+  const D = VEH[v.type], top = Math.max(...D.hull.map(b => b[4]));
+  const p = vehToWorld(v, 0, top, -0.6);
+  me.x = p[0]; me.z = p[2]; me.y = p[1]; me.yaw = v.yaw; me.onVeh = v.id; me.vx = me.vz = 0;
+  const b = placeAmmo(S, me, 'ammobig', []);
+  ok(b.onVeh === v.id && Math.abs(b.y - p[1]) < 0.3, '車の上に置いた ' + b.y.toFixed(2) + ' / ' + p[1].toFixed(2));
+  const m = placeMine(S, G.w, me, 'clay', []);
+  ok(m.onVeh === v.id, 'クレイモアも車の上');
+  const bx = b.x, bz = b.z;
+  v.x += 6; v.yaw += 0.3; step(G, { [me.id]: idle(me) });
+  ok(Math.hypot(b.x - bx, b.z - bz) > 4, '車といっしょに動く ' + Math.hypot(b.x - bx, b.z - bz).toFixed(2));
+  // 車が消える
+  S.veh.splice(S.veh.indexOf(v), 1); step(G, { [me.id]: idle(me) });
+  ok(b.onVeh == null && Math.abs(b.y - heightAt(G.w, b.x, b.z)) < 0.6, '地面へ落ちた ' + b.y.toFixed(2));
+});
+
+// 12-04 15:19「木なども壊れるように…壊れ方はオブジェクトの種類、乗り物の種類、ぶつかり方（速度など）によって」
+test('木: 戦車はふつうの木を倒して進み、倒れた幹が残る。Humvee は太い木を倒せない。戦車は止めてある車を踏みつぶす', () => {
+  const drive = (G, me, v, x, z, yaw, steps) => {
+    v.x = x; v.z = z; v.y = heightAt(G.w, x, z); v.yaw = yaw; v.spd = 0; v.lat = 0; v.spin = 0;
+    for (let i = 0; i < steps; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
+  };
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
+  const S = G.S, w = G.w, me = S.actors[0];
+  const clear = (x, z, r) => !w.boxes.some(b => b.alive && b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r && b.y1 > heightAt(w, x, z) + 0.3) && w.cyls.filter(c => c.alive && Math.hypot(c.x - x, c.z - z) < r).length <= 1;
+  // 平らな所の 1 本だけの木（まわり 9m に物がない）
+  const trees = w.trees.map(t => w.cyls[t.cyl]).filter(c => c && c.alive && c.r > 0.22 && c.r < 0.27 && clear(c.x, c.z, 9) && Math.abs(heightAt(w, c.x - 8, c.z) - heightAt(w, c.x, c.z)) < 0.6);
+  ok(trees.length >= 2, '木 ' + trees.length);
+  const tank = S.veh.find(q => VEH[q.type].tank && q.team === me.team);
+  putBy(G, me, tank); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.seat === 0, '戦車の運転席');
+  const c1 = trees[0], boxes0 = w.boxes.length;
+  drive(G, me, tank, c1.x - 9, c1.z, Math.PI / 2, 60 * 5);
+  ok(!c1.alive, '戦車は木を倒す');
+  ok(w.boxes.slice(boxes0).some(b => b.kind === 'log' && b.alive), '倒れた幹が残る');
+  ok(tank.x > c1.x - 3, '倒して進んだ ' + (tank.x - c1.x).toFixed(1));
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+  // Humvee と太い木
+  const thick = w.trees.map(t => w.cyls[t.cyl]).filter(c => c && c.alive && c.r >= 0.29 && clear(c.x, c.z, 12) && Math.abs(heightAt(w, c.x - 11, c.z) - heightAt(w, c.x, c.z)) < 0.6)[0];
+  ok(thick, '太い木');
+  const hv = S.veh.find(q => q.type === (me.team === 0 ? 'humvee' : 'tigr'));
+  putBy(G, me, hv); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  drive(G, me, hv, thick.x - 30, thick.z, Math.PI / 2, 60 * 5);
+  ok(thick.alive, 'Humvee は太い木を倒せない（' + VEH[hv.type].name + '）');
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+  // 戦車と止めてある車
+  const car = w.boxes.find(b => b.alive && b.kind === 'car' && b.mat === M.CAR && clear((b.x0 + b.x1) / 2 - 10, (b.z0 + b.z1) / 2, 4) && Math.abs(heightAt(w, b.x0 - 10, b.z0) - heightAt(w, b.x0, b.z0)) < 0.5);
+  ok(car, '止めてある車');
+  putBy(G, me, tank); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  const b1 = w.boxes.length;
+  drive(G, me, tank, (car.x0 + car.x1) / 2 - 11, (car.z0 + car.z1) / 2, Math.PI / 2, 60 * 6);
+  ok(!car.alive && w.boxes.slice(b1).some(b => b.kind === 'wreck'), '戦車は車をつぶす');
 });

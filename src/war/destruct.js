@@ -54,7 +54,7 @@ function cut(ww, b, hx0, hy0, hz0, hx1, hy1, hz1, ax) {
   return made;
 }
 // 試合で変えた物の記録（マップの形は試合をまたいで使い回すので、次の試合の前に戻す）
-function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [] }); }
+function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [] }); }
 export function restoreWorld(ww) {
   if (ww) { ww._carveN = 0; ww._bdmg = null; }
   const m = ww && ww._mods; if (!m) return false;
@@ -63,6 +63,8 @@ export function restoreWorld(ww) {
   for (const d of m.decos) d.hide = false;
   for (const r of m.ramps || []) r.dead = false;
   for (const bd of m.blds || []) { bd.down = false; bd.sdmg = 0; }
+  for (const c of m.cyls || []) c.alive = true;
+  ww._treeGrid = null;
   if (ww.boxes.length > m.base) { ww.boxes.length = m.base; for (const c of ww.cellBox) for (let i = c.length - 1; i >= 0; i--) if (c[i] >= m.base) c.splice(i, 1); }
   ww._mods = null; ww._chunkItems = null;
   return true;
@@ -167,6 +169,43 @@ export function knockDown(S, ww, b, ev, x, y, z) {
   const ks = knockBox(ww, b); if (!ks.length) return false;
   if (ev) ev.push({ e: 'wbreak', id: b.id, x, y, z, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, cz: (b.z0 + b.z1) / 2, ks, mat: b.mat, kind: b.kind });
   return true;
+}
+// 乗り物が木・円柱を倒す（12-04 15:19「建物や塀はもちろん、木なども壊れるように」）: 円柱を消し、木なら倒れた幹（横にした箱）を
+//  倒れる向き（dx, dz。乗り物の進む向き）の近い軸にそって置く（乗り越えられる低い丸太）。戻り値: 変わった描く塊
+export function knockCyl(ww, c, dx = 0, dz = 1) {
+  if (!c || !c.alive) return [];
+  c.alive = false; mods(ww).cyls.push(c);
+  const C = ww._chunkItems, ks = [chunkOf(ww, c.x, c.z)];
+  if (C) { const L = C.it[ks[0]]; let i = L.cyls.indexOf(c); if (i >= 0) L.cyls.splice(i, 1); i = L.trees.findIndex(t => t.cyl === c.id); if (i >= 0) L.trees.splice(i, 1); }
+  ww._treeGrid = null; // ボットの見通し（葉のかさ）を作り直す
+  const tree = !c.col && (ww.trees || []).some(t => t.cyl === c.id);
+  if (tree) {
+    const len = Math.min(9, (c.y1 - c.y0) * 0.75), th = Math.max(0.24, c.r * 1.7), alongX = Math.abs(dx) >= Math.abs(dz), sg = alongX ? Math.sign(dx || 1) : Math.sign(dz || 1);
+    const y0 = c.y0 + 0.2, a0 = (alongX ? c.x : c.z) + sg * 0.4, a1 = a0 + sg * len;
+    const box = alongX ? { x0: a0, x1: a1, z0: c.z - th / 2, z1: c.z + th / 2 } : { z0: a0, z1: a1, x0: c.x - th / 2, x1: c.x + th / 2 };
+    mods(ww);
+    const nb = addBox(ww, { ...box, y0, y1: y0 + th, mat: M.WOOD, kind: 'log', col: '#5a4330', opaque: false });
+    reindexBox(ww, nb);
+    if (C) C.it[chunkOf(ww, (nb.x0 + nb.x1) / 2, (nb.z0 + nb.z1) / 2)].boxes.push(nb);
+    const k2 = chunkOf(ww, (nb.x0 + nb.x1) / 2, (nb.z0 + nb.z1) / 2); if (!ks.includes(k2)) ks.push(k2);
+  }
+  return ks;
+}
+// 戦車が止めてある車を踏みつぶす: その車の箱（つながった 'car' の箱）を消し、つぶれた低い箱を 1 つ置く
+export function crushCar(ww, b) {
+  if (!b || !b.alive || b.kind !== 'car') return [];
+  const near = nearBoxes(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 6).filter(q => q.alive && q.kind === 'car');
+  const grp = new Set([b]); let grew = true;
+  const touch = (p, q) => p.x0 <= q.x1 + 0.12 && q.x0 <= p.x1 + 0.12 && p.z0 <= q.z1 + 0.12 && q.z0 <= p.z1 + 0.12 && p.y0 <= q.y1 + 0.12 && q.y0 <= p.y1 + 0.12;
+  while (grew) { grew = false; for (const q of near) if (!grp.has(q) && [...grp].some(p => touch(p, q))) { grp.add(q); grew = true; } }
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9;
+  const ks = new Set();
+  for (const q of grp) { x0 = Math.min(x0, q.x0); x1 = Math.max(x1, q.x1); z0 = Math.min(z0, q.z0); z1 = Math.max(z1, q.z1); y0 = Math.min(y0, q.y0); q.alive = false; mods(ww).dead.push(q); ks.add(chunkOf(ww, (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2)); }
+  fixItems(ww, [...grp], [], []);
+  const nb = addBox(ww, { x0: x0 + 0.05, x1: x1 - 0.05, z0: z0 + 0.05, z1: z1 - 0.05, y0, y1: y0 + 0.42, mat: b.mat, kind: 'wreck', col: '#3b3a37', opaque: false });
+  reindexBox(ww, nb); fixItems(ww, [], [nb], []);
+  ks.add(chunkOf(ww, (nb.x0 + nb.x1) / 2, (nb.z0 + nb.z1) / 2));
+  return [...ks];
 }
 // 窓ガラスを割る（11-20）: 箱を消す（元に戻すときは restoreWorld）。戻り値: 変わった描く塊
 export function breakPane(ww, b) {
