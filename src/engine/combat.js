@@ -14,6 +14,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
+import { AMMOBOX, hitAmmo, ammoHitR } from './ammobox.js';
 import { rayVeh, bulletVeh, VH, holdsGun, shellHit, glassHit, VEH } from '../war/vehicles.js';
 
 const G = 9.81;
@@ -174,6 +175,18 @@ function stepBullet(S, w, b, dt, ev) {
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, m.x, m.y + 0.06, m.z, m.kind === 'clay' ? 0.14 : 0.12);
     if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'mine', m });
   }
+  // 弾薬箱（大規模戦）: 敵の弾だけ当たる。弾はそこで止まる
+  if (S.ammo && S.ammo.length) for (const q of S.ammo) {
+    if (q.team === b.team) continue;
+    const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, q.x, q.y + 0.17, q.z, ammoHitR(q));
+    if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'abox', q });
+  }
+  // 貼った C4（大規模戦）: 撃たれると爆発する（本家: 撃たれたり傷を受けても爆発。research の 95）。どちらの側の弾でも。弾はそこで止まる
+  if (S.war && S.nades && S.nades.length) for (const n of S.nades) {
+    if (n.type !== 'c4' || !n.rest || n.t >= n.fuse) continue;
+    const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, n.x, n.y, n.z, 0.08);
+    if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'c4', n });
+  }
   // 乗り物（大規模戦）: 車体と防弾ガラスで止まる（車の中の人には当たらない。荷台の人は外）
   if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1, b.penV ?? -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz, glass: hv.glass }); }
   hits.sort((p, q) => p.t0 - q.t0);
@@ -195,6 +208,9 @@ function stepBullet(S, w, b, dt, ev) {
       if (b.cal === '50bmg' && b.penV == null && !VD.apc && !VD.tank && !b.less) { b.penV = h.v.id; b.k = (b.k || 1) * 0.6; continue; }
       return false;
     }
+    // 撃たれた C4: 次のステップで爆発。爆発は撃った人の物（敵の C4 を撃てば、そばの敵が傷つく。推測）
+    if (h.kind === 'abox') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'rally', pen: false, o: b.owner, w: b.wid }); if (!b.less) hitAmmo(S, h.q, AMMOBOX.bullet, b.owner, ev, hx, hy, hz); return false; }
+    if (h.kind === 'c4') { if (!b.less) { h.n.t = h.n.fuse; h.n.by = b.owner; h.n.team = b.team; } ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }
     if (h.kind === 'mine') { shootMine(S, h.m, b); ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }
     if (h.kind === 'rally') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'rally', pen: false, o: b.owner, w: b.wid }); hitRally(S, h.r, RALLY.bullet, b.owner, ev, hx, hy, hz); return false; }
     if (h.kind === 'cam') { breakCamAt(S, h.i, b.owner, ev, hx, hy, hz); b.pen -= 40; b.k = Math.max(0.05, b.pen / b.pen0); if (b.pen <= 0) return false; continue; }

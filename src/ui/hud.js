@@ -350,7 +350,7 @@ export class Hud {
       const k = v.pick && p && p.alive ? (v.pick === true ? 'pick' : v.pick) : '';
       if (this.cache.pickOn !== k && !this.editing) {
         this.cache.pickOn = k; this.btn.pick.classList.toggle('ads-off', !k);
-        if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
+        if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : k === 'dep' ? '回収' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
       }
     }
     // 手に持つ物でボタンの絵を変える（11-26）:

@@ -5,7 +5,21 @@
 // 中身がなくなるか、4 分で消える。置いた人以外に補給すると、置いた人に点（1本 10。推測）。research/WARBIT.md §32
 import { magCap } from './actor.js';
 
-export const AMMOBOX = { big: 244, small: 150, r: 2.0, every: 0.8, life: 240, pts: 10 };
+export const AMMOBOX = { big: 244, small: 150, r: 2.0, every: 0.8, life: 240, pts: 10, hp: 100, bullet: 25 };
+// 壊れる（12-04 12:33「弾薬箱とかも破壊可能に」）: 敵の弾 4 発（1 発 25。推測）か、近くの爆発で壊れる。味方の弾では壊れない
+export function ammoHitR(b) { return b.big ? 0.3 : 0.23; }
+export function hitAmmo(S, b, dmg, by, ev, x, y, z) {
+  if (!b || b.left <= 0) return;
+  const sh = S.byId[by]; if (sh && sh.team === b.team) return;
+  b.hp = (b.hp ?? AMMOBOX.hp) - dmg;
+  if (b.hp > 0) return;
+  const L = S.ammo || [], i = L.indexOf(b); if (i >= 0) L.splice(i, 1);
+  if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id, broke: true, by, x: b.x, y: b.y, z: b.z });
+}
+export function blastAmmo(S, x, y, z, R, by, ev) {
+  if (!S.ammo || !S.ammo.length) return;
+  for (const b of S.ammo.slice()) if (Math.hypot(b.x - x, b.y + 0.17 - y, b.z - z) < Math.max(2.5, R)) hitAmmo(S, b, 999, by, ev);
+}
 // 救急（包帯）と投げ物・RPG の弾も補給する（BattleBit の重い弾薬箱: 救急 100・投げ物 50・重い道具 100。小さい箱は救急 40 だけ）。
 //  包帯・投げ物は 1つ 25、RPG は 1 発 40（Wiki の補給の重さ）。4 秒に1つ
 export const AIDBOX = { aid: 100, thr: 50, gad: 100, aidSmall: 40, cost: 25, rpg: 40, c4: 20, every: 4 };

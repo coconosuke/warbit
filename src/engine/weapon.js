@@ -178,6 +178,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
     else if ((ac.a === 'zoom' || (ac.a === 'mode' && ac.zoom === true)) && W && wi && zoomsOf(wi.att)) { const zs = zoomsOf(wi.att); wi.zi = ((wi.zi || 0) + 1) % zs.length; ev.push({ e: 'zoom', id: a.id, z: zs[wi.zi], sight: wi.att.sight }); }
     else if (ac.a === 'mode' && W && wi && W.modes.length > 1 && ws.st === 'ready') { wi.mode = (wi.mode + 1) % W.modes.length; ev.push({ e: 'fmode', id: a.id, m: W.modes[wi.mode] }); }
     else if (ac.a === 'pickmag') pickMagNear(S, a, ev);
+    else if (ac.a === 'pickdep') pickDepNear(S, a, ev);
     else if (ac.a === 'light' && wi && (wi.att.light || wi.att.laser)) { wi.lightOn = !wi.lightOn; ev.push({ e: 'lightsw', id: a.id, on: wi.lightOn }); }
   }
   // a.light: ライトが点いている（レーザーだけなら false）。a.laser: レーザーが点いている
@@ -314,6 +315,31 @@ export function pickMags(S, ev) {
       break;
     }
   }
+}
+// 回収（12-04 12:15「設置済みの c4 などは回収できるようにしたい」）: 自分が貼った C4・置いたクレイモア・地雷のうち、
+//  足もとから 1.8m 以内（高さは腰から上下 1.5m）でいちばん近い物。拾うと持ち数へ戻る（出撃した時の数まで）。乗り物に貼った C4 も
+export function depNear(S, a, R = 1.8) {
+  if (!S.war || !a || !a.alive || a.down || a.veh) return null;
+  let best = null, bd = R;
+  const room = (id) => { const g = a.inv && a.inv.gear.find(x => x.id === id); return !!g && g.n < (g.n0 || 0); };
+  for (const n of S.nades || []) {
+    if (n.type !== 'c4' || n.by !== a.id || !n.rest || n.t >= n.fuse || Math.abs(n.y - (a.y + 0.9)) > 1.5) continue;
+    const d = Math.hypot(a.x - n.x, a.z - n.z); if (d < bd && room('c4')) { bd = d; best = { id: 'c4', o: n }; }
+  }
+  for (const m of S.mines || []) {
+    if (!m.kind || m.by !== a.id || m.armAt === -1 || Math.abs(m.y - (a.y + 0.9)) > 1.5) continue;
+    const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < bd && room(m.kind)) { bd = d; best = { id: m.kind, o: m }; }
+  }
+  return best;
+}
+export function pickDepNear(S, a, ev) {
+  const d = depNear(S, a); if (!d) return false;
+  const L = d.id === 'c4' ? S.nades : S.mines, i = L.indexOf(d.o); if (i < 0) return false;
+  L.splice(i, 1);
+  const g = a.inv.gear.find(x => x.id === d.id); g.n++;
+  if (d.id !== 'c4' && ev) ev.push({ e: 'mine', k: 'gone', id: d.o.id, kind: d.id });
+  if (ev) ev.push({ e: 'depPick', id: a.id, g: d.id, n: g.n, x: d.o.x, y: d.o.y, z: d.o.z });
+  return true;
 }
 // 拾うボタン（11-20）: 近く（2m）の、弾の残った弾倉（持っている銃と同じ物）。落とした本人もすぐ拾える
 export function magNear(S, a, R = 2) {

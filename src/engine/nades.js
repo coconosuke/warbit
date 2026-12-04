@@ -7,6 +7,7 @@ import { M, MATS } from './data/materials.js';
 import { blastBars } from './barricade.js';
 import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
+import { blastAmmo } from './ammobox.js';
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
@@ -302,8 +303,11 @@ export function stepBlasts(S, w, dt, ev) {
     blastDeps(S, w, b.x, b.y, b.z, b.kind === 'c2' ? 2.4 : b.kind === 'frame' ? 2.0 : 1.7, ev, b.by ?? -1);
     // 集合地点（大規模戦）
     blastRallies(S, b.x, b.y, b.z, (b.r || 4) * 0.6, b.by ?? -1, ev);
+    blastAmmo(S, b.x, b.y, b.z, (b.r || 4) * 0.5, b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
     blastMines(S, b.x, b.y, b.z, b.r || 4, b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
+    // 貼った C4 の誘爆（本家: 傷を受けても爆発する。research の 95）: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
+    if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
     if (w.war && (b.kind === 'rpg' || b.kind === 'c4')) {
       // C4 はコンクリートも 1 回で、穴も大きい（2m）

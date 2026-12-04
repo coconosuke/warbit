@@ -102,3 +102,22 @@ test('散弾銃（筒に込める銃）も予備の弾が戻る・包帯と手�
   for (let i = 0; i < Math.round(1.5 / S.dt); i++) step(G, { [me.id]: idle(me) });
   ok(ban.n === 1 && fr.n === 1, '包帯 ' + ban.n + '・投げ物 ' + fr.n);
 });
+
+// 12-04 12:33「弾薬箱とかも破壊可能に」: 敵の弾 4 発か近くの爆発で壊れる。味方の弾では壊れない
+test('弾薬箱は敵の弾 4 発・爆発で壊れる（味方の弾では壊れない）', async () => {
+  const { createGame, step } = await import('../../src/engine/engine.js');
+  const { placeAmmo, hitAmmo, blastAmmo, AMMOBOX } = await import('../../src/engine/ammobox.js');
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 2, bots: true, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team), mate = S.actors.find(b => b !== me && b.team === me.team);
+  const b = placeAmmo(S, me, 'ammobig', []);
+  for (let i = 0; i < 6; i++) hitAmmo(S, b, AMMOBOX.bullet, mate.id, []);
+  ok(S.ammo.includes(b), '味方の弾では壊れない');
+  const ev = [];
+  for (let i = 0; i < 3; i++) hitAmmo(S, b, AMMOBOX.bullet, foe.id, ev);
+  ok(S.ammo.includes(b), '3 発では残る');
+  hitAmmo(S, b, AMMOBOX.bullet, foe.id, ev);
+  ok(!S.ammo.includes(b) && ev.some(e => e.e === 'ammoBox' && e.k === 'gone' && e.broke), '4 発で壊れる');
+  const b2 = placeAmmo(S, me, 'ammosmall', []);
+  blastAmmo(S, b2.x + 1, b2.y + 0.3, b2.z, 4, foe.id, []);
+  ok(!S.ammo.includes(b2), '近くの爆発で壊れる');
+});

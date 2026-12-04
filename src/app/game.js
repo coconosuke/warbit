@@ -2,9 +2,9 @@
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
 import { curWeapon, curW, ammoCount, makeWeapon, magCap, createActor } from '../engine/actor.js';
-import { contextOf, OP_NAME, doorOps, personOps, personPoint } from '../engine/interact.js';
+import { contextOf, OP_NAME, doorOps, personOps, personPoint, myC4 } from '../engine/interact.js';
 import { WAR_DOWN_T } from '../engine/status.js';
-import { spreadDeg, magNear, attMods } from '../engine/weapon.js';
+import { spreadDeg, magNear, depNear, attMods } from '../engine/weapon.js';
 import { warGun } from '../war/guns.js';
 import { vaultPlan, PRONE_TURN } from '../engine/move.js';
 import { depSpot, DEP_WHY } from '../engine/deploy.js';
@@ -812,7 +812,8 @@ export class Match {
   }
   _gearMenu(e) {
     const p = this.p;
-    const items = p.inv.gear.filter(g => g.n > 0).map(g => ({ label: GEAR[g.id].name.replace(/（.*）/, ''), sub: '×' + g.n, go: () => { this.gearSel = g.id; if (GEAR[g.id].kind === 'nade' || GEAR[g.id].kind === 'spray' || GEAR[g.id].kind === 'heal') this.acts.push({ a: 'gear', id: g.id }); } }));
+    const det = myC4(this.S, p).length > 0;
+    const items = p.inv.gear.filter(g => g.n > 0 || (g.id === 'c4' && det)).map(g => ({ label: GEAR[g.id].name.replace(/（.*）/, ''), sub: g.n > 0 ? '×' + g.n : '起爆', go: () => { this.gearSel = g.id; if (GEAR[g.id].kind === 'nade' || GEAR[g.id].kind === 'spray' || GEAR[g.id].kind === 'heal') this.acts.push({ a: 'gear', id: g.id }); } }));
     if (p.inv.long && p.inv.long !== 'none' && LONG[p.inv.long]) {
       const L = p.inv.long, on = L === 'shield' ? p.ws.slot === 1 : p.ws.slot === 3;
       const sub = L === 'm320' && p.inv.m320 ? '弾 ' + (p.inv.m320.flash + p.inv.m320.stinger + p.inv.m320.cs) : L === 'rpg' && p.inv.rpg ? '×' + (p.inv.rpg.in + p.inv.rpg.n) : on ? '銃に戻す' : '構える';
@@ -856,8 +857,9 @@ export class Match {
     const isNade = (id) => id && id !== '@long' && GEAR[id] && GEAR[id].kind === 'nade';
     if (held && (kind === 'nade') === isNade(held) && held !== 'bandage') { this.acts.push({ a: 'switch', slot: p.ws.prev >= 0 && p.ws.prev < 2 ? p.ws.prev : 0 }); return; }
     let id = kind === 'nade' ? this.nadeSel : this.gadSel;
-    const nOf = (q) => q === '@long' ? 1 : ((p.inv.gear.find(x => x.id === q) || { n: 0 }).n);
-    if (!id || nOf(id) <= 0) { for (const c of this._slotIds(kind)) { const it = this._slotItem(c); if (it && (it.n == null || it.n > 0)) { id = it.id; break; } } }
+    // C4 は残りが 0 でも、貼った物があれば持てる（起爆装置）
+    const nOf = (q) => q === '@long' ? 1 : q === 'c4' && myC4(this.S, p).length ? 1 : ((p.inv.gear.find(x => x.id === q) || { n: 0 }).n);
+    if (!id || nOf(id) <= 0) { for (const c of this._slotIds(kind)) { const it = this._slotItem(c); if (it && (it.n == null || nOf(it.id) > 0)) { id = it.id; break; } } }
     if (!id || nOf(id) <= 0) return;
     if (kind === 'nade') this.nadeSel = id; else this.gadSel = id;
     if (id === '@long') this.acts.push({ a: 'long' }); else this.acts.push({ a: 'gear', id });
@@ -867,7 +869,8 @@ export class Match {
     const p = this.p; if (!p.alive) return;
     const items = this._slotIds(kind).map(c => {
       const it = this._slotItem(c); if (!it) return null;
-      return { label: it.lb, sub: it.n == null ? '' : '×' + it.n, disabled: it.n === 0, go: () => {
+      const det = it.id === 'c4' && it.n === 0 && myC4(this.S, p).length > 0;
+      return { label: it.lb, sub: it.n == null ? '' : det ? '起爆' : '×' + it.n, disabled: it.n === 0 && !det, go: () => {
         if (kind === 'nade') this.nadeSel = it.id; else this.gadSel = it.id;
         if (it.id === '@long') { if (p.ws.slot !== 3) this.acts.push({ a: 'long' }); } else this.acts.push({ a: 'gear', id: it.id });
       } };
@@ -882,25 +885,28 @@ export class Match {
     for (const kind of ['nade', 'gad']) {
       const id = kind === 'nade' ? this.nadeSel : this.gadSel;
       const it = id ? this._slotItem(id === '@long' ? 'long' : id) : null;
-      out[kind] = it ? { lb: it.lb, n: it.n, dis: it.n === 0, on: held === id } : { lb: '', n: null, dis: true, on: false };
+      const det = !!it && it.id === 'c4' && it.n === 0 && myC4(this.S, p).length > 0; // 残り 0 でも貼った C4 があれば押せる（起爆装置）
+      out[kind] = it ? { lb: it.lb, n: it.n, dis: it.n === 0 && !det, on: held === id } : { lb: '', n: null, dis: true, on: false };
     }
     const b = p.inv.gear.find(x => x.id === 'bandage'), rt = b && b.n > 0 ? this._reviveTgt() : null;
     out.heal = { lb: rt ? '起こす' : '包帯', n: b ? b.n : 0, dis: !b || b.n <= 0, on: held === 'bandage' || !!rt };
     return out;
   }
-  // 拾う・引きずる・離す（大規模戦の「拾う」のボタンとキーボードの V）: 引きずっていれば離す、近くに倒れた味方がいれば引きずる、でなければ弾倉を拾う
+  // 拾う・引きずる・離す（大規模戦の「拾う」のボタンとキーボードの V）: 引きずっていれば離す、近くに倒れた味方がいれば引きずる、でなければ弾倉を拾う。
+  //  弾倉が無く、自分の貼った C4・置いた地雷が近くにあれば回収（12-04 12:15）
   _ctxUse() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return;
     if (p.drag != null) { this.acts.push({ a: 'op', k: 'person', id: p.drag, op: 'drag' }); return; }
     const rt = this._reviveTgt();
     if (rt) { this.acts.push({ a: 'op', k: 'person', id: rt.id, op: 'drag' }); return; }
     if (magNear(S, p)) this.acts.push({ a: 'pickmag' });
+    else if (depNear(S, p)) this.acts.push({ a: 'pickdep' });
   }
   _ctxView() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return null;
     if (p.drag != null) return 'drop';
     if (this._reviveTgt()) return 'drag';
-    return magNear(S, p) ? 'pick' : null;
+    return magNear(S, p) ? 'pick' : depNear(S, p) ? 'dep' : null;
   }
   // 起こせる倒れた味方（大規模戦）: 自分が立っていて、1.8m 以内（横たわった胴の点から。エンジンは 1.9m まで届く）の倒れた味方のうち、近くて前にいる人
   _reviveTgt() {
@@ -1232,7 +1238,10 @@ export class Match {
         case 'req': if (S.war && e.team === p.team) this._onReq(e); break;
         case 'reqDone': if (S.war && e.to === me) { const b = S.byId[e.id]; hud.feed(`<b style="color:#8fe08a">${nm(b)}</b>: ${e.k === 'ammo' ? '弾薬箱を置いたぞ' : '治療完了'}`, 'ok'); au.ui('radio'); } break;
         case 'score': if (e.id === me && S.war) this._score(e); break;
-        case 'ammoBox': if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
+        // 回収した C4・地雷（12-04 12:15）
+        case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
+        case 'ammoBox': if (e.k === 'gone' && e.broke) { fx.debris(e.x, e.y + 0.2, e.z, [0.3, 0.36, 0.2]); au.sfx('impMetal', [e.x, e.y + 0.2, e.z], { vol: 1, rate: 0.8 }); if (e.by === me) hud.feed('敵の弾薬箱を壊した', 'ok'); break; }
+          if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
         case 'medkit': if (e.id === me) { au.sfx('bandage', null, { vol: 0.35, rate: 1.2 }); const t = S.byId[e.tgt]; (S.war ? () => {} : hud.feed.bind(hud))(t === p ? `自分を手当て（体力 ${e.hp}）` : `${t ? t.name : '仲間'} を手当て（体力 ${e.hp}）`, 'ok'); } else if (e.tgt === me) (S.war ? () => {} : hud.feed.bind(hud))(`${S.byId[e.id] ? S.byId[e.id].name : '衛生'} が手当てしている（体力 ${e.hp}）`, 'ok'); break;
         case 'resupply': if (e.id === me) { au.ui('pickup'); (S.war ? () => {} : hud.feed.bind(hud))(e.g ? `${e.g === 'rpg' ? 'RPG-7 の弾' : GEAR[e.g] ? GEAR[e.g].name.replace(/（.*）/, '') : ''}を補給した` : `弾倉を補給した（+${e.n}発）`, 'ok'); } break;
         case 'magDrop': au.sfx('magOut', [e.x, e.y + 0.1, e.z], { vol: 0.5, rate: 0.8 }); break;
@@ -1791,7 +1800,8 @@ export class Match {
     const frac = (p.hp || 0) / (p.maxHp || 100);
     const hpK = alive ? Math.max(0, Math.min(1, (0.4 - frac) / 0.3)) : 0; // 体力40%から下で増え、10%で最大
     this.hpK = hpK;
-    this.deathK = Math.max(0, (this.deathK || 0) - dt / 2.5);
+    // 倒れた時の色の抜け: 生きている間は 0（12-04 12:24「リスポーンした直後色味が薄い…無くして」。出撃の画面の間は減らないので、出た直後に残っていた）
+    this.deathK = alive ? 0 : Math.max(0, (this.deathK || 0) - dt / 2.5);
     this.heat = Math.max(0, (this.heat || 0) - dt / 14);
     // 最後の1人（攻守のモードの行動中。味方が全員倒れ、相手が残っている）
     let clutch = false;
