@@ -535,6 +535,8 @@ export class Renderer {
       ux = rx * sr; uy = cr; uz = rz * sr;
     }
     this.camPos = [c.x, c.y, c.z];
+    // 見ている向きと横の見える幅（物を描く前に、画面の外の物を飛ばすのに使う）
+    this.camFwd = [fx, fy, fz]; this.camTanH = Math.tan(c.fov / 2) * Math.max(0.5, W / Math.max(1, H)); this.camTanV = Math.tan(c.fov / 2);
     // 熱の照準器（FLIR）をのぞいている: 人をとても明るく描く（actors.js。仕上げで白く浮く）
     this.thermal = !!(f.post && f.post.thermal);
     m4lookAt(this.view, c.x, c.y, c.z, c.x + fx, c.y + fy, c.z + fz, ux, uy, uz);

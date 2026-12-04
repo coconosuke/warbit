@@ -145,6 +145,7 @@ export class Hud {
   layout() {
     if (!this.stage.w) return;
     const prof = this.profL, vehL = !!prof;
+    const pq0 = vehL && VEH_PROFILES.find(q => q.id === prof), arrowsP = !!(pq0 && pq0.drive && pq0.cat !== 'air' && this.S.vehCtl === 'arrows');
     const k = this.k(), H = (vehL ? (this.S.hudVeh || {})[prof] : this.S.hud) || {};
     const op = this.S.hudOpacity ?? 0.85;
     for (const [id, def0] of Object.entries(BTN)) {
@@ -154,6 +155,8 @@ export class Hud {
       let hide = !!ov.hide;
       // 乗り物の HUD: 乗り物で使わないボタンは出さない。歩兵の HUD: 乗り物だけのボタン（席・視点）は出さない
       if (vehL ? !VEH_BTNS.has(id) : def.vehOnly) hide = true;
+      // 運転の矢印: 運転の HUD（地上）で、設定が矢印ボタンの時だけ
+      if (def.arrow && !(vehL && arrowsP)) hide = true;
       if (def.pve && !this.mode.pve) hide = true;
       if (def.pvpOnly && !this.mode.pvp) hide = true;
       if (def.pvp && !this.mode.drone) hide = true;
@@ -166,7 +169,7 @@ export class Hud {
       // 編集のときも、このモードで使わないボタン（大規模戦の 警告・調べる・暗視 など）は出さない（11-19 14:03）
       // 11-19 23:27: 編集の時もここで隠す（前は薄くなるだけで、監視カメラ・命令・警告などが出ていた）。
       // 編集は大規模戦の配置: 作り直す前の物（命令・警告・調べる・暗視・ドローン・監視カメラ・出現地点）は出さない。射撃場だけの物は置けるように出す
-      if (this.editing) hide = !!(def.pve || def.pvp || def.pvpOnly || def.noWar) || (vehL ? !VEH_BTNS.has(id) : !!def.vehOnly);
+      if (this.editing) hide = !!(def.pve || def.pvp || def.pvpOnly || def.noWar) || (vehL ? !VEH_BTNS.has(id) : !!def.vehOnly) || (!!def.arrow && !(vehL && arrowsP));
       e.classList.toggle('hidden', hide);
       const [x, y] = this.posOf(def, ov);
       const s = (ov.s || 1) * def.s * k;
@@ -191,7 +194,7 @@ export class Hud {
     this.stickEl.classList.toggle('sel', this.editing && this.sel === 'stick');
     // 乗り物の同乗の HUD（運転しない席）: 移動スティックは使わない（03:42）
     const pq = vehL && VEH_PROFILES.find(q => q.id === prof);
-    this.stickEl.classList.toggle('hidden', !!(pq && !pq.drive));
+    this.stickEl.classList.toggle('hidden', !!(pq && (!pq.drive || arrowsP)));
     if (!this.stickActive) this._stickIdle();
   }
   // ダッシュの印: スティックの中心から spr×半径 だけ上（指がそこより上へ行くとダッシュ）
@@ -511,7 +514,7 @@ export class Hud {
           // 視点のボタン: 中の席は車の外から・自分の目の切り替え。戦車の車長は熱線の像の切り替え
           if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || (V.view !== 'third' && V.view !== 'cmdr')); this.btn.view.classList.toggle('on', !!(V && V.th)); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? (V.view === 'cmdr' ? '熱線' : '視点') : ''; }
         }
-        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') : '';
+        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') + (V.arrows ? '+a' : '') : '';
         const pk = V && V.state === 'in' ? V.prof : null;
         if (this.vehProf !== pk) { this.vehProf = pk; if (!this.editing) this.layout(); }
         if (this.cache.vehRoot !== rk) {
@@ -519,6 +522,7 @@ export class Hud {
           this.root.classList.toggle('inveh', vw === 'third' || vw === 'tgun' || vw === 'cmdr'); this.root.classList.toggle('tgunveh', vw === 'tgun'); this.root.classList.toggle('openveh', vw === 'arms' || vw === 'gun'); this.root.classList.toggle('gunveh', vw === 'gun');
           // 戦車: 砲手は弾の切り替えと照準のぞき、車長はのぞき（3 倍）と熱線と印。のぞいている間は照準の絵
           this.root.classList.toggle('tankveh', vw === 'tgun' && !!V.tank); this.root.classList.toggle('cmdrveh', vw === 'cmdr');
+          this.root.classList.toggle('arrowveh', !!(V && V.state === 'in' && V.arrows));
           this.root.classList.toggle('sightveh', !!(V && (V.sight || V.zoom)));
         }
         const on = !!(V && V.state === 'in');

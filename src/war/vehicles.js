@@ -162,7 +162,7 @@ export function vehToWorld(v, lx, ly, lz, out = [0, 0, 0]) {
 // 回転だけ（位置なし）: 車の向きの向き → 世界の向き（描く行列の列）
 export function vehRot(v, lx, ly, lz, out = [0, 0, 0]) { return vehToWorld({ yaw: v.yaw, pitch: v.pitch, roll: v.roll, x: 0, y: 0, z: 0 }, lx, ly, lz, out); }
 // 世界の向き → 車の向き（回転だけ。vehToWorld の逆）
-function dirToLocal(v, dx, dy, dz, out) {
+export function dirToLocal(v, dx, dy, dz, out) {
   const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch || 0), sp = Math.sin(v.pitch || 0), cr = Math.cos(v.roll || 0), sr = Math.sin(v.roll || 0);
   const x1 = dx * cy - dz * sy, z2 = dx * sy + dz * cy, y2 = dy;
   const y1 = y2 * cp - z2 * sp, z1 = y2 * sp + z2 * cp;
@@ -170,7 +170,7 @@ function dirToLocal(v, dx, dy, dz, out) {
   return out;
 }
 const _l0 = [0, 0, 0], _l1 = [0, 0, 0];
-function toLocal(v, x, y, z, out) { return dirToLocal(v, x - v.x, y - v.y, z - v.z, out); }
+export function toLocal(v, x, y, z, out) { return dirToLocal(v, x - v.x, y - v.y, z - v.z, out); }
 
 export const seatOf = (S, a) => { const v = a && a.veh ? vehById(S, a.veh.id) : null; return v ? VEH[v.type].seats[a.veh.seat] : null; };
 export function vehById(S, id) { if (!S.veh) return null; for (const v of S.veh) if (v.id === id) return v; return null; }

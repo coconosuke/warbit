@@ -36,6 +36,12 @@ export const BTN = {
   veh: { name: '乗る・降りる（近くに味方の車がある間）', ax: 'r', ay: 'b', x: 300, y: 200, s: 52, icon: 'veh', warOnly: true },
   // 見え方（車の外から・自分の目）。運転・車の中の席の間
   view: { name: '視点（車の外から・自分の目）', ax: 'r', ay: 'b', x: 376, y: 262, s: 44, icon: 'view', warOnly: true, vehOnly: true },
+  // 運転の矢印（12-04 03:30「地上の乗り物と船はジョイスティックと、左右矢印・上下矢印の四つのボタンの 2 タイプ選べるように」）:
+  //  設定の「乗り物の操作」が「矢印ボタン」の時、地上・運転の HUD に出る（スティックは出ない）。左右はハンドル、上はアクセル、下はブレーキ・後ろへ
+  vL: { name: '左へ（ハンドル）', ax: 'l', ay: 'b', x: 64, y: 78, s: 72, icon: 'arL', warOnly: true, vehOnly: true, arrow: true },
+  vR: { name: '右へ（ハンドル）', ax: 'l', ay: 'b', x: 160, y: 78, s: 72, icon: 'arR', warOnly: true, vehOnly: true, arrow: true },
+  vF: { name: '前へ（アクセル）', ax: 'r', ay: 'b', x: 226, y: 150, s: 72, icon: 'arU', warOnly: true, vehOnly: true, arrow: true },
+  vB: { name: '後ろへ（ブレーキ・後退）', ax: 'r', ay: 'b', x: 226, y: 62, s: 72, icon: 'arD', warOnly: true, vehOnly: true, arrow: true },
   zoom: { name: 'スコープの倍率', ax: 'r', ay: 't', x: 258, y: 92, s: 36, icon: 'zoom', zoomOnly: true },
   light: { name: 'ライト', ax: 'r', ay: 't', x: 170, y: 92, s: 36, icon: 'light' },
   nvg: { name: '暗視装置', ax: 'r', ay: 't', x: 126, y: 92, s: 36, icon: 'nvg', noWar: true },
@@ -72,7 +78,7 @@ export const VEH_PROFILES = [
 ];
 export const profOf = (cat, drive) => (cat === 'air' ? 'a' : 'g') + (drive ? '.d' : '.p');
 // 乗り物で使うボタンだけ出す（どの席で出るかは席の見え方で決める。運転・中の席は撃つ・歩くボタンを隠す。銃座・荷台は撃つボタンを出す）
-export const VEH_BTNS = new Set(['veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
+export const VEH_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
 // 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
 const VB_G = { veh: { x: 250, y: 196, s: 54 }, view: { x: 318, y: 196 } };
 export const VBTN = { 'g.d': VB_G, 'g.p': VB_G, 'a.d': VB_G, 'a.p': VB_G };
@@ -139,6 +145,10 @@ export const ICONS = {
   // 敵に印: 目と小さな菱形
   veh: '<path d="M3 15v-3.5L5.2 7h9.6l2.6 4.5H21V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11.3h8.6M10.5 7.2v4" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/>',
   view: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/>',
+  arL: '<path d="M15.5 4.5L7 12l8.5 7.5z" fill="currentColor"/>',
+  arR: '<path d="M8.5 4.5L17 12l-8.5 7.5z" fill="currentColor"/>',
+  arU: '<path d="M4.5 15.5L12 7l7.5 8.5z" fill="currentColor"/>',
+  arD: '<path d="M4.5 8.5L12 17l7.5-8.5z" fill="currentColor"/>',
   seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',

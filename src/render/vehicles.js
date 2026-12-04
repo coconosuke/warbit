@@ -344,11 +344,20 @@ export class WarVehicles {
     W[15] = 1;
     return W;
   }
-  _each(fn) {
-    const r = this.r;
+  // 描く車（遠すぎる・画面の外の車は飛ばす。影の段は画面の外でも近ければ描く）
+  _each(fn, shadow = false) {
+    const r = this.r, F = r.camFwd, cp = r.camPos;
     for (const v of this.list) {
       if (!this.mesh[v.type]) continue;
-      if (Math.hypot(v.x - r.camPos[0], v.z - r.camPos[2]) > Math.min(700, r.viewDist || 900)) continue;
+      const dx = v.x - cp[0], dy = v.y + 1 - cp[1], dz = v.z - cp[2];
+      if (Math.hypot(dx, dz) > Math.min(700, r.viewDist || 900)) continue;
+      if (!shadow && F) {
+        const R = VEH[v.type].L * 0.6 + 1.5, z = dx * F[0] + dy * F[1] + dz * F[2];
+        if (z < -R) continue;
+        // 横・縦の見える幅の外（球が入るかで、ゆるく）
+        const hx = Math.hypot(F[0], F[2]) || 1, rx = F[2] / hx, rz = -F[0] / hx, x = dx * rx + dz * rz;
+        if (Math.abs(x) > Math.max(0, z) * (r.camTanH || 2) + R * 1.6) continue;
+      }
       fn(v);
     }
   }
@@ -402,7 +411,7 @@ export class WarVehicles {
     const r = this.r, gl = this.gl, P = r.P.shadow;
     gl.useProgram(P.p);
     gl.uniformMatrix4fv(P.u.uVP, false, r.shVP);
-    this._each(v => { if (Math.hypot(v.x - r.camPos[0], v.z - r.camPos[2]) < 90) this._drawOne(v, P, gl, false); });
+    this._each(v => { if (Math.hypot(v.x - r.camPos[0], v.z - r.camPos[2]) < 90) this._drawOne(v, P, gl, false); }, true);
     const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
   }
 }

@@ -10,7 +10,7 @@ import { blastRallies } from './rally.js';
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
-import { rayVeh, blastVeh, covered } from '../war/vehicles.js';
+import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
 const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
 
@@ -80,6 +80,7 @@ function rocketHitsActor(S, n, dx, dy, dz, L) {
   return best;
 }
 
+const _vw = [0, 0, 0];
 export function stepNades(S, w, dt, ev) {
   for (let i = S.nades.length - 1; i >= 0; i--) {
     const n = S.nades[i];
@@ -101,6 +102,12 @@ export function stepNades(S, w, dt, ev) {
       if (n.t >= n.fuse) { detonate(S, w, n, ev); S.nades.splice(i, 1); }
       continue;
     }
+    // 乗り物に貼りついた C4（12-04 03:40「乗り物に c4 等設置できるように」）: 車といっしょに動く。車が消えたら落ちる
+    if (n.onVeh != null) {
+      const v = vehById(S, n.onVeh);
+      if (v) { vehToWorld(v, n.lp[0], n.lp[1], n.lp[2], _vw); n.x = _vw[0]; n.y = _vw[1]; n.z = _vw[2]; vehRot(v, n.ln[0], n.ln[1], n.ln[2], _vw); n.nx = _vw[0]; n.ny = _vw[1]; n.nz = _vw[2]; }
+      else { n.onVeh = null; n.rest = false; n.stuck = false; n.vx = n.vz = 0; n.vy = 0; }
+    }
     if (!n.rest) {
       n.vy -= 9.81 * dt;
       const sp = Math.hypot(n.vx, n.vy, n.vz);
@@ -109,12 +116,19 @@ export function stepNades(S, w, dt, ev) {
         const hits = raycast(w, n.x, n.y, n.z, dx, dy, dz, L + 0.06, S.doors, _rc);
         let h = null;
         for (const x of hits) { const m = MATS[x.mat]; if (x.mat === M.GLASSBROKEN) continue; if (x.mat === M.GLASS) { breakGlass(S, w, x, ev); continue; } h = x; break; }
+        // 乗り物の車体にも当たる（前は投げ物が車をすり抜けていた）。投げた人の乗っている車は素通り
+        let hv = null;
+        if (S.veh && S.veh.length) { const th = S.byId[n.by], q = rayVeh(S, n.x, n.y, n.z, dx, dy, dz, L + 0.06, th && th.veh ? th.veh.id : -1); if (q && (!h || q.t < h.t0)) { hv = q; h = { t0: q.t, nx: q.nx, ny: q.ny, nz: q.nz, veh: q.v }; } }
         if (h) {
           const t = Math.max(0, h.t0 - 0.06);
           n.x += dx * t; n.y += dy * t; n.z += dz * t;
           if (n.impact) { n.t = n.fuse; }
-          // C4: 当たった面に貼りつく（面の向きを覚える。描く時に向きをそろえる）
-          else if (n.sticky) { n.x -= dx * 0.02; n.y -= dy * 0.02; n.z -= dz * 0.02; n.vx = n.vy = n.vz = 0; n.rest = true; n.stuck = true; n.nx = h.nx || 0; n.ny = h.ny ?? 1; n.nz = h.nz || 0; ev.push({ e: 'stick', n: n.id, x: n.x, y: n.y, z: n.z }); }
+          // C4: 当たった面に貼りつく（面の向きを覚える。描く時に向きをそろえる）。車なら車の上の場所を覚えて、いっしょに動く
+          else if (n.sticky) {
+            n.x -= dx * 0.02; n.y -= dy * 0.02; n.z -= dz * 0.02; n.vx = n.vy = n.vz = 0; n.rest = true; n.stuck = true; n.nx = h.nx || 0; n.ny = h.ny ?? 1; n.nz = h.nz || 0;
+            if (hv) { n.onVeh = hv.v.id; n.lp = toLocal(hv.v, n.x, n.y, n.z, [0, 0, 0]); n.ln = dirToLocal(hv.v, n.nx, n.ny, n.nz, [0, 0, 0]); }
+            ev.push({ e: 'stick', n: n.id, x: n.x, y: n.y, z: n.z, v: hv ? hv.v.id : -1 });
+          }
           else {
             // 跳ね返り
             const nx = h.nx || 0, ny = h.ny || 0, nz = h.nz || 0;

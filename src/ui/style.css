@@ -483,6 +483,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /*  （上の「隠す」の :not() の並びより強くするため、#hud を 2 回書く） */
 #hud#hud.inveh.tgunveh .hb[data-btn="fire"], #hud#hud.inveh.tgunveh .hb[data-btn="fireL"], #hud#hud.inveh.tgunveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
 /* 戦車の砲手: 弾の切り替え（射撃の切り替えのボタン）と照準のぞき（構えのボタン）。車長: のぞき・熱線（視点のボタン）・印。車長は撃たない */
+/* 運転の矢印（設定が矢印ボタンの時の運転席） */
+#hud#hud.inveh.arrowveh .hb[data-btn="vL"], #hud#hud.inveh.arrowveh .hb[data-btn="vR"], #hud#hud.inveh.arrowveh .hb[data-btn="vF"], #hud#hud.inveh.arrowveh .hb[data-btn="vB"] { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.cmdrveh .hud-cross { pointer-events: none !important; }
 #hud#hud.sightveh .hud-cross { visibility: hidden !important; }

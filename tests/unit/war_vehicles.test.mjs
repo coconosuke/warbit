@@ -4,6 +4,7 @@ import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
+import { throwNade } from '../../src/engine/nades.js';
 import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
@@ -531,4 +532,37 @@ test('奪う・置き去り（03:50）: だれも乗っていない敵の車に�
   run(G, Math.round((ABANDON_T + 2) * 60), () => ({ [me.id]: idle(me) }));
   ok(!S.veh.includes(car), '置き去りの車は消える');
   ok((S.vehQ || []).some(x => x.type === car.type && x.team === car.homeTeam), '出直しの列に入る');
+});
+
+test('C4 を乗り物に貼る（03:40）: 投げた C4 は車体に貼りつき、車が走るといっしょに動く。起爆すると車が大きく傷む（C4 1 個 760）。手榴弾は車をすり抜けず跳ね返る', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team);
+  for (const b of S.actors) if (b !== me && b !== foe) { b.alive = false; b.dead = true; }
+  const car = S.veh.find(q => q.team !== me.team && q.type === (me.team === 0 ? 'tigr' : 'humvee'));
+  for (const q of S.veh) if (q !== car) q.z += 80;
+  // 車の横 4m から車へ向いて投げる
+  const lx = Math.cos(car.yaw), lz = -Math.sin(car.yaw);
+  me.x = car.x + lx * 4; me.z = car.z + lz * 4; me.y = heightAt(G.w, me.x, me.z); me.yaw = Math.atan2(car.x - me.x, car.z - me.z); me.pitch = -0.1;
+  const n = throwNade(S, me, 'c4', 0.35, []); n.sticky = true; n.fuse = 1e9;
+  for (let i = 0; i < 90 && !n.stuck; i++) step(G, { [me.id]: idle(me) });
+  ok(n.stuck && n.onVeh === car.id, '車体に貼りついた ' + JSON.stringify({ stuck: n.stuck, onVeh: n.onVeh }));
+  // 敵が乗って走る: C4 もいっしょに
+  putBy(G, foe, car, 2.6); step(G, { [foe.id]: idle(foe, { act: [{ a: 'vehIn', id: car.id }] }) });
+  ok(foe.veh, '敵が乗った');
+  const d0 = Math.hypot(n.x - car.x, n.z - car.z), x0 = car.x, z0 = car.z;
+  run(G, 120, () => ({ [foe.id]: idle(foe, { mz: 1 }), [me.id]: idle(me) }));
+  ok(Math.hypot(car.x - x0, car.z - z0) > 5, '車が走った');
+  ok(Math.abs(Math.hypot(n.x - car.x, n.z - car.z) - d0) < 0.15, 'C4 は車といっしょ');
+  const h0 = car.hp; n.fuse = n.t;
+  run(G, 3, () => ({}));
+  ok(h0 - car.hp >= 700 || car.dead, 'C4 で大きく傷む ' + (h0 - car.hp).toFixed(0));
+  // 手榴弾は車に当たって跳ね返る
+  const car2 = S.veh.find(q => q.team === me.team && q.type === (me.team === 0 ? 'humvee' : 'tigr'));
+  car2.x = me.x + 6; car2.z = me.z; car2.y = heightAt(G.w, car2.x, car2.z); car2.yaw = 0;
+  me.yaw = Math.PI / 2; me.pitch = -0.3; // 車の横腹へ（上を越えないように）
+  const g = throwNade(S, me, 'frag', 1, []); g.fuse = 10;
+  let bounced = false;
+  for (let i = 0; i < 60; i++) { const ev = step(G, { [me.id]: idle(me) }); if (ev.some(e => e.e === 'bounce' && e.n === g.id)) bounced = true; }
+  ok(bounced && g.x < car2.x + 1.2, '車に当たって跳ね返る ' + (g.x - car2.x).toFixed(1));
 });

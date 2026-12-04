@@ -145,7 +145,7 @@ export class Match {
     const app = this.app, st = app.settings;
     const inp = fo.input === false ? { mx: 0, mz: 0, lookDX: 0, lookDY: 0, gyroX: 0, gyroY: 0, fire: false, sprint: false, hold: new Set(), edges: [] } : app.input.take();
     this.app.input.noSprint = !!(this.S.war && this.p && this.p.veh);
-    this.app.input.noMove = !!(this.S.war && this.p && this.p.veh && this.p.alive && !(seatOf(this.S, this.p) || {}).drive);
+    this.app.input.noMove = !!(this.S.war && this.p && this.p.veh && this.p.alive && (!(seatOf(this.S, this.p) || {}).drive || this._arrowDrive()));
     this._look(inp, dt);
     this._edges(inp);
     // エンジンを進める（1/60秒ずつ。遅れたら最大4回）
@@ -553,8 +553,11 @@ export class Match {
     if (inp.under && !inp.fire) this._underUntil = performance.now() + 250;
     // C4 を持っている間は構えない（構えのボタンは起爆）
     if (p && p.ws && p.ws.slot === 2 && GEAR[p.ws.gear] && GEAR[p.ws.gear].kind === 'c4') this.adsOn = false;
+    // 矢印ボタンで運転（設定 vehCtl: 'arrows'。運転席の間）: 左右がハンドル、上がアクセル、下がブレーキ・後ろへ
+    let mx = inp.mx, mz = inp.mz;
+    if (this._arrowDrive()) { const H = inp.hold; mx = (H.has('vR') ? 1 : 0) - (H.has('vL') ? 1 : 0); mz = (H.has('vF') ? 1 : 0) - (H.has('vB') ? 1 : 0); }
     const cmd = {
-      mx: inp.mx, mz: inp.mz, yaw: this.yaw, pitch: this.pitch,
+      mx, mz, yaw: this.yaw, pitch: this.pitch,
       // ローレディは人の操作からはなくした（0.1.13。撃てなくなるだけで使う理由がない）。AI は今までどおり使う（銃を下げて歩く・投降など）
       fire: inp.fire && !this.app.input.radial, ads: this.adsOn, low: false, stance: this.stance, lean: this.leanSide, sprint: inp.sprint,
       // 息止め: ボタン（構えている間だけ出る。切替か長押し）か、構えているときの Shift（押している間。走りにはならない）
@@ -1380,6 +1383,8 @@ export class Match {
     let wh = q[6] - v.wheel; if (wh > Math.PI) wh -= Math.PI * 2; if (wh < -Math.PI) wh += Math.PI * 2;
     return { ...v, x: v.x + (q[0] - v.x) * k, y: v.y + (q[1] - v.y) * k, z: v.z + (q[2] - v.z) * k, yaw: ang(v.yaw, q[3]), pitch: ang(v.pitch, q[4]), roll: ang(v.roll, q[5]), wheel: v.wheel + wh * k };
   }
+  // 矢印ボタンで運転しているか（地上の乗り物の運転席。空の乗り物はスティックのまま）
+  _arrowDrive() { const S = this.S, p = this.p; if (!S || !S.war || !p || !p.veh || !p.alive || this.app.settings.vehCtl !== 'arrows') return false; const s = seatOf(S, p), v = vehById(S, p.veh.id); return !!(s && s.drive && v && (VEH[v.type].cat || 'ground') !== 'air'); }
   // 戦車の砲手か（弾の切り替え・照準のぞき）
   _tankGunner() { const S = this.S, p = this.p; if (!S.war || !p || !p.alive || !p.veh) return false; const v = vehById(S, p.veh.id), s = seatOf(S, p); return !!(v && s && s.gun && VEH[v.type].tank); }
   // 戦車の砲塔の上の点（砲塔の中心からの x・高さ・z。砲塔といっしょに回る）
@@ -1474,7 +1479,7 @@ export class Match {
       const tm = s && s.gun && D.tank ? (v.gunMode || 'ap') : null, gg = v.gun || {};
       const ammo = !tm ? '' : tm === 'mg' ? '' : `${tm === 'ap' ? '徹甲 APFSDS' : '榴弾 HE'} ・ ${gg.rl > 0 ? '装填中 ' + gg.rl.toFixed(1) + '秒' : '発射可'}`;
       return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : '',
-        tank: !!D.tank, ammo, mode: tm, sight: !!(this.cam && this.cam.sight), zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
+        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
         prof: profOf(D.cat || 'ground', !!(s && s.drive)), seats: D.seats.map((q, i) => ({ n: q.nm, mine: i === p.veh.seat, taken: v.seats[i] != null && i !== p.veh.seat })) };
     }
     const v = vehNear(S, p);
