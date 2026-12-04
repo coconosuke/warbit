@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-04T11:40:23.047Z）
+HARD ENTRY ソース一式（2026-12-04T11:56:17.500Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 250529
+@@@@ FILE DESIGN.md text 253012
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -610,6 +610,13 @@ HARD ENTRY ソース一式（2026-12-04T11:40:23.047Z）
   - 電柱（16:06「電柱戦車で当たる壊れるけど砲台で壊れない…電柱は一瞬で消失する…電柱なら折れて倒れる。電線は垂れ下がる」）: 根もと 0.3m で折れて倒れる（根もとを軸に倒れる棒の動き。9m の柱は 1 秒ほどで地面へ。着いた時に音と土）。腕木と碍子もいっしょに倒れ、折れ口がささくれた根もとが残る。倒れた柱には寝た細長い当たり。電線は倒れていく柱についていき、倒れた側は地面まで垂れ下がって地面に沿う（たるみ 3 倍）。もう片方の電柱が立っていれば、そこから垂れる
   - 折れる物の筋（16:06「戦車や砲台以外でも整合性とって」）: 車でぶつけて折れる物は、同じくらいの力の爆発でも折れる。電柱はどれでも、木は太さまで: RPG 1.6m・幹の半径 0.18 / C4 1.6m・0.22 / 戦車の榴弾 3m・0.24（125mm 3.2m・0.26）/ 機関砲の榴弾 0.6m（電柱だけ）/ 車の爆発 2.2m・0.16。徹甲が電柱か細い木（半径 0.3 まで）に当たると弾の向きへ倒れる。倒れる向きは x か z の近い方（寝た当たりの箱が見た目と重なるように）。次の試合で元に戻る
   - 席の視点（16:29「運転席以外は基本一人称でいい」・20:18「三人称にも切り替えれてもいいけど流石にその状態で銃は撃てないように」）: 運転席以外は最初から一人称。「視点」で三人称にもでき、荷台など撃てる席も三人称にできるが、その間は撃てず構えられない（撃つボタンも隠れる）。運転席はこれまでどおり（最初は三人称）
+- 12-04 WAR BIT 0.1.95（近接武器）:
+  - 近接武器（16:38「ナイフをはじめとした近接武器を実装したいね。ここは bf からとりたい…様々な近接武器を実装」）: 本家には専用の近接武器がない（research の 100）ので BF6 の形。近接のボタンを短く押して離すと、持っている近接武器で 1 回振って元の銃へ戻る（持ち替えない。戻す分 0.15 秒長い）。0.3 秒押し続けると近接武器を構える（振らない。BF6 も長押しは構えるだけ）。構えている間は撃つボタン（押している間は続けて）と近接のボタンで振る。銃へは主武器・副武器のボタンで戻る
+  - 種類（出撃の画面の LOADOUT の「道具」で選ぶ。どの兵科でも 1 つ）: ナイフ（突く。0.45 秒ごと・届く 1.55m・55・走るのが 8% 速い）/ マチェーテ（横に払う。0.6 秒・1.75m・70・4%）/ トマホーク（振り下ろす。0.62 秒・1.65m・75・板の壁を 4 回で破る）/ シャベル（携帯シャベル。0.72 秒・1.8m・80・板の壁を 4 回）/ 戦斧（両手で大きく振り下ろす。1 秒・1.95m・110・4% 遅い・板の壁を 2 回）。体力 100 へ、ナイフ・マチェーテ・トマホーク・シャベルは前から 2 回、戦斧は 1 回で倒れる
+  - テイクダウン: 後ろから（相手の後ろ 110° の中）か、伏せた・倒れた相手は、どれでも一撃。足元に伏せた相手は、下を向いて振れば届く（かがむ）。味方は傷つけない。間に壁があれば壁に当たる。ガラスは割れる。刃物ではコンクリートは割れない
+  - 見た目と音: 自分の目では振り方ごとに手と刃が動く（突く・払う・振り下ろす・両手で振り下ろす。銃から振る時は下から出して振り、また下へ。その間銃は見えない）。外からは右手に持ち、腕を振りかぶって振り抜く（戦斧は左手も添える）。重いほど低い風切りの音、当たると肉の音と血。HUD の弾の欄に近接武器の名前。キルログに武器の名前
+  - ボット: 1.6m 以内の前の敵へ、弾がない・込めている・後ろを取った時に振る（ほかもときどき）。ボットの近接武器はばらばら
+  - 大ハンマー・近接武器で壁を叩いた回数が次の試合へ持ち越されていたのを直した
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -764,7 +771,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 238528
+@@@@ FILE src/app/game.js text 240822
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -810,6 +817,7 @@ import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout }
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
+import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
 import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
@@ -1290,6 +1298,7 @@ export class Match {
         // 銃の行（メイン・サブのいちばん上。12-03 21:09）: ◀ ▶ で銃を替える。行は指で送れるので離した時に決める
         case 'dgunr': case 'dsecr': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (b === 'dgunr' ? W.guns : W.secs)[this.dcls || 'assault'] = e.sub; this.dattF = 'gun'; this._warPickSave(); this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
+        case 'dmel': if (k === 'down' && this.S.war && !p.alive && MELEE_W[e.sub]) { this._warPrefs().mel = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
         case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
         // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
         // 付属品の行は指で上下に送れるので、◀ ▶・名前は離した時（ほとんど動かさずに）に決める
@@ -1302,7 +1311,13 @@ export class Match {
         case 'drone': if (k === 'down') this._droneToggle(); break;
         case 'zone': if (k === 'down') this._zoneNext(); break;
         case 'cams': if (k === 'down') this._camNext(); else if (k === 'long') this._camExit(); break;
-        case 'melee': if (k === 'down' && this.droneId == null) this.acts.push({ a: 'melee' }); break;
+        // 近接（12-04 16:38。BF の形）: 大規模戦は短く押して離すと近接武器で 1 回振って戻る。0.3 秒押し続けると近接武器を構える（振らない）
+        case 'melee':
+          if (this.droneId != null) break;
+          if (!(this.S && this.S.war)) { if (k === 'down') this.acts.push({ a: 'melee' }); break; }
+          if (k === 'down') { this._melT = this.time; this._melHeld = false; }
+          else if (k === 'up' || k === 'slid') { if (this._melT != null && !this._melHeld) this.acts.push({ a: 'melee' }); this._melT = null; }
+          break;
         case 'radial': if (k === 'pick' && e.item && e.item.go) e.item.go(); break;
       }
     }
@@ -1335,6 +1350,10 @@ export class Match {
     // 構える・構えをやめる: 銃を上げ下げする小さな音（自分だけ・大規模戦）
     if (this.adsOn !== this._adsWas) { if (this._adsWas != null && this.S && this.S.war && p && p.alive && !p.down) this.au.sfx('act', null, { vol: 0.1, rate: this.adsOn ? 1.4 : 1.2 }); this._adsWas = this.adsOn; }
     if (inp.under && !inp.fire) this._underUntil = performance.now() + 250;
+    // 近接のボタンを押し続けた: 近接武器を構える
+    if (this._melT != null && !this._melHeld && this.time - this._melT >= 0.3) { this._melHeld = true; this.acts.push({ a: 'melee', hold: true }); }
+    // 近接武器を構えている間は構えない（構えのボタンは何もしない）
+    if (p && p.ws && p.ws.slot === MELEE_SLOT) this.adsOn = false;
     // C4 を持っている間は構えない（構えのボタンは起爆）
     if (p && p.ws && p.ws.slot === 2 && GEAR[p.ws.gear] && GEAR[p.ws.gear].kind === 'c4') this.adsOn = false;
     // 矢印ボタンで運転（設定 vehCtl: 'arrows'。運転席の間）: 左右がハンドル、上がアクセル、下がブレーキ・後ろへ
@@ -1802,7 +1821,8 @@ export class Match {
           break;
         }
         // 近接: 振る音、当たった物の音（体・バリケードはそれぞれの出来事で）
-        case 'melee': { const a = S.byId[e.id]; au.sfx('throw', e.id === me || !a ? null : [a.x, a.y + 1.3, a.z], { vol: e.id === me ? 0.75 : 0.55, rate: 1.3 }); break; }
+        // 振る音（近接武器は重いほど低く長い風切り）
+        case 'melee': { const a = S.byId[e.id], M = e.k && MELEE_W[e.k]; au.sfx('throw', e.id === me || !a ? null : [a.x, a.y + 1.3, a.z], { vol: e.id === me ? 0.75 : 0.55, rate: M ? (M.cut === 'heavy' ? 0.72 : M.cut === 'chop' ? 0.95 : M.cut === 'slash' ? 1.12 : 1.35) : 1.3 }); break; }
         // C4: 起爆の音・切り替えの音
         // 投げるは射撃のボタン・起爆は構えのボタン（11-26）。貼っていない時の起爆は音だけ（文字は出さない。11-27 04:13: いらない文字を消す）
         case 'c4': if (e.id === me) { if (e.k === 'det') au.sfx('beep', null, { vol: 0.8, rate: 1.4 }); else if (e.k === 'none') au.sfx('dry', null, { vol: 0.5 }); } break;
@@ -1816,7 +1836,9 @@ export class Match {
           if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.35);
           break;
         }
-        case 'meleehit': if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
+        // 近接武器が人に当たった（12-04 16:38）: 肉の音・血・当てた側の手応え（後ろからの一撃は重く）
+        case 'meleehit': if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
+        if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
         case 'whiz': if (e.id === me) { this._heatUp(0.35); this.suppK = Math.min(1, this.suppK + e.k * 0.5); au.sfx('whiz', null, { vol: 0.4 + e.k * 0.5, rate: 0.9 + Math.random() * 0.2 }); } break;
         case 'kill': {
           const v = S.byId[e.id], k = S.byId[e.by];
@@ -3024,6 +3046,8 @@ export class Match {
   }
   // 大規模戦: 兵科と銃の好み（プロフィールに残す）
   // LOADOUT の「道具」の行: 副の道具を「◀ 名前 ▶」で選ぶ
+  // 近接武器の行（道具のタブ。12-04 16:38）
+  _melRow(sel) { return { k: 'mel', lb: '近接武器', list: MELEE_IDS.map(v => ({ v, name: MELEE_W[v].name, fx: MELEE_W[v].desc })), sel: MELEE_W[sel] ? sel : 'knife' }; }
   _gadRow(cls, sel) {
     const gs = classGadgets(cls); if (!gs.length) return null;
     const list = gs.map(v => v === 'none' ? { v, name: 'なし', fx: '' } : { v, name: `${GEAR[v].name} ×${GEAR[v].max || 1}`, fx: GEAR[v].desc || '' });
@@ -3044,7 +3068,7 @@ export class Match {
   }
   // LOADOUT のタブ（メイン pri・サブ sec・道具 gad）。前の名前（gun・att → メイン、att2 → サブ）も読む
   _loTab() { const t = this.dloTab; return t === 'sec' || t === 'att2' ? 'sec' : t === 'gad' ? 'gad' : 'pri'; }
-  _warPick() { const W = this._warPrefs(), c = this.dcls || 'assault'; return { cls: c, gun: W.guns[c], sec: W.secs[c], att: W.att, gad: (W.gad || {})[c] }; }
+  _warPick() { const W = this._warPrefs(), c = this.dcls || 'assault'; return { cls: c, gun: W.guns[c], sec: W.secs[c], att: W.att, gad: (W.gad || {})[c], mel: W.mel || 'knife' }; }
   _warPickSave() {
     const W = this._warPrefs(); W.cls = this.dcls;
     this.app.saveProfile();
@@ -3101,7 +3125,7 @@ export class Match {
     const kx = cv.width / Math.max(1, cr.width), ky = cv.height / Math.max(1, cr.height);
     const R = [Math.round((rc.left - cr.left) * kx), Math.round((cr.bottom - rc.bottom) * ky), Math.max(2, Math.round(rc.width * kx)), Math.max(2, Math.round(rc.height * ky))];
     const pk = this._warPick(), W = this._warPrefs();
-    const lo = classLoadout(pk.cls, pk.gun, pk.sec, W.att, pk.gad);
+    const lo = classLoadout(pk.cls, pk.gun, pk.sec, W.att, pk.gad, pk.mel);
     const key = JSON.stringify([pk.cls, lo.primary, lo.secondary, p.team]);
     let fa = this._pvA;
     if (!fa || this._pvK !== key) {
@@ -3257,7 +3281,7 @@ export class Match {
       img: this.hud.plan && this.hud.plan.img, rect: m.rect, m, myTeam: p.team, mapKey: tick + '|' + m.flags.map(f => f.owner).join(','),
       opts, sel: this.dsel, pick: !!(this._dpick && this.dsel == null), dots, squad: { name: squadEn(p.squad, p.team), list: squad },
       cls, classes: CLASS_LIST.map(id => ({ id, en: CLASSES[id].en, short: CLASSES[id].short, name: CLASSES[id].name, hp: CLASSES[id].hp, desc: CLASSES[id].desc, tools: CLASSES[id].tools.join('・'), long: toolTxt(CLASSES[id], id), ok: canPick(p, id) })),
-      lo: !!this.dlo, loTab: this._loTab(), attF: this.dattF || null, guns, secs, gun, sec, gunRow: gunRow(guns, gun, 'dgunr'), secRow: gunRow(secs, sec, 'dsecr'), att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this._loTab() === 'pri' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this._loTab() === 'sec' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
+      lo: !!this.dlo, loTab: this._loTab(), attF: this.dattF || null, guns, secs, gun, sec, gunRow: gunRow(guns, gun, 'dgunr'), secRow: gunRow(secs, sec, 'dsecr'), att: this._attRows(gun, W.att[gun] || {}), stats: this.dlo && this._loTab() === 'pri' ? this._gunStats(gun, W.att[gun] || {}) : this.dlo && this._loTab() === 'sec' ? this._gunStats(sec, W.att[sec] || {}, true) : null, att2: this._attRows(sec, W.att[sec] || {}, true), gad: this._gadRow(cls, (W.gad || {})[cls]), mel: this._melRow(W.mel), gunName: WEAPONS[gun].name, secName: WEAPONS[sec].name, gear: C.gear.filter(([id]) => isThrow(id)).map(([id, n]) => `${GN[id] || id}×${n}`).join('・'),
       left, queued: !!p.deployAt, canGo: !(m.mode === 'conquest' && m.tickets[p.team] <= 0) && !(this._dpick && this.dsel == null),
       msg: this._dpick && this.dsel == null ? this._dpickMsg() : p.deployAt && left > 0 ? 'もう一度押すとやめる' : m.mode === 'range' ? '射台から' : m.mode === 'conquest' && m.tickets[p.team] <= 0 ? 'NO TICKETS' : this.dsel === 'rally' ? 'ビーコンから' : String(this.dsel).startsWith('sq:') ? `${(S.byId[+String(this.dsel).slice(3)] || {}).name || '仲間'} のそばから` : String(this.dsel).startsWith('veh:') ? `${(VEH[(vehById(S, +String(this.dsel).slice(4)) || {}).type] || {}).name || '乗り物'} に乗って` : m.mode === 'conquest' ? (this.dsel === 'hq' ? 'HQ から' : `拠点 ${this.dsel} から`) : '自陣の側から',
     };
@@ -3374,7 +3398,7 @@ function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? '近接' : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }
@@ -5636,8 +5660,9 @@ export function gunKeys(snd) {
 }
 export { GUNS };
 
-@@@@ FILE src/engine/actor.js text 7596
+@@@@ FILE src/engine/actor.js text 7875
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
 
@@ -5675,6 +5700,7 @@ export function makeInventory(lo) {
     w: [makeWeapon(lo.primary), makeWeapon(lo.secondary)],
     gear: [], long: lo.long && LONG[lo.long] ? lo.long : 'none', longN: 0,
     always: { cuffs: 99, chem: 8 },
+    mel: lo.war ? (lo.melee && MELEE_W[lo.melee] ? lo.melee : 'knife') : null, // 近接武器（大規模戦）
   };
   // 大規模戦の兵科は数を兵科で決める（衛生の包帯 16 など）。ほかは道具ごとの上限まで
   for (const [id, n] of (lo.gear || [])) if (GEAR[id] && n > 0) { const k = lo.war ? n : Math.min(n, GEAR[id].max); inv.gear.push({ id, n: k, n0: k }); }
@@ -5728,6 +5754,8 @@ export function holdOf(a) {
   if (a.ws.slot === 2) return a.warCls ? 'pistol' : 'none';
   // 特殊装備: オプティワンドは片手、ほかは両手で
   if (a.ws.slot === 3) return a.inv.long === 'wand' ? 'pistol' : 'rifle';
+  // 近接武器: 右手に持つ（拳銃と同じ高さ）
+  if (a.ws.slot === MELEE_SLOT) return 'pistol';
   const W = curW(a);
   if (!W) return 'none';
   return W.cat === 'pistol' || (W.cat === 'less' && W.model === 'taser') ? 'pistol' : W.cat === 'shotgun' ? 'shotgun' : W.cat === 'smg' ? 'smg' : 'rifle';
@@ -8263,13 +8291,14 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 41227
+@@@@ FILE src/engine/combat.js text 48094
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
 import { MATS, M, BODY_PEN } from './data/materials.js';
 import { WEAPONS, AMMO } from './data/weapons.js';
-import { PLATE, HELMET, SHIELD } from './data/equipment.js';
+import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
+import { MELEE_W, MELEE_SLOT, BACKSTAB } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
 import { ACT_POSE } from './data/acts.js';
@@ -8312,6 +8341,7 @@ export function poseInput(a, o = {}) {
   o.air = !v && a.ground === false && !a.down && a.alive !== false ? Math.max(0, Math.min(1, ((a.airT ?? 0.25) - 0.05) / 0.15)) : 0;
   o.gest = a.gest ? a.gest.k : null; o.gestT = a.gest ? Math.min(1, a.gest.t / a.gest.dur) : 0;
   o.gestP = toLocal(a, a.gest ? a.gest.tgt : null, o.gestP);
+  o.gestC = a.gest ? a.gest.cut || null : null; // 近接武器の振り方（stab・slash・chop・heavy）
   o.cuffT = a.cuffK || 0;
   // 車の席（12-04）: 1 運転（両手でハンドル）・2 車の中（手はひざ）・3 荷台（銃を持つ）。座った足
   o.seat = a.veh ? (a.seatK || 2) : 0;
@@ -8772,6 +8802,17 @@ const _rcM = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true
 export function startMelee(S, w, a, ev) {
   if (!a.alive || a.down || a.cuffed || a.comply || a.act || a.melee || a.vault || a.peek || a.isDrone) return false;
   const ws = a.ws;
+  // 大規模戦: 近接武器（data/melee.js）。銃を持っていれば 1 回振って戻る（quick。戻す分 0.15 秒長い）。乗り物の中・持ち替えの途中は振れない
+  const mk = S.war && a.inv && a.inv.mel && MELEE_W[a.inv.mel] ? a.inv.mel : null;
+  if (mk) {
+    if (a.veh || ws.st === 'holster' || (ws.st === 'draw' && ws.slot === MELEE_SLOT)) return false;
+    if (ws.st === 'reload' || ws.st === 'shell' || ws.st === 'pump' || ws.st === 'consol') { ws.st = 'ready'; ws.t = 0; ws.rk = null; }
+    const M = MELEE_W[mk], quick = ws.slot !== MELEE_SLOT;
+    a.melee = { t: 0, hit: false, k: mk, quick, dur: M.dur + (quick ? 0.15 : 0) };
+    a.gest = { k: 'swing', t: 0, dur: M.dur, tgt: null, cut: M.cut };
+    ev.push({ e: 'melee', id: a.id, k: mk, quick });
+    return true;
+  }
   if (ws.st === 'reload' || ws.st === 'shell' || ws.st === 'pump') { ws.st = 'ready'; ws.t = 0; } // 近接はリロードを止める（弾は入らない）
   a.melee = { t: 0, hit: false };
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch);
@@ -8784,8 +8825,83 @@ export function stepMelee(S, w, a, dt, ev) {
   if (!m) return;
   if (!a.alive || a.down || a.cuffed) { a.melee = null; return; }
   m.t += dt;
+  if (m.k) { const M = MELEE_W[m.k]; if (!m.hit && m.t >= M.hitAt) { m.hit = true; meleeHitWar(S, w, a, M, ev); } if (m.t >= m.dur) a.melee = null; return; }
   if (!m.hit && m.t >= MELEE.hit) { m.hit = true; meleeHit(S, w, a, ev); }
   if (m.t >= MELEE.dur) a.melee = null;
+}
+// 近接武器の当たり（大規模戦）: 目から振りの向きへ 3 本（真ん中と左右 arc）。人は体の当たりを 0.1m 太らせる。間に壁があれば壁に当たる。
+//  傷: 体力 100 へ dmg（ナイフ 55・マチェーテ 70・トマホーク 75・シャベル 80・戦斧 110）。後ろから（相手の後ろ 110° の中）か、伏せた・倒れた相手は一撃（テイクダウン）。
+//  味方は傷つけない。壁: 板・石膏・布の壁は wall の強さで叩いた回数を数え、大ハンマーと同じ回数で穴（刃物でコンクリートは割れない）。ガラスは割れる
+const _rcW = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true };
+const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS;
+function meleeHitWar(S, w, a, M, ev) {
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
+  let best = null;
+  for (const off of [0, -M.arc, M.arc]) {
+    const yy = a.yaw + off, dx = Math.sin(yy) * cp, dz = Math.cos(yy) * cp;
+    for (const b of S.actors) {
+      if (b === a || !b.alive || b.isDrone) continue;
+      if (Math.hypot(b.x - a.x, b.z - a.z) > R + 1 || Math.abs(b.y - a.y) > 2.2) continue;
+      for (const c of capsOf(S, b)) {
+        const t = rayCapsule(eye[0], eye[1], eye[2], dx, sp, dz, R, c.a, c.b, c.r + 0.1);
+        if (t < 0) continue;
+        const sc = t + Math.abs(off) * 1.5; // 真ん中の線を優先
+        if (!best || sc < best.sc) best = { b, t, part: c.part, dx, dz, sc };
+      }
+    }
+  }
+  // 足元に伏せた・倒れた相手: 下を向いて振れば、かがんで届く（立ったままの目からの線は地面まで届かない。遊びやすさのため）
+  if (!best && a.pitch < -0.25) for (const b of S.actors) {
+    if (b === a || !b.alive || b.isDrone || !(b.st > 1.5 || b.down)) continue;
+    const vx = b.x - a.x, vz = b.z - a.z, d = Math.hypot(vx, vz);
+    if (d > R * 0.9 || Math.abs(b.y - a.y) > 1 || d < 0.05) continue;
+    const ang = Math.abs(Math.atan2(Math.sin(Math.atan2(vx, vz) - a.yaw), Math.cos(Math.atan2(vx, vz) - a.yaw)));
+    if (ang > M.arc + 0.35) continue;
+    const t = Math.hypot(d, eye[1] - (b.y + 0.25));
+    if (!best || t < best.t) best = { b, t, part: 'chest', dx: vx / d * cp, dz: vz / d * cp, sc: t, low: true };
+  }
+  // 間の壁（人へ向かう線で調べる）
+  if (best) {
+    const ry = best.low ? (best.b.y + 0.25 - eye[1]) / best.t : sp, rh = best.low ? Math.sqrt(Math.max(0, 1 - ry * ry)) / (cp || 1) : 1;
+    const hs = raycast(w, eye[0], eye[1], eye[2], best.dx * rh, ry, best.dz * rh, best.t, S.doors, _rcW);
+    if (hs.some(h => !(h.kind === 'slab' && h.ny > 0.5) && h.kind !== 'ground' && h.mat !== M_GLASSB && h.t0 < best.t - 0.05)) best = null;
+  }
+  const dx = Math.sin(a.yaw) * cp, dz = Math.cos(a.yaw) * cp;
+  if (best) {
+    const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
+    if (b.team === a.team && !S.rules.ff) { ev.push({ e: 'meleehit', id: a.id, k: 'friend', tgt: b.id, x, y, z, c: M.cut }); return; }
+    if (b.spawnProt > 0) { ev.push({ e: 'meleehit', id: a.id, k: 'body', tgt: b.id, x, y, z, c: M.cut }); return; }
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1;
+    const take = (fx * vx + fz * vz) / l < BACKSTAB || b.st > 1.5 || !!b.down;
+    const d = take ? Math.max(999, b.hp + 200) : M.dmg;
+    b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
+    b.vx = (b.vx || 0) + best.dx * 1.2; b.vz = (b.vz || 0) + best.dz * 1.2;
+    ev.push({ e: 'meleehit', id: a.id, k: take ? 'take' : 'body', tgt: b.id, x, y, z, c: M.cut, w: a.inv.mel });
+    ev.push({ e: 'hit', id: b.id, by: a.id, part: best.part === 'head' ? 'head' : 'chest', d: Math.min(d, b.hp + (b.down ? 20 : 0)), x, y, z, hs: false, melee: 1 });
+    b.lastMel = a.inv.mel;
+    pvpDamage(S, b, d, a, 'chest', best.dx, best.dz, ev, 'melee');
+    return;
+  }
+  // 物
+  let wh = null;
+  for (const h of raycast(w, eye[0], eye[1], eye[2], dx, sp, dz, R, S.doors, _rcW)) { if (h.kind === 'slab' && h.ny > 0.5) continue; if (h.mat === M_GLASSB) continue; wh = h; break; }
+  if (!wh) { if (meleeDeps(S, w, a, eye, dx, sp, dz, R, ev)) { ev.push({ e: 'meleehit', id: a.id, k: 'wire', c: M.cut }); return; } ev.push({ e: 'meleehit', id: a.id, k: 'air', c: M.cut }); return; }
+  const x = eye[0] + dx * wh.t0, y = eye[1] + sp * wh.t0, z = eye[2] + dz * wh.t0;
+  ev.push({ e: 'meleehit', id: a.id, k: wh.kind === 'door' ? 'door' : 'wall', m: wh.mat, x, y, z, nx: wh.nx, ny: wh.ny, nz: wh.nz, c: M.cut });
+  if (wh.kind === 'door') { ev.push({ e: 'door', d: wh.id, k: 'knock', id: a.id, loud: 0.45 }); return; }
+  if (wh.kind === 'bar') { bashBar(S, w, wh.bar, y, ev, a.id); return; }
+  if (w.war && wh.kind === 'box' && wh.mat === M_GLASS) { const gb = w.boxes[wh.id]; if (gb && gb.kind === 'glass') shatter(S, w, gb, ev, x, y, z); return; }
+  if (w.war && M.wall > 0 && wh.kind === 'box') {
+    const b = w.boxes[wh.id];
+    if (b && b.alive && (b.kind === 'wall' || b.kind === 'floor') && (b.mat === M_WOOD || b.mat === M_DRY || b.mat === M_FAB)) {
+      b.ham = (b.ham || 0) + M.wall;
+      if (b.ham >= GEAR.hammer.soft) {
+        const o = { force: true, w: 1.0, h: 1.2, floor: 1.0, only: b.id }, cx = x + dx * 0.05, cz = z + dz * 0.05;
+        const ks = carve(w, cx, y, cz, 0.35, o);
+        if (ks.length) { (S.carves || (S.carves = [])).push([cx, y, cz, 0.35, 1]); w._carveN = (w._carveN || 0) + 1; ev.push({ e: 'carve', x: cx, y, z: cz, r: 0.35, ks, cn: w._carveN, ham: 1, o }); }
+      }
+    }
+  }
 }
 function meleeHit(S, w, a, ev) {
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch);
@@ -9103,6 +9219,25 @@ export const FLOORS = [
 // 人の体を通るときの貫通の消費（1回あたり）
 export const BODY_PEN = 220;
 
+@@@@ FILE src/engine/data/melee.js text 2787
+// 近接武器（大規模戦。12-04 16:38「ナイフをはじめとした近接武器を実装したい…BF からとりたい」。research/WARBIT.md の 100）
+//  本家には専用の近接武器がない（大ハンマー・ツルハシだけ）ので BF の形: 近接のボタンを短く押すと持っている近接武器で 1 回振って元の銃へ戻る。
+//  長く押すと近接武器を構える（振らない）。構えている間は撃つボタンで振る。後ろからか、伏せた・倒れた敵へは一撃（テイクダウン）。
+//  数字はこの作品の物（重さと長さから）。hitAt: 振り始めから当たるまで（秒）・dur: 次を振れるまで・reach: 目から届く距離（m）・dmg: 体力 100 への傷・
+//  arc: 振りの幅（左右へ少し外れても当たる。ラジアン）・spr: 構えている間の走る速さ・draw: 構えるまで・wall: 板や石膏の壁を叩いて穴を開ける強さ（大ハンマーを 1 として）・
+//  cut: 振り方（stab 突く・slash 横に払う・chop 振り下ろす・heavy 両手で大きく振り下ろす）・kg: 重さ・len: 長さ（見た目）
+export const MELEE_W = {
+  knife: { name: 'ナイフ', en: 'COMBAT KNIFE', hitAt: 0.12, dur: 0.45, reach: 1.55, dmg: 55, arc: 0.22, spr: 1.08, draw: 0.22, wall: 0, cut: 'stab', kg: 0.3, len: 0.3, desc: '速く、2 回で倒せる。持っている間は走るのが少し速い' },
+  machete: { name: 'マチェーテ', en: 'MACHETE', hitAt: 0.2, dur: 0.6, reach: 1.75, dmg: 70, arc: 0.3, spr: 1.04, draw: 0.3, wall: 0, cut: 'slash', kg: 0.6, len: 0.6, desc: '横に払う長い刃。少し遠くまで届く' },
+  tomahawk: { name: 'トマホーク', en: 'TOMAHAWK', hitAt: 0.2, dur: 0.62, reach: 1.65, dmg: 75, arc: 0.26, spr: 1.04, draw: 0.3, wall: 0.5, cut: 'chop', kg: 0.7, len: 0.45, desc: '振り下ろす小さな斧。板の壁も叩き破れる' },
+  shovel: { name: 'シャベル', en: 'ENTRENCHING TOOL', hitAt: 0.26, dur: 0.72, reach: 1.8, dmg: 80, arc: 0.3, spr: 1.0, draw: 0.35, wall: 0.5, cut: 'chop', kg: 1.1, len: 0.6, desc: '折りたたみの携帯シャベル。重く、刃の縁で叩く' },
+  axe: { name: '戦斧', en: 'BATTLE AXE', hitAt: 0.38, dur: 1.0, reach: 1.95, dmg: 110, arc: 0.34, spr: 0.96, draw: 0.5, wall: 1, cut: 'heavy', kg: 2.2, len: 0.9, desc: '両手で大きく振り下ろす。遅いが一撃で倒せる。壁も破れる' },
+};
+export const MELEE_IDS = Object.keys(MELEE_W);
+export const MELEE_SLOT = 4; // 手に持つ物の番号（0 主・1 副・2 道具・3 特殊・4 近接）
+// 後ろから: 相手の向きと、相手から見た自分の向きの内積がこれより小さい（相手の後ろ 110° の中）
+export const BACKSTAB = -0.35;
+
 @@@@ FILE src/engine/data/missions.js text 3002
 // 作戦の種類と難しさ（資料室の手順書と資料もここから作る）
 export const MISSIONS = {
@@ -9266,7 +9401,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.94';
+export const VERSION = '0.1.95';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -10545,7 +10680,7 @@ export function load(o) {
 }
 export { CS, LH };
 
-@@@@ FILE src/engine/interact.js text 69583
+@@@@ FILE src/engine/interact.js text 69951
 // 調べる・使う: 見ている物（扉・人・落ちている物・爆弾・壁）と、そのときできる操作。時間のかかる動作の進み。
 import { placeAmmo } from './ammobox.js';
 import { placeMine } from './mines.js';
@@ -10553,6 +10688,7 @@ import { startDrag, stopDrag } from './drag.js';
 import { raycast, los, CS, LH, levelOfY, NB, isWallish, C, leafEnd, pushOut, rayBox } from './world.js';
 import { M, MATS } from './data/materials.js';
 import { GEAR, LONG, HAND_LONG } from './data/equipment.js';
+import { MELEE_SLOT } from './data/melee.js';
 import { doorOp, sideOf, isClosed, detonateC2, triggerTrap } from './doors.js';
 import { eyeOf, dropWeapon, capsOf, wristsOf, startMelee } from './combat.js';
 import { throwNade, launchNade, launchRocket, fuseOf } from './nades.js';
@@ -11121,7 +11257,8 @@ export function doAction(S, w, a, ac, ev) {
   if (kind === 'reload') return; // 銃の側で処理
   // ダッシュを入れ直した（手元が、押し直した・スティックを押し込み直した瞬間に送る）: リロードの最中ならやめる。動くより先なので、そのステップから走る
   if (kind === 'sprint') { cancelReload(a, ev); return; }
-  if (kind === 'melee') { startMelee(S, w, a, ev); return; }
+  // 近接（12-04 16:38）: 短く押した → 近接武器で 1 回振って元の銃へ。長く押した（hold）→ 近接武器を構える（振らない）。構えている時に短く押すと振る
+  if (kind === 'melee') { if (ac.hold && S.war && a.inv.mel && !a.veh && a.ws.slot !== MELEE_SLOT) switchTo(S, a, MELEE_SLOT, ev); else startMelee(S, w, a, ev); return; }
   if (kind === 'unlockDoor') { if (a.kind === 'sus' || a.kind === 'civ') doorOp(S, w, a, ac.id, 'unlock', ev); return; }
   if (a.down || a.cuffed || a.comply) return;
   if (kind === 'cancel') { if (a.act) { ev.push({ e: 'actcancel', id: a.id, k: a.act.k }); endCuff(S, a.act); a.act = null; } return; }
@@ -14833,7 +14970,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 44530
+@@@@ FILE src/engine/modes/war.js text 44664
 // 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -15063,10 +15200,10 @@ const m0over = (S) => !!(S.m && S.m.over);
 export function canPick(a, cls) { return !!CLASSES[cls] && (cls !== 'leader' || a.sqIdx === 0); }
 
 // 兵科と銃を決める（次の出撃から）
-function setClass(a, cls, gun, sec, att, gad) {
+function setClass(a, cls, gun, sec, att, gad, mel) {
   if (!canPick(a, cls)) cls = 'assault';
   a.warCls = cls;
-  a.warLo = classLoadout(cls, gun, sec, att, gad);
+  a.warLo = classLoadout(cls, gun, sec, att, gad, mel);
 }
 
 // 出撃し直す（at: 'hq' か拠点の id。ドミネーション・TDM は出撃の場所から）
@@ -15282,7 +15419,7 @@ export default {
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
       // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）
-      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4'); }
+      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
       else setClass(a, r.cls || 'assault', r.gun, r.sec);
       a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
       a.ws.slot = a.inv.w[0] ? 0 : 1;
@@ -15316,7 +15453,7 @@ export default {
   think(S, w, dt, ev) { return S.m.mode === 'range' ? {} : warThink(S, w, dt, ev); },
   // 出撃の画面から（倒れている間）: 兵科・銃を変える、出撃する場所を選ぶ
   act(S, w, a, ac, ev) {
-    if (ac.a === 'warClass') { if (!a.alive) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad); return true; }
+    if (ac.a === 'warClass') { if (!a.alive) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad, ac.mel); return true; }
     // 敵に印をつける（BattleBit の中ボタン。分隊に見える。11-19・research の 24）: 狙っている向きから 5° 以内・450m 以内・見えている敵のうち一番まっすぐの1人
     if (ac.a === 'spot') { spotEnemy(S, w, a, ev); return true; }
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
@@ -15346,7 +15483,7 @@ export default {
     if (a.alive) return true;
     // 出撃の予約をやめる（11-27。待ちの間にもう一度押した）
     if (ac.cancel) { a.deployAt = null; return true; }
-    if (ac.cls) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad);
+    if (ac.cls) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad, ac.mel);
     a.deployAt = ac.at || 'hq';
     return true;
   },
@@ -15467,8 +15604,9 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 41218
+@@@@ FILE src/engine/move.js text 41496
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
 import { M } from './data/materials.js';
@@ -15568,6 +15706,8 @@ function warSpeed(S, a, st) {
   if (a.ads > 0.3) v *= 1 - (1 - P.ads) * a.ads;
   // 走る速さは銃の本家の倍率（小銃 1.00 で前と同じ 0.975 倍。短機関銃・拳銃は速く、機関銃は遅い）
   if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runBB ? W.runBB * 0.975 : Math.min(1, W.move + 0.03)) : 1);
+  // 近接武器を構えている: 重さで速さが変わる（ナイフ 1.08・戦斧 0.96 倍。data/melee.js）
+  if (a.ws && a.ws.slot === MELEE_SLOT && a.inv.mel && MELEE_W[a.inv.mel]) v *= MELEE_W[a.inv.mel].spr;
   v *= 1 - 0.04 * Math.min(4, a.inj.leg);
   if (a.stun > 0 || a.flash > 0.5) v *= 0.45;
   if (a.down || a.dead) v = a.down && a.dbno && a.dragBy == null ? 0.35 : 0;
@@ -16424,7 +16564,7 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 41042
+@@@@ FILE src/engine/pose.js text 42310
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -16799,6 +16939,16 @@ export function computePose(p, out) {
       if (dl > maxR) tgt = madd(shL, off, maxR / dl);
       wristL = lerp3(wristL, tgt, g); handDirL = norm(lerp3(handDirL, norm(off), g));
     }
+    // 近接武器を振る（12-04 16:38）: 右手を振りかぶり（突く時は引き）、前へ振り抜いて戻す。戦斧は左手も柄に添える
+    if (p.gest === 'swing') {
+      const u = clamp(p.gestT || 0, 0, 1), c = p.gestC || 'chop', sq = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+      const back = c === 'stab' ? madd(madd(shR, chestFwd, 0.05 * s), chestUp, -0.18 * s) : c === 'slash' ? madd(madd(madd(shR, chestUp, 0.1 * s), chestFwd, 0.05 * s), chestLeft, -0.2 * s) : madd(madd(shR, chestUp, 0.25 * s), chestFwd, -0.05 * s);
+      const hit = c === 'stab' ? madd(madd(madd(shR, chestFwd, 0.62 * s), chestUp, -0.1 * s), chestLeft, 0.15 * s) : c === 'slash' ? madd(madd(madd(shR, chestFwd, 0.5 * s), chestUp, -0.25 * s), chestLeft, 0.45 * s) : madd(madd(madd(shR, chestFwd, 0.55 * s), chestUp, -0.3 * s), chestLeft, 0.18 * s);
+      const hu = 0.32, k1 = sq(u / (hu * 0.6)), k2 = sq((u - hu * 0.6) / (hu * 0.4)), k3 = sq((u - hu - 0.1) / 0.5), on = Math.max(k1, k2) * (1 - k3);
+      let t = lerp3(wristR, back, k1); t = lerp3(t, hit, k2); t = lerp3(t, wristR, k3);
+      wristR = t; handDirR = norm(lerp3(handDirR, chestFwd, on));
+      if (c === 'heavy') wristL = lerp3(wristL, madd(wristR, chestUp, -0.2 * s), on);
+    }
   } else if (free) {
     // ---- 両手で行う動作
     let T0 = aP ? v3(aP[0], aP[1], aP[2]) : madd(madd(P, chestFwd, 0.45 * s), chestUp, 0.25 * s);
@@ -17162,12 +17312,13 @@ export function stepStatus(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/weapon.js text 34498
+@@@@ FILE src/engine/weapon.js text 34927
 // 銃の動き: 撃つ・弾倉（1本ずつ残弾）・通常/速いリロード・1発ずつ込める・ポンプ・持ち替え・反動（BattleBit式）・散らばり
 import { WEAPONS, AMMO, ATTACH, zoomsOf, zoomOf, swayOf, isSupp } from './data/weapons.js';
 import { LONG, HAND_LONG, GEAR } from './data/equipment.js';
 import { curWeapon, curW, magCap } from './actor.js';
-import { spawnBullet, eyeOf } from './combat.js';
+import { spawnBullet, eyeOf, startMelee } from './combat.js';
+import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { raycast } from './world.js';
 import { hrand } from './rng.js';
 export { hrand };
@@ -17348,6 +17499,8 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   }
   // a.light: ライトが点いている（レーザーだけなら false）。a.laser: レーザーが点いている
   if (wi) { a.light = !!(wi.lightOn && wi.att.light); a.laser = wi.lightOn && wi.att.laser ? wi.att.laser : null; } else { a.light = false; a.laser = null; }
+  // 近接武器を構えている: 撃つボタンで振る（押している間は振り続ける）
+  if (ws.slot === MELEE_SLOT && inp.fire && ws.st === 'ready' && !a.melee && !a.sprint) startMelee(S, w, a, ev);
   // 撃つ
   const trig = !!inp.fire;
   if (W && wi && (trig || ws.pend || ws.burstLeft > 0)) tryFire(S, w, a, W, wi, inp, ev);
@@ -17386,7 +17539,7 @@ function finishState(S, a, ev) {
   const ws = a.ws, wi = curWeapon(a), W = curW(a);
   const st = ws.st;
   if (st === 'draw') { ws.st = 'ready'; ws.t = 0; }
-  else if (st === 'holster') { ws.slot = ws.next; ws.next = -1; ws.st = 'draw'; const W2 = curW(a); ws.t = (W2 ? W2.draw * attMods(curWeapon(a)).drawK : ws.slot === 3 ? (LONG[a.inv.long] && LONG[a.inv.long].draw) || 0.6 : 0.3) * (S.war && a.warCls === 'assault' ? CLS.swapK : 1); if (ev) ev.push({ e: 'draw', id: a.id, slot: ws.slot }); }
+  else if (st === 'holster') { ws.slot = ws.next; ws.next = -1; ws.st = 'draw'; const W2 = curW(a); ws.t = (W2 ? W2.draw * attMods(curWeapon(a)).drawK : ws.slot === 3 ? (LONG[a.inv.long] && LONG[a.inv.long].draw) || 0.6 : ws.slot === MELEE_SLOT ? (MELEE_W[a.inv.mel] || {}).draw || 0.3 : 0.3) * (S.war && a.warCls === 'assault' ? CLS.swapK : 1); if (ev) ev.push({ e: 'draw', id: a.id, slot: ws.slot }); }
   else if (st === 'reload' && wi && W) {
     // 弾倉を替える
     if (ws.rk === 'rev') { const need = magCap(wi) - wi.mag; const take = Math.min(need, wi.res); wi.mag += take; wi.res -= take; }
@@ -17579,6 +17732,7 @@ export function switchTo(S, a, slot, ev) {
   if (slot === ws.slot && ws.st !== 'holster') return false;
   if (slot >= 0 && slot < 2 && !a.inv.w[slot]) return false;
   if (slot === 3 && !HAND_LONG[a.inv.long]) return false;
+  if (slot === MELEE_SLOT && !(a.inv.mel && MELEE_W[a.inv.mel])) return false;
   // 持ち替える前の物（特殊装備・投げ物から戻るとき）
   if (ws.slot >= 0 && ws.slot < 2) ws.prev = ws.slot;
   ws.next = slot; ws.st = 'holster'; ws.t = 0.22; ws.rk = null;
@@ -19804,8 +19958,9 @@ function lerp(a, b, k) { return a + (b - a) * k; }
 function lerpA(a, b, k) { let d = b - a; const T = 2000 * Math.PI; d = ((d + T / 2) % T + T) % T - T / 2; return a + d * k; }
 function lerpPhase(a, b, k) { let d = b - a; if (d < -300) d += 628.3; if (d > 300) d -= 628.3; return a + d * k; }
 
-@@@@ FILE src/render/actors.js text 28662
+@@@@ FILE src/render/actors.js text 29993
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
+import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
 import { sunVisAt } from '../war/render.js';
 import { gunModel, longModel, shieldModel, bipodMatrix } from './guns.js';
@@ -19969,6 +20124,8 @@ export class ActorView {
       // 手に持った物（投げ物・弾薬箱・医療キット・双眼鏡・大ハンマー・C4・地雷）: 右の手首に（ほかの人から見える）
       let held = null;
       if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      // 近接武器（構えている・銃から 1 回振っている）は右手に
+      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
       this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
     }
     this.items = S.items.filter(it => !it.gone);
@@ -19985,6 +20142,14 @@ export class ActorView {
     else if (id === 'medkit') { box(-0.1, -0.13, -0.06, 0.1, 0, 0.06, '#3a3d2e', LAYER.cloth); box(-0.035, -0.1, 0.061, 0.035, -0.03, 0.064, '#d9d4c8'); }
     else if (id === 'binoc') { for (const x of [-0.035, 0.035]) box(x - 0.022, -0.02, -0.06, x + 0.022, 0.024, 0.06, '#2a2c26', LAYER.rubber); }
     else if (id === 'hammer') { B.tube([0, -0.05, 0], [0, 0.65, 0.15], 0.016, 0.016, 6, LAYER.wood, hex('#7a5a36'), { caps: true }); box(-0.1, 0.62, 0.1, 0.1, 0.72, 0.2, '#3c3f42', LAYER.metal); }
+    // 近接武器（12-04 16:38）: 握りが原点、刃は上へ少し前に
+    else if (id.startsWith('mel:')) {
+      const k = id.slice(4), L = k === 'knife' ? 0.25 : k === 'machete' ? 0.5 : k === 'tomahawk' ? 0.4 : k === 'shovel' ? 0.6 : 0.68;
+      B.tube([0, -0.06, 0], [0, L * 0.45, L * 0.1], 0.016, 0.015, 5, k === 'axe' ? LAYER.wood : LAYER.rubber, hex(k === 'axe' ? '#6e5236' : k === 'shovel' ? '#4a5038' : '#1f2021'), { caps: true });
+      if (k === 'knife' || k === 'machete') box(-0.004, L * 0.45, L * 0.08, 0.004, L, L * 0.1 + 0.035, '#9aa0a4', LAYER.metal);
+      else if (k === 'shovel') box(-0.075, L * 0.75, L * 0.13, 0.075, L, L * 0.15, '#4a5038', LAYER.metal);
+      else { B.tube([0, L * 0.45, L * 0.1], [0, L, L * 0.15], 0.015, 0.014, 5, LAYER.wood, hex('#5a4330'), { caps: true }); box(-0.005, L * 0.85, L * 0.15, 0.005, L, L * 0.15 + (k === 'axe' ? 0.12 : 0.08), '#8a9094', LAYER.metal); }
+    }
     else if (id === 'c4') box(-0.055, -0.03, -0.03, 0.055, 0.015, 0.03, '#7b7a66');
     else if (id === 'c4det') box(-0.022, -0.06, -0.014, 0.022, 0.03, 0.014, '#1f2023', LAYER.rubber);
     else if (id === 'clay') box(-0.11, -0.05, -0.02, 0.11, 0.04, 0.02, '#55593d');
@@ -27089,7 +27254,7 @@ export class WarVehicles {
   }
 }
 
-@@@@ FILE src/render/viewmodel.js text 52213
+@@@@ FILE src/render/viewmodel.js text 59544
 // 一人称の腕と銃: 腰だめ↔ADS（照準の線を目に合わせる）、揺れ（向きの慣性・歩き・呼吸）、撃った跳ね、リロード・ポンプ・持ち替え・ローレディ・ダッシュ・投げ物
 import { MeshBuilder, hex, mulc } from './build.js';
 import { LAYER } from './textures.js';
@@ -27099,6 +27264,7 @@ import { WEAPONS, opticOf, swayCamK, PIP_MAX_ZOOM } from '../engine/data/weapons
 // スコープの中の像のレンズの大きさ（画面の縦の半分に対する半径。BattleBit の 4倍の見え方に合わせて約半分）
 export const PIP_LENS = 0.5;
 import { GEAR } from '../engine/data/equipment.js';
+import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { curWeapon } from '../engine/actor.js';
 import { WV } from './build.js';
 import { ACT_POSE, FREE_HANDS } from '../engine/data/acts.js';
@@ -27179,6 +27345,52 @@ export class ViewModel {
         B.box(-0.022, -0.05, -0.014, 0.022, 0.04, 0.014, LAYER.rubber, hex('#1f2023'));
         B.tube([0.012, 0.04, 0], [0.012, 0.11, 0], 0.003, 0.002, 6, LAYER.metal, hex('#2a2b2e'), { caps: true });
         B.emit = 1.2; B.box(-0.009, 0.04, -0.009, 0.005, 0.048, 0.005, LAYER.plain, hex('#d8322a')); B.emit = 0;
+      }
+      const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
+    }
+    if (id.startsWith('mel:')) {
+      // 近接武器（12-04 16:38。この作品の形・記号なし）: 握りが原点、柄と刃は +Y へ。刃の縁は +Z（前）
+      const k = id.slice(4), steel = hex('#9aa0a4'), dark = hex('#2a2c2e'), wood = hex('#6e5236'), grip = hex('#1d1e1c'), od = hex('#4a5038');
+      const tip = (y0, y1, z0, z1, hw, col) => { // 先の尖った刃（横から見て台形 → 三角）
+        B.poly([[-hw, y0, z0], [hw, y0, z0], [hw, y1, (z0 + z1) / 2], [-hw, y1, (z0 + z1) / 2]], [0, 0, 1], LAYER.metal, col);
+        B.poly([[hw, y0, z0], [hw, y0, z1], [hw, y1, (z0 + z1) / 2]], [1, 0, 0], LAYER.metal, col);
+        B.poly([[-hw, y0, z1], [-hw, y0, z0], [-hw, y1, (z0 + z1) / 2]], [-1, 0, 0], LAYER.metal, col);
+      };
+      if (k === 'knife') {
+        B.box(-0.013, -0.055, -0.017, 0.013, 0.065, 0.017, LAYER.rubber, grip);
+        for (let i = 0; i < 4; i++) B.box(-0.0135, -0.045 + i * 0.03, -0.0175, 0.0135, -0.035 + i * 0.03, 0.0175, LAYER.rubber, hex('#2a2b28'));
+        B.box(-0.016, 0.065, -0.03, 0.016, 0.075, 0.025, LAYER.metal, dark); // 鍔
+        B.box(-0.0025, 0.075, -0.012, 0.0025, 0.2, 0.016, LAYER.metal, steel);
+        B.box(-0.0028, 0.08, -0.013, 0.0028, 0.19, -0.008, LAYER.metal, hex('#6c7276')); // 峰
+        tip(0.2, 0.25, -0.012, 0.016, 0.0025, steel);
+      } else if (k === 'machete') {
+        B.box(-0.014, -0.06, -0.018, 0.014, 0.08, 0.018, LAYER.rubber, grip);
+        B.box(-0.016, 0.08, -0.022, 0.016, 0.088, 0.02, LAYER.metal, dark);
+        B.box(-0.002, 0.088, -0.016, 0.002, 0.44, 0.026, LAYER.metal, hex('#7d8285'));
+        B.box(-0.0022, 0.25, 0.026, 0.0022, 0.44, 0.034, LAYER.metal, steel); // 先の方が幅広
+        B.box(-0.0024, 0.1, 0.02, 0.0024, 0.44, 0.028, LAYER.metal, hex('#b8bec2')); // 刃の縁
+        tip(0.44, 0.52, -0.016, 0.034, 0.002, steel);
+      } else if (k === 'tomahawk') {
+        B.tube([0, -0.08, 0], [0, 0.4, 0], 0.014, 0.013, 6, LAYER.wood, hex('#2f3130'), { caps: true });
+        B.box(-0.012, 0.3, -0.012, 0.012, 0.4, 0.016, LAYER.metal, dark);
+        B.box(-0.004, 0.31, 0.016, 0.004, 0.39, 0.06, LAYER.metal, dark);
+        B.box(-0.003, 0.29, 0.06, 0.003, 0.41, 0.09, LAYER.metal, steel); // 刃
+        tip(0.33, 0.37, -0.012, -0.075, 0.004, dark); // 後ろの尖り
+      } else if (k === 'shovel') {
+        B.tube([0, -0.08, 0], [0, 0.42, 0], 0.014, 0.014, 6, LAYER.paint, od, { caps: true });
+        B.box(-0.03, -0.1, -0.008, 0.03, -0.075, 0.008, LAYER.paint, od); // 握りの横棒
+        B.box(-0.012, 0.4, -0.012, 0.012, 0.46, 0.012, LAYER.metal, dark);
+        B.box(-0.075, 0.46, -0.004, 0.075, 0.6, 0.004, LAYER.metal, od); // 刃の板
+        B.box(-0.076, 0.5, 0.004, 0.076, 0.6, 0.008, LAYER.metal, hex('#80866a')); // 縁
+        tip(0.6, 0.66, -0.004, 0.004, 0.075, od);
+      } else {
+        // 戦斧: 長い木の柄と、大きな刃・後ろの槌
+        B.tube([0, -0.36, 0], [0, 0.62, 0], 0.017, 0.016, 8, LAYER.wood, wood, { caps: true });
+        B.tube([0, -0.38, 0], [0, -0.24, 0], 0.02, 0.02, 8, LAYER.rubber, grip, { caps: true });
+        B.box(-0.018, 0.5, -0.05, 0.018, 0.64, 0.02, LAYER.metal, dark);
+        B.box(-0.005, 0.47, 0.02, 0.005, 0.67, 0.1, LAYER.metal, hex('#3c3f42'));
+        B.box(-0.004, 0.44, 0.1, 0.004, 0.7, 0.13, LAYER.metal, steel); // 刃
+        B.box(-0.022, 0.53, -0.09, 0.022, 0.61, -0.05, LAYER.metal, dark); // 後ろの槌
       }
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
@@ -27367,12 +27579,14 @@ export class ViewModel {
         roll -= 0.14 * bell(pr); yaw -= 0.05 * bell(pr); py -= 0.035 * bell(pr); pz += 0.06 * bell(pr);
       } else pumpOff = -(P.pumpZ || 0.08) * bell(pr);
     }
+    // 近接武器（構えている・銃から 1 回振っている）
+    const melK = a.inv && a.inv.mel && MELEE_W[a.inv.mel] && (ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) ? a.inv.mel : null;
     // 投げ物を持っている
-    const nade = ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
+    const nade = !!melK || ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
     // 双眼鏡をのぞききったら、手と双眼鏡は描かない（のぞき窓の絵だけ）
     if (ws.slot === 2 && ws.gear === 'binoc' && a.ads > 0.9) this.scoped = true;
     // C4 は「起爆」の間は起爆の装置を持つ
-    this.nade = nade ? (ws.gear === 'c4' && ws.c4m === 'det' ? 'c4det' : ws.gear) : null;
+    this.nade = melK ? 'mel:' + melK : nade ? (ws.gear === 'c4' && ws.c4m === 'det' ? 'c4det' : ws.gear) : null;
     // 世界へ
     let gR = R, gU = U, gF = F;
     const rotAll = (ax, ang) => { gR = rot(gR, ax, ang); gU = rot(gU, ax, ang); gF = rot(gF, ax, ang); };
@@ -27440,7 +27654,7 @@ export class ViewModel {
       rq(qR, this.sway[1] * 0.6 + Math.sin(this.t * 1.25) * 0.004 - 0.35 * this.sprK - 0.9 * this.drawK);
       rq(qF, -(Math.sin(ph) * 0.014 * amp + 0.12 * this.sprK));
       gR = qR; gU = qU; gF = qF;
-      const kind = GEAR[ws.gear].kind;
+      const kind = melK ? 'melee' : GEAR[ws.gear].kind;
       const side = (c, s, d, dn, bk) => [c[0] + qR[0] * s * d - qU[0] * dn - qF[0] * bk, c[1] + qR[1] * s * d - qU[1] * dn - qF[1] * bk, c[2] + qR[2] * s * d - qU[2] * dn - qF[2] * bk];
       let mAt;
       if (kind === 'ammo' || kind === 'medkit') {
@@ -27468,6 +27682,36 @@ export class ViewModel {
         //  上げる途中は手を下の外へ逃がす（目の前で手が画面をふさがないように）
         hR = side(mAt, 1, 0.06 + 0.04 * k, 0.055 + 0.11 * k, 0.04); hL = side(mAt, -1, 0.06 + 0.04 * k, 0.055 + 0.11 * k, 0.04);
         handUp = [qR, [-qR[0], -qR[1], -qR[2]]];
+      } else if (kind === 'melee') {
+        // 近接武器を振る（12-04 16:38）: 振り方ごとの手の位置（カメラから 右・上・前）と柄の向き。t は振り始めからの秒（振っていなければ構え）。
+        //  stab: 引いて前へ突く / slash: 右上から左下へ払う / chop: 右肩の上から前へ振り下ろす / heavy: 両手で頭の上から振り下ろす。
+        //  銃から 1 回振る時は、下から出して振り、また下へ（その間、銃は描かない）
+        const M = MELEE_W[melK], m = a.melee && a.melee.k ? a.melee : null, t = m ? m.t : -1, h = M.hitAt, D = M.dur;
+        // 構え: 長い物（戦斧・シャベル）は右下で柄を前へ倒し、頭が画面の右の端に少し見える（前は真ん中に立って前をふさいだ）
+        const rest = M.cut === 'heavy' || melK === 'shovel' ? [[0.22, -0.34, 0.4], [0.5, 0.62, 0.6]] : M.cut === 'stab' ? [[0.15, -0.16, 0.36], [0.12, 0.5, 0.85]] : [[0.19, -0.22, 0.36], [0.42, 0.6, 0.68]];
+        const low = [[0.22, -0.45, 0.25], [0.3, 0.4, 0.6]];
+        const KS = {
+          stab: [[0, rest], [h * 0.45, [[0.19, -0.15, 0.27], [0.1, 0.35, 0.93]]], [h, [[0.03, -0.08, 0.6], [0, 0.12, 1]]], [h + 0.1, [[0.04, -0.1, 0.55], [0.02, 0.2, 1]]], [D, rest]],
+          slash: [[0, rest], [h * 0.6, [[0.34, -0.01, 0.3], [0.85, 0.5, 0.1]]], [h, [[-0.02, -0.12, 0.5], [-0.75, 0.05, 0.65]]], [h + 0.12, [[-0.24, -0.22, 0.38], [-0.8, -0.35, 0.35]]], [D, rest]],
+          chop: [[0, rest], [h * 0.65, [[0.22, 0.13, 0.22], [0.15, 0.55, -0.8]]], [h, [[0.05, -0.12, 0.55], [0, -0.25, 1]]], [h + 0.12, [[0.03, -0.26, 0.45], [0, -0.85, 0.5]]], [D, rest]],
+          heavy: [[0, rest], [h * 0.7, [[0.25, 0.08, 0.12], [0.3, 0.6, -0.72]]], [h, [[0.03, -0.18, 0.52], [-0.05, -0.3, 1]]], [h + 0.15, [[0.0, -0.32, 0.42], [0, -0.85, 0.45]]], [D, rest]],
+        };
+        let KF = KS[M.cut] || KS.chop;
+        if (m && m.quick) { KF = [[0, low]].concat(KF.slice(1, -1)).concat([[D, low], [m.dur, low]]); }
+        let pos = KF[0][1][0], dir = KF[0][1][1];
+        if (t < 0) { pos = rest[0]; dir = rest[1]; }
+        else for (let i = 0; i < KF.length - 1; i++) { const [t0, A0] = KF[i], [t1, A1] = KF[i + 1]; if (t >= t0 && t <= t1) { const u = sm((t - t0) / Math.max(0.001, t1 - t0)); pos = lerpV(A0[0], A1[0], u); dir = lerpV(A0[1], A1[1], u); break; } else if (i === KF.length - 2) { pos = A1[0]; dir = A1[1]; } }
+        const hu = norm3([qR[0] * dir[0] + qU[0] * dir[1] + qF[0] * dir[2], qR[1] * dir[0] + qU[1] * dir[1] + qF[1] * dir[2], qR[2] * dir[0] + qU[2] * dir[1] + qF[2] * dir[2]]);
+        let hx = norm3([hu[1] * qF[2] - hu[2] * qF[1], hu[2] * qF[0] - hu[0] * qF[2], hu[0] * qF[1] - hu[1] * qF[0]]);
+        if (!isFinite(hx[0])) hx = qR;
+        // 刃の縁（+Z）は振る向きへ: 横に払う時は左へ、振り下ろす時は下へ
+        const hz = [hx[1] * hu[2] - hx[2] * hu[1], hx[2] * hu[0] - hx[0] * hu[2], hx[0] * hu[1] - hx[1] * hu[0]];
+        mAt = camP(pos[0] + bx, pos[1] + by, pos[2]);
+        const along = (d) => [mAt[0] + hu[0] * d, mAt[1] + hu[1] * d, mAt[2] + hu[2] * d];
+        hR = along(0);
+        hL = M.cut === 'heavy' ? along(-0.24) : camP(-0.24 + bx, -0.42 + by, 0.22); // 片手の物は左手を下げておく（画面の外）
+        this.nadeM = this.Mm;
+        this.Mm.set([hx[0], hx[1], hx[2], 0, hu[0], hu[1], hu[2], 0, hz[0], hz[1], hz[2], 0, mAt[0], mAt[1], mAt[2], 1]);
       } else if (kind === 'hammer') {
         // 大ハンマー: 両手で柄の下を持ち、頭は右の上・少し前（斜めに構える）。振る（ws.swing 0〜0.9 秒）:
         //  右の肩の上へ振りかぶる（〜0.25）→ 前の下へ振り下ろす（〜0.42 で当たる）→ 戻す
@@ -27491,7 +27735,7 @@ export class ViewModel {
         hR = side(mAt, 1, 0.045, 0.024, 0.006); hL = camP(0.03 + bx * 0.8, -0.197 + by * 0.9, 0.335);
         handUp = [qR, null];
       }
-      if (kind !== 'hammer') { this.nadeM = this.Mm; this.Mm.set([-qR[0], -qR[1], -qR[2], 0, qU[0], qU[1], qU[2], 0, qF[0], qF[1], qF[2], 0, mAt[0], mAt[1], mAt[2], 1]); }
+      if (kind !== 'hammer' && kind !== 'melee') { this.nadeM = this.Mm; this.Mm.set([-qR[0], -qR[1], -qR[2], 0, qU[0], qU[1], qU[2], 0, qF[0], qF[1], qF[2], 0, mAt[0], mAt[1], mAt[2], 1]); }
     } else {
       // 拳銃（11-20）: 手首を握りの後ろへ（手の箱は手首から前へ伸びるので、前は手が握りの前の引き金の下に浮いていた）。
       //  右手は手のひらが握りの背に当たり指が前へ回る。左手は右手の左下から包む（右手の指の上に左の指）
@@ -28064,7 +28308,7 @@ export class Book {
 // 爆弾の制限時間（マップで違う）: 「10〜15分」
 function bombMin(M) { const ts = MAP_LIST.filter(id => MAPS[id].missions && MAPS[id].missions.bomb).map(id => MAPS[id].missions.bomb.time || M.time); if (!ts.length) ts.push(M.time); const a = Math.floor(Math.min(...ts) / 60), b = Math.floor(Math.max(...ts) / 60); return a === b ? `${a}分` : `${a}〜${b}分・マップによる`; }
 
-@@@@ FILE src/ui/deployscreen.js text 22901
+@@@@ FILE src/ui/deployscreen.js text 23564
 // 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -28144,7 +28388,7 @@ export class DeployScreen {
       this.sq.innerHTML = `<div class="dps-h"><span>SQUAD</span><b>${esc(d.squad.name)}</b><em>${d.squad.list.filter(m => m.st !== 'dead').length}/${d.squad.list.length}</em></div>` +
         d.squad.list.map(m => `<div class="dps-m ${m.st}${m.me ? ' me' : ''}"><i>${clsIcon(m.cls)}</i><span>${esc(m.name)}</span><small>${m.st === 'dead' ? 'KIA' : m.st === 'down' ? 'DOWN' : m.st === 'wait' ? 'READY' : ''}</small></div>`).join('');
     }
-    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
+    const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + (d.mel ? d.mel.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
     if (C.card !== k3) {
       C.card = k3;
       const al0 = this.card.querySelector('.dps-al'), alTop = al0 ? al0.scrollTop : 0;
@@ -28154,7 +28398,7 @@ export class DeployScreen {
         // 12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」:
         //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行で銃を選び、その下の行で付属品を付ける
         const tab = d.loTab === 'sec' || d.loTab === 'gad' ? d.loTab : 'pri';
-        const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
+        const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad || d.mel ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
         // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
         //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
         //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
@@ -28168,12 +28412,13 @@ export class DeployScreen {
           const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
           return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
         };
-        if (tab === 'gad' && d.gad) {
+        if (tab === 'gad' && (d.gad || d.mel)) {
           // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
-          const r = d.gad, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
+          const r = d.gad || { lb: '', list: [{ v: 'none', name: '' }], sel: 'none', none: true }, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
           const fixed = (c.long || '').split('・').filter(x => x && !r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0]))).join('・');
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>` +
+            (r.none ? '' : `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>`) +
+            (d.mel ? (() => { const m = d.mel, j = Math.max(0, m.list.findIndex(o => o.v === m.sel)), N = m.list.length, mc = m.list[j]; return `<div class="dps-ar"><span>${esc(m.lb)}</span><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + N - 1) % N].v}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(mc.name)}</b><small>${esc(mc.fx || '')}</small></div><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + 1) % N].v}" role="button" aria-label="次">▶</div></div>`; })() : '') +
             (fixed ? `<div class="dps-kv"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
         } else {
           const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []).filter(Boolean);
@@ -28298,7 +28543,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 91491
+@@@@ FILE src/ui/hud.js text 92006
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -28309,6 +28554,7 @@ import { WEAPONS, zoomsOf, zoomOf, opticOf } from '../engine/data/weapons.js';
 // 今ののぞき方の短い名前（倍率・等倍・横の照準器・上の照準器）
 const zlab = (wi, en) => { const o = opticOf(wi); return o.cant ? (o.roll ? (en ? 'CANT' : '横') : (en ? 'TOP' : '上')) : o.zoom <= 1.06 ? (en ? '1x' : '等倍') : (en ? o.zoom + 'x' : o.zoom + '倍'); };
 import { GEAR, LONG } from '../engine/data/equipment.js';
+import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
@@ -28748,6 +28994,7 @@ export class Hud {
       const wi = v.wi, W = wi ? WEAPONS[wi.id] : null;
       let akey = '';
       if (p.ws.slot === 2 && v.gearId) { const g = p.inv.gear.find(x => x.id === v.gearId); akey = 'g|' + v.gearId + '|' + (g ? g.n : 0) + '|' + (p.ws.c4m || '') + '|' + (v.c4n || 0); }
+      else if (p.ws.slot === MELEE_SLOT && p.inv.mel) akey = 'M|' + p.inv.mel;
       else if (p.ws.slot === 3 && p.inv.long) { const m = p.inv.m320, rp = p.inv.rpg; akey = 'L|' + p.inv.long + '|' + (m ? [m.sel, m.flash, m.stinger, m.cs].join(',') : rp ? rp.in + ',' + rp.n : '') + '|' + (p.ws.lt > 0 ? 1 : 0); }
       else if (wi && W) { const [m, r] = ammoCount(wi); akey = wi.id + '|' + m + '|' + r + '|' + wi.mode + '|' + (wi.zi || 0) + '|' + (wi.mags ? wi.mags.join(',') : '') + '|' + p.ws.st; }
       if (this.cache.ammo !== akey) {
@@ -28771,6 +29018,11 @@ export class Hud {
             am.querySelector('.cnt').innerHTML = `<b class="lname">${LONG[L] ? LONG[L].name : ''}</b>`;
             am.querySelector('.mags').innerHTML = '';
           }
+        } else if (akey.startsWith('M|')) {
+          // 近接武器を構えている（12-04 16:38）: 名前だけ
+          am.querySelector('.mode').textContent = v.war ? 'MELEE' : '近接';
+          am.querySelector('.cnt').innerHTML = `<b class="lname">${MELEE_W[p.inv.mel] ? MELEE_W[p.inv.mel].name : ''}</b>`;
+          am.querySelector('.mags').innerHTML = '';
         } else if (akey.startsWith('g|')) {
           const g = p.inv.gear.find(x => x.id === v.gearId);
           am.querySelector('.mode').textContent = (GEAR[v.gearId] ? GEAR[v.gearId].name : '') + (v.gearId === 'c4' ? `・貼った ${v.c4n || 0}` : '');
@@ -29433,7 +29685,7 @@ export function buildPlan(w, def, s = 4) {
   return { levels, s };
 }
 
-@@@@ FILE src/ui/hudlayout.js text 24441
+@@@@ FILE src/ui/hudlayout.js text 24468
 // HUD のボタンの既定の配置（CODモバイル／PUBGモバイルを参考）。基準は 844×390 の横画面。
 // ax: 'l'|'r'|'c'（左右の基準）、ay: 't'|'b'|'c'。x, y は基準からの距離（中心まで）、s は直径、o は濃さ。
 // 設定の hud[id] = { x, y, s, o, hide } で上書きする（HUD の編集）。
@@ -29448,7 +29700,7 @@ export const BTN = {
   // ジャンプ（設定で乗り越えと分けた時だけ出る。11-26）
   jump: { name: 'ジャンプ（乗り越えと分けた時）', ax: 'r', ay: 'b', x: 110, y: 26, s: 44, icon: 'jump', warOnly: true, optOn: 'jumpBtn' },
   // 近接: 上のライトのボタンと重なっていたので、構えるボタンの左へ（11-19）
-  melee: { name: '近接（銃床で殴る）', ax: 'r', ay: 'b', x: 252, y: 30, s: 44, icon: 'melee' },
+  melee: { name: '近接（押すと振る・長押しで持ち替え）', ax: 'r', ay: 'b', x: 252, y: 30, s: 44, icon: 'melee' },
   leanL: { name: '左にリーン', ax: 'l', ay: 'b', x: 36, y: 168, s: 48, icon: 'leanL' },
   leanR: { name: '右にリーン', ax: 'l', ay: 'b', x: 210, y: 168, s: 48, icon: 'leanR' },
   shout: { name: '警告（呼びかけ）', ax: 'r', ay: 'b', x: 252, y: 52, s: 60, icon: 'shout', noWar: true },
@@ -32133,7 +32385,7 @@ export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
 
-@@@@ FILE src/war/ai.js text 84860
+@@@@ FILE src/war/ai.js text 85473
 // 大規模戦のボット（2: 11-13 の作り直し。research/WARBIT.md の 15）
 // 分隊: 目標の拠点へ、2人組ごとに少しずつ違う道で進む（ときどき横へ回り込む道）。仲間と 3m より近づかない。
 // 撃ち合い: 見えた敵へ、近くの遮蔽物の後ろへ移りながら撃つ。遮蔽物の後ろでは「のぞいて撃つ・隠れる」をくり返す
@@ -32576,6 +32828,11 @@ function fight(S, w, a, inp, tgt, ctx, sk, dt, rEff, rMax) {
     // 遠い（90m〜）と伏せ・中くらいはしゃがむ。伏せたら起きない（行き来の間は撃てない）
     inp.stance = d > 90 || (a.st > 1.5 && d > 55) ? 2 : d > 30 ? 1 : 0;
     if (inp.stance < 2) { if (!ai.strafeT || S.t > ai.strafeT) { ai.strafeT = S.t + SEC(S, 0.8 + 1.0 * hrand(a.id, S.t, 7)); ai.strafe = hrand(a.id, S.t, 8) < 0.5 ? -1 : 1; } inp.mx = ai.strafe * 0.5; }
+  }
+  // 近接（12-04 16:38）: 1.6m 以内の前の敵へ。弾がない・込めている・後ろを取った時は振る（ほかもときどき）。振っている間は撃たない
+  if (d < 1.6 && a.inv.mel && !a.melee && !a.veh) {
+    const wi3 = curWeapon(a), empty = !wi3 || ammoCount(wi3)[0] === 0, fx = Math.sin(tgt.yaw), fz = Math.cos(tgt.yaw), back = ((a.x - tgt.x) * fx + (a.z - tgt.z) * fz) / Math.max(0.1, d) < -0.35;
+    if (empty || a.ws.st === 'reload' || back || hrand(a.id, Math.floor(S.t / 20), 41) < 0.06) { pushAct(inp, { a: 'melee' }); inp.fire = false; ai.stuckT = 0; return true; }
   }
   inp.ads = d > 12 && canShoot;
   if (canShoot) trigger(S, a, inp, d > rEff ? { ...sk, burst: [2, 4] } : sk, err < (d > 60 ? 0.02 : 0.06));
@@ -33998,11 +34255,12 @@ export function container(ww, x, z, rot = 0, y = 0, col = '#3f6f8f') {
   return addBox(ww, { x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y0: y, y1: y + 2.6, mat: M.METAL, kind: 'container', col });
 }
 
-@@@@ FILE src/war/classes.js text 6164
+@@@@ FILE src/war/classes.js text 6264
 // 大規模戦の兵科（BattleBit の6つ。research/WARBIT.md の 3・9・10）
 // 体力: 突撃・衛生・工兵・分隊長 100、援護 125、偵察 90（BattleBit 大型アップデートの日誌の値）。
 // 銃は兵科ごとの種類から選ぶ（陣営で服だけ違う。BattleBit も銃は両陣営で同じ）。投げ物と道具は兵科ごと。
 // tools（道具）はまだ使えない（M3 で入れる）。出撃の画面では「準備中」と出す
+import { MELEE_W } from '../engine/data/melee.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 import { GEAR } from '../engine/data/equipment.js';
 
@@ -34072,7 +34330,7 @@ export const classSecs = (cls) => (CLASSES[cls] || CLASSES.assault).sec.filter(i
 export const GADGETS = ['c4', 'clay', 'apmine', 'none'];
 export function classGadgets(cls) { return cls === 'medic' ? [] : GADGETS; }
 // 兵科と銃から装備を作る（engine の makeInventory に渡す形）。gad: 副の道具
-export function classLoadout(cls, gun, sec, att, gad) {
+export function classLoadout(cls, gun, sec, att, gad, mel) {
   const C = CLASSES[cls] || CLASSES.assault;
   const G = classGuns(cls), Ss = classSecs(cls);
   const g = gun && G.includes(gun) ? gun : G[0];
@@ -34089,10 +34347,10 @@ export function classLoadout(cls, gun, sec, att, gad) {
   const gear = C.gear.map(x => x.slice());
   const gs = classGadgets(cls), gd = gs.includes(gad) ? gad : gs[0];
   if (gd && gd !== 'none' && GEAR[gd]) gear.push([gd, GEAR[gd].max || 1]);
-  return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
+  return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, melee: mel && MELEE_W[mel] ? mel : 'knife', vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
 }
 
-@@@@ FILE src/war/destruct.js text 22566
+@@@@ FILE src/war/destruct.js text 22723
 // 大規模戦の壁と床を壊す（BattleBit の破壊: HEAT のロケットは壁と床に穴を開ける。research/WARBIT.md の 37・38）。
 // 爆発の点のまわり（R）にある薄い壁（kind 'wall'・厚み 0.5m まで）と床（kind 'floor'）に、四角い穴を開ける。
 //   壁: 幅 1.5m・高さ 1.6m（爆発の高さが中心）。床: 1.4m 四方。穴は箱を最大4つに分けて作る（元の箱は alive=false で残す）。
@@ -34151,7 +34409,7 @@ function cut(ww, b, hx0, hy0, hz0, hx1, hy1, hz1, ax) {
 // 試合で変えた物の記録（マップの形は試合をまたいで使い回すので、次の試合の前に戻す）
 function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [], wires: [] }); }
 export function restoreWorld(ww) {
-  if (ww) { ww._carveN = 0; ww._bdmg = null; }
+  if (ww) { ww._carveN = 0; ww._bdmg = null; for (const b of ww.boxes) if (b.ham) b.ham = 0; } // 大ハンマー・近接武器で叩いた回数も戻す（前は次の試合へ持ち越していた）
   const m = ww && ww._mods; if (!m) return false;
   for (const b of m.dead) b.alive = true;
   for (const b of m.dmg) { b.dmg = 0; b.chip = false; }
@@ -44758,6 +45016,101 @@ test('ボットの衛生: 近くの傷ついた仲間の人を治す', () => {
   me.hp = 40;
   for (let i = 0; i < 60; i++) { b.x = me.x + 1.5; b.z = me.z; b.y = me.y; b.ai.tgt = null; step(G, {}); }
   ok(me.hp > 50, '治った ' + me.hp.toFixed(1));
+});
+
+@@@@ FILE tests/unit/war_melee.test.mjs text 6914
+// 近接武器（12-04 16:38「ナイフをはじめとした近接武器を実装したいね。ここは bf からとりたい…単押しで近接を繰り出して元の武器を構える。
+//  長押ししたら…近接武器に切り替わる」。research/WARBIT.md の 100）
+import { test, ok, eq } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { heightAt } from '../../src/war/world.js';
+import { MELEE_W, MELEE_SLOT } from '../../src/engine/data/melee.js';
+import { maxSpeed } from '../../src/engine/move.js';
+import { GEAR } from '../../src/engine/data/equipment.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+function setup(mel = 'knife') {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team), mate = S.actors.find(b => b !== me && b.team === me.team);
+  for (const b of S.actors) if (b !== me && b !== foe && b !== mate) { b.alive = false; b.dead = true; }
+  for (const q of S.veh || []) q.z += 3000;
+  // 開けた平らな所
+  const x = 300, z = 600, y = heightAt(G.w, x, z);
+  Object.assign(me, { x, z, y, yaw: Math.PI / 2, pitch: -0.05, vx: 0, vz: 0, spawnProt: 0 });
+  me.inv.mel = mel;
+  return { G, S, me, foe, mate, x, z };
+}
+// 相手を目の前 d m に（向き: 相手の yaw。PI/2 で自分と同じ向き＝背中を見せる）
+function place(G, b, me, d, yaw) { b.alive = true; b.dead = false; b.down = false; b.hp = 100; b.x = me.x + d; b.z = me.z; b.y = heightAt(G.w, b.x, b.z); b.yaw = yaw; b.vx = b.vz = 0; b.spawnProt = 0; b.stun = 0; b.st = 0; }
+const swing = (G, me, n, o = {}) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(G, { [me.id]: idle(me, o) })); return ev; };
+
+test('近接（単押し）: 銃を持ったまま近接のボタンを短く押すと、近接武器で 1 回振って元の銃へ戻る（持ち替えない）', () => {
+  const { G, S, me } = setup();
+  eq(me.ws.slot, 0, '主武器');
+  const ev = swing(G, me, 1, { act: [{ a: 'melee' }] });
+  ok(me.melee && me.melee.k === 'knife' && me.melee.quick, '振った');
+  ok(ev.some(e => e.e === 'melee' && e.k === 'knife' && e.quick), '振った出来事');
+  swing(G, me, Math.ceil((MELEE_W.knife.dur + 0.2) * 60));
+  ok(!me.melee && me.ws.slot === 0, '銃に戻った');
+});
+
+test('近接（長押し）: 近接武器を構える（振らない）。構えている間は撃つボタンで振り、走るのが少し速い。主武器のボタンで銃に戻る', () => {
+  const { G, S, me } = setup();
+  const v0 = maxSpeed(S, me, idle(me, { sprint: true }));
+  swing(G, me, 1, { act: [{ a: 'melee', hold: true }] });
+  ok(!me.melee, '長押しでは振らない');
+  swing(G, me, 60);
+  eq(me.ws.slot, MELEE_SLOT, '近接武器を構えた');
+  me.sprint = true; me.sprT = 0;
+  const v1 = maxSpeed(S, me, idle(me, { sprint: true })); me.sprint = false;
+  ok(v1 > v0 * 1.0, `ナイフは走るのが速い ${v0.toFixed(2)} → ${v1.toFixed(2)}`);
+  const ev = swing(G, me, 1, { fire: true });
+  ok(me.melee && !me.melee.quick && ev.some(e => e.e === 'melee'), '撃つボタンで振る');
+  swing(G, me, 40);
+  swing(G, me, 1, { act: [{ a: 'switch', slot: 0 }] }); swing(G, me, 60);
+  eq(me.ws.slot, 0, '主武器に戻る');
+});
+
+test('近接の傷: ナイフは前から 2 回で倒れ（55）、後ろからと伏せた相手は 1 回（テイクダウン）。戦斧は前から 1 回。味方は傷つけない', () => {
+  for (const [mel, front] of [['knife', 2], ['machete', 2], ['tomahawk', 2], ['shovel', 2], ['axe', 1]]) {
+    const { G, S, me, foe } = setup(mel);
+    place(G, foe, me, 1.0, -Math.PI / 2); // 向かい合う
+    let n = 0;
+    for (; n < 4 && foe.alive && !foe.down; n++) { swing(G, me, 1, { act: [{ a: 'melee' }] }); swing(G, me, Math.ceil((MELEE_W[mel].dur + 0.2) * 60)); place2(foe, me); }
+    eq(n, front, `${MELEE_W[mel].name} は前から ${front} 回`);
+  }
+  // 後ろから
+  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.0, Math.PI / 2); const ev = swing(G, me, 1, { act: [{ a: 'melee' }] }).concat(swing(G, me, 30));
+    ok(!foe.alive || foe.down, '後ろからは 1 回'); ok(ev.some(e => e.e === 'meleehit' && e.k === 'take'), 'テイクダウン'); }
+  // 伏せた相手（足元を狙う）
+  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.1, -Math.PI / 2); foe.st = 2; foe.stance = 2; me.pitch = -0.75; swing(G, me, 1, { act: [{ a: 'melee' }], pitch: -0.75 }); swing(G, me, 30, { pitch: -0.75, }); ok(!foe.alive || foe.down, '伏せた相手は 1 回'); }
+  // 味方
+  { const { G, S, me, mate } = setup('axe'); place(G, mate, me, 1.0, -Math.PI / 2); swing(G, me, 1, { act: [{ a: 'melee' }] }); swing(G, me, 70); ok(mate.alive && mate.hp === 100, '味方は傷つけない'); }
+  function place2(b, me) { if (b.alive && !b.down) { b.x = me.x + 1.0; b.z = me.z; b.vx = b.vz = 0; b.yaw = -Math.PI / 2; } }
+});
+
+test('近接の壁: 戦斧は板・石膏の壁を 2 回で、トマホークとシャベルは 4 回で叩き破る。ナイフは破れない。コンクリートは刃物では割れない', () => {
+  const G0 = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false }); step(G0, {});
+  const w = G0.w;
+  const wall = w.boxes.find(b => b.alive && b.kind === 'wall' && (b.mat === 4 || b.mat === 2 || b.mat === 3) && (b.x1 - b.x0) < 0.4 && (b.z1 - b.z0) > 2.5 && (b.y1 - b.y0) > 2.4 && b.y0 < heightAt(w, b.x0, (b.z0 + b.z1) / 2) + 0.5);
+  ok(wall, '薄い壁');
+  for (const [mel, need] of [['axe', 2], ['tomahawk', 4], ['knife', 99]]) {
+    const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false }); step(G, {});
+    const S = G.S, me = S.actors[0], b = G.w.boxes[wall.id], zc = (b.z0 + b.z1) / 2;
+    me.inv.mel = mel;
+    const x = b.x0 - 0.9;
+    Object.assign(me, { x, z: zc, y: heightAt(G.w, x, zc), yaw: Math.PI / 2, pitch: 0, vx: 0, vz: 0 });
+    let n = 0, broke = false;
+    for (; n < 6 && !broke; n++) {
+      const ev = []; ev.push(...step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }], yaw: Math.PI / 2, pitch: 0 }) }));
+      for (let i = 0; i < Math.ceil((MELEE_W[mel].dur + 0.2) * 60); i++) ev.push(...step(G, { [me.id]: idle(me, { yaw: Math.PI / 2, pitch: 0 }) }));
+      me.x = x; me.z = zc;
+      if (ev.some(e => e.e === 'carve')) broke = true;
+    }
+    if (need < 99) ok(n === need, `${MELEE_W[mel].name} は ${need} 回で破る（${n} 回・ham ${b.ham}・mat ${b.mat}）`); else ok(!broke, 'ナイフは破れない');
+  }
+  ok(GEAR.hammer.soft === 2, '大ハンマーと同じ回数の基準');
 });
 
 @@@@ FILE tests/unit/war_mines.test.mjs text 6415
