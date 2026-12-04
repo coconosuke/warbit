@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-04T01:57:49.701Z）
+HARD ENTRY ソース一式（2026-12-04T02:14:59.376Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 225465
+@@@@ FILE DESIGN.md text 227618
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -538,6 +538,11 @@ HARD ENTRY ソース一式（2026-12-04T01:57:49.701Z）
   - 運転の操作（03:30「地上の乗り物と船はジョイスティックと、左右矢印・上下矢印の四つのボタンの 2 タイプ選べるように」）: 設定の「乗り物の運転（地上・水上）」で スティック／矢印ボタン。矢印の時は運転席で、左の ←→ でハンドル、右の ↑ でアクセル・↓ でブレーキと後ろへ（スティックは出ない。左側に触れると見回し）。矢印は「地上・運転」の HUD で動かせる。空の乗り物は対象外
   - C4 を乗り物に貼る（03:40）: 投げた C4 は車体に貼りつき、車といっしょに動く（起爆すると C4 1 個 760 の傷）。手榴弾なども車をすり抜けず跳ね返る（前は投げ物が車を通り抜けていた）
   - 重さ（10:01「ボタンとカメラ操作の反応が悪くなった」）: 画面の外（後ろ・横の外）の乗り物は描かない
+- 12-04 WAR BIT 0.1.89（乗り越えの作り替え・車の上に乗る。03:40「乗り越えは特定のオブジェクトのみではなく、乗り越えボタンが押された時点で乗り越えに必要な高さに体が入っていたら。ジャンプしてからなら届いたり、乗り物に乗ってからなら届いたり。乗り物にも乗り越えボタンやジャンプボタンで乗れるように」）:
+  - 乗り越えは押した時の体の高さから調べる（宙でもよい）。跳んでいる間に押すと、跳んだ高さの分（最高 0.66m）だけ高い所まで届く。地面からは 1.45m まで、跳んでからは約 2.1m まで
+  - 乗り物の車体も、乗り越え・跳んで乗る物になる（当たりの箱の上の面に立てる）。Humvee のボンネット（1.25m）は地面から乗り越えで、屋根（1.92m）はボンネットの上から跳んで乗り越えで。装甲車の後ろの上（2m）は地面からは届かず、跳んでからなら届く（横は砲塔の横の細い所しかなく、人は立てない）
+  - 車の上に立つと、車が動いた分・回った分だけいっしょに動く（見ている向きも回る）。車に押し出されたり、はねられたりしない。車の上を歩いて運転席の屋根などに当たると止まる（壁と同じ）。端から歩くと落ちる
+  - 重さ（10:01「ボタンとカメラ操作の反応が悪くなった」・10:44「歩兵の時に反応が悪かった」）: 人の物（actor）に、作ったあとから足す項目（乗り物の席・入力・息・目と当たりの形の覚えなど 20 余り）があり、人ごとに形がばらばら（7 種類）になって、エンジンの JavaScript が遅い道を通っていた（0.1.84 から乗り物の分が増えた）。初めから全部の項目を持たせて形を 1 つにした。大の試合（128 人）の 1 こまの計算が 1.59ms → 1.12ms（3 割減。0.1.80 の 1.25ms より速い）。乗り物の近くの升（8m）の表を作り、人ごとの車の当たりは近くの時だけ調べる
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -692,7 +697,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 224216
+@@@@ FILE src/app/game.js text 224437
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -866,6 +871,8 @@ export class Match {
       if (this.S.m && this.S.m.phase === 'end') break;
     }
     if (n === 4) this.acc = 0;
+    // 車の上に立っている間に車が回った分、見ている向きも回す（12-04 03:40。体は engine が回す）
+    if (this.p && this.p.rideTurn) { this.yaw += this.p.rideTurn; this.p.rideTurn = 0; }
     const tE = performance.now();
     // 描くのは「1ステップ前とこのステップの間」（こまの速さとエンジンの 60 回/秒 がずれても、動きがカクつかない）
     this._alpha = Math.max(0, Math.min(1, this.acc / step0));
@@ -5362,7 +5369,7 @@ export function gunKeys(snd) {
 }
 export { GUNS };
 
-@@@@ FILE src/engine/actor.js text 6817
+@@@@ FILE src/engine/actor.js text 7549
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
 import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
@@ -5433,6 +5440,11 @@ export function createActor(S, o) {
     stats: { k: 0, d: 0, a: 0, sh: 0, hi: 0, dmg: 0, arrest: 0, rescue: 0 },
     lastHit: null, dmgBy: {}, spawnProt: 0, dbno: 0, dbnoCount: 0, revivedT: 0,
     ai: o.ai || null, tag: o.tag || null, carry: null, spot: 0, seenBy: 0,
+    // 乗り物（12-04）: 初めから同じ形にしておく（途中で足すと人の物の形がばらばらになり、エンジン全体が遅くなった）
+    veh: null, seatK: 0, mountW: null, onVeh: null, onL: null, onYaw: 0, rideTurn: 0, vSteer: 0, runT: null, jumped: false, airTop: null, airT: 0, air: false,
+    // あとから付く物（入力・息・走り・二脚・光・目と当たりの形の覚え・弾のかすめ・這う・出血）も初めから
+    _inp: null, fat: 0, trigT: 9, _sprYaw: null, sprT: 0, bip: false, laser: null, _eyeA: null, _caps: null, _eye: null, _shieldF: null, _wr: null, _capT: -1, _eyeAT: -1, _eyeA2: null,
+    _whiz: 0, whizBy: null, whizT: null, crawlK: 0, bleedOut: 0,
   };
   if (!a.inv.w[0] && a.inv.w[1]) a.ws.slot = 1;
   if (!a.inv.w[0] && !a.inv.w[1]) a.ws.slot = -1;
@@ -8941,7 +8953,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.88';
+export const VERSION = '0.1.89';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -15137,7 +15149,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 37538
+@@@@ FILE src/engine/move.js text 40384
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
@@ -15152,6 +15164,27 @@ import { heightAt, raycast as wRaycast } from '../war/world.js';
 import { shatterNear } from '../war/destruct.js';
 import { DEP, wireAt, stepWire } from './deploy.js';
 import { DRAG } from './drag.js';
+import { vehTopAt, VT, vehPush, vehById, toLocal, vehToWorld } from '../war/vehicles.js';
+const _vq = [0, 0, 0];
+// 車の上に立っている人（12-04 03:40）: 車が動いた分だけ人も動く（前のステップの、車の中での場所を覚えておく）
+function rideVeh(S, w, a) {
+  if (a.onVeh == null) return;
+  const v = vehById(S, a.onVeh), L = a.onL; a.onVeh = null;
+  if (!v || !L) return;
+  vehToWorld(v, L[0], L[1], L[2], _vq);
+  a.x = _vq[0]; a.z = _vq[2]; if (_vq[1] > a.y) a.y = _vq[1];
+  // 車が回った分、向きも回る（自分の手元のカメラは game.js が合わせる）
+  const dy = Math.atan2(Math.sin(v.yaw - (a.onYaw ?? v.yaw)), Math.cos(v.yaw - (a.onYaw ?? v.yaw)));
+  if (Math.abs(dy) > 1e-6) { a.yaw += dy; a.rideTurn = (a.rideTurn || 0) + dy; }
+}
+// 足もと（大規模戦は車の上も）。VT.v に乗っている車
+function floorY(S, w, a, x, z, y) {
+  const g = standAt(w, x, z, y);
+  if (!S.war || !S.veh || !S.veh.length) { VT.v = null; return g; }
+  const gv = vehTopAt(S, x, z, y, 0.05);
+  if (gv > g) return gv;
+  VT.v = null; return g;
+}
 
 // 撃つのをやめてから、また走れるまで（秒。続けて撃つ間に銃が下がらないように）
 export const SPRINT_HOLD = 0.4;
@@ -15290,6 +15323,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   a.lean = Math.abs(ld) <= ls ? lw : a.lean + Math.sign(ld) * ls;
   // 乗り越え中
   if (a.vault) { stepVault(S, w, a, dt); a.stateT += dt; return; }
+  // 車の上: 車といっしょに動く
+  if (S.war) rideVeh(S, w, a);
   const air = a.air ? 1 : 0; // 飛び降りの最中（2階の高さの何もない所を落ちていく）
   // 速さ
   let mx = inp.mx || 0, mz = inp.mz || 0;
@@ -15366,13 +15401,16 @@ export function moveActor(S, w, a, inp, dt, ev) {
       }
       a.x += _po[0]; a.z += _po[1];
     }
+    // 車の体（足より高い所）は壁（車の上を歩いて運転席の屋根へ当たる・車の横へ歩いて当たる）
+    if (S.war && S.veh && S.veh.length && vehPush(S, a.x, a.z, a.y, a.y + h, RADIUS, _vq)) { a.x += _vq[0]; a.z += _vq[1]; }
   }
   // 開いている扉の板に体で当たって進もうとしたら、板は押されて回る（RoN と同じく、半開きの扉は体で押し開けられる）
   if (mag > 0.01) pushLeaves(S, w, a, dvx, dvz, dt);
   // 足元（家具の上にも立てる）。大規模戦: 上る段・坂の先で頭が天井（上の階の床・屋根の板）につかえるなら、そこへは進まない
   // （体が板にめり込むと、いちばん近い板の端＝建物の外へ押し出されるので）
-  let g = standAt(w, a.x, a.z, a.y);
-  if (w.war && g > a.y + 1e-4 && (a.x !== ox || a.z !== oz) && ceilAt(w, a.x, a.z, g) - g < h + 0.02) { a.x = ox; a.z = oz; a.vx = 0; a.vz = 0; g = standAt(w, a.x, a.z, a.y); }
+  let g = floorY(S, w, a, a.x, a.z, a.y);
+  if (w.war && g > a.y + 1e-4 && (a.x !== ox || a.z !== oz) && ceilAt(w, a.x, a.z, g) - g < h + 0.02) { a.x = ox; a.z = oz; a.vx = 0; a.vz = 0; g = floorY(S, w, a, a.x, a.z, a.y); }
+  const onV = VT.v;
   // 実際に動いた分で速さを直す（壁に沿って滑る）
   // 押し出された分で速くはならない（重なりを直した分が勢いにならないように）
   const mvx = (a.x - ox) / dt, mvz = (a.z - oz) / dt, sp0 = Math.hypot(a.vx, a.vz);
@@ -15397,6 +15435,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   else { a.y = g; a.vy = 0; a.airTop = null; a.air = false; }
   a.ground = a.y - g < 0.05;
   a.airT = a.ground ? 0 : (a.airT || 0) + dt;
+  // 車の上に立っている: 次のステップで車といっしょに動けるよう、車の中での場所を覚える
+  if (S.war && onV && a.ground && !a.veh) { a.onVeh = onV.id; a.onL = toLocal(onV, a.x, a.y, a.z, a.onL || [0, 0, 0]); a.onYaw = onV.yaw; }
   // 歩きの位相と足音
   const dist = Math.hypot(a.x - ox, a.z - oz);
   if (ev && S.deps && S.deps.length) stepWire(S, a, dist, ev);
@@ -15443,7 +15483,10 @@ function settle(S, w, a, dt) {
 // 3) 物の向こうに降りる所がある: 同じ高さの床（±0.5m）か、下の床（飛び降り。宙で体が入り、下に立てる所がある）
 // 4) 向こうに降りる所がなければ、物の上面に乗る（かがんだ体が入る広さと天井の高さがあれば）
 const _vp = { top: 0, far: 0, x1: 0, z1: 0, y1: 0, drop: 0, onto: 0, crouch: 0, gk: -1, sx: 0, sz: 0, dur: 0 };
-function freeAt(S, w, x, z, y0, y1, r, mode) { pushOut(w, x, z, y0, y1, r, S.doors, -1, _pv, mode); return !_pv[2]; }
+// 体が入るか（大規模戦は車の体も物として見る。12-04 03:40: 車も乗り越え・跳んで乗れる）
+function freeAt(S, w, x, z, y0, y1, r, mode) { pushOut(w, x, z, y0, y1, r, S.doors, -1, _pv, mode); if (_pv[2]) return false; return !(S.war && S.veh && S.veh.length && vehPush(S, x, z, y0 - STEP, y1, r, _vq)); } // y0 は帯の下（段差込み）。vehPush は足の高さを受けて段差を足す
+// 上に立てる面（大規模戦は車の上面も）
+function sAt(S, w, x, z, y) { const g = standAt(w, x, z, y); if (!S.war || !S.veh || !S.veh.length) return g; return Math.max(g, vehTopAt(S, x, z, y)); }
 // 越える体の帯が、高い壁・フェンスの「上」を通るか（窓のように上に壁が残っていれば、開いた所を通るのでよい）
 function overTall(w, x, z, yb) {
   if (w.war) return false;
@@ -15489,10 +15532,10 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   //  （11-26 22:40: ジャンプで上に乗りたい時でも向こうへ越えてしまう。本家も跳んで届く高さは跳んで乗る）
   if (w.war && top <= VAULT.hop && !o.noHop) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
-      const x = sx + fx * d, z = sz + fz * d, g = standAt(w, x, z, y + top - STEP + 0.04);
+      const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
       const xd = sx + fx * (d + 0.5), zd = sz + fz * (d + 0.5);
-      if (Math.abs(standAt(w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い（塀・柵）: 越える
+      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い（塀・柵）: 越える
       if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
       far = d; y1 = g; onto = 1; hop = 1; ox = x; oz = z;
       break;
@@ -15511,7 +15554,7 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
       continue;
     }
     // 下へ飛び降りる: 下の床か、下にある物（車の屋根など）の上に降りる
-    const gd = standAt(w, x, z, y - 0.5 - STEP);
+    const gd = sAt(S, w, x, z, y - 0.5 - STEP);
     if (gd > -50 && gd < y - 0.5 && freeAt(S, w, x, z, y + 0.08, y + 1.2, RADIUS, 7) && freeAt(S, w, x, z, gd + STEP, gd + 1.1, RADIUS, 6)) {
       far = d; y1 = y + 0.05; drop = y1 - gd; break; // 飛び降り: 宙に出て、あとは落ちる
     }
@@ -15520,13 +15563,13 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   if (far < 0) {
     for (let d = d0 + 0.22; d <= d0 + VAULT.onto + 1e-6 && d < blocked - 0.05; d += 0.08) {
       let x = sx + fx * d, z = sz + fz * d;
-      const g = standAt(w, x, z, y + top - STEP + 0.04);
+      const g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
       if (ceilAt(w, x, z, g) - g < 1.25) continue;
       if (!freeAt(S, w, x, z, g + STEP, g + 1.2, RADIUS, 6)) {
         // 壁ぎわの小さな台（ナイトテーブル・テレビ台）: 壁から押し出された所がまだ上面なら、そこに乗る
         const px = x + _pv[0], pz = z + _pv[1];
-        if (Math.hypot(_pv[0], _pv[1]) > 0.14 || Math.abs(standAt(w, px, pz, g - STEP + 0.04) - g) > 0.02 || !freeAt(S, w, px, pz, g + STEP, g + 1.2, RADIUS, 6)) continue;
+        if (Math.hypot(_pv[0], _pv[1]) > 0.14 || Math.abs(sAt(S, w, px, pz, g - STEP + 0.04) - g) > 0.02 || !freeAt(S, w, px, pz, g + STEP, g + 1.2, RADIUS, 6)) continue;
         x = px; z = pz;
       }
       const room = ceilAt(w, x, z, g) - g;
@@ -15558,7 +15601,10 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
 const VLAT = [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45], VYAW = [0, 0.3, -0.3];
 // o.noHop: 乗り越えだけ（跳んで乗らない）。o.hopOnly: 跳んで乗る時だけ（ジャンプのボタン）
 export function vaultPlan(S, w, a, out = _vp, o = {}) {
-  if (a.vault || a.st > 1.2 || a.down || a.comply || a.cuffed || !a.ground || a.air || a.isDrone || a.dead) return null;
+  // 12-04 03:40「乗り越えは特定の物だけでなく、押した時に乗り越えに要る高さに体が入っていれば。跳んでからなら届く」:
+  //  大規模戦は宙（跳んだ・落ちている）でも、その時の体の高さから調べる（跳ぶと 0.66m 高い所まで届く）
+  if (a.vault || a.st > 1.2 || a.down || a.comply || a.cuffed || a.isDrone || a.dead) return null;
+  if ((!a.ground || a.air) && !(S.war && !a.drag && (a.vy || 0) > -6)) return null;
   for (const dy of VYAW) {
     const yaw = a.yaw + dy, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
     for (const lat of dy ? [0] : VLAT) {
@@ -15581,6 +15627,9 @@ export function tryVault(S, w, a, ev, o = {}) {
   const p = vaultPlan(S, w, a, _vp, o);
   if (!p) return false;
   a.vault = { t: 0, dur: p.dur, x0: a.x, z0: a.z, sx: p.sx, sz: p.sz, y0: a.y, x1: p.x1, z1: p.z1, top: p.top, y1: p.y1, drop: p.drop > 0 ? 1 : 0, onto: p.onto, crouch: p.crouch, pre: p.gk >= 0 ? VAULT.smash : 0, hop: p.hop || 0 };
+  // 宙から乗り越えた: 落ちるのをやめる（着地の傷はない）
+  if (a.air || !a.ground) { a.vy = 0; a.air = false; a.airTop = null; a.jumped = false; a.ground = true; }
+  a.onVeh = null;
   if (p.hop && ev) ev.push({ e: 'jump', id: a.id, f: floorOf(w, a).step });
   else if (ev && w.war && !S.predict) ev.push({ e: 'vault', id: a.id, x: a.x, y: a.y, z: a.z });
   a.vx = a.vz = 0; a.sprint = false;
@@ -36378,7 +36427,7 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 55541
+@@@@ FILE src/war/vehicles.js text 59526
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。BattleBit の地上の乗り物（research/WARBIT.md の 89）
 //  第 1 段: 武器のない四輪の車。US は HUMVEE・RU はガスタイガー（本家の wiki: どちらも 6 席・後ろの 2 席は荷台で後ろ向き）
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
@@ -36672,6 +36721,66 @@ export function spawnVehicles(S, w) {
   }
 }
 
+// ---- 車の上に立つ（12-04 03:40「乗り物にも乗り越えボタンやジャンプボタンで乗れるように」）
+//  車の上面: 当たりの箱（hull）の上の面。人の足の高さ y から段差（0.36m）までの、いちばん高い面。VT.v にその車
+export const VT = { v: null };
+const _tl = [0, 0, 0], _tw = [0, 0, 0];
+// 車の近くの升（8m）の表（毎ステップ作り直す）。人ごとの車の当たりは、この升に入っている時だけ調べる（重さ対策）
+const VG = 8, vgKey = (x, z) => Math.floor(x / VG) * 8192 + Math.floor(z / VG);
+export function vehGrid(S) {
+  const g = S._vg || (S._vg = new Set()); g.clear();
+  for (const v of S.veh || []) { const R = VEH[v.type].L / 2 + 2; for (let x = v.x - R; x <= v.x + R + VG; x += VG) for (let z = v.z - R; z <= v.z + R + VG; z += VG) g.add(vgKey(Math.min(x, v.x + R), Math.min(z, v.z + R))); }
+}
+export const nearVeh = (S, x, z) => !!(S._vg && S._vg.size && S._vg.has(vgKey(x, z)));
+export function vehTopAt(S, x, z, y, r = 0) {
+  let best = -Infinity; VT.v = null;
+  if (!S.veh || !nearVeh(S, x, z)) return best;
+  for (const v of S.veh) {
+    const D = VEH[v.type];
+    if (Math.abs(x - v.x) > D.L / 2 + 1 || Math.abs(z - v.z) > D.L / 2 + 1) continue;
+    toLocal(v, x, v.y, z, _tl);
+    for (const b of D.hull) {
+      if (_tl[0] < b[0] - r || _tl[0] > b[3] + r || _tl[2] < b[2] - r || _tl[2] > b[5] + r) continue;
+      vehToWorld(v, Math.max(b[0], Math.min(b[3], _tl[0])), b[4], Math.max(b[2], Math.min(b[5], _tl[2])), _tw);
+      if (_tw[1] <= y + 0.38 && _tw[1] > best) { best = _tw[1]; VT.v = v; }
+    }
+  }
+  return best;
+}
+// 人の体（円 r・高さ y0〜y1）が車の当たりの箱に入っているか。入っていれば押し出す向き（世界）を out に入れて true
+//  （乗り越えの見通し・車の上を歩く時の壁）。足もとの段差（0.36m）より低い箱は見ない
+export function vehPush(S, x, z, y0, y1, r, out) {
+  out[0] = 0; out[1] = 0; out[2] = 0;
+  if (!S.veh || !nearVeh(S, x, z)) return false;
+  let px = x, pz = z, hit = 0;
+  for (const v of S.veh) {
+    const D = VEH[v.type];
+    if (Math.abs(px - v.x) > D.L / 2 + r + 0.5 || Math.abs(pz - v.z) > D.L / 2 + r + 0.5) continue;
+    for (const b of D.hull) {
+      // 箱の上下（世界。傾きは小さいので真ん中の高さで見る）
+      vehToWorld(v, (b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2, _tw); const by0 = _tw[1];
+      vehToWorld(v, (b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2, _tw); const by1 = _tw[1];
+      if (by1 <= y0 + 0.36 || by0 >= y1) continue;
+      toLocal(v, px, v.y, pz, _tl);
+      const cx = Math.max(b[0], Math.min(b[3], _tl[0])), cz = Math.max(b[2], Math.min(b[5], _tl[2]));
+      let dx = _tl[0] - cx, dz = _tl[2] - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      let lx, lz;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; lx = dx * k; lz = dz * k; }
+      else {
+        // 中: いちばん近い辺から外へ
+        const e = [_tl[0] - b[0], b[3] - _tl[0], _tl[2] - b[2], b[5] - _tl[2]], m = Math.min(...e);
+        lx = m === e[0] ? -(e[0] + r) : m === e[1] ? e[1] + r : 0; lz = m === e[2] ? -(e[2] + r) : m === e[3] ? e[3] + r : 0;
+      }
+      // ローカル（+x 左・+z 前）→ 世界
+      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+      px += fz * lx + fx * lz; pz += -fx * lx + fz * lz; hit = 1;
+    }
+  }
+  out[0] = px - x; out[1] = pz - z; out[2] = hit;
+  return !!hit;
+}
+
 // ---- 乗る・降りる・席を替える
 // 乗れる車: 2.2m 以内（車体の四角からの距離）・同じ側か、だれも乗っていない敵の車（奪う。12-04 03:50「鹵獲」）・壊れていない・ゆっくり（4m/s まで）
 const canBoard = (v, a) => v.team === a.team || v.seats.every(q => q == null);
@@ -36800,6 +36909,7 @@ export function stepVehicles(S, w, dt, ev) {
   }
   for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; a.mountW = null; }
   for (const v of S.veh) stepOne(S, w, v, dt, ev);
+  vehGrid(S);
   // 車どうし
   for (let i = 0; i < S.veh.length; i++) for (let j = i + 1; j < S.veh.length; j++) bump(S, S.veh[i], S.veh[j], ev);
   // 人とぶつかる（はねる・押しのける）
@@ -36976,12 +37086,14 @@ function pushPeople(S, w, v, dt, ev) {
   const R = 0.32, hw = D.W / 2 + R, hl = D.L / 2 + R;
   const drv = v.seats[0] != null ? S.byId[v.seats[0]] : null;
   for (const a of S.actors) {
-    if (a.veh || a.isDrone || !a.alive) continue;
+    if (a.veh || a.isDrone || !a.alive || a.onVeh === v.id || a.vault) continue; // 車の上に立っている人・乗り越えている人は押さない
     const dx = a.x - v.x, dz = a.z - v.z;
     if (dx * dx + dz * dz > (hl + 1) * (hl + 1)) continue;
     if (a.y > v.y + D.H - 0.1 || a.y + 1.6 < v.y + 0.25) continue;
     const ax = dx * lx + dz * lz, az = dx * fx + dz * fz;
     if (Math.abs(ax) >= hw || Math.abs(az) >= hl) continue;
+    // 足が車の上面（その場所のいちばん高い箱の上）の近くより上: 車の上に乗っている・乗りかけ（押さない）
+    { let top = -1; for (const b of D.hull) if (ax >= b[0] - R && ax <= b[3] + R && az >= b[2] - R && az <= b[5] + R) top = Math.max(top, b[4]); if (top > 0 && a.y >= v.y + top - 0.3) continue; }
     const sp = Math.abs(v.spd), ahead = az * Math.sign(v.spd || 1) > D.L / 2 - 0.7;
     // はねる（敵だけ。味方は押しのける）。同じ人へは 0.5 秒に 1 回
     if (!v.dead && sp > RUN_OVER.v && ahead && a.alive && (a.runT == null || S.t - a.runT > 30)) {
@@ -44515,7 +44627,7 @@ test('構えを変えると音の知らせが 1 回だけ出る（立つ→伏�
   ok(evs[0].pose === 2 && evs[1].pose === 1, `順番 ${evs.map(e => e.pose).join(',')}`);
 });
 
-@@@@ FILE tests/unit/war_vehicles.test.mjs text 45035
+@@@@ FILE tests/unit/war_vehicles.test.mjs text 48763
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）第 1 段: HUMVEE・ガスタイガー（BattleBit と同じ 6 席・後ろ 2 席は荷台で後ろ向き）
 //  置き場・乗る・運転（加速・曲がる・ブレーキ・壁）・席・降りる・弾と爆発・壊れて出直し・はねる・座った体
 import { test, ok, eq } from '../lib/t.mjs';
@@ -44527,6 +44639,7 @@ import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, co
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
+import { vaultPlan } from '../../src/engine/move.js';
 import { poseInput, eyeOf } from '../../src/engine/combat.js';
 
 const DEG = 180 / Math.PI;
@@ -45083,6 +45196,49 @@ test('C4 を乗り物に貼る（03:40）: 投げた C4 は車体に貼りつき
   let bounced = false;
   for (let i = 0; i < 60; i++) { const ev = step(G, { [me.id]: idle(me) }); if (ev.some(e => e.e === 'bounce' && e.n === g.id)) bounced = true; }
   ok(bounced && g.x < car2.x + 1.2, '車に当たって跳ね返る ' + (g.x - car2.x).toFixed(1));
+});
+
+test('車の上に乗る（03:40）: 乗り越えのボタンでボンネットへ、跳んでから乗り越えで屋根へ。上に立つと車といっしょに動き、押し出されない。装甲車の後ろの上（2m）は地面からは届かず、跳んでからなら届く', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], mate = S.actors.find(b => b !== me && b.team === me.team);
+  for (const b of S.actors) if (b !== me && b !== mate) { b.alive = false; b.dead = true; }
+  const car = S.veh.find(q => q.team === me.team && q.type === (me.team === 0 ? 'humvee' : 'tigr')), D = VEH[car.type];
+  const apc = S.veh.find(q => q.team === me.team && VEH[q.type].apc);
+  for (const q of S.veh) if (q !== car && q !== apc) q.z += 80;
+  apc.x = car.x; apc.z = car.z + 30; apc.y = heightAt(G.w, apc.x, apc.z); apc.wh = null;
+  const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+  me.x = car.x + fx * (D.L / 2 + 0.6); me.z = car.z + fz * (D.L / 2 + 0.6); me.y = heightAt(G.w, me.x, me.z); me.yaw = car.yaw + Math.PI;
+  run(G, 10, () => ({ [me.id]: idle(me) }));
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vault', jump: 1 }] }) });
+  ok(me.vault && me.vault.onto, 'ボンネットへ乗り越える');
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(me.y - car.y > 1.1 && me.onVeh === car.id, '車の上に立つ ' + (me.y - car.y).toFixed(2));
+  // 仲間が運転して走る
+  putBy(G, mate, car, 2.6); step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehIn', id: car.id }] }), [me.id]: idle(me) });
+  const x0 = car.x, z0 = car.z, rx = me.x - car.x, rz = me.z - car.z;
+  run(G, 150, () => ({ [mate.id]: idle(mate, { mz: 0.6 }), [me.id]: idle(me) }));
+  ok(Math.hypot(car.x - x0, car.z - z0) > 6, '車が走った ' + Math.hypot(car.x - x0, car.z - z0).toFixed(1));
+  ok(Math.hypot(me.x - car.x - rx, me.z - car.z - rz) < 0.4 && me.y - car.y > 1.1, 'いっしょに動く（上に残る）');
+  ok(me.alive && me.hp === me.maxHp, 'はねられない');
+  run(G, 60, () => ({ [mate.id]: idle(mate), [me.id]: idle(me) }));
+  // 屋根へ: 跳んでから乗り越え
+  step(G, { [me.id]: idle(me, { act: [{ a: 'jump' }] }) });
+  let got = false; for (let i = 0; i < 30 && !got; i++) { step(G, { [me.id]: idle(me, { act: i === 8 ? [{ a: 'vault', jump: 1 }] : null }) }); if (me.vault) got = true; }
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(Math.abs(me.y - car.y - D.H) < 0.12, '屋根の上 ' + (me.y - car.y).toFixed(2));
+  // 装甲車の横: 地面からは届かず、跳んでからなら上に乗れる
+  step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehOut' }] }) });
+  // 後ろから（横は砲塔の横の細い所しかなく、人は立てない）
+  const bx = -Math.sin(apc.yaw), bz = -Math.cos(apc.yaw), A = VEH[apc.type];
+  me.x = apc.x + bx * (A.L / 2 + 0.55); me.z = apc.z + bz * (A.L / 2 + 0.55); me.y = heightAt(G.w, me.x, me.z); me.yaw = Math.atan2(apc.x - me.x, apc.z - me.z); me.onVeh = null; me.vy = 0; me.air = false;
+  run(G, 20, () => ({ [me.id]: idle(me) }));
+  ok(!vaultPlan(S, G.w, me, {}, {}), '地面からは届かない');
+  step(G, { [me.id]: idle(me, { act: [{ a: 'jump' }] }) });
+  got = false; for (let i = 0; i < 30 && !got; i++) { step(G, { [me.id]: idle(me, { act: i >= 6 && i <= 12 ? [{ a: 'vault', jump: 1 }] : null }) }); if (me.vault) got = true; }
+  ok(got, '跳んでからなら届く');
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(me.y - apc.y > 1.9, '装甲車の上 ' + (me.y - apc.y).toFixed(2));
 });
 
 @@@@ FILE tests/unit/war_vision.test.mjs text 4188
