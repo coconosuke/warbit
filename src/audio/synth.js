@@ -148,6 +148,10 @@ const CB = {
   c50: { b: 0.18, br: 6400, tau: 0.02, boom: [104, 40, 0.26, 1.35], crack: true, tail: 0.42, sat: 2.1, ref: 6, vol: 1.1, far: 'b', sup: 'b' },
   // 12.7×99（M2）・12.7×108（コルド）: いちばん低く重い。遠くまで届く
   c50b: { b: 0.24, br: 6000, tau: 0.026, boom: [78, 30, 0.38, 1.7], crack: true, tail: 0.65, sat: 2.3, ref: 24, vol: 1.3, far: 'b', sup: 'b' },
+  // 機関砲（25mm・30mm）: 低い「ドン」が長く、空気を押す
+  c25: { b: 0.3, br: 5000, tau: 0.034, boom: [60, 24, 0.5, 2.1], crack: true, tail: 0.85, sat: 2.4, ref: 32, vol: 1.45, far: 'b', sup: 'b' },
+  // 戦車の主砲: いちばん大きく低い。長く響く
+  c120: { b: 0.4, br: 4000, tau: 0.05, boom: [42, 18, 0.8, 2.6], crack: true, tail: 1.4, sat: 2.6, ref: 60, vol: 1.6, far: 'b', sup: 'b' },
   c12: { b: 0.2, br: 5200, tau: 0.022, boom: [95, 38, 0.3, 1.4], crack: false, tail: 0.45, sat: 2.2, ref: 18, vol: 1.1, far: 's', sup: 'p' },
 };
 // [口径, 銃身（インチ）, 銃口（fh フラッシュハイダー・brake ブレーキ・comp コンペンセイター・boost ブースター・none）, 作動, ブルパップ]
@@ -155,7 +159,7 @@ const WP = {
   mk18: ['c556', 10.3, 'fh', 'di'], m4a1: ['c556', 14.5, 'fh', 'di'], hk416: ['c556', 14.5, 'fh', 'piston'], g36c: ['c556', 9, 'fh', 'piston'],
   scarl: ['c556', 10, 'fh', 'piston'], mcx: ['c556', 9, 'fh', 'piston'], aug: ['c556', 16, 'fh', 'piston', 1], tavor: ['c556', 13, 'fh', 'piston', 1],
   mini14: ['c556', 18.5, 'fh', 'battle'], m249: ['c556', 18, 'fh', 'belt'],
-  m2hb: ['c50b', 45, 'none', 'belt'], kord: ['c50b', 39, 'brake', 'belt'],
+  m2hb: ['c50b', 45, 'none', 'belt'], kord: ['c50b', 39, 'brake', 'belt'], m242: ['c25', 80, 'none', 'belt'], kpb30: ['c25', 95, 'brake', 'belt'], m68: ['c120', 200, 'none', 'bolt'], t125: ['c120', 236, 'none', 'bolt'],
   sa58: ['c76251', 11, 'brake', 'battle'], scarh: ['c76251', 13, 'fh', 'piston'], hk417: ['c76251', 16, 'fh', 'piston'], g3: ['c76251', 17.7, 'fh', 'roller'], at308: ['c76251', 26, 'brake', 'bolt'],
   akm: ['c76239', 16.3, 'comp', 'ak'], rpk: ['c76239', 23.2, 'comp', 'ak'], sks: ['c76239', 20, 'none', 'battle'], vz58: ['c76239', 15.4, 'fh', 'battle'],
   aks74u: ['c545', 8.1, 'boost', 'ak'],

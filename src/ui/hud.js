@@ -59,6 +59,8 @@ export class Hud {
     this.info.seats = el('div', 'hud-seats'); this.seatsEl = this.info.seats;
     for (const [id, e] of Object.entries(this.info)) { e.dataset.info = id; r.appendChild(e); }
     // 中央の物
+    // 戦車の照準（砲手がのぞいた時・車長が 3 倍にした時）: 細い十字と距離の目盛り
+    this.tsight = el('div', 'hud-tsight', '<i class="h"></i><i class="v"></i><i class="m m1"></i><i class="m m2"></i><i class="m m3"></i>'); r.appendChild(this.tsight);
     this.cross = el('div', 'hud-cross', '<i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i>'); r.appendChild(this.cross);
     this.reticle = el('div', 'hud-reticle'); r.appendChild(this.reticle);
     // 息の残り（息止めの間と、戻るまで。構えているときだけ）
@@ -499,25 +501,33 @@ export class Hud {
       }
       // 乗り物（12-04）: 乗る・降りるのボタンと席のボタン。乗っている間は、席に合わせて歩く・撃つボタンを隠す
       {
-        const V = v.veh, vk = V ? V.state + '|' + V.lb + '|' + (V.view || '') : '';
+        const V = v.veh, vk = V ? V.state + '|' + V.lb + '|' + (V.view || '') + '|' + (V.th ? 1 : 0) : '';
         if (this.cache.veh !== vk) {
           this.cache.veh = vk;
           if (this.btn.veh) { this.btn.veh.classList.toggle('na', !V || !V.state); const lb = this.btn.veh.querySelector('.lb'); if (lb) lb.textContent = V ? V.lb : ''; }
-          if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || V.view !== 'third'); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? '視点' : ''; }
+          // 視点のボタン: 中の席は車の外から・自分の目の切り替え。戦車の車長は熱線の像の切り替え
+          if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || (V.view !== 'third' && V.view !== 'cmdr')); this.btn.view.classList.toggle('on', !!(V && V.th)); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? (V.view === 'cmdr' ? '熱線' : '視点') : ''; }
         }
-        const rk = V && V.state === 'in' ? V.view : '';
+        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') : '';
         const pk = V && V.state === 'in' ? V.prof : null;
         if (this.vehProf !== pk) { this.vehProf = pk; if (!this.editing) this.layout(); }
-        if (this.cache.vehRoot !== rk) { this.cache.vehRoot = rk; this.root.classList.toggle('inveh', rk === 'third'); this.root.classList.toggle('openveh', rk === 'arms' || rk === 'gun'); this.root.classList.toggle('gunveh', rk === 'gun'); }
+        if (this.cache.vehRoot !== rk) {
+          this.cache.vehRoot = rk; const vw = V && V.state === 'in' ? V.view : '';
+          this.root.classList.toggle('inveh', vw === 'third' || vw === 'tgun' || vw === 'cmdr'); this.root.classList.toggle('tgunveh', vw === 'tgun'); this.root.classList.toggle('openveh', vw === 'arms' || vw === 'gun'); this.root.classList.toggle('gunveh', vw === 'gun');
+          // 戦車: 砲手は弾の切り替えと照準のぞき、車長はのぞき（3 倍）と熱線と印。のぞいている間は照準の絵
+          this.root.classList.toggle('tankveh', vw === 'tgun' && !!V.tank); this.root.classList.toggle('cmdrveh', vw === 'cmdr');
+          this.root.classList.toggle('sightveh', !!(V && (V.sight || V.zoom)));
+        }
         const on = !!(V && V.state === 'in');
         if (this.cache.vehOn !== on) { this.cache.vehOn = on; this.vehEl.classList.toggle('on', on); }
         if (on) {
-          const t = V.name + '|' + V.seat + '|' + V.kmh + '|' + Math.round(V.hp * 100) + '|' + (V.heat == null ? '' : Math.round(V.heat * 20) + (V.hot ? 'h' : ''));
+          const t = V.name + '|' + V.seat + '|' + V.kmh + '|' + Math.round(V.hp * 100) + '|' + (V.heat == null ? '' : Math.round(V.heat * 20) + (V.hot ? 'h' : '')) + V.view + '|' + (V.ammo || '') + (V.mode || '');
           if (this.cache.vehT !== t) {
             this.cache.vehT = t;
             this.vehEl.querySelector('.nm b').textContent = V.name; this.vehEl.querySelector('.nm span').textContent = V.seat;
             // 銃座: 速さの代わりに銃の熱（焼けて止まっている間は「冷却中」）
-            this.vehEl.querySelector('.sp').textContent = V.heat != null ? (V.hot ? `${V.gunName} 冷却中` : `${V.gunName} 熱 ${Math.round(V.heat * 100)}%`) : V.kmh + ' km/h';
+            const gt = V.ammo ? `${V.gunName} ${V.ammo}` : V.heat != null ? (V.hot ? `${V.gunName} 冷却中` : `${V.gunName} 熱 ${Math.round(V.heat * 100)}%`) : '';
+            this.vehEl.querySelector('.sp').textContent = V.view === 'tgun' && !V.tank ? `${V.kmh} km/h ・ ${gt}` : gt || V.kmh + ' km/h';
             this.vehEl.classList.toggle('hot', !!V.hot);
             const bi = this.vehEl.querySelector('.bar i'); bi.style.width = Math.round(V.hp * 100) + '%'; bi.classList.toggle('low', V.hp < 0.35);
           }

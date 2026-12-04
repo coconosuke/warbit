@@ -311,6 +311,11 @@ function rideThink(S, w, a, inp, ctx, sk, dt) {
   if (tgt && (!tgt.alive || tgt.down || S.t - (ai.seenT ?? -1e9) >= SEC(S, 3))) { ai.tgt = null; tgt = null; }
   if (!tgt) { inp.yaw = a.yaw; inp.pitch = a.pitch * 0.95; return inp; }
   const d = Math.hypot(tgt.x - a.x, tgt.z - a.z), visible = S.t - ai.seenT < SCAN_EVERY * 2;
+  // 戦車の砲手: 乗り物の敵には徹甲、人には榴弾（近くの 1 人なら同軸の機関銃）。替えるのは 0.6 秒に 1 回
+  if (VEH[v.type].tank && s.gun) {
+    const want = tgt.veh ? 'ap' : d < 40 ? 'mg' : 'he';
+    if ((v.gunMode || 'ap') !== want && S.t - (ai.ammoT ?? -1e9) >= SEC(S, 0.6)) { pushAct(inp, { a: 'vehAmmo' }); ai.ammoT = S.t; }
+  }
   const err = aimAtTgt(S, a, inp, visible ? tgt : null, sk, dt, visible);
   if (visible && S.t >= (ai.reactAt || 0) && d < (s.gun ? 350 : 220)) trigger(S, a, inp, s.gun ? { ...sk, burst: [4, 9] } : sk, err < (d > 60 ? 0.025 : 0.07));
   return inp;

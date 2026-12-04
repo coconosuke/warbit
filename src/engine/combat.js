@@ -14,7 +14,7 @@ import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
-import { rayVeh, bulletVeh, VH, holdsGun } from '../war/vehicles.js';
+import { rayVeh, bulletVeh, VH, holdsGun, shellHit } from '../war/vehicles.js';
 
 const G = 9.81;
 // モードのきまり（engine が入れる）: canDown(S, a)
@@ -174,6 +174,11 @@ function stepBullet(S, w, b, dt, ev) {
   // 乗り物（大規模戦）: 車体と防弾ガラスで止まる（車の中の人には当たらない。荷台の人は外）
   if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz }); }
   hits.sort((p, q) => p.t0 - q.t0);
+  // 機関砲の榴弾（装甲車）: 最初に当たった物で爆発して止まる（撃った人の体は抜ける）
+  if (b.shell) {
+    const h = hits.find(q => q.t0 <= segL && !(q.kind === 'actor' && (q.a.id === b.owner || !q.a.alive)));
+    if (h) { shellHit(S, b, h, b.x + dx * h.t0, b.y + dy * h.t0, b.z + dz * h.t0, ev); return false; }
+  }
   for (const h of hits) {
     if (h.t0 > segL) break;
     const hx = b.x + dx * h.t0, hy = b.y + dy * h.t0, hz = b.z + dz * h.t0;

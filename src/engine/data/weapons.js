@@ -30,6 +30,8 @@ export const AMMO = {
   '50ae': { ap: { dmg: 112, limb: 0.4, head: 6, pen: 520, apen: 3 }, jhp: { dmg: 125, limb: 0.8, head: 6, pen: 200, apen: 1 } },
   // 12.7mm（銃座の機関銃 M2・コルド。12-04）: 車も傷める
   '50bmg': { ap: { dmg: 160, limb: 0.4, head: 6, pen: 2600, apen: 6 } },
+  // 装甲車の機関砲（榴弾。当たると爆発するので、この値は使わない）
+  '25mm': { ap: { dmg: 200, limb: 0.5, head: 6, pen: 4000, apen: 8 } }, '30mm': { ap: { dmg: 220, limb: 0.5, head: 6, pen: 4200, apen: 8 } },
   '32': { ap: { dmg: 33, limb: 0.3, head: 6, pen: 160, apen: 1 }, jhp: { dmg: 38, limb: 0.7, head: 6, pen: 70, apen: 0 } },
   'bean': { bean: { dmg: 6, limb: 1, head: 4, pen: 0, apen: 0, less: { stun: 1.6, morale: 0.42 } } },
   'pepper': { pepper: { dmg: 1, limb: 1, head: 1, pen: 0, apen: 0, less: { stun: 0.35, morale: 0.12, gas: 1 } } },
@@ -41,6 +43,14 @@ export const WEAPONS = {
   // ---------- 乗り物の銃座（12-04）。持ち物の銃の一覧には出さない（mount） ----------
   m2hb: W({ name: 'M2', cat: 'mg', side: 'swat', mount: true, cal: '50bmg', ammo: ['ap'], mag: 100, spare: 0, chamber: false, modes: ['auto'], rpm: 550, vel: 890, kg: 38, len: 1.65,
     ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.3, ads: 0.3, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
+  m242: W({ name: 'M242', cat: 'mg', side: 'swat', mount: true, cal: '25mm', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 200, vel: 1100, kg: 119, len: 2.7,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.12, ads: 0.12, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
+  kpb30: W({ name: '30mm', cat: 'mg', side: 'sus', mount: true, cal: '30mm', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 300, vel: 970, kg: 115, len: 3.0,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.15, ads: 0.15, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
+  m68: W({ name: '105mm', cat: 'mg', side: 'swat', mount: true, cal: '50bmg', ammo: ['ap'], mag: 1, spare: 0, chamber: false, modes: ['semi'], rpm: 12, vel: 1500, kg: 1000, len: 5.2,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.05, ads: 0.05, move: 1 }, rl: { tac: 5, fast: 5, empty: 0.6 }, snd: 'r762' }),
+  t125: W({ name: '125mm', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 1, spare: 0, chamber: false, modes: ['semi'], rpm: 12, vel: 1700, kg: 2400, len: 6,
+    ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.05, ads: 0.05, move: 1 }, rl: { tac: 5, fast: 5, empty: 0.6 }, snd: 'r762' }),
   kord: W({ name: 'コルド', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 650, vel: 860, kg: 25, len: 1.62,
     ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.34, ads: 0.34, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
   // ---------- SWAT: 小銃 ----------

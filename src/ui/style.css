@@ -476,6 +476,22 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-veh .bar i { display: block; height: 100%; background: #8fd16a; }
 .hud-veh .bar i.low { background: #ff6a4a; }
 .hud-veh.hot .sp { color: #ff8a5a; }
+/* 装甲車の運転席（車の外から見て砲を撃つ）: 運転の HUD に、撃つボタンと照準を出す */
+/*  （上の「隠す」の :not() の並びより強くするため、#hud を 2 回書く） */
+#hud#hud.inveh.tgunveh .hb[data-btn="fire"], #hud#hud.inveh.tgunveh .hb[data-btn="fireL"], #hud#hud.inveh.tgunveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
+/* 戦車の砲手: 弾の切り替え（射撃の切り替えのボタン）と照準のぞき（構えのボタン）。車長: のぞき・熱線（視点のボタン）・印。車長は撃たない */
+#hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
+#hud#hud.inveh.cmdrveh .hud-cross { pointer-events: none !important; }
+#hud#hud.sightveh .hud-cross { visibility: hidden !important; }
+.hud-tsight { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; pointer-events: none; }
+#hud.sightveh .hud-tsight { display: block; }
+.hud-tsight i { position: absolute; background: rgba(20,24,20,.85); box-shadow: 0 0 1px rgba(255,255,255,.5); }
+.hud-tsight .h { left: -46vmin; width: 92vmin; top: -.5px; height: 1px; }
+.hud-tsight .v { top: -2vmin; height: 40vmin; left: -.5px; width: 1px; }
+.hud-tsight .h::after { content: ''; position: absolute; left: calc(46vmin - 2vmin); width: 4vmin; top: -.5px; height: 2px; background: transparent; }
+.hud-tsight .m { left: -1.6vmin; width: 3.2vmin; height: 1px; }
+.hud-tsight .m1 { top: 3vmin; } .hud-tsight .m2 { top: 6.5vmin; } .hud-tsight .m3 { top: 10vmin; }
+.hud-tsight::before { content: ''; position: absolute; left: -2vmin; top: -2vmin; width: 4vmin; height: 4vmin; border: 1px solid rgba(20,24,20,.85); border-radius: 50%; }
 /* 席の一覧（本家の右下の席の一覧・F1〜F8）: 押すとその席へ。自分の席は明るく、ほかの人の席は暗く押せない */
 .hud-seats { position: absolute; display: none; gap: 4px; pointer-events: none; font-family: var(--f-body); white-space: nowrap; }
 #hud.inveh .hud-seats, #hud.openveh .hud-seats, #hud.editing .hud-seats { display: flex; }

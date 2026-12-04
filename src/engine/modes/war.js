@@ -21,7 +21,7 @@ import { pickMags } from '../weapon.js';
 import { stepAmmo, placeAmmo } from '../ammobox.js';
 import { stepMines } from '../mines.js';
 import { request, stepRequests } from '../../war/requests.js';
-import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh } from '../../war/vehicles.js';
+import { spawnVehicles, vehEnter, vehExit, vehSeat, hitsVeh, vehAmmo } from '../../war/vehicles.js';
 
 export const OUT_LIMIT = 10;
 // 落ちた弾倉の落ちる先（11-20）: 前は落とした人の足の高さに置いていて、坂や段の上では地面に埋まった。
@@ -471,6 +471,7 @@ export default {
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }
     if (ac.a === 'vehSeat') { if (a.veh) vehSeat(S, a, ev, ac.seat); return true; }
+    if (ac.a === 'vehAmmo') { if (a.veh) vehAmmo(S, a, ev); return true; }
     if (ac.a === 'warRedeploy') {
       if (!a.alive) return true;
       // 射撃場: その場で出撃の画面へ（倒されたことにはしない）
