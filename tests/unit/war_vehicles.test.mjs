@@ -9,6 +9,7 @@ import { VEH, VDMG, MOUNTS, SHELL, MAIN, vehFits, vehById, rayVeh, bulletVeh, co
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { computePose, NBONE } from '../../src/engine/pose.js';
+import { vaultPlan } from '../../src/engine/move.js';
 import { poseInput, eyeOf } from '../../src/engine/combat.js';
 
 const DEG = 180 / Math.PI;
@@ -565,4 +566,47 @@ test('C4 を乗り物に貼る（03:40）: 投げた C4 は車体に貼りつき
   let bounced = false;
   for (let i = 0; i < 60; i++) { const ev = step(G, { [me.id]: idle(me) }); if (ev.some(e => e.e === 'bounce' && e.n === g.id)) bounced = true; }
   ok(bounced && g.x < car2.x + 1.2, '車に当たって跳ね返る ' + (g.x - car2.x).toFixed(1));
+});
+
+test('車の上に乗る（03:40）: 乗り越えのボタンでボンネットへ、跳んでから乗り越えで屋根へ。上に立つと車といっしょに動き、押し出されない。装甲車の後ろの上（2m）は地面からは届かず、跳んでからなら届く', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], mate = S.actors.find(b => b !== me && b.team === me.team);
+  for (const b of S.actors) if (b !== me && b !== mate) { b.alive = false; b.dead = true; }
+  const car = S.veh.find(q => q.team === me.team && q.type === (me.team === 0 ? 'humvee' : 'tigr')), D = VEH[car.type];
+  const apc = S.veh.find(q => q.team === me.team && VEH[q.type].apc);
+  for (const q of S.veh) if (q !== car && q !== apc) q.z += 80;
+  apc.x = car.x; apc.z = car.z + 30; apc.y = heightAt(G.w, apc.x, apc.z); apc.wh = null;
+  const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+  me.x = car.x + fx * (D.L / 2 + 0.6); me.z = car.z + fz * (D.L / 2 + 0.6); me.y = heightAt(G.w, me.x, me.z); me.yaw = car.yaw + Math.PI;
+  run(G, 10, () => ({ [me.id]: idle(me) }));
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vault', jump: 1 }] }) });
+  ok(me.vault && me.vault.onto, 'ボンネットへ乗り越える');
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(me.y - car.y > 1.1 && me.onVeh === car.id, '車の上に立つ ' + (me.y - car.y).toFixed(2));
+  // 仲間が運転して走る
+  putBy(G, mate, car, 2.6); step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehIn', id: car.id }] }), [me.id]: idle(me) });
+  const x0 = car.x, z0 = car.z, rx = me.x - car.x, rz = me.z - car.z;
+  run(G, 150, () => ({ [mate.id]: idle(mate, { mz: 0.6 }), [me.id]: idle(me) }));
+  ok(Math.hypot(car.x - x0, car.z - z0) > 6, '車が走った ' + Math.hypot(car.x - x0, car.z - z0).toFixed(1));
+  ok(Math.hypot(me.x - car.x - rx, me.z - car.z - rz) < 0.4 && me.y - car.y > 1.1, 'いっしょに動く（上に残る）');
+  ok(me.alive && me.hp === me.maxHp, 'はねられない');
+  run(G, 60, () => ({ [mate.id]: idle(mate), [me.id]: idle(me) }));
+  // 屋根へ: 跳んでから乗り越え
+  step(G, { [me.id]: idle(me, { act: [{ a: 'jump' }] }) });
+  let got = false; for (let i = 0; i < 30 && !got; i++) { step(G, { [me.id]: idle(me, { act: i === 8 ? [{ a: 'vault', jump: 1 }] : null }) }); if (me.vault) got = true; }
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(Math.abs(me.y - car.y - D.H) < 0.12, '屋根の上 ' + (me.y - car.y).toFixed(2));
+  // 装甲車の横: 地面からは届かず、跳んでからなら上に乗れる
+  step(G, { [mate.id]: idle(mate, { act: [{ a: 'vehOut' }] }) });
+  // 後ろから（横は砲塔の横の細い所しかなく、人は立てない）
+  const bx = -Math.sin(apc.yaw), bz = -Math.cos(apc.yaw), A = VEH[apc.type];
+  me.x = apc.x + bx * (A.L / 2 + 0.55); me.z = apc.z + bz * (A.L / 2 + 0.55); me.y = heightAt(G.w, me.x, me.z); me.yaw = Math.atan2(apc.x - me.x, apc.z - me.z); me.onVeh = null; me.vy = 0; me.air = false;
+  run(G, 20, () => ({ [me.id]: idle(me) }));
+  ok(!vaultPlan(S, G.w, me, {}, {}), '地面からは届かない');
+  step(G, { [me.id]: idle(me, { act: [{ a: 'jump' }] }) });
+  got = false; for (let i = 0; i < 30 && !got; i++) { step(G, { [me.id]: idle(me, { act: i >= 6 && i <= 12 ? [{ a: 'vault', jump: 1 }] : null }) }); if (me.vault) got = true; }
+  ok(got, '跳んでからなら届く');
+  run(G, 60, () => ({ [me.id]: idle(me) }));
+  ok(me.y - apc.y > 1.9, '装甲車の上 ' + (me.y - apc.y).toFixed(2));
 });

@@ -171,6 +171,8 @@ export class Match {
       if (this.S.m && this.S.m.phase === 'end') break;
     }
     if (n === 4) this.acc = 0;
+    // 車の上に立っている間に車が回った分、見ている向きも回す（12-04 03:40。体は engine が回す）
+    if (this.p && this.p.rideTurn) { this.yaw += this.p.rideTurn; this.p.rideTurn = 0; }
     const tE = performance.now();
     // 描くのは「1ステップ前とこのステップの間」（こまの速さとエンジンの 60 回/秒 がずれても、動きがカクつかない）
     this._alpha = Math.max(0, Math.min(1, this.acc / step0));

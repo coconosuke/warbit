@@ -291,6 +291,66 @@ export function spawnVehicles(S, w) {
   }
 }
 
+// ---- 車の上に立つ（12-04 03:40「乗り物にも乗り越えボタンやジャンプボタンで乗れるように」）
+//  車の上面: 当たりの箱（hull）の上の面。人の足の高さ y から段差（0.36m）までの、いちばん高い面。VT.v にその車
+export const VT = { v: null };
+const _tl = [0, 0, 0], _tw = [0, 0, 0];
+// 車の近くの升（8m）の表（毎ステップ作り直す）。人ごとの車の当たりは、この升に入っている時だけ調べる（重さ対策）
+const VG = 8, vgKey = (x, z) => Math.floor(x / VG) * 8192 + Math.floor(z / VG);
+export function vehGrid(S) {
+  const g = S._vg || (S._vg = new Set()); g.clear();
+  for (const v of S.veh || []) { const R = VEH[v.type].L / 2 + 2; for (let x = v.x - R; x <= v.x + R + VG; x += VG) for (let z = v.z - R; z <= v.z + R + VG; z += VG) g.add(vgKey(Math.min(x, v.x + R), Math.min(z, v.z + R))); }
+}
+export const nearVeh = (S, x, z) => !!(S._vg && S._vg.size && S._vg.has(vgKey(x, z)));
+export function vehTopAt(S, x, z, y, r = 0) {
+  let best = -Infinity; VT.v = null;
+  if (!S.veh || !nearVeh(S, x, z)) return best;
+  for (const v of S.veh) {
+    const D = VEH[v.type];
+    if (Math.abs(x - v.x) > D.L / 2 + 1 || Math.abs(z - v.z) > D.L / 2 + 1) continue;
+    toLocal(v, x, v.y, z, _tl);
+    for (const b of D.hull) {
+      if (_tl[0] < b[0] - r || _tl[0] > b[3] + r || _tl[2] < b[2] - r || _tl[2] > b[5] + r) continue;
+      vehToWorld(v, Math.max(b[0], Math.min(b[3], _tl[0])), b[4], Math.max(b[2], Math.min(b[5], _tl[2])), _tw);
+      if (_tw[1] <= y + 0.38 && _tw[1] > best) { best = _tw[1]; VT.v = v; }
+    }
+  }
+  return best;
+}
+// 人の体（円 r・高さ y0〜y1）が車の当たりの箱に入っているか。入っていれば押し出す向き（世界）を out に入れて true
+//  （乗り越えの見通し・車の上を歩く時の壁）。足もとの段差（0.36m）より低い箱は見ない
+export function vehPush(S, x, z, y0, y1, r, out) {
+  out[0] = 0; out[1] = 0; out[2] = 0;
+  if (!S.veh || !nearVeh(S, x, z)) return false;
+  let px = x, pz = z, hit = 0;
+  for (const v of S.veh) {
+    const D = VEH[v.type];
+    if (Math.abs(px - v.x) > D.L / 2 + r + 0.5 || Math.abs(pz - v.z) > D.L / 2 + r + 0.5) continue;
+    for (const b of D.hull) {
+      // 箱の上下（世界。傾きは小さいので真ん中の高さで見る）
+      vehToWorld(v, (b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2, _tw); const by0 = _tw[1];
+      vehToWorld(v, (b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2, _tw); const by1 = _tw[1];
+      if (by1 <= y0 + 0.36 || by0 >= y1) continue;
+      toLocal(v, px, v.y, pz, _tl);
+      const cx = Math.max(b[0], Math.min(b[3], _tl[0])), cz = Math.max(b[2], Math.min(b[5], _tl[2]));
+      let dx = _tl[0] - cx, dz = _tl[2] - cz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      let lx, lz;
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; lx = dx * k; lz = dz * k; }
+      else {
+        // 中: いちばん近い辺から外へ
+        const e = [_tl[0] - b[0], b[3] - _tl[0], _tl[2] - b[2], b[5] - _tl[2]], m = Math.min(...e);
+        lx = m === e[0] ? -(e[0] + r) : m === e[1] ? e[1] + r : 0; lz = m === e[2] ? -(e[2] + r) : m === e[3] ? e[3] + r : 0;
+      }
+      // ローカル（+x 左・+z 前）→ 世界
+      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+      px += fz * lx + fx * lz; pz += -fx * lx + fz * lz; hit = 1;
+    }
+  }
+  out[0] = px - x; out[1] = pz - z; out[2] = hit;
+  return !!hit;
+}
+
 // ---- 乗る・降りる・席を替える
 // 乗れる車: 2.2m 以内（車体の四角からの距離）・同じ側か、だれも乗っていない敵の車（奪う。12-04 03:50「鹵獲」）・壊れていない・ゆっくり（4m/s まで）
 const canBoard = (v, a) => v.team === a.team || v.seats.every(q => q == null);
@@ -419,6 +479,7 @@ export function stepVehicles(S, w, dt, ev) {
   }
   for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; a.mountW = null; }
   for (const v of S.veh) stepOne(S, w, v, dt, ev);
+  vehGrid(S);
   // 車どうし
   for (let i = 0; i < S.veh.length; i++) for (let j = i + 1; j < S.veh.length; j++) bump(S, S.veh[i], S.veh[j], ev);
   // 人とぶつかる（はねる・押しのける）
@@ -595,12 +656,14 @@ function pushPeople(S, w, v, dt, ev) {
   const R = 0.32, hw = D.W / 2 + R, hl = D.L / 2 + R;
   const drv = v.seats[0] != null ? S.byId[v.seats[0]] : null;
   for (const a of S.actors) {
-    if (a.veh || a.isDrone || !a.alive) continue;
+    if (a.veh || a.isDrone || !a.alive || a.onVeh === v.id || a.vault) continue; // 車の上に立っている人・乗り越えている人は押さない
     const dx = a.x - v.x, dz = a.z - v.z;
     if (dx * dx + dz * dz > (hl + 1) * (hl + 1)) continue;
     if (a.y > v.y + D.H - 0.1 || a.y + 1.6 < v.y + 0.25) continue;
     const ax = dx * lx + dz * lz, az = dx * fx + dz * fz;
     if (Math.abs(ax) >= hw || Math.abs(az) >= hl) continue;
+    // 足が車の上面（その場所のいちばん高い箱の上）の近くより上: 車の上に乗っている・乗りかけ（押さない）
+    { let top = -1; for (const b of D.hull) if (ax >= b[0] - R && ax <= b[3] + R && az >= b[2] - R && az <= b[5] + R) top = Math.max(top, b[4]); if (top > 0 && a.y >= v.y + top - 0.3) continue; }
     const sp = Math.abs(v.spd), ahead = az * Math.sign(v.spd || 1) > D.L / 2 - 0.7;
     // はねる（敵だけ。味方は押しのける）。同じ人へは 0.5 秒に 1 回
     if (!v.dead && sp > RUN_OVER.v && ahead && a.alive && (a.runT == null || S.t - a.runT > 30)) {
