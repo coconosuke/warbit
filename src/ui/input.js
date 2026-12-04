@@ -32,6 +32,12 @@ export function onRepeat(el, fn) {
 }
 
 const DRAG_MENU = new Set(['nade', 'gad', 'gear', 'comm']); // ずらすと選ぶ円が出るボタン
+// 指をボタンの外へずらした時（12-04 15:41「ボタンを押したままボタンの外にスワイプした時にボタンの押してる判定が残り続けるのを修正」）:
+//  外へ出たら押すのをやめる（射撃は指で見回すので除く・ずらすと円が出るボタンも除く）。SLIDE_TO のボタンへ入ったら、指を離さずにそのボタンを押す
+//  （乗り物の矢印: 左から右へずらして切り替え）
+const SLIDE_KEEP = new Set(['fire', 'fireL', ...DRAG_MENU]);
+const SLIDE_TO = new Set(['vL', 'vR', 'vF', 'vB']);
+const SLIDE_M = 14; // ボタンの外へ出たとみなす余白（画面の点）
 // 下投げにする、射撃の指をずらす距離（画面の基準 844×390 の点。射撃のボタンの半径 43 の少し外）
 const UNDER_D = 52;
 const LONG = 360; // 長押し（ms）。11-20: 420 → 360（伏せ・投げ物を選ぶ・弾倉をまとめる の長押しが遅く感じる）
@@ -85,6 +91,17 @@ export class Input {
       const r = el.getBoundingClientRect(), [cx, cy] = this.stage.toStage(r.left + r.width / 2, r.top + r.height / 2), [ex] = this.stage.toStage(r.right, r.top + r.height / 2);
       p.ux = cx; p.uy = cy; p.ur = Math.max(UNDER_D, Math.abs(ex - cx) + 24);
     } catch (e) { p.ux = p.x0; p.uy = p.y0; p.ur = UNDER_D; }
+  }
+  // ずらして外へ出た指が、矢印のボタン（SLIDE_TO）の上へ来た: そのボタンを押す（指は離していない）
+  _slideInto(e, p) {
+    const t0 = document.elementFromPoint(e.clientX, e.clientY);
+    let t = t0; while (t && t !== this.area) { if (t.dataset && t.dataset.btn) break; t = t.parentNode; }
+    if (!t || t === this.area || !t.dataset || !SLIDE_TO.has(t.dataset.btn) || t.classList.contains('hidden')) return;
+    const b = t.dataset.btn, [sx, sy] = this.stage.toStage(e.clientX, e.clientY);
+    Object.assign(p, { kind: 'btn', btn: b, el: t, x: sx, y: sy, x0: sx, y0: sy, t0: evT(e), tp: performance.now(), moved: 0, long: false, nade: false });
+    this.hold.add(b); t.classList.add('down');
+    this.edges.push({ b, k: 'down', sub: t.dataset.sub || null });
+    if (this.onBtn) this.onBtn(b, 'down', p);
   }
   _btnOf(e) { let t = e.target; while (t && t !== this.area) { if (t.dataset && t.dataset.btn && !t.classList.contains('hidden')) return t; t = t.parentNode; } return null; }
   _bind() {
@@ -159,6 +176,7 @@ export class Input {
       const [sx, sy] = this.stage.toStage(e.clientX, e.clientY);
       if (p.kind === 'stick') this._stickMove(sx, sy);
       else if (p.kind === 'look') { this._lookAdd(e, p, sx, sy); }
+      else if (p.kind === 'slid') this._slideInto(e, p);
       else if (p.kind === 'radialTap') this._radialMove(sx, sy);
       else if (p.kind === 'btn') {
         p.moved = Math.max(p.moved, Math.hypot(sx - p.x0, sy - p.y0));
@@ -170,6 +188,17 @@ export class Input {
           if (this.S.fireLook !== false) { this._lookAdd(e, p, sx, sy); return; }
         }
         p.x = sx; p.y = sy;
+        // 外へ出た: 押すのをやめる（離したのと同じ 'up'。タップにはしない）→ 矢印へ入ればそれを押す
+        if (!SLIDE_KEEP.has(p.btn) && !p.dragged && !(this.radial && this.radial.pid === e.pointerId) && p.el && p.el.isConnected) {
+          const r = p.el.getBoundingClientRect(), m = SLIDE_M * ((r.width / Math.max(1, p.el.offsetWidth)) || 1);
+          if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) {
+            this.hold.delete(p.btn); p.el.classList.remove('down');
+            this.edges.push({ b: p.btn, k: 'up', sub: p.el.dataset.sub || null, dur: evT(e) - p.t0, moved: Math.max(p.moved, 99), slid: true });
+            if (this.onBtn) this.onBtn(p.btn, 'up', p);
+            p.kind = 'slid';
+            this._slideInto(e, p);
+          }
+        }
       }
     };
     window.addEventListener('pointermove', onMove, { passive: false, capture: true });

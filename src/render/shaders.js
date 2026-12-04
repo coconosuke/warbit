@@ -232,11 +232,25 @@ void main(){
     oCol = vec4(fog(col, vPos, outdoor), 1.0);
     return;
   }
+  // ガラスの映り込み（12-04 15:38「乗り物および建物の全てのガラスはガラスらしいリアルな反射を」）:
+  //  映る向き r の空（地平は明るく、上は濃い）・地面（下を向いた r は暗い地面の色）と、太陽のきらめき。
+  //  強さはフレネル（正面から見ると 4%、斜めほど強く鏡のよう。シュリックの式）。屋内（outdoor が小さい）は映り込みを弱く
   vec3 v = normalize(uCam - vPos);
-  float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  vec3 refl = mix(uSkyCol * 0.6, uSkyCol * 1.4, fr);
-  col = mix(col * 0.35, refl, 0.25 + 0.55 * fr);
-  float al = 0.22 + 0.5 * fr;
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 r = reflect(-v, n);
+  float cv = max(dot(n, v), 0.0), F = 0.04 + 0.96 * pow(1.0 - cv, 5.0);
+  vec3 sky = mix(uSkyCol * 1.25 + vec3(0.06), uSkyCol * vec3(0.62, 0.74, 1.0), smoothstep(0.0, 0.7, r.y));
+  vec3 gnd = mix(vec3(0.20, 0.21, 0.18), uSkyCol * 0.55, smoothstep(-0.35, 0.0, r.y));
+  vec3 env = r.y >= 0.0 ? sky : gnd;
+  //  見やすさ（12-04 15:45「リアルに細かくこだわってほしいが極端に視認性が妨げられることはないように」）: 映り込みは最大 7 割まで
+  //  （真横から見ても向こうが少し透ける）。中から見る（裏の面: 車の中・建物の中から外）時は、明るい外が勝って映り込みはほとんど見えないので 3 割。
+  //  太陽のきらめきは小さな点だけ（まぶしすぎない上限）
+  float sp = min(pow(max(dot(r, uSunDir), 0.0), 380.0) * 5.0 + pow(max(dot(r, uSunDir), 0.0), 24.0) * 0.12, 3.0);
+  float outK = mix(0.4, 1.0, clamp(outdoor, 0.0, 1.0)), inK = gl_FrontFacing ? 1.0 : 0.3;
+  vec3 refl = (env + uSunCol * sp * clamp(outdoor, 0.0, 1.0)) * outK;
+  float rk = clamp(0.06 + F * 0.8, 0.0, 0.7) * inK;
+  col = mix(col * 0.34, refl, rk);
+  float al = clamp(0.18 + 0.58 * F + sp * 0.25, 0.0, 0.82) * mix(0.55, 1.0, inK);
   // 乗り物の窓のひび（uCrack 0〜1。弾が当たるほど細い線が増えて白く濁る）
   if (uCrack > 0.0) {
     vec2 p = vUV * vec2(9.0, 5.0), ci = floor(p), cf = fract(p);

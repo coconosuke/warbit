@@ -28,3 +28,19 @@ test('HUD の同期: 共通の項目（撃つ・構える・ミニマップ・�
   S.hud.veh = { x: 10 }; eq(vehOv(S, 'g.d', 'veh').x, undefined, '降りるボタンは乗り物の値（既定）');
   ok(SYNC_KEYS.includes('s') && SYNC_KEYS.includes('o') && SYNC_KEYS.includes('x'), '場所・大きさ・濃さ');
 });
+
+// 12-04 11:53「同期できるのは違う乗り物や運転、同乗者でも共通の hud もね。乗車ボタンとか、乗り物の様子とかも」
+test('乗り物どうしの同期: 乗り物だけの項目（降りる・視点・乗り物の様子・席）は既定で運転・同乗・空のどれも同じ値。この組だけにもできる', async () => {
+  const { isVSynced, VALL } = await import('../../src/ui/hudlayout.js');
+  const S = { hud: { fire: { x: 120 } }, hudVeh: { [VALL]: { veh: { x: 260, y: 200, s: 1.2 }, i_vehp: { y: 90 } }, 'g.d': {}, 'g.p': {} } };
+  for (const p of ['g.d', 'g.p', 'a.d', 'a.p']) { eq(vehOv(S, p, 'veh').x, 260, p + ' の降りる'); eq(vehOv(S, p, 'i_vehp').y, 90, p + ' の乗り物の様子'); }
+  ok(isVSynced('veh', {}) && !isVSynced('fire', {}), '既定: 乗り物だけの項目は乗り物で同期・共通の項目は歩兵と同期');
+  // この組だけ
+  S.hudVeh['g.p'].veh = { x: 300, vsync: false };
+  eq(vehOv(S, 'g.p', 'veh').x, 300, 'この組だけ'); eq(vehOv(S, 'g.d', 'veh').x, 260, 'ほかの組は共通の値');
+  // 前にこの組で動かした値（印なし）は残す
+  S.hudVeh['g.d'].view = { x: 11 }; eq(vehOv(S, 'g.d', 'view').x, 11, '前に動かした値');
+  // 共通の項目も 乗り物で同期 にできる
+  S.hudVeh[VALL].fire = { x: 77 }; S.hudVeh['g.d'].fire = { sync: false, vsync: true }; S.hudVeh['g.p'].fire = { sync: false, vsync: true };
+  eq(vehOv(S, 'g.d', 'fire').x, 77, '撃つボタンを乗り物で同期'); eq(vehOv(S, 'g.p', 'fire').x, 77, '同乗でも同じ');
+});

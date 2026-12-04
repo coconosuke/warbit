@@ -467,7 +467,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* HUD の編集: 歩兵の HUD と乗り物の HUD の切り替え（押すたびに入れ替わる） */
 .hud-editbar .prof[hidden] { display: none; }
 .hud-editbar .prof.on { background: rgba(120,190,255,.28); outline: 1px solid rgba(160,210,255,.7); }
-.hud-editbar [data-a="sync"][hidden] { display: none; }
+.hud-editbar [data-a="sync"][hidden], .hud-editbar [data-a="syncAll"][hidden] { display: none; }
 .hud-editbar .r1 button { white-space: nowrap; flex: none; }
 .hud-editbar [data-a="sync"].on { background: rgba(120,190,255,.28); outline: 1px solid rgba(160,210,255,.7); }
 .hud-veh .nm { display: flex; gap: 6px; align-items: baseline; font-size: 11px; }
@@ -487,6 +487,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 #hud#hud.inveh.arrowveh .hb[data-btn="vL"], #hud#hud.inveh.arrowveh .hb[data-btn="vR"], #hud#hud.inveh.arrowveh .hb[data-btn="vF"], #hud#hud.inveh.arrowveh .hb[data-btn="vB"] { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.cmdrveh .hud-cross { pointer-events: none !important; }
+#hud#hud.inveh.cmdrveh .hb[data-btn="fire"], #hud#hud.inveh.cmdrveh .hb[data-btn="fireL"] { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.sightveh .hud-cross { visibility: hidden !important; }
 .hud-tsight { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; pointer-events: none; }
 #hud.sightveh .hud-tsight { display: block; }
@@ -584,7 +585,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 #hud.editing .hud-editbar { display: flex; }
 /* 11-19 23:27: 細くして（3段）、上下の HUD のすき間に置けるように。段ごとに並べる（文字が変わってもボタンが動かない） */
 .hud-editbar { flex-direction: column; align-items: stretch; width: min(292px, calc(100% - 16px)); gap: 6px; padding: 6px 8px; white-space: normal; }
-.hud-editbar .r1, .hud-editbar .r2, .hud-editbar .r3 { display: flex; align-items: center; gap: 6px; }
+.hud-editbar .r1, .hud-editbar .r2, .hud-editbar .r3, .hud-editbar .r4 { display: flex; align-items: center; gap: 6px; }
+.hud-editbar .r4 span { flex: 1 1 auto; font-size: 11px; color: var(--sub); }
+.hud-editbar .r4 button { flex: none; width: 40px; min-height: 30px; font-size: 13px; touch-action: none; }
 .hud-editbar .nm { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
 .hud-editbar label { flex: 1 1 0; min-width: 0; }
 .hud-editbar label input { flex: 1 1 auto; width: 0; min-width: 40px; }
@@ -668,17 +671,17 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .dps-mapw.pick .dps-p b { animation: dpsPick .9s ease-in-out infinite alternate; }
 @keyframes dpsPick { from { box-shadow: 0 0 0 0 rgba(255,255,255,.0), 0 1px 4px rgba(0,0,0,.6); } to { box-shadow: 0 0 0 6px rgba(255,255,255,.45), 0 1px 4px rgba(0,0,0,.6); } }
 /* 乗り物に乗って出る（12-04 03:05）: 地図の下の札。選ぶと地図に乗り物の場所の小さな印 */
-.dps-vehs { position: absolute; left: calc(max(var(--sl), 10px) + 158px); right: calc(max(var(--sr), 10px) + 222px); bottom: 6px; width: max-content; max-width: calc(100% - max(var(--sl), 10px) - max(var(--sr), 10px) - 380px); margin: 0 auto; display: none; align-items: center; gap: 5px; overflow-x: auto; padding: 4px 6px; border-radius: 6px; background: rgba(10,14,18,.72); pointer-events: auto; z-index: 2; scrollbar-width: none; }
+.dps-vehs { position: absolute; top: 8px; left: 50%; display: none; flex-direction: column; align-items: stretch; gap: 5px; max-height: calc(100% - 16px); overflow-y: auto; padding: 5px; border-radius: 8px; background: rgba(10,14,18,.66); pointer-events: auto; z-index: 2; scrollbar-width: none; }
 .dps-vehs.on { display: flex; }
-.dps-vehs .t { flex: none; font: 800 11px var(--f-body); writing-mode: horizontal-tb; max-width: 4.5em; line-height: 1.15; color: #cfd8df; letter-spacing: .04em; padding-right: 2px; }
-.dps-v { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 58px; padding: 3px 6px 4px; border-radius: 5px; background: rgba(46,120,214,.85); border: 1.5px solid rgba(234,244,255,.85); color: #fff; }
-.dps-v svg { width: 22px; height: 16px; }
-.dps-v b { font: 900 11px var(--f-head); letter-spacing: .03em; white-space: nowrap; }
+/* 12-04 12:01「出撃画面の乗り物選択の ui でマップ隠れてる。もっとスッキリさせて視認性と利便性を両立」: 地図の下の横の帯をやめ、地図の右の端に縦の小さな札の列 */
+.dps-vehs .t { font: 800 11px var(--f-body); line-height: 1.1; color: #cfd8df; text-align: center; letter-spacing: .04em; }
+.dps-v { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px; padding: 4px 2px 3px; border-radius: 6px; background: rgba(46,120,214,.8); border: 1.5px solid rgba(234,244,255,.7); color: #fff; }
+.dps-v svg { width: 24px; height: 17px; }
+.dps-v b { font: 900 11px var(--f-head); letter-spacing: .02em; white-space: nowrap; max-width: 54px; overflow: hidden; text-overflow: clip; }
 .dps-v span { font: 700 11px var(--f-body); opacity: .9; white-space: nowrap; }
 .dps-v.on { background: #f2b33d; color: #17120a; border-color: #fff; box-shadow: 0 0 0 3px rgba(242,179,61,.35); }
 .dps-p.vm { width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; z-index: 2; }
 .dps-p.vm i { width: 10px; height: 10px; background: #f2b33d; border: 2px solid #fff; transform: rotate(45deg); box-shadow: 0 0 0 3px rgba(242,179,61,.35); }
-#stage[data-size="s"] .dps-vehs { left: max(var(--sl), 10px); max-width: calc(100% - max(var(--sl), 10px) - max(var(--sr), 10px) - 222px); }
 .dps-p.on b { background: #f2b33d; color: #17120a; border-color: #fff; box-shadow: 0 0 0 4px rgba(242,179,61,.35), 0 1px 4px rgba(0,0,0,.6); }
 .dps-p.down b { transform: scale(.92); }
 .dps-sq, .dps-card { position: absolute; top: calc(var(--st) + 46px); background: rgba(17,21,25,.9); border: 1px solid rgba(255,255,255,.1); padding: 7px 8px; box-sizing: border-box; }
@@ -782,3 +785,10 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hb .rl-prog .t { stroke: rgba(255,255,255,.16); }
 .hb .rl-prog .f { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 113.1; }
 .hb .rl-prog .h path { fill: var(--accent); }
+
+/* 潜望鏡の枠（12-04 15:16）: 中の席の一人称。窓の外は黒、窓の縁は少し明るい */
+.hud-peri { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 0; }
+.hud-peri.on { display: block; }
+.hud-peri svg { width: 100%; height: 100%; }
+.hud-peri path { fill: rgba(6,8,7,.96); stroke: rgba(70,80,72,.9); stroke-width: 6; }
+.hud-peri.three .p1, .hud-peri.one .p3 { display: none; }

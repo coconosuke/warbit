@@ -1471,7 +1471,7 @@ export class Match {
     const v = this._vehLerp(v0), D = VEH[v.type], s = seatOf(this.S, p);
     // 外からの視点の広さとカメラの距離（12-04 12:05「乗り物乗ってる時の視野角（カメラ距離？）変えれるようにして」。設定 vehFov・vehDist）
     const st0 = this.app.settings, vk = { f: (st0.vehFov ?? 100) / 100, d: (st0.vehDist ?? 100) / 100 };
-    // 戦車の車長: 砲塔の上の覗き窓から（自分の目。見回しは自由）。構えのボタンで 3 倍、視点のボタンで熱線の像
+    // 戦車の車長: 砲塔の上の覗き窓から（自分の目。見回しは自由）。構えのボタンで 3 倍、視点のボタンで熱線の像。撃つボタンで上の機関銃（見ている向きへ回る）
     if (s && s.cmdr) {
       this.pitch = Math.max(-0.5, Math.min(0.6, this.pitch));
       const T = D.turret, P = this._turretPt(v, -0.55, T.top + 0.62, -0.45);
@@ -1556,12 +1556,12 @@ export class Match {
     if (p.veh) {
       const v = vehById(S, p.veh.id); if (!v) return null;
       const D = VEH[v.type], s = D.seats[p.veh.seat];
-      const g = s && s.gun ? (v.gun || { heat: 0, lock: false }) : null;
+      const g = s && s.gun ? (v.gun || { heat: 0, lock: false }) : s && s.cmdr && D.cmg ? (v.cg || { heat: 0, lock: false }) : null; // 車長は上の機関銃の熱
       // 戦車の砲手: 今の弾（徹甲・榴弾・同軸の機関銃）と込め直し
       const tm = s && s.gun && D.tank ? (v.gunMode || 'ap') : null, gg = v.gun || {};
       const ammo = !tm ? '' : tm === 'mg' ? '' : `${tm === 'ap' ? '徹甲 APFSDS' : '榴弾 HE'} ・ ${gg.rl > 0 ? '装填中 ' + gg.rl.toFixed(1) + '秒' : '発射可'}`;
-      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : '',
-        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
+      return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : s && s.cmdr && D.cmg ? (WEAPONS[D.cmg.gun] || {}).name || '' : '',
+        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this.vehFP && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
         prof: profOf(D.cat || 'ground', !!(s && s.drive)), drive: !!(s && s.drive),
         // 席の見取り図: 車の大きさ・席の場所（+x 左・+z 前）・役割（運転・撃つ・車長・自分の銃・守られる）・乗っている人
         L: D.L, W: D.W, vtype: v.type,
@@ -1633,7 +1633,19 @@ export class Match {
       // 目の位置もステップの間を補間（大きく飛んだときはそのまま）
       let e = q && kk > 0.001 && Math.hypot(q[0] - p.x, q[2] - p.z) < 1 ? [e0[0] + (q[0] - p.x) * kk, e0[1] + (q[1] - p.y) * kk, e0[2] + (q[2] - p.z) * kk] : e0;
       // 屋根のある車の中の一人称（12-04 15:27「屋根に視点がめり込んでる」）: 目は屋根の内側より下（車の向きの座標の高さ eyeMax まで）
-      if (S.war && p.veh) { const vv = vehById(S, p.veh.id), Dv = vv && VEH[vv.type], sv0 = vv && seatOf(S, p); if (Dv && Dv.eyeMax && sv0 && !sv0.open && !sv0.turret) { const l = toLocal(vv, e[0], e[1], e[2], [0, 0, 0]); if (l[1] > Dv.eyeMax) e = vehToWorld(vv, l[0], Dv.eyeMax, l[2]); } }
+      this._peri = null;
+      if (S.war && p.veh) {
+        const vv = vehById(S, p.veh.id), Dv = vv && VEH[vv.type], sv0 = vv && seatOf(S, p);
+        if (Dv && Dv.eyeMax && sv0 && !sv0.open && !sv0.turret) { const l = toLocal(vv, e[0], e[1], e[2], [0, 0, 0]); if (l[1] > Dv.eyeMax) e = vehToWorld(vv, l[0], Dv.eyeMax, l[2]); }
+        // 戦車・装甲車の中の席の一人称（12-04 15:16「戦車と装甲車の運転席は実物どおり、車体の中から潜望鏡で前を見る形」）:
+        //  目は車体の上面のすぐ下（運転席は前の潜望鏡の所）。画面に潜望鏡の枠（M1・装甲車は 3 つの窓、T-90 は横長の 1 つ）
+        if (Dv && sv0 && sv0.inside && (Dv.tank || Dv.apc)) {
+          const zz = sv0.z + (sv0.drive ? 0.15 : 0); let top = 0;
+          for (const b of Dv.hull) if (sv0.x >= b[0] && sv0.x <= b[3] && zz >= b[2] && zz <= b[5]) top = Math.max(top, b[4]);
+          e = vehToWorld(vv, sv0.x, top - 0.08, zz);
+          this._peri = vv.type === 't90' ? 'one' : 'three';
+        }
+      }
       // 向きは指の動きをすぐ映す（エンジンのステップを待たない）。体が勝手に向く状態（テーザー・拘束）だけは体の向き
       // 大規模戦で倒れている間: 体は倒れた時の向きのまま回らず、目（頭）の位置も動かない。向きはまわりをぐるっと見渡せる
       //  （11-27 03:53: 前の版で見回す角度を左右 ±75° に絞ったが、要望は「目が大きく動く・めり込む」を直すことだけだった）
@@ -2419,7 +2431,7 @@ export class Match {
         if (pv) { const i = opts.findIndex(o => o.id === 'veh:' + pv.id); if (i >= 0) opts.splice(i, 1); }
         seen.set(v.type, { id: v.id, fr });
         const D = VEH[v.type], h = m.hq[p.team], f = Math.hypot(v.x - h[0], v.z - h[1]) < VEH_SPAWN_HQ ? null : m.flags.find(q => canSpawnAt(S, q, p.team) && Math.hypot(v.x - q.x, v.z - q.z) < q.r + 15);
-        opts.push({ id: 'veh:' + v.id, label: D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind: D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car' });
+        opts.push({ id: 'veh:' + v.id, label: D.short || D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind: D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car' });
       }
     }
     // 本家と同じく、分隊のビーコン（分隊長が置く）と、撃ち合いの最中でない分隊の仲間の上からも出られる（11-26 22:35）

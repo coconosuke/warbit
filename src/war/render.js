@@ -477,24 +477,29 @@ function bushMesh(B, b, far) {
   }
 }
 // 岩: 箱の中に収まる低ポリの塊（下・中・上の輪を少しずつずらし、面ごとに平らな光）
-function rockMesh(B, b, col, onGround) {
-  const r = mulberry(3000 + b.id * 7);
-  const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2, H = b.y1 - b.y0, n = 7, rot = r() * 6.28;
-  const ring = (t, s, j) => Array.from({ length: n }, (_, k) => { const a = rot + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.35, f = s * (0.82 + r() * 0.22); return [cx + Math.cos(a) * rx * f, b.y0 + H * t + (r() - 0.5) * H * j, cz + Math.sin(a) * rz * f]; });
-  const R0 = ring(0, 0.9, 0), R1 = ring(0.5, 1.0, 0.14), R2 = ring(0.88, 0.62, 0.08), peak = [cx + (r() - 0.5) * rx * 0.3, b.y1, cz + (r() - 0.5) * rz * 0.3];
+function rockMesh(B, b0, col, onGround, ww) {
+  // 当たりを見た目の中に縮めた岩（world.js の fitRocks）は、描く大きさ b.vis で描く
+  const b = b0.vis ? { x0: b0.vis[0], y0: b0.vis[1], z0: b0.vis[2], x1: b0.vis[3], y1: b0.vis[4], z1: b0.vis[5] } : b0;
+  const r = mulberry(3000 + b0.id * 7);
+  // 自然な丸石（12-04 15:55「岩などは形や置き方が不自然」）: 9 角の輪を 4 段（下の段は地面の下へ埋める）。輪ごとに少し回し、点の遠さは 0.9〜1.05 倍に
+  //  ゆらぐ。真上から少しずらしたてっぺん。地面の上は下の輪を各点の地面の高さより下まで下げる（坂で浮かない）
+  const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2, H = b.y1 - b.y0, n = 9, rot = r() * 6.28;
+  const ring = (t, s, j) => { const ro = rot + (r() - 0.5) * 0.5; return Array.from({ length: n }, (_, k) => { const a = ro + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.3, f = s * (0.9 + r() * 0.15); const x = cx + Math.cos(a) * rx * f, z = cz + Math.sin(a) * rz * f; let y = b.y0 + H * t + (r() - 0.5) * H * j; if (t < 0 && ww) y = Math.min(y, heightAt(ww, x, z) - 0.12); return [x, y, z]; }); };
+  const R0 = ring(-0.1, 0.9, 0), R1 = ring(0.28, 1.0, 0.08), R2 = ring(0.62, 0.86, 0.08), R3 = ring(0.86, 0.55, 0.05), peak = [cx + (r() - 0.5) * rx * 0.25, b.y1, cz + (r() - 0.5) * rz * 0.25];
   const tri = (a, b2, c) => {
     const u = [b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     let nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...nn) || 1; nn = nn.map(q => q / l);
     const mx = (a[0] + b2[0] + c[0]) / 3 - cx, my = (a[1] + b2[1] + c[1]) / 3 - (b.y0 + H * 0.4), mz = (a[2] + b2[2] + c[2]) / 3 - cz;
     if (nn[0] * mx + nn[1] * my + nn[2] * mz < 0) nn = nn.map(q => -q);
-    B.poly([a, b2, c], nn, LAYER.concrete, mulc(col, 0.86 + 0.22 * Math.max(0, nn[1]) + r() * 0.06));
+    B.poly([a, b2, c], nn, LAYER.concrete, mulc(col, 0.84 + 0.24 * Math.max(0, nn[1]) + r() * 0.05));
   };
   B.room = 1;
   for (let k = 0; k < n; k++) {
     const k1 = (k + 1) % n;
     tri(R0[k], R0[k1], R1[k1]); tri(R0[k], R1[k1], R1[k]);
     tri(R1[k], R1[k1], R2[k1]); tri(R1[k], R2[k1], R2[k]);
-    tri(R2[k], R2[k1], peak);
+    tri(R2[k], R2[k1], R3[k1]); tri(R2[k], R3[k1], R3[k]);
+    tri(R3[k], R3[k1], peak);
   }
   if (!onGround) { const pts = R0.slice().reverse(); B.poly(pts, [0, -1, 0], LAYER.concrete, mulc(col, 0.7)); }
 }
@@ -525,7 +530,7 @@ function boxMesh(B, ww, b, tops, near) {
     }
     return;
   }
-  if (b.kind === 'rock') { rockMesh(B, b, col, onGround); return; }
+  if (b.kind === 'rock') { rockMesh(B, b, col, onGround, ww); return; }
   if (b.kind === 'sandbag' && near) { sandbagMesh(B, b, r, col); return; }
   const layer = b.layer ?? (b.kind === 'container' ? LAYER.metal : (MATLAYER[b.mat] ?? LAYER.concrete));
   const q = b.bld >= 0 ? tops.get(b.bld) : null;
@@ -791,8 +796,9 @@ function treeMesh2(B, t) {
   bipyr(B, x + lx, y + 4.3 * s, z + lz, 2.4 * s, 1.95 * s, mulc(c, 0.86), r);
 }
 // 遠い形の2段目の岩: 5角の下の輪・上の輪・頂点（15面）
-function rockMesh2(B, b) {
-  const r = mulberry(3000 + b.id * 7), col = jitter(hex(b.col || MATCOL[b.mat] || '#a0a0a0'), mulberry(1000 + b.id * 13), 0.05);
+function rockMesh2(B, b0) {
+  const b = b0.vis ? { x0: b0.vis[0], y0: b0.vis[1], z0: b0.vis[2], x1: b0.vis[3], y1: b0.vis[4], z1: b0.vis[5] } : b0;
+  const r = mulberry(3000 + b0.id * 7), col = jitter(hex(b0.col || MATCOL[b0.mat] || '#a0a0a0'), mulberry(1000 + b0.id * 13), 0.05);
   const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2, H = b.y1 - b.y0, n = 5, rot = r() * 6.28;
   const ring = (t, s) => Array.from({ length: n }, (_, k) => { const a = rot + (k / n) * Math.PI * 2; return [cx + Math.cos(a) * rx * s, b.y0 + H * t, cz + Math.sin(a) * rz * s]; });
   const R0 = ring(0, 0.95), R1 = ring(0.7, 0.8), peak = [cx, b.y1, cz];

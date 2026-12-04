@@ -278,6 +278,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
       if (a.jumped && hh < 1.2 && ev && !S.predict) ev.push({ e: 'fall', id: a.id, v: Math.round(v * 10) / 10, h: 0.4, d: 0, roll: 0, x: a.x, y: a.y, z: a.z, loud: 0.4, f: floorOf(w, a).step });
       a.jumped = false;
       land(S, w, a, hh, v, ev);
+      // 先押しの跳び（着く少し前に押していた）
+      if (a.jumpBuf > S.t && w.war) { a.jumpBuf = -1; a.ground = true; a.airT = 0; tryJump(S, w, a, ev); }
     }
   }
   else { a.y = g; a.vy = 0; a.airTop = null; a.air = false; }
@@ -488,9 +490,15 @@ export function tryVault(S, w, a, ev, o = {}) {
 // 跳ぶ（大規模戦。乗り越えのボタンで、越える物がないとき）: 立っていて足が地面についているときだけ。
 // 上へ 3.6 m/秒（約 0.66m）。頭の上が低いときは低く。宙では向きをほとんど変えられず、照準は広がる（weapon.js の airT）
 export const JUMP_V = 3.6;
+//  12-04 15:48「オブジェクトの端ギリギリでジャンプする時とかにジャンプ押しても発生しないことが多々ある」:
+//   ・縁の猶予: 歩いて縁から落ち始めて 0.14 秒までは、まだ跳べる（前は足が離れた瞬間から跳べなかった。体の真ん中が縁を越えると落ち始める）
+//   ・先押し: 宙で押した時は覚えておき、0.16 秒以内に着いたらその時に跳ぶ
 export function tryJump(S, w, a, ev) {
-  if (a.vault || a.air || !a.ground || a.st > 0.5 || a.down || a.dead || !a.alive || a.cuffed || a.comply || a.isDrone || (a.stun || 0) > 0) return false;
+  if (a.vault || a.st > 0.5 || a.down || a.dead || !a.alive || a.cuffed || a.comply || a.isDrone || (a.stun || 0) > 0) return false;
+  const coyote = !a.ground && !a.jumped && (a.airT || 0) < 0.14 && (a.vy || 0) <= 0.5;
+  if ((a.air || !a.ground) && !coyote) { if (!S.predict) a.jumpBuf = S.t + Math.round(0.16 / S.dt); return false; }
   if ((a.jumpCd || 0) > S.t) return false;
+  a.jumpBuf = -1;
   const room = ceilAt(w, a.x, a.z, a.y) - (a.y + 1.85);
   if (room < 0.15) return false;
   const v = Math.min(JUMP_V, Math.sqrt(2 * 9.8 * Math.max(0.05, room)));

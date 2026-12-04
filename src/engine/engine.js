@@ -19,7 +19,7 @@ import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
 import { restoreWorld } from '../war/destruct.js';
 import { stepDrag } from './drag.js';
-import { stepVehicles, vehBlocks, seatOf, stepMount, vehById } from '../war/vehicles.js';
+import { stepVehicles, vehBlocks, seatOf, stepMount, stepCmg, vehById } from '../war/vehicles.js';
 
 const worldCache = new Map();
 // マップの組み立ては重いので1回だけ。試合ごとに壊れる物（ブロック）だけ写す
@@ -128,10 +128,11 @@ export function step(G, inputs = {}) {
     // 倒れた味方を引きずっている（大規模戦）: 走れず、撃てず、構えられない
     const inp = a.drag != null ? { ...a._inp, sprint: false, fire: false, ads: false } : a._inp;
     // 車に乗っている: 体は席（vehicles.js が置く）。撃てるのは荷台の席だけ
-    //  銃座: 自分の銃はしまったまま、車の銃を撃つ
+    //  銃座・戦車の車長（上の機関銃）: 自分の銃はしまったまま、車の銃を撃つ
     if (a.veh) {
       const s = seatOf(S, a);
       if (s && s.gun) { stepWeapon(S, w, a, { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev); stepMount(S, w, a, vehById(S, a.veh.id), inp, dt, ev); }
+      else if (s && s.cmdr) { stepWeapon(S, w, a, { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev); stepCmg(S, w, a, vehById(S, a.veh.id), inp, dt, ev); }
       else stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev);
       continue;
     }

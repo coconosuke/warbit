@@ -37,7 +37,7 @@ export const VEH = {
   },
   // ガスタイガー（本家の RU の車。GAZ ティーグルの大きさ: 長さ 5.3・幅 2.3・高さ 2.15m。背が高く、窓が小さい）
   tigr: {
-    name: 'GAS TIGER', jp: 'ガスタイガー', cat: 'ground', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
+    name: 'GAS TIGER', short: 'TIGR', jp: 'ガスタイガー', cat: 'ground', L: 5.3, W: 2.3, H: 2.15, wb: 3.3, tr: 1.9, wr: 0.48,
     hp: 1050, vmax: 22, vrev: 6.5, acc: 4.2, brk: 10, steer: 0.54, lat: 10, respawn: 60,
     hull: [[-1.15, 0.4, -2.65, 1.15, 1.3, 2.65], [-1.1, 1.3, -1.5, 1.1, 2.15, 0.95]],
     circ: [[-1.5, 1.15], [0, 1.15], [1.5, 1.15]],
@@ -59,26 +59,33 @@ export const wheelOf = (D) => { const s = D.seats[0]; return { c: [s.x, s.y + 0.
 //  防弾ガラス（推測。本家の値はない）: 小銃の弾は止めてひびが入り、GLASS.hp 発で割れる（12.7mm は 1 発で 3 発分）。割れた窓は弾が通り、中の人に当たる
 //  榴弾・RPG・C4 の爆発が近いと割れる
 const nfH = Math.hypot(0.1, 0.54), nfT = Math.hypot(0.34, 0.6);
+//  窓は 1 枚ずつ別（12-04 15:56「前部座席と後部座席のガラスが繋がっていてどちらかを壊すと両方壊れる」）: 前の窓は真ん中の柱で左右 2 枚（実物の
+//  ハンヴィーもティーグルも平らな 2 枚の防弾ガラス）。横は前の扉と後ろの扉で別（ハンヴィーは真ん中の柱 z -0.44〜-0.3 で分ける）
 const WIN_HUMVEE = [
-  { p: [[-1.0, 1.3, 0.8], [1.0, 1.3, 0.8], [1.0, 1.82, 0.7], [-1.0, 1.82, 0.7]], n: [0, 0.1 / nfH, 0.54 / nfH] },
-  { p: [[1.05, 1.32, -1.34], [1.05, 1.32, 0.78], [1.05, 1.84, 0.7], [1.05, 1.84, -1.34]], n: [1, 0, 0] },
-  { p: [[-1.05, 1.32, -1.34], [-1.05, 1.32, 0.78], [-1.05, 1.84, 0.7], [-1.05, 1.84, -1.34]], n: [-1, 0, 0] },
-  { p: [[-0.7, 1.4, -1.41], [0.7, 1.4, -1.41], [0.7, 1.75, -1.41], [-0.7, 1.75, -1.41]], n: [0, 0, -1] },
+  { p: [[0.03, 1.3, 0.8], [1.0, 1.3, 0.8], [1.0, 1.82, 0.7], [0.03, 1.82, 0.7]], n: [0, 0.1 / nfH, 0.54 / nfH] },
+  { p: [[-1.0, 1.3, 0.8], [-0.03, 1.3, 0.8], [-0.03, 1.82, 0.7], [-1.0, 1.82, 0.7]], n: [0, 0.1 / nfH, 0.54 / nfH] },
 ];
-const WIN_TIGR = [{ p: [[-1.06, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] }];
-for (const sx of [1, -1]) for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) WIN_TIGR.push({ p: [[sx * 1.1, 1.58, z0], [sx * 1.1, 1.58, z1], [sx * 1.1, 1.9, z1], [sx * 1.1, 1.9, z0]], n: [sx, 0, 0] });
+for (const sx of [1, -1]) {
+  WIN_HUMVEE.push({ p: [[sx * 1.05, 1.32, -0.3], [sx * 1.05, 1.32, 0.78], [sx * 1.05, 1.84, 0.7], [sx * 1.05, 1.84, -0.3]], n: [sx, 0, 0] });
+  WIN_HUMVEE.push({ p: [[sx * 1.05, 1.32, -1.34], [sx * 1.05, 1.32, -0.44], [sx * 1.05, 1.84, -0.44], [sx * 1.05, 1.84, -1.34]], n: [sx, 0, 0] });
+}
+WIN_HUMVEE.push({ p: [[-0.7, 1.4, -1.41], [0.7, 1.4, -1.41], [0.7, 1.75, -1.41], [-0.7, 1.75, -1.41]], n: [0, 0, -1] });
+const WIN_TIGR = [
+  { p: [[0.03, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [0.03, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
+  { p: [[-1.06, 1.46, 0.95], [-0.03, 1.46, 0.95], [-0.03, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
+];
 VEH.humvee.win = WIN_HUMVEE; VEH.tigr.win = WIN_TIGR;
 export const GLASS = { hp: 5, k50: 3 };
-VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 120,
+VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', short: 'M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 120,
   seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
   // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
   turret: { gun: 'm2hb', shield: true, x: 0, y: 1.93, z: -0.42, gy: 0.42, gz: 0.5, len: 1.62, pitch: [-0.21, 0.7], rate: 2.6 } };
-VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 120,
+VEH.tigr_mg = { ...VEH.tigr, name: 'GAS TIGER MG', short: 'TIGR MG', jp: 'ガスタイガー（機関銃）', armed: true, respawn: 120,
   seats: [...VEH.tigr.seats.slice(0, 4), gunner(-0.5, 1.2)],
   turret: { gun: 'kord', shield: true, x: 0, y: 2.15, z: -0.5, gy: 0.4, gz: 0.5, len: 1.68, pitch: [-0.21, 0.7], rate: 2.6 } };
 // 四輪バギー（本家: 2 席・武器なし）。運転も後ろの席も外（撃たれる）。後ろの人は銃を撃てる。軽くて速いが弱い
 VEH.quad = {
-  name: 'QUAD BIKE', jp: '四輪バギー', cat: 'ground', small: true, L: 2.05, W: 1.18, H: 1.15, wb: 1.28, tr: 0.96, wr: 0.3,
+  name: 'QUAD BIKE', short: 'QUAD', jp: '四輪バギー', cat: 'ground', small: true, L: 2.05, W: 1.18, H: 1.15, wb: 1.28, tr: 0.96, wr: 0.3,
   hp: 320, vmax: 25, vrev: 6, acc: 6.8, brk: 10, steer: 0.62, lat: 11, respawn: 60,
   hull: [[-0.55, 0.22, -1.0, 0.55, 0.72, 1.0]],
   circ: [[-0.5, 0.62], [0.5, 0.62]],
@@ -96,7 +103,7 @@ const apcSeats = (zd, zr, yIn, xs, back) => [
   ...[0, 1, 2, 3].flatMap(k => [1, -1].map(sx => ({ x: sx * xs, y: yIn, z: zr - k * 0.68, yaw: -sx * Math.PI / 2, inside: true, door: [sx * 0.55, back], nm: `兵員${k * 2 + (sx > 0 ? 1 : 2)}` }))),
 ];
 VEH.lav25 = {
-  name: 'LAV-25A1', jp: 'LAV-25', cat: 'ground', apc: true, L: 6.4, W: 2.5, H: 2.7, wb: 3.6, tr: 2.08, wr: 0.55, axles: [1.85, 0.62, -0.62, -1.85],
+  name: 'LAV-25A1', short: 'LAV-25', jp: 'LAV-25', cat: 'ground', apc: true, L: 6.4, W: 2.5, H: 2.7, wb: 3.6, tr: 2.08, wr: 0.55, axles: [1.85, 0.62, -0.62, -1.85],
   hp: 2400, vmax: 20, vrev: 6, acc: 3.0, brk: 7, steer: 0.42, lat: 8, respawn: 240,
   hull: [[-1.25, 0.5, -3.2, 1.25, 2.02, 3.2], [-0.85, 2.02, -0.55, 0.85, 2.62, 1.05]],
   circ: [[-2.1, 1.25], [-0.7, 1.25], [0.7, 1.25], [2.1, 1.25]],
@@ -112,7 +119,10 @@ VEH.btr82 = {
   turret: { gun: 'kpb30', x: 0, y: 2.05, z: 0.45, gy: 0.34, gz: 0.66, len: 2.6, pitch: [-0.12, 0.85], rate: 1.25 },
 };
 // 戦車（本家: M1 エイブラムス（US・105mm）・T-90A（RU・125mm）。主砲のほかは同じ。3 人: 運転・砲手・車長）
-//  砲手: 主砲（徹甲 APFSDS と榴弾 HE を切り替え）と同軸の機関銃（本家の表の 2 つ目の武器 M2HB）。車長: 熱線の像で見て印をつける（撃たない）
+//  砲手: 主砲（徹甲 APFSDS と榴弾 HE を切り替え）と同軸の機関銃（本家の表の 2 つ目の武器 M2HB）。車長: 熱線の像で見て印をつける
+//  車長の機関銃（12-04 16:02「戦車についてるマシンガン使えない」）: 砲塔の上の機関銃は車長が撃つ（cmg。車長の見ている向きへ回る。中から撃つので体は出ない）。
+//  本家は 3 つ目の席が機関銃で、熱線の席とは別（§98）。こちらは運転と砲手を分けたまま 3 人なので、実物（M1A2 も T-90A も上の 12.7mm は車長の物）に
+//  合わせて車長に持たせる。M1 は M2、T-90 はコルド
 //  大きさは実物（M1 7.9×3.66×2.44m・T-90A 6.9×3.78×2.22m）。体力・速さ・込め直しは資料がないので推測（RPG 6 発・徹甲 4 発で壊れる）
 //  履帯: その場で回れる（turn rad/s）
 const tankSeats = (zd, back) => [
@@ -121,7 +131,7 @@ const tankSeats = (zd, back) => [
   { x: -0.5, y: 1.25, z: -0.5, yaw: 0, cmdr: true, inside: true, door: [-2.3, -0.5], nm: '車長' },
 ];
 VEH.m1 = {
-  name: 'M1 ABRAMS', jp: 'M1 エイブラムス', cat: 'ground', tank: true, tracked: true, L: 7.9, W: 3.66, H: 2.44, wb: 4.6, tr: 2.9, wr: 0.38,
+  name: 'M1 ABRAMS', short: 'M1', jp: 'M1 エイブラムス', cat: 'ground', tank: true, tracked: true, L: 7.9, W: 3.66, H: 2.44, wb: 4.6, tr: 2.9, wr: 0.38,
   axles: [2.75, 1.85, 0.95, 0.05, -0.85, -1.75, -2.65],
   hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 360,
   hull: [[-1.83, 0.42, -3.95, 1.83, 1.5, 3.95], [-1.25, 1.5, -2.2, 1.25, 2.44, 1.45]],
@@ -130,9 +140,11 @@ VEH.m1 = {
   turret: { gun: 'm68', coax: 'm2hb', x: 0, y: 1.5, z: -0.2, gy: 0.5, gz: 1.6, len: 4.0, top: 0.82, pitch: [-0.17, 0.35], rate: 0.7 },
   // 弾の当たり（12-04 12:05「戦車の砲台ダメージ判定…がない」）: hull の 2 つ目（砲塔の所）は動かない箱なので、弾には砲塔の向きで回る箱と砲身を使う
   tbox: [[-1.25, 0, -2.4, 1.25, 0.82, 1.75]], hullN: 1,
+  // 車長の機関銃: 砲塔の上の台（砲塔の中心からの x・高さ・z。砲塔といっしょに回り、その上で車長の向きへ回る）・銃身の長さ・上下の範囲
+  cmg: { gun: 'm2hb', x: -1.04, y: 0.96, z: -0.06, len: 0.92, pitch: [-0.2, 0.9], rate: 3.2 },
 };
 VEH.t90 = {
-  name: 'T-90A', jp: 'T-90A', cat: 'ground', tank: true, tracked: true, L: 6.9, W: 3.78, H: 2.22, wb: 4.2, tr: 2.95, wr: 0.38,
+  name: 'T-90A', short: 'T-90', jp: 'T-90A', cat: 'ground', tank: true, tracked: true, L: 6.9, W: 3.78, H: 2.22, wb: 4.2, tr: 2.95, wr: 0.38,
   axles: [2.45, 1.6, 0.75, -0.1, -0.95, -1.8],
   hp: 3600, vmax: 17, vrev: 6, acc: 2.8, brk: 8, steer: 0.5, turn: 0.62, lat: 7, respawn: 360,
   hull: [[-1.89, 0.42, -3.45, 1.89, 1.38, 3.45], [-1.3, 1.38, -1.6, 1.3, 2.22, 1.5]],
@@ -140,6 +152,7 @@ VEH.t90 = {
   seats: tankSeats(2.3),
   turret: { gun: 't125', coax: 'm2hb', x: 0, y: 1.38, z: 0.1, gy: 0.45, gz: 1.5, len: 4.3, top: 0.62, pitch: [-0.1, 0.3], rate: 0.7 },
   tbox: [[-1.35, -0.1, -1.4, 1.35, 0.62, 1.4]], hullN: 1,
+  cmg: { gun: 'kord', x: -1.04, y: 0.76, z: -0.06, len: 0.92, pitch: [-0.2, 0.9], rate: 3.2 },
 };
 export const VEH_OF_TEAM = ['humvee', 'tigr'];
 export const ARMED_OF_TEAM = ['humvee_m2', 'tigr_mg'];
@@ -513,7 +526,7 @@ function placeSeat(S, v, i, a, inp, dt) {
   a.vx = fx * v.spd + fz * (v.lat || 0); a.vz = fz * v.spd - fx * (v.lat || 0); a.vy = 0; a.mvx = 0; a.mvz = 0;
   a.st = 0; a.stance = 0; a.lean = 0; a.sprint = false; a.ground = true; a.air = false; a.vault = null; a.spd = 0;
   a.seatK = seatCode(s);
-  a.mountW = s.gun ? VEH[v.type].turret.gun : null;
+  a.mountW = s.gun ? VEH[v.type].turret.gun : s.cmdr && VEH[v.type].cmg ? VEH[v.type].cmg.gun : null;
 }
 export function hitsVeh(S, x, z, r) {
   for (const v of S.veh || []) {
@@ -657,7 +670,7 @@ function stepOne(S, w, v, dt, ev) {
   if (v.y > ty + 0.12 || v.vy > 0) {
     // 宙に浮いた（段差・丘の頂）: 落ちる
     v.vy -= G * dt; v.y += v.vy * dt;
-    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000), -1, ev, 'land'); if (imp > 8) riderHit(S, v, (imp - 8) * (imp - 8) * 2, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
+    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'land'); if (imp > 8) riderHit(S, v, (imp - 8) * (imp - 8) * 2, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
   } else {
     // 坂を登る: 0.5m までの段差は 0.1 秒ほどで（一気に上がって見えないように）。下りは地面に沿う
     v.y = ty > v.y ? v.y + (ty - v.y) * Math.min(1, dt * 16) : ty;
@@ -678,9 +691,12 @@ function hitWall(S, v, imp, ev) {
 // ぶつかった時の傷み（壁・車どうし）: 6m/s（22km/h）より速く速さが変わると傷む。どの車も 22m/s の正面衝突で体力の 4 割ほど
 //  （12-04 12:10「バギーとか…結構ダメージありすぎる」: 前は体力によらず同じ量で、体力 320 のバギーは 19m/s ほどで壊れ、乗っていた人も助からなかった）。
 //  外に出ている席（バギー・荷台・銃座）の人は体も打つ: 9m/s（32km/h）から。22m/s の正面衝突で 85 ほど（推測）
+//  車体の丈夫さ（12-04 16:00「自損の耐久の減り方は問題ない？」）: 前は体力に比例させていたので、どの車も同じ速さで同じ割合だけ傷んだ。
+//  装甲の厚い車ほど同じ衝撃で傷まない（戦車 0.3・装甲車 0.5・ほかは 1）。60km/h の壁で Humvee・バギー 2 割・装甲車 1 割・戦車 6%
+export const CRASH_K = (D) => D.tank ? 0.3 : D.apc ? 0.5 : 1;
 export function crash(S, v, imp, ev) {
   if (v.dead || imp <= 6) return;
-  damageVeh(S, v, (imp - 6) * (imp - 6) * 1.6 * Math.max(0.3, v.hp0 / 1000), -1, ev, 'crash');
+  damageVeh(S, v, (imp - 6) * (imp - 6) * 1.6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'crash');
   if (imp > 9) riderHit(S, v, (imp - 9) * (imp - 9) * 0.5, ev, 'crash');
 }
 function riderHit(S, v, d, ev, why) {
@@ -1046,6 +1062,45 @@ export function stepMount(S, w, a, v, inp, dt, ev) {
     S.bullets.push({ x: _mz[0], y: _mz[1], z: _mz[2], vx: dx * M.vel, vy: dy * M.vel, vz: dz * M.vel, pen: 2600, pen0: 2600, k: 1, owner: a.id, team: a.team, wid, cal: M.cal, am: 'ap', t: 0, dist: 0, pellet: false, tr: M.shell ? true : g.n % 3 === 0, lag: 0, skip: a.id, less: false, shell: M.shell || null });
     a.stats && (a.stats.sh = (a.stats.sh || 0) + 1);
     ev.push({ e: 'shot', id: a.id, wid, mount: v.id, x: _mz[0], y: _mz[1], z: _mz[2], dx, dy, dz, n: g.n });
+    if (g.heat >= 1) { g.heat = 1; g.lock = true; ev.push({ e: 'mountHot', id: a.id, v: v.id }); break; }
+  }
+}
+
+// 車長の機関銃（戦車の砲塔の上）: 台の位置は砲塔といっしょに回り、銃は車長の見ている向きへ回る（速さに上限）。弾は尽きず、熱で止まる（銃座と同じ）
+//  v.cYaw: 車の向きからの角度（誰もいない時は砲塔の向き）・v.cPitch・v.cg: 熱と次の弾までの時間
+export function cmgMuzzle(v, out = [0, 0, 0], dir = [0, 0, 0]) {
+  const D = VEH[v.type], T = D.turret, C = D.cmg, ty = v.tYaw || 0, cy = Math.cos(ty), sy = Math.sin(ty);
+  vehToWorld(v, T.x + C.x * cy + C.z * sy, T.y + C.y, T.z - C.x * sy + C.z * cy, out);
+  const wy = v.yaw + (v.cYaw ?? ty), cp = v.cPitch || 0;
+  dir[0] = Math.sin(wy) * Math.cos(cp); dir[1] = Math.sin(cp); dir[2] = Math.cos(wy) * Math.cos(cp);
+  out[0] += dir[0] * C.len; out[1] += dir[1] * C.len; out[2] += dir[2] * C.len;
+  return out;
+}
+const _cz = [0, 0, 0], _cd = [0, 0, 0];
+export function stepCmg(S, w, a, v, inp, dt, ev) {
+  const C = VEH[v.type].cmg; if (!C) return;
+  const M = MOUNTS[C.gun], wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const cur = v.cYaw ?? (v.tYaw || 0);
+  const want = inp && Number.isFinite(inp.yaw) ? wrap(inp.yaw - v.yaw) : cur;
+  const wp = clamp(inp && Number.isFinite(inp.pitch) ? inp.pitch : 0, C.pitch[0], C.pitch[1]);
+  v.cYaw = wrap(cur + clamp(wrap(want - cur), -C.rate * dt, C.rate * dt));
+  v.cPitch = (v.cPitch || 0) + clamp(wp - (v.cPitch || 0), -C.rate * dt, C.rate * dt);
+  const g = v.cg || (v.cg = { heat: 0, lock: false, cd: 0, n: 0 });
+  g.heat = Math.max(0, g.heat - (g.lock ? M.cool * 1.6 : M.cool) * dt);
+  if (g.lock && g.heat < 0.35) { g.lock = false; ev.push({ e: 'mountCool', id: a.id, v: v.id }); }
+  if (g.cd > 0) g.cd -= dt;
+  if (!(inp && inp.fire) || g.lock) { if (g.cd < 0) g.cd = 0; return; }
+  while (g.cd <= 0) {
+    g.cd += 60 / M.rpm; g.n++;
+    g.heat += M.heat;
+    cmgMuzzle(v, _cz, _cd);
+    const sp = (M.spread + Math.min(1.2, Math.abs(v.spd) * 0.05)) * Math.PI / 180;
+    const ry = (hrand(a.id, S.t, 1501 + g.n) - 0.5) * 2 * sp, rp = (hrand(a.id, S.t, 1777 + g.n) - 0.5) * 2 * sp;
+    const yy = v.yaw + v.cYaw + ry, pp = v.cPitch + rp;
+    const dx = Math.sin(yy) * Math.cos(pp), dy = Math.sin(pp), dz = Math.cos(yy) * Math.cos(pp);
+    S.bullets.push({ x: _cz[0], y: _cz[1], z: _cz[2], vx: dx * M.vel, vy: dy * M.vel, vz: dz * M.vel, pen: 2600, pen0: 2600, k: 1, owner: a.id, team: a.team, wid: C.gun, cal: M.cal, am: 'ap', t: 0, dist: 0, pellet: false, tr: g.n % 3 === 0, lag: 0, skip: a.id, less: false, shell: null });
+    a.stats && (a.stats.sh = (a.stats.sh || 0) + 1);
+    ev.push({ e: 'shot', id: a.id, wid: C.gun, mount: v.id, cmg: true, x: _cz[0], y: _cz[1], z: _cz[2], dx, dy, dz, n: g.n });
     if (g.heat >= 1) { g.heat = 1; g.lock = true; ev.push({ e: 'mountHot', id: a.id, v: v.id }); break; }
   }
 }

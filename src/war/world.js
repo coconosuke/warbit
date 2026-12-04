@@ -67,8 +67,31 @@ export function addCyl(ww, c) {
   return cyl;
 }
 
+// 岩の当たりを見た目に合わせる（12-04 15:31「何もない場所には判定を設けずちゃんと見た目通りに…」・15:55「見えない判定も岩に多い」）:
+//  岩は箱の中に描く丸い塊（9 角の輪。半分の幅に対して 地面 0.9・0.28 の高さで 1.0・0.62 で 0.86・0.86 で 0.55・てっぺん。輪の点は 0.9〜1.05 倍に
+//  ゆらぐ。render.js の rockMesh）で、箱の角や上の方は何もないのに当たっていた。描く大きさは b.vis に残し、当たりは塊の中に収まる箱にする:
+//  十字の 2 つ（長い向き 0.7・短い向き 0.32、高さ 0.6）、上（0.34 四方、0.85）、てっぺん（0.18 四方、0.96）。
+//  十字の片方が元の岩（描く・壊れない・数える）、ほかは描かない箱（kind 'rockc'）
+function fitRocks(ww) {
+  if (!ww.war || ww._rocksFit) return;
+  ww._rocksFit = true;
+  const n0 = ww.boxes.length;
+  for (let i = 0; i < n0; i++) {
+    const b = ww.boxes[i];
+    if (b.kind !== 'rock' || b.vis) continue;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, a = (b.x1 - b.x0) / 2, c = (b.z1 - b.z0) / 2, H = b.y1 - b.y0, y0 = b.y0;
+    if (a < 0.2 || c < 0.2) continue;
+    b.vis = [b.x0, b.y0, b.z0, b.x1, b.y1, b.z1];
+    b.x0 = cx - a * 0.7; b.x1 = cx + a * 0.7; b.z0 = cz - c * 0.32; b.z1 = cz + c * 0.32; b.y1 = y0 + H * 0.6;
+    const P = { mat: b.mat, kind: 'rockc', col: b.col, hide: true, opaque: b.opaque, walk: b.walk };
+    addBox(ww, { ...P, x0: cx - a * 0.32, x1: cx + a * 0.32, z0: cz - c * 0.7, z1: cz + c * 0.7, y0, y1: y0 + H * 0.6 });
+    addBox(ww, { ...P, x0: cx - a * 0.34, x1: cx + a * 0.34, z0: cz - c * 0.34, z1: cz + c * 0.34, y0, y1: y0 + H * 0.85 });
+    addBox(ww, { ...P, x0: cx - a * 0.18, x1: cx + a * 0.18, z0: cz - c * 0.18, z1: cz + c * 0.18, y0, y1: y0 + H * 0.96 });
+  }
+}
 // 置き終わったら引き出しを作る
 export function finishWorld(ww) {
+  fitRocks(ww);
   const n = ww.GW * ww.GD;
   const cb = Array.from({ length: n }, () => []), cr = Array.from({ length: n }, () => []), cc = Array.from({ length: n }, () => []);
   const span = (x0, z0, x1, z1, f) => {

@@ -130,6 +130,9 @@ function stepBullet(S, w, b, dt, ev) {
   for (const a of S.actors) {
     if (a.id === b.skip && b.dist < 2) continue;
     if (!a.alive && !a.dead) continue;
+    // 戦車・装甲車の中の席（12-04 16:10「戦車運転席普通に銃で倒される…基本爆破物しか効かない仕様じゃないの？」）: 体は装甲の中なので弾は当たらない。
+    //  弾は車体が受ける（vehicles.js の rayVeh）。前は座った頭が車体の上の面から少し出ていて、上や前から頭を撃てた
+    if (a.veh && a.vHide) continue;
     if (a.isDrone) {
       const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, a.x, a.y + 0.08, a.z, 0.16);
       if (t >= 0) hits.push({ t0: t, t1: t + 0.1, kind: 'actor', a, part: 'drone' });

@@ -924,7 +924,8 @@ function rock(ww, x, z, s, rnd) {
   const y = heightAt(ww, x, z) - 0.3 * s;
   const col = ['#8a8780', '#7c7a74', '#95918a'][Math.floor(rnd() * 3)];
   addBox(ww, { x0: x - s, z0: z - s * 0.8, x1: x + s, z1: z + s * 0.8, y0: y, y1: y + s * 1.1, mat: M.CONCRETE, kind: 'rock', col });
-  if (s > 1.4) addBox(ww, { x0: x - s * 0.5, z0: z - s * 0.4, x1: x + s * 0.7, z1: z + s * 0.6, y0: y + s * 1.1, y1: y + s * 1.6, mat: M.CONCRETE, kind: 'rock', col });
+  // 大きな岩: 横に小さめの岩を寄り添わせる（12-04 15:55「岩などは形や置き方が不自然」: 前は上に積んで雪だるまのようだった）
+  if (s > 1.4) { const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, a = h * 6.28, d = s * 0.95, x2 = x + Math.cos(a) * d, z2 = z + Math.sin(a) * d, s2 = s * (0.45 + ((h * 7.31) % 1) * 0.15), y2 = heightAt(ww, x2, z2) - 0.3 * s2; addBox(ww, { x0: x2 - s2, z0: z2 - s2 * 0.85, x1: x2 + s2, z1: z2 + s2 * 0.85, y0: y2, y1: y2 + s2 * 1.05, mat: M.CONCRETE, kind: 'rock', col }); }
 }
 // 壕を掘る（折れ線ぞいに、底の半分の幅 w・深さ dp。底は平ら、縁は 1.6m でなだらか）。点ごとに一番近い線までの距離で一度だけ下げる
 function carveTrench(ww, pts, w, dp) {

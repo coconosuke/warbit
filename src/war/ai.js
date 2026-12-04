@@ -316,7 +316,8 @@ function rideThink(S, w, a, inp, ctx, sk, dt) {
   if (v.hp < v.hp0 * 0.25 || (v.seats[0] == null && ai.vehStill > 1.5) || (!crewS && ((ai.vehStill > 1.2 && dGoal < 70) || ai.vehStill > 15))) {
     pushAct(inp, { a: 'vehOut' }); ai.vehOutT = S.t; return inp;
   }
-  if (!s.gun && !s.fire) return inp;
+  const cmg = !!(s.cmdr && VEH[v.type].cmg); // 戦車の車長は上の機関銃で撃つ
+  if (!s.gun && !s.fire && !cmg) return inp;
   // 撃つ: 見回して敵を見つけ、狙えたら撃つ（銃座は 350m まで）
   if ((S.t + a.id) % SCAN_EVERY === 0) scan(S, w, a, ctx, sk);
   let tgt = ai.tgt != null ? S.byId[ai.tgt] : null;
@@ -329,7 +330,7 @@ function rideThink(S, w, a, inp, ctx, sk, dt) {
     if ((v.gunMode || 'ap') !== want && S.t - (ai.ammoT ?? -1e9) >= SEC(S, 0.6)) { pushAct(inp, { a: 'vehAmmo' }); ai.ammoT = S.t; }
   }
   const err = aimAtTgt(S, a, inp, visible ? tgt : null, sk, dt, visible);
-  if (visible && S.t >= (ai.reactAt || 0) && d < (s.gun ? 350 : 220)) trigger(S, a, inp, s.gun ? { ...sk, burst: [4, 9] } : sk, err < (d > 60 ? 0.025 : 0.07));
+  if (visible && S.t >= (ai.reactAt || 0) && d < (s.gun || cmg ? 350 : 220)) trigger(S, a, inp, s.gun || cmg ? { ...sk, burst: [4, 9] } : sk, err < (d > 60 ? 0.025 : 0.07));
   return inp;
 }
 

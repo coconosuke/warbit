@@ -59,7 +59,7 @@ export const INFO = {
   squad: { name: '隊員', ax: 'l', ay: 't', x: 206, y: 58, s: 124, w: 124 },
   compass: { name: '方位', ax: 'c', ay: 't', x: 0, y: 16, s: 22, w: 260 },
   obj: { name: '目的', ax: 'c', ay: 't', x: 0, y: 46, s: 30, w: 300 },
-  feed: { name: '出来事', ax: 'r', ay: 't', x: 128, y: 150, s: 80, w: 240 },
+  feed: { name: 'キルログ・出来事', ax: 'r', ay: 't', x: 128, y: 150, s: 80, w: 240 },
   vitals: { name: '体力', ax: 'c', ay: 'b', x: -230, y: 22, s: 30, w: 150 },
   ammo: { name: '弾', ax: 'c', ay: 'b', x: 210, y: 26, s: 38, w: 110 },
   subs: { name: '字幕', ax: 'c', ay: 'b', x: 0, y: 78, s: 30, w: 340 },
@@ -79,6 +79,11 @@ export const VEH_PROFILES = [
 ];
 export const profOf = (cat, drive) => (cat === 'air' ? 'a' : 'g') + (drive ? '.d' : '.p');
 // 乗り物で使うボタンだけ出す（どの席で出るかは席の見え方で決める。運転・中の席は撃つ・歩くボタンを隠す。銃座・荷台は撃つボタンを出す）
+// 運転・操縦の HUD の組で使うボタン（12-04 15:43「乗り物の設定中でも歩兵時しか使わないボタンが表示されていて設定しにくい」）:
+//  運転席は自分の銃を使わないので、投げ物・道具・包帯・射撃モード・倍率・ライト・持ち替え・リロード・構えは出さない
+//  （撃つ・左の射撃は装甲車の運転席の機関砲に使う）。同乗の組は外の席・銃座で自分の銃を使うので全部
+export const DRIVE_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'spot', 'comm', 'pause', 'loadout']);
+export const DRIVE_HIDE_INFO = new Set(['ammo']);
 export const VEH_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
 // 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
 const VB_G = { veh: { x: 250, y: 196, s: 54 }, view: { x: 318, y: 196 } };
@@ -87,18 +92,27 @@ export const VBTN = { 'g.d': VB_G, 'g.p': VB_G, 'a.d': VB_G, 'a.p': VB_G };
 //  共通の項目（乗り物でも使うボタン・情報・移動スティック。乗る／降りる・視点・乗り物の様子・席の一覧は乗り物だけ）は、
 //  乗り物の HUD で「歩兵と同期」にすると、場所・大きさ・濃さは歩兵の HUD の値をそのまま使う（どちらで動かしても両方が変わる）。
 //  隠すかどうかは HUD ごと。既定は同期（乗り物の HUD で自分で動かした項目は、同期を切った物として扱う＝0.1.85 で動かした配置を残す）
-export const SYNC_KEYS = ['x', 'y', 's', 'o', 'ay', 'preset'];
+export const SYNC_KEYS = ['x', 'y', 's', 'o', 'ay', 'preset', 'ax0'];
 export const isCommon = (id) => id === 'stick' ? true : id.startsWith('i_') ? !!INFO[id.slice(2)] && !INFO[id.slice(2)].vehOnly : !!BTN[id] && VEH_BTNS.has(id) && id !== 'veh' && !BTN[id].vehOnly;
 const ownKeys = (ov) => SYNC_KEYS.some(k => ov[k] != null);
 export const isSynced = (id, ov) => isCommon(id) && (ov.sync === true || (ov.sync !== false && !ownKeys(ov)));
 // 歩兵の HUD の項目（投げ物のボタンは、前の「投げ物・装備」のボタンを動かしていればその場所）
 export const infOv = (hud, id) => (hud && (hud[id] || (id === 'nade' && hud.gear))) || {};
 // 乗り物の HUD の組 prof で、項目 id に使う値
+// 乗り物どうしの同期（12-04 11:53「同期できるのは違う乗り物や運転、同乗者でも共通の hud もね。乗車ボタンとか、乗り物の様子とかも」）:
+//  乗り物の HUD の組（地上・運転／地上・同乗／空・操縦／空・同乗）のどれにもある項目は、「乗り物で同期」なら hudVeh._all の値を使う
+//  （どの組で動かしても全部が変わる）。歩兵とも共通の項目は 歩兵と同期 → 乗り物で同期 → この組だけ の 3 つ、乗り物だけの項目は
+//  乗り物で同期 → この組だけ の 2 つ。既定は、共通の項目は歩兵と同期・乗り物だけの項目は乗り物で同期（前にこの組で動かした項目は この組だけ）
+export const VALL = '_all';
+export const isVSynced = (id, ov) => !isSynced(id, ov) && ov.vsync !== false && !ownKeys(ov);
 export function vehOv(S, prof, id) {
   const v = ((S.hudVeh || {})[prof] || {})[id] || {};
-  if (!isSynced(id, v)) return v;
-  const i = infOv(S.hud, id), o = {};
-  for (const k of SYNC_KEYS) if (i[k] != null) o[k] = i[k];
+  let src = null;
+  if (isSynced(id, v)) src = infOv(S.hud, id);
+  else if (isVSynced(id, v)) src = ((S.hudVeh || {})[VALL] || {})[id] || {};
+  else return v;
+  const o = {};
+  for (const k of SYNC_KEYS) if (src[k] != null) o[k] = src[k];
   if (v.hide) o.hide = true;
   if (v.spr != null) o.spr = v.spr;
   return o;

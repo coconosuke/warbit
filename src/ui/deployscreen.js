@@ -208,8 +208,10 @@ export class DeployScreen {
     if (this.cache.vehs !== kv) {
       this.cache.vehs = kv;
       this.vehs.classList.toggle('on', vo.length > 0);
-      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物で出る</span>' + vo.map(o => `<div class="dps-v${o.id === d.sel ? ' on' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}に乗って出る"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}</b><span>${o.at === 'HQ' ? '' : o.at + '・'}席 ${o.free}/${o.n}</span></div>`).join('') : '';
+      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物</span>' + vo.map(o => `<div class="dps-v${o.id === d.sel ? ' on' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}に乗って出る（${o.at === 'HQ' ? '本陣' : esc(o.at)}・空き ${o.free}/${o.n} 席）"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}</b><span>${o.at === 'HQ' ? '' : esc(o.at) + ' '}${o.free}/${o.n}</span></div>`).join('') : '';
     }
+    // 札の列は地図の見える範囲の右の端（右の兵科の欄の左）に寄せる
+    if (vo.length) { const lx = Math.round(Rx - (this.vehs.offsetWidth || 70) - 6) + 'px'; if (this.vehs.style.left !== lx) this.vehs.style.left = lx; }
     // 選んだ乗り物の場所（地図の上の小さな印。押せない）
     const sv = vo.find(o => o.id === d.sel);
     const k2 = W + 'x' + H + '|' + L + '|' + Rx + '|' + d.rect.join(',') + '|' + po.map(o => o.id + (o.id === d.sel ? '*' : '')).join(',') + '|' + (sv ? sv.id : '');
