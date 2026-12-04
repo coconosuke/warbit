@@ -12,7 +12,7 @@ import { hrand } from './rng.js';
 import { hitBar, bashBar } from './barricade.js';
 import { meleeDeps } from './deploy.js';
 import { warGun, warFall } from '../war/guns.js';
-import { carve, shatter } from '../war/destruct.js';
+import { carve, shatter, carDamage } from '../war/destruct.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
 import { AMMOBOX, hitAmmo, ammoHitR } from './ammobox.js';
@@ -259,6 +259,8 @@ function stepBullet(S, w, b, dt, ev) {
       breakGlass(S, w, h, ev); b.pen -= 30; b.k = Math.max(0.05, b.pen / b.pen0); continue;
     }
     if (h.mat === M.GLASSBROKEN) continue;
+    // 止めてある車（大規模戦）: 弾は薄い鉄板を抜けるだけで傷は 4 分の 1（war/destruct.js の carDamage）
+    if (w.war && h.kind === 'box' && w.boxes[h.id] && w.boxes[h.id].car != null && !b.less) carDamage(S, w, w.boxes[h.id].car, (warGun(b.wid) ? warGun(b.wid).dmg : 30) * 0.25 * b.k, b.owner, ev, hx, hy, hz);
     if (h.kind === 'bar') hitBar(S, w, h.bar, h.pc, b.pellet ? 2 : 1, ev, { x: hx, y: hy, z: hz, by: b.owner });
     if (h.kind === 'block' && mat.hp > 0 && b.pellet && b.dist < 6) { damageBlock(S, w, h.k, h.q, 8, ev); }
     // 大規模戦: れんが・木・石膏の壁は、弾でも少しずつ崩れる（BattleBit: 撃ち続けると、れんがの壁は壊れる。research の 52）

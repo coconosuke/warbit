@@ -776,8 +776,9 @@ try {
     await page.waitForFunction(() => window.__app.screens.cur === 'play', null, { timeout: 15000 }).catch(() => {});
     const modes = await page.evaluate(() => [...document.querySelectorAll('.screen.play .wp-card')].map(c => c.querySelector('.wp-h b').textContent + ':' + [...c.querySelectorAll('.wp-size b')].map(b => b.textContent).join('/')));
     await shot('PLAY');
-    rec('メニュー', 'PLAY: コンクエスト（16・32・64 vs）・ドミネーション（16・32）・チームデスマッチ（8・16）', modes.length === 3 && /^CONQUEST:16 vs 16\/32 vs 32\/64 vs 64$/.test(modes[0]) && /^DOMINATION:16 vs 16\/32 vs 32$/.test(modes[1]) && /^TEAM DEATHMATCH:8 vs 8\/16 vs 16$/.test(modes[2]), modes.join(' | '));
-    await tapAt(await center('.screen.play.on [data-m="conquest"][data-k="small"]'), 71);
+    rec('メニュー', 'PLAY: コンクエスト（32・64 vs。少人数はなし 12-04 16:22）・ドミネーション（16・32）・チームデスマッチ（8・16）', modes.length === 3 && /^CONQUEST:32 vs 32\/64 vs 64$/.test(modes[0]) && /^DOMINATION:16 vs 16\/32 vs 32$/.test(modes[1]) && /^TEAM DEATHMATCH:8 vs 8\/16 vs 16$/.test(modes[2]), modes.join(' | '));
+    // 少人数のコンクエストは選べない（試験は軽い 16 vs 16 で始める）
+    await page.evaluate(() => window.__app.startWar({ wmode: 'conquest', size: 'small' }));
     await page.waitForFunction(() => window.__app.mode === 'game' && window.__app.game && document.querySelector('#hud .hud-deploy.on .dps-go'), null, { timeout: 240000 });
     await page.waitForTimeout(500);
     // 11-27 13:23「ゲーム始めると真っ暗」: 出撃の画面に始まりの暗転（黒い幕）が残らない

@@ -35,32 +35,73 @@ export function goalOf(S, a) {
   return typeof g === 'string' ? flagById(S, g) : g || null;
 }
 
-// ---- 指揮: チームごとに分隊へ目標の拠点を割り当てる（2秒ごと）
+// ---- 指揮: チームごとに分隊へ目標を割り当てる（2 秒ごと）
+//  前線と、前線の外の小競り合い（12-04 16:16「人の集まる前線と前線以外の各所で起こるゲリラ的戦闘という要素たちに欠けている」）:
+//   ・前線（残りの分隊）: 自分の陣地にいちばん近い取れていない拠点 2 つ（攻める）と、敵にいちばん近い自分の拠点 1 つ（守る）。
+//     攻めを厚く（攻め 2 : 2 : 守り 1 の割り）。敵が来ている自分の拠点はまず守る
+//   ・回り込み（分隊が 3 つ以上で 1 つ、7 つ以上で 2 つ）: 前線から遠い、敵の後ろの拠点を少人数で襲う。前線を避けて横へ大きく回る中継点を通ってから向かう
+//   ・後ろの守り（分隊が 5 つ以上で 1 つ）: 前線から遠い自分の拠点に残り、回り込んで来る敵を迎える
+//   目標は 45〜75 秒は変えない（行ったり来たりしない）。攻めの目標を取り終えた・守る必要がなくなった時は選び直す
+//  役目は分隊の並び（i 番目・全部で n）で決める: 最後が回り込み（3 つ以上）、その前が後ろの守り（5 つ以上）、その前がもう 1 つ回り込み（7 つ以上）
+const ROLE = (i, n) => n >= 3 && i === n - 1 ? 'raid' : n >= 5 && i === n - 2 ? 'guard' : n >= 7 && i === n - 3 ? 'raid' : 'front';
 export function command(S, w) {
   const m = S.m;
   if (m.mode === 'tdm') return commandTdm(S);
+  m.sqGoal = m.sqGoal || {}; m.sqT = m.sqT || {}; m.sqRole = m.sqRole || {};
+  const dist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
   for (let t = 0; t < 2; t++) {
-    const hq = m.hq[t];
+    const hq = { x: m.hq[t][0], z: m.hq[t][1] }, ehq = { x: m.hq[1 - t][0], z: m.hq[1 - t][1] };
     const squads = new Map();
     for (const a of S.actors) if (a.team === t && a.squad != null) { if (!squads.has(a.squad)) squads.set(a.squad, []); squads.get(a.squad).push(a); }
-    // 取りに行く拠点（自分の物でない）と、守る拠点（自分の物で敵が来ている）
     const near = (f, team) => S.actors.some(b => b.team === team && b.alive && !b.down && Math.hypot(b.x - f.x, b.z - f.z) < f.r * 2.2);
-    const attack = m.flags.filter(f => f.owner !== t).map(f => ({ f, d: Math.hypot(f.x - hq[0], f.z - hq[1]) })).sort((p, q) => p.d - q.d).map(p => p.f);
-    const defend = m.flags.filter(f => f.owner === t && near(f, 1 - t));
-    const want = defend.concat(attack.slice(0, Math.max(1, Math.ceil(squads.size * 0.6))));
-    if (!want.length) want.push(...m.flags);
+    const own = m.flags.filter(f => f.owner === t), notOwn = m.flags.filter(f => f.owner !== t), eOwn = m.flags.filter(f => f.owner === 1 - t);
+    const mine = own.concat([hq]), theirs = eOwn.concat([ehq]);
+    const dMin = (f, L) => Math.min(...L.map(q => dist(f, q)));
+    // 前線: 攻める 2 つ（自分の陣地に近い順）・守る 1 つ（敵に近い自分の拠点）・敵が来ている自分の拠点
+    const atk = notOwn.slice().sort((p, q) => dMin(p, mine) - dMin(q, mine)).slice(0, 2);
+    const threatened = own.filter(f => near(f, 1 - t));
+    const hold = own.slice().sort((p, q) => dMin(p, theirs) - dMin(q, theirs)).slice(0, 1);
+    const frontC = atk.length ? atk[0] : hold.length ? hold[0] : ehq;
+    const frontWant = threatened.concat(atk.length ? [atk[0], atk[0], atk[1] || atk[0], atk[1] || atk[0]] : []).concat(hold);
+    if (!frontWant.length) frontWant.push(...m.flags);
+    // 回り込み: 敵の拠点のうち前線から遠い順（前線の攻める目標は除く）。後ろの守り: 自分の拠点のうち前線から遠い順（敵が来ていればそこ）
+    const raidT = eOwn.filter(f => !atk.includes(f)).sort((p, q) => dist(q, frontC) - dist(p, frontC));
+    const guardT = threatened.filter(f => !hold.includes(f)).concat(own.filter(f => !hold.includes(f)).sort((p, q) => dist(q, frontC) - dist(p, frontC)));
+    const ids = [...squads.keys()].sort((p, q) => p - q), n = ids.length;
     let k = 0;
-    const ids = [...squads.keys()].sort((p, q) => p - q);
-    m.sqGoal = m.sqGoal || {};
-    for (const sq of ids) {
-      const key = t + ':' + sq, cur = m.sqGoal[key];
+    for (const [si, sq] of ids.entries()) {
+      const key = t + ':' + sq, cur = m.sqGoal[key], role = ROLE(si, n);
+      m.sqRole[key] = role;
       // 分隊長（人）が決めた目標はそのまま（攻める目標は奪い終えると解ける）
       const od = m.sqOrder && m.sqOrder[key];
       if (od && flagById(S, od.f)) { m.sqGoal[key] = od.f; continue; }
-      const curF = cur && flagById(S, cur);
-      // 今の目標がまだ要る（取れていない・守る必要がある）なら続ける
-      if (curF && want.includes(curF) && !(curF.owner === t && !defend.includes(curF))) continue;
-      m.sqGoal[key] = want[k++ % want.length].id;
+      const mem = squads.get(sq).filter(a => a.alive && !a.down);
+      const cx = mem.length ? mem.reduce((s2, a) => s2 + a.x, 0) / mem.length : hq.x, cz = mem.length ? mem.reduce((s2, a) => s2 + a.z, 0) / mem.length : hq.z;
+      // 回り道の中継点に着いた（25m）か、時間が過ぎた: 本当の目標へ
+      if (cur && typeof cur === 'object' && cur.via) { if (Math.hypot(cx - cur.x, cz - cur.z) < 25 || S.t > cur.until || mem.length === 0) { m.sqGoal[key] = cur.via; m.sqT[key] = S.t + SEC(S, 60); } continue; }
+      const curF = typeof cur === 'string' ? flagById(S, cur) : null;
+      const done = !curF || (role !== 'guard' && curF.owner === t && !threatened.includes(curF) && !hold.includes(curF));
+      if (!done && S.t < (m.sqT[key] || 0)) continue;
+      let tg = null;
+      if (role === 'raid' && raidT.length) tg = raidT[(sq >> 3) % raidT.length];
+      else if (role === 'guard' && guardT.length) tg = guardT[0];
+      else tg = frontWant[k++ % frontWant.length];
+      if (!tg) continue;
+      m.sqT[key] = S.t + SEC(S, 45 + 30 * hrand(S.seed + t, sq, 77));
+      // 回り込み: 前線を避けて横へ大きく回る中継点（目標までの 55% の所から、前線と反対の横へ 40〜90m）
+      if (role === 'raid' && tg !== frontC) {
+        const dx = tg.x - cx, dz = tg.z - cz, L = Math.hypot(dx, dz) || 1;
+        if (L > 120) {
+          let px = -dz / L, pz = dx / L;
+          const mx = cx + dx * 0.55, mz = cz + dz * 0.55;
+          if ((mx + px - frontC.x) ** 2 + (mz + pz - frontC.z) ** 2 < (mx - px - frontC.x) ** 2 + (mz - pz - frontC.z) ** 2) { px = -px; pz = -pz; }
+          const off = Math.min(90, Math.max(40, L * 0.35)), R = m.rect;
+          const x = Math.max(R[0] + 15, Math.min(R[2] - 15, mx + px * off)), z = Math.max(R[1] + 15, Math.min(R[3] - 15, mz + pz * off));
+          m.sqGoal[key] = { id: 'wp' + key + ':' + tg.id, x, z, r: 14, via: tg.id, until: S.t + SEC(S, 90) };
+          continue;
+        }
+      }
+      m.sqGoal[key] = tg.id;
     }
   }
 }
@@ -176,7 +217,10 @@ export function warThink(S, w, dt) {
   // 道を作る予算（11-26）: 1 ステップで調べるマスは合わせて 16000 まで（前は 4 本まで・1 本 24000 マスで、長い道が重なると
   //  1 ステップ 12〜24ms 止まった。予算を超えた分は次のステップへ回す）
   // inavN: 建物の中の道を作り進めるのは 1 ステップ 12 区切りまで（パソコンで 2〜3ms。アパートは全部で 100ms ほど）
-  const ctx = { nav, cv, live, near, paths: 4, pathBudget: 16000, covers: 6, inavN: 12, M: matchMem(S) };
+  // 同じ敵を狙っている味方の数（チームごと）: 遠くの 1 人に全員が一度に気づいて撃ち込まない（12-04 12:51）
+  const focus = [new Map(), new Map()];
+  for (let t = 0; t < 2; t++) for (const b of live[t]) if (b.ai && b.ai.tgt != null) focus[t].set(b.ai.tgt, (focus[t].get(b.ai.tgt) || 0) + 1);
+  const ctx = { nav, cv, live, near, focus, paths: 4, pathBudget: 16000, covers: 6, inavN: 12, M: matchMem(S) };
   for (const a of S.actors) {
     if (a.pid != null || !a.ai || a.ai.type !== 'war') continue;
     if (!a.alive) continue;
@@ -1121,8 +1165,15 @@ function scan(S, w, a, ctx, sk) {
     const sm = smokeBetween(S, e[0], e[1], e[2], b.x, by, b.z);
     if (sm >= 0.6) continue;
     // 遠い・伏せ・しゃがみ・茂みの向こう・麦畑の伏せは見つけにくい（見ている時間をためる）
-    let k = (d < 30 ? 1 : d < 100 ? 0.6 : 0.35) * (b.st > 1.5 ? 0.45 : b.st > 0.5 ? 0.75 : 1) * ((b.spd || 0) > 1 ? 1.3 : 1) * ((b.fireK || 0) > 0.2 ? 2 : 1) * (ang < 0.5 ? 1 : ang <= fov || heard ? 0.6 : 0.35) * part;
-    if (d > 12 && (b.fireK || 0) < 0.2) {
+    // 遠くの相手を見つける速さ（12-04 12:51「高所で一方的に撃っているときに…遠い距離から多数の敵が一瞬で見つけて集中砲火するのはおかしい」）:
+    //  遠いほど遅い（30m まで 1・100m 0.6・200m 0.3・その先 0.18）。撃っている相手の光と音で見つけやすいのは近い時だけ（60m で 2 倍 → 300m で 1 倍）。
+    //  高い所（6m 以上上・60m より先）は見上げないので 0.7 倍。撃っていても 150m より先は茂み・葉の隠れが効く
+    const fire = (b.fireK || 0) > 0.2, fireK = fire ? 1 + Math.max(0, Math.min(1, 1 - (d - 60) / 240)) : 1;
+    let k = (d < 30 ? 1 : d < 100 ? 0.6 : d < 200 ? 0.3 : 0.18) * (b.st > 1.5 ? 0.45 : b.st > 0.5 ? 0.75 : 1) * ((b.spd || 0) > 1 ? 1.3 : 1) * fireK * (ang < 0.5 ? 1 : ang <= fov || heard ? 0.6 : 0.35) * part;
+    if (d > 60 && b.y - a.y > 6 && ai.tgt !== b.id) k *= 0.7;
+    //  もう 3 人以上が狙っている遠く（120m より先）の相手は、ほかの人は気づくのが半分の速さ（それぞれ自分の前を見ている）
+    if (d > 120 && ai.tgt !== b.id && ctx.focus && (ctx.focus[a.team].get(b.id) || 0) >= 3) k *= 0.5;
+    if (d > 12 && (!fire || d > 150)) {
       const ck = concealK(w, e, b, by); if (ck < 0.07) continue; k *= ck;
       // 明るい外から、屋根の下（建物の中の影）にいる相手は見えにくい（撃てば光で分かる）
       if (d > 8 && underRoof(w, b.x, b.y, b.z) && !underRoof(w, a.x, a.y, a.z)) k *= 0.55;
@@ -1135,7 +1186,8 @@ function scan(S, w, a, ctx, sk) {
     if (r.det >= 1) { found = b; break; }
   }
   if (found) {
-    if (ai.tgt !== found.id) { ai.tgt = found.id; ai.reactAt = S.t + Math.round((sk.react[0] + (sk.react[1] - sk.react[0]) * hrand(a.id, S.t, 21)) / S.dt); }
+    // 撃ち返すまで: 人ごとの反応に、遠いほど長い間（狙いを合わせる。200m で +0.5 秒）
+    if (ai.tgt !== found.id) { const dF = Math.hypot(found.x - a.x, found.z - a.z); ai.tgt = found.id; ai.reactAt = S.t + Math.round((sk.react[0] + (sk.react[1] - sk.react[0]) * hrand(a.id, S.t, 21) + Math.min(1.2, Math.max(0, dF - 60) / 280)) / S.dt); }
     ai.seenT = S.t; ai.tgtPos = [found.x, found.y, found.z]; ai.tgtId = found.id;
     tellSquad(S, a, found);
   }

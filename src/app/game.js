@@ -34,7 +34,7 @@ import { LINES } from '../audio/lines.js';
 import { vfovOf } from './settings.js';
 import { gfxOf, WAR_SKY, WAR_GRADE } from '../render/renderer.js';
 import { sunVisAt } from '../war/render.js';
-import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole } from '../war/destruct.js';
+import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole, burnCar } from '../war/destruct.js';
 import { los as warLos, camClear, heightAt, raycast as warRay } from '../war/world.js';
 // 目と壁の間（m）。近くを切る面（0.08m 先・画面の隅まで約 0.13m）が壁に入らないように
 const CAM_CLR = 0.16;
@@ -1015,7 +1015,7 @@ export class Match {
           else { const g = this._gunFrame(a); if (g) { const L = gunModel(e.wid, (curWeapon(a) || {}).att || {}); const ml = L ? L.len : 0.4; mz = [g.p[0] + g.f[0] * ml, g.p[1] + g.f[1] * ml, g.p[2] + g.f[2] * ml]; fx.muzzle(mz[0], mz[1], mz[2], g.f[0], g.f[1], g.f[2], 1, e.supp); } else mz = [e.x, e.y + 1.4, e.z]; }
           // 大規模戦: 遠い銃声（700m より先）は鳴らさず、遠くの銃声は 0.25 秒に 10 発まで（大人数で音が詰まらないように）
           let hear = true;
-          if (S.war && a !== p) { const dd = Math.hypot(a.x - this.cam.x, a.z - this.cam.z); if (dd > 700) hear = false; else if (dd > 60) { if (this.time - (this._gunW || 0) > 0.25) { this._gunW = this.time; this._gunN = 0; } hear = ++this._gunN <= 10; } }
+          if (S.war && a !== p) { const dd = Math.hypot(a.x - this.cam.x, a.z - this.cam.z); if (dd > 700) { hear = false; if (dd < 1800 && !e.supp) this._farShot(e.wid, mz); } else if (dd > 60) { if (this.time - (this._gunW || 0) > 0.25) { this._gunW = this.time; this._gunN = 0; } hear = ++this._gunN <= 10; } }
           if (hear) au.gun(e.wid, a === p ? null : mz, { supp: e.supp, local: a === p, n: e.n });
           { const d = a === p ? 0 : Math.hypot(a.x - this.cam.x, a.z - this.cam.z); this._heatUp(a === p ? 0.1 : (e.supp ? 0.12 : 0.3) * Math.max(0, 1 - d / 45)); }
           break;
@@ -1281,6 +1281,9 @@ export class Match {
         case 'reqDone': if (S.war && e.to === me) { const b = S.byId[e.id]; hud.feed(`<b style="color:#8fe08a">${nm(b)}</b>: ${e.k === 'ammo' ? '弾薬箱を置いたぞ' : '治療完了'}`, 'ok'); au.ui('radio'); } break;
         case 'score': if (e.id === me && S.war) this._score(e); break;
         // 回収した C4・地雷（12-04 12:15）
+        // 止めてある車が燃え始めた・焼け終わった（12-04。war/destruct.js）
+        case 'carfire': { const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && !c.st) { c.st = 1; c.t = S.t; } au.sfx('explosion', [e.x, e.y, e.z], { vol: 0.7, rate: 1.35 }); fx.flame(e.x, e.y, e.z, 1.4); fx.smoke(e.x, e.y + 0.8, e.z, 1.6, [0.15, 0.13, 0.12], 0.55, 6); break; }
+        case 'carburnt': { let ks = e.ks || []; const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && c.st !== 2) ks = burnCar(this.w, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); break; }
         case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
         case 'ammoBox': if (e.k === 'gone' && e.broke) { fx.debris(e.x, e.y + 0.2, e.z, [0.3, 0.36, 0.2]); au.sfx('impMetal', [e.x, e.y + 0.2, e.z], { vol: 1, rate: 0.8 }); if (e.by === me) hud.feed('敵の弾薬箱を壊した', 'ok'); break; }
           if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
@@ -1574,6 +1577,22 @@ export class Match {
     return { yaw: Math.atan2(ax - P[0], az - P[2]), pitch: Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2])) };
   }
   // HUD: 乗る・降りるのボタンと、乗っている車の様子
+  // 遠くの撃ち合い（12-04 16:16「戦争感、ライブ感…前線以外の各所で起こるゲリラ的戦闘」）: 700m より先の銃声は 1 発ずつ鳴らさず、向き（8 つ）ごとに数えて、
+  //  0.3 秒ごとにいちばん多い向きから遠い銃声を 1 つ（そこで本当に撃ち合っている所から。音の速さで遅れて届く）。1.8km まで
+  _farShot(wid, pos) {
+    const F = this._farF || (this._farF = Array.from({ length: 8 }, () => ({ n: 0, pos: null, wid: null })));
+    const c = this.cam, k = Math.floor(((Math.atan2(pos[0] - c.x, pos[2] - c.z) + Math.PI) / (2 * Math.PI)) * 8) % 8;
+    F[k].n++; F[k].pos = pos; F[k].wid = wid;
+  }
+  _farTick(dt) {
+    const F = this._farF; if (!F) return;
+    this._farT = (this._farT || 0) - dt; if (this._farT > 0) return;
+    this._farT = 0.22 + Math.random() * 0.16;
+    let b = null; for (const q of F) if (q.n > 0 && (!b || q.n > b.n)) b = q;
+    if (!b) return;
+    this.au.gun(b.wid, b.pos, { n: 0 });
+    for (const q of F) q.n = Math.floor(q.n * 0.6);
+  }
   // 一人称か（12-04 16:29「運転席以外は基本一人称でいい」）: 運転席は vehFP（最初は三人称）、ほかの席は psgFP（最初は一人称）。どちらも「視点」で切り替え
   _isDriver(p) { const s = p && p.veh && seatOf(this.S, p); return !!(s && s.drive); }
   _fpOn(p) { return this._isDriver(p) ? !!this.vehFP : this.psgFP !== false; }
@@ -1754,7 +1773,10 @@ export class Match {
     // 人と効果（ステップの間を補間した位置で）
     if (S.veh) this._vehFx(dt);
     const keep = this._lerpActors();
+    // 燃えている止めてある車: 炎と黒い煙（近くの車だけ）
+    if (S.war && this.w && this.w.cars) { this._carFxT = (this._carFxT || 0) - dt; if (this._carFxT <= 0) { this._carFxT = 0.12; for (const c of this.w.cars) if (c.st === 1 && Math.hypot(c.x - this.cam.x, c.z - this.cam.z) < 350) { const k = 1 - Math.min(1, (S.t - c.t) * S.dt / 40) * 0.6; for (let q = 0; q < 2; q++) this.fx.flame(c.x + (Math.random() - 0.5) * c.L, c.y + 0.9 + q * 0.3, c.z + (Math.random() - 0.5) * c.W, 1.05 * k); if (Math.random() < 0.6) this.fx.smoke(c.x, c.y + 1.8, c.z, 1.4, [0.1, 0.09, 0.09], 0.5 * k, 7); } } }
     if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
+    if (this.S.war) this._farTick(dt);
     if (this.wfall && this.w && this.w.war) { this.wfall.update(this.w, dt); if (this.wfall.thud) { const f = this.wfall.thud; this.wfall.thud = null; const tx = f.x + f.dx * f.h * 0.8, tz = f.z + f.dz * f.h * 0.8; this.au.sfx('barricade', [tx, f.top + 0.3, tz], { vol: 1, rate: 0.55 }); if (this.fx.debris) for (let i = 0; i < 5; i++) this.fx.debris(tx + (Math.random() - 0.5) * 2, f.top + 0.2, tz + (Math.random() - 0.5) * 2, [0.42, 0.36, 0.28]); } } // 倒れた電柱が地面に着いた音と土
     // 大規模戦: 遠すぎる人・画面の横より後ろの人は描かない（構えた倍率の分だけ遠くまで描く）
     let cull = null;
@@ -2624,7 +2646,7 @@ function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'fire' ? '火' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }

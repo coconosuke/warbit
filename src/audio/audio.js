@@ -258,10 +258,12 @@ export class AudioSys {
     const size = o.size || 1;
     if (!pos) { this.play('explosion', { vol: 1.2 * size, verb: 0.9, prio: true }); return; }
     const d = this._dist(pos);
-    if (d > 900) return;
+    // 遠くの爆発も聞こえる（12-04 16:16「戦争感、ライブ感、迫力」）: 戦車の砲弾・C4・車の爆発は 2.5km、ほかは 1.5km まで（音の速さで遅れて届く）
+    const maxD = size >= 1.3 ? 2500 : 1500;
+    if (d > maxD) return;
     const delay = d / 343, k = clamp((d - 25) / 90, 0, 1);
     if (k < 1) this.play('explosion', { pos, vol: (1 - k) * 1.35 * size, vary: 0.05, verb: 0.9, delay, ref: 9, roll: 0.85, hrtf: d < 30, prio: true, maxD: 1000 });
-    if (k > 0.02) this.play('explosion_far', { pos, vol: (0.3 + 0.7 * k) * 1.5 * size, vary: 0.06, verb: 1, delay, ref: 30, roll: 0.55, prio: true, maxD: 1000 });
+    if (k > 0.02) this.play('explosion_far', { pos, vol: (0.3 + 0.7 * k) * 1.5 * size, vary: 0.06, verb: 1, delay, ref: 30, roll: 0.55, prio: d < 900, maxD: maxD + 100 });
   }
   // 銃声: 近い音と遠い音を距離で混ぜる。自分の銃は耳元
   gun(wid, pos, o = {}) {

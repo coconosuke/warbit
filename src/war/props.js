@@ -37,7 +37,18 @@ function carDetail(ww, cx, cz, rot, y, o) {
 }
 
 // 乗用車（4.4×1.8m。+x が前）: 下の車体・ボンネットとトランク・ガラスの客室（前後の窓は斜めに見えるよう段をつける）・屋根・車輪
-export function car(ww, cx, cz, rot = 0, o = {}) {
+// 止めてある車の 1 台ずつ（12-04 15:36・16:06「現実の物理に忠実に」。war/destruct.js の carDamage）: 箱の組（ww.cars）と体力。
+//  撃たれ・爆発で体力がなくなると燃え（燃料が燃え上がる小さな爆発。ハリウッドのような大爆発はしない）、しばらくして焼けた車になる
+function carGroup(ww, n0, cx, cz, kind, hp, L, W, H) {
+  const ids = []; for (let i = n0; i < ww.boxes.length; i++) if (ww.boxes[i].kind === 'car') ids.push(i);
+  if (!ids.length) return;
+  const cars = ww.cars || (ww.cars = []), ci = cars.length;
+  let y = 1e9; for (const i of ids) y = Math.min(y, ww.boxes[i].y0);
+  cars.push({ id: ci, ids, x: cx, z: cz, y, kind, hp, hp0: hp, L, W, H, st: 0, t: 0 });
+  for (const i of ids) ww.boxes[i].car = ci;
+}
+export function car(ww, cx, cz, rot = 0, o = {}) { const n0 = ww.boxes.length; car0(ww, cx, cz, rot, o); carGroup(ww, n0, cx, cz, 'car', 700, 2.2, 0.9, 1.46); }
+function car0(ww, cx, cz, rot = 0, o = {}) {
   const r = o.rnd || Math.random, col = o.col || pick(CARCOL, r), y = o.y ?? ground(ww, cx, cz, 2.2, 1.0);
   part(ww, cx, cz, rot, y, -2.2, 0.3, -0.9, 2.2, 0.82, 0.9, { kind: 'car', mat: M.CAR, col, layer: 19, bev: 0.14, far: true });
   part(ww, cx, cz, rot, y, 0.95, 0.82, -0.84, 2.1, 0.9, 0.84, { kind: 'car', mat: M.CAR, col, layer: 19, bev: 0.05, detail: true, walk: false });
@@ -50,7 +61,8 @@ export function car(ww, cx, cz, rot = 0, o = {}) {
   wheels(ww, cx, cz, rot, y, [-1.35, 1.35], 0.78);
 }
 // 小型トラック（5.2×1.9m。荷台つき。+x が前）
-export function pickup(ww, cx, cz, rot = 0, o = {}) {
+export function pickup(ww, cx, cz, rot = 0, o = {}) { const n0 = ww.boxes.length; pickup0(ww, cx, cz, rot, o); carGroup(ww, n0, cx, cz, 'pickup', 900, 2.6, 0.95, 1.65); }
+function pickup0(ww, cx, cz, rot = 0, o = {}) {
   const r = o.rnd || Math.random, col = o.col || pick(CARCOL, r), y = o.y ?? ground(ww, cx, cz, 2.6, 1.0);
   part(ww, cx, cz, rot, y, -2.6, 0.42, -0.95, 2.6, 1.05, 0.95, { kind: 'car', mat: M.CAR, col, layer: 19, bev: 0.1, far: true });
   part(ww, cx, cz, rot, y, 0.2, 1.05, -0.88, 1.9, 1.65, 0.88, { kind: 'car', mat: M.CAR, col, layer: 19, bev: 0.12, far: true, cols: glassCols(col) });
@@ -65,7 +77,8 @@ export function pickup(ww, cx, cz, rot = 0, o = {}) {
   wheels(ww, cx, cz, rot, y, [-1.6, 1.6], 0.84, 0.38);
 }
 // 大型トラック（9×2.5m。運転台と荷箱。+x が前）
-export function truck(ww, cx, cz, rot = 0, o = {}) {
+export function truck(ww, cx, cz, rot = 0, o = {}) { const n0 = ww.boxes.length; truck0(ww, cx, cz, rot, o); carGroup(ww, n0, cx, cz, 'truck', 1400, 4.5, 1.25, 3.6); }
+function truck0(ww, cx, cz, rot = 0, o = {}) {
   const r = o.rnd || Math.random, col = o.col || pick(['#c9c6bd', '#7f8a86', '#a33a2c', '#3d5c7a', '#6b6f45'], r), y = o.y ?? ground(ww, cx, cz, 4.5, 1.3);
   const cab = o.cab || pick(['#d9d6cf', '#2a5d9a', '#b8322a', '#3a3d40'], r);
   part(ww, cx, cz, rot, y, -4.5, 0.5, -1.15, 4.5, 1.05, 1.15, { kind: 'car', mat: M.METAL, col: '#3b3d40', layer: 10, far: true });

@@ -70,7 +70,8 @@ export const BLEED = 0.3;       // 拠点の差1つあたり、毎秒
 export const DOM_RATE = 3;      // ドミネーション: 拠点1つにつき何秒ごとに1点
 export const WAR_MODES = {
   conquest: { name: 'コンクエスト', en: 'CONQUEST', desc: '拠点を奪い合い、相手のチケットを 0 にする。人数で戦場の広さが変わる。',
-    sizes: { small: { per: 16, area: 'small', tickets: 300 }, medium: { per: 32, area: 'medium', tickets: 500 }, large: { per: 64, area: 'large', tickets: 800 } }, capT: CAP_T, respawn: 7 },
+    //  少人数（32 人）は 12-04 16:22「少人数のコンクエストがなくていい。64 人と…最大規模…の二つでいい」で選べなくした（試験と動作確認のために残す。hidden）
+    sizes: { small: { per: 16, area: 'small', tickets: 300, hidden: true }, medium: { per: 32, area: 'medium', tickets: 500 }, large: { per: 64, area: 'large', tickets: 800 } }, capT: CAP_T, respawn: 7 },
   domination: { name: 'ドミネーション', en: 'DOMINATION', desc: '乗り物なし。狭い範囲の拠点3つ。持っている数だけ点が入り、先に 200 点。',
     sizes: { small: { per: 16 }, medium: { per: 32 } }, area: 'dom', score: 200, time: 15 * 60, capT: CAP_T / 2, respawn: 5 },
   tdm: { name: 'チームデスマッチ', en: 'TEAM DEATHMATCH', desc: '乗り物なし。町の中で、倒した数を先に決まった数まで。',

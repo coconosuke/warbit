@@ -54,7 +54,7 @@ function cut(ww, b, hx0, hy0, hz0, hx1, hy1, hz1, ax) {
   return made;
 }
 // 試合で変えた物の記録（マップの形は試合をまたいで使い回すので、次の試合の前に戻す）
-function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [], wires: [] }); }
+function mods(ww) { return ww._mods || (ww._mods = { base: ww.boxes.length, dead: [], dmg: [], decos: [], ramps: [], blds: [], cyls: [], wires: [], cars: [] }); }
 export function restoreWorld(ww) {
   if (ww) { ww._carveN = 0; ww._bdmg = null; for (const b of ww.boxes) if (b.ham) b.ham = 0; } // 大ハンマー・近接武器で叩いた回数も戻す（前は次の試合へ持ち越していた）
   const m = ww && ww._mods; if (!m) return false;
@@ -66,6 +66,7 @@ export function restoreWorld(ww) {
   for (const c of m.cyls || []) c.alive = true;
   for (const wi of m.wires || []) { wi.a = wi.a0; wi.b = wi.b0; wi.sag = wi.sag0; wi.down = false; }
   ww.fallen = [];
+  for (const c of m.cars || []) { c.hp = c.hp0; c.st = 0; c.t = 0; for (const i of c.ids) { const b = ww.boxes[i]; if (b && b.col0) { b.col = b.col0; b.cols = b.cols0 || b.cols; b.col0 = null; } } }
   ww._treeGrid = null;
   if (ww.boxes.length > m.base) { ww.boxes.length = m.base; for (const c of ww.cellBox) for (let i = c.length - 1; i >= 0; i--) if (c[i] >= m.base) c.splice(i, 1); }
   ww._mods = null; ww._chunkItems = null;
@@ -257,6 +258,60 @@ export function blastCyls(ww, x, y, z, kind, ev) {
     const dx = c.x - x, dz = c.z - z, d = Math.max(0, Math.hypot(dx, dz) - c.r);
     if (d > B[0]) continue;
     breakCyl(ww, c, dx || 0.01, dz, ev, 0.9 + (1 - d / B[0]) * 0.8);
+  }
+}
+// 止めてある車の傷み（12-04 15:36「マップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「現実の物理に忠実に」）:
+//  体力（乗用車 700・小型トラック 900・大型トラック 1400）。弾は薄い鉄板を抜けるだけで 4 分の 1、爆発は近さで大きく。
+//  なくなると燃え始める（st 1。燃料が燃え上がる小さな爆発 3.5m・45。ハリウッドのような大爆発はしない）。40 秒燃えると焼けた車（st 2。
+//  煤けた色、ガラスは割れ落ち、タイヤは燃えて鉄の輪）。焼けた車は弾を止める物として残る。次の試合で元に戻る
+export const CAR_BURN = 40, CAR_SOOT = ['#2e2b28', '#3a3531', '#4a3d33', '#33302c'];
+export function carDamage(S, ww, ci, dmg, by, ev, x, y, z) {
+  const c = ww.cars && ww.cars[ci]; if (!c || c.st > 0 || dmg <= 0) return;
+  c.hp -= dmg;
+  if (!mods(ww).cars.includes(c)) mods(ww).cars.push(c);
+  if (c.hp > 0) return;
+  c.st = 1; c.t = S.t;
+  ev.push({ e: 'carfire', id: ci, x: c.x, y: c.y + 0.9, z: c.z, kind: c.kind });
+  S.blasts.push({ x: c.x, y: c.y + 0.8, z: c.z, r: 3.5, dmg: 45, fall: 1.4, kind: 'carfire', by: by ?? -1, t: 0, shock: 9 });
+}
+// 爆発のそばの車: 種類ごとの強さ（中心の傷・届く距離）を近さで弱める。燃えている車の火は隣の車へ燃え移る（carfire）
+const CAR_BLAST = { rpg: [900, 4], c4: [1200, 4.5], he105: [1100, 6], he125: [1200, 6.5], he25: [180, 2], he30: [220, 2.2], frag: [160, 4], nade: [120, 3], mine: [600, 3], clay: [200, 3.5], veh: [500, 5], carfire: [380, 4], apimp: [300, 1.5] };
+export function blastCars(S, ww, x, y, z, kind, by, ev) {
+  const B = CAR_BLAST[kind]; if (!B || !ww.cars) return;
+  for (const c of ww.cars) {
+    if (c.st > 0 || Math.abs(c.y - y) > 4) continue;
+    const d = Math.max(0, Math.hypot(c.x - x, c.z - z) - c.W);
+    if (d >= B[1]) continue;
+    carDamage(S, ww, c.id, B[0] * Math.pow(1 - d / B[1], 1.3), by, ev, x, y, z);
+  }
+}
+// 燃え終わった: 焼けた車の色へ（ガラスの箱は消える。世界の側も描く側もこれを呼ぶ）。戻り値は描き直す塊
+export function burnCar(ww, ci) {
+  const c = ww.cars && ww.cars[ci]; if (!c) return [];
+  c.st = 2;
+  const ks = new Set(), gone = [];
+  for (const i of c.ids) {
+    const b = ww.boxes[i]; if (!b || !b.alive) continue;
+    if (!b.col0) { b.col0 = b.col; b.cols0 = b.cols; }
+    ks.add(chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2));
+    if (b.col === '#2b3138') { b.alive = false; mods(ww).dead.push(b); gone.push(b); continue; } // ガラスは割れ落ちる
+    b.col = CAR_SOOT[i % CAR_SOOT.length]; if (b.cols) b.cols = b.cols.map((q, k) => k < 2 || k > 3 ? '#121110' : b.col);
+  }
+  if (!mods(ww).cars.includes(c)) mods(ww).cars.push(c);
+  fixItems(ww, gone, [], []);
+  return [...ks];
+}
+// 燃えている車（毎こま）: 40 秒で焼けた車へ。近く（車の端から 1.2m）の人は火で傷む（1 秒に 12）
+export function stepCars(S, ww, dt, ev) {
+  if (!ww.cars) return;
+  for (const c of ww.cars) {
+    if (c.st !== 1) continue;
+    if ((S.t - c.t) * S.dt >= CAR_BURN) { const ks = burnCar(ww, c.id); ev.push({ e: 'carburnt', id: c.id, ks }); continue; }
+    for (const a of S.actors) {
+      if (!a.alive || a.veh || Math.abs(a.y - c.y) > 2.5) continue;
+      const d = Math.max(Math.abs(a.x - c.x) - c.L, Math.abs(a.z - c.z) - c.L);
+      if (d < 1.2) { a.burnDmg = (a.burnDmg || 0) + 12 * dt; }
+    }
   }
 }
 // 戦車が止めてある車を踏みつぶす: その車の箱（つながった 'car' の箱）を消し、つぶれた低い箱を 1 つ置く

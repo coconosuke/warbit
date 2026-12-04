@@ -5,7 +5,7 @@
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
 import { groundAt, heightAt, pushOut, PO_HITS } from './world.js';
-import { knockDown, carve, shatter, knockCyl, crushCar, breakCyl } from './destruct.js';
+import { knockDown, carve, shatter, knockCyl, crushCar, breakCyl, carDamage } from './destruct.js';
 import { M } from '../engine/data/materials.js';
 import { hrand } from '../engine/rng.js';
 import { AMMO } from '../engine/data/weapons.js';
@@ -1129,7 +1129,7 @@ export function shellHit(S, b, h, x, y, z, ev, w) {
   if (P.kinetic) {
     if (h && h.kind === 'veh' && h.v) { if (!(sh && sh.team === h.v.team && !S.rules.ff)) damageVeh(S, h.v, P.vdmg, b.owner, ev, b.shell, x, z); ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 0, nz: -b.vz, m: 3, k: 'veh', pen: false, o: b.owner, w: b.wid }); }
     else if (h && h.kind === 'actor' && h.a && h.a.alive && (!sh || h.a.team !== sh.team)) VH.dmg(S, h.a, P.direct, sh, 'chest', b.vx * 0.001, b.vz * 0.001, ev, 'blast');
-    else { ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 1, nz: -b.vz, m: 1, k: 'shell', pen: false, o: b.owner, w: b.wid }); const c = w && h && h.kind === 'prop' && w.cyls[h.cyl]; if (c && c.alive && (c.kind === 'pole' || (!c.col && c.r <= 0.3))) breakCyl(w, c, b.vx, b.vz, ev, 1.6); } // 徹甲が電柱・細い木の幹に当たった: 折れる
+    else { ev.push({ e: 'imp', x, y, z, nx: -b.vx, ny: 1, nz: -b.vz, m: 1, k: 'shell', pen: false, o: b.owner, w: b.wid }); const c = w && h && h.kind === 'prop' && w.cyls[h.cyl]; if (c && c.alive && (c.kind === 'pole' || (!c.col && c.r <= 0.3))) breakCyl(w, c, b.vx, b.vz, ev, 1.6); if (w && h && h.kind === 'box' && w.boxes[h.id] && w.boxes[h.id].car != null) carDamage(S, w, w.boxes[h.id].car, 800, b.owner, ev, x, y, z); } // 徹甲が電柱・細い木の幹に当たった: 折れる
     { const sp0 = Math.hypot(b.vx, b.vy, b.vz) || 1; S.blasts.push({ x: x - b.vx / sp0 * 0.15, y: y - b.vy / sp0 * 0.15, z: z - b.vz / sp0 * 0.15, r: 2.2, dmg: 55, fall: 1.2, kind: 'apimp', by: b.owner, t: 0, shock: 7 }); } // 当たった面の少し手前（面の上だと見通しが地面でさえぎられた）
     return;
   }

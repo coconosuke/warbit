@@ -122,7 +122,7 @@ export class Screens {
     const a = this.app, M = WAR_MAPS.riverbend, last = a.lastWar || {};
     const card = (id) => {
       const MD = WAR_MODES[id];
-      const sizes = Object.entries(MD.sizes);
+      const sizes = Object.entries(MD.sizes).filter(([, z]) => !z.hidden);
       return `<div class="wp-card"><div class="wp-h"><b>${MD.en}</b></div>
         <div class="wp-sizes">${sizes.map(([k, z]) => `<button class="wp-size${last.wmode === id && last.size === k ? ' last' : ''}" data-a="go" data-m="${id}" data-k="${k}"><b>${sizeLabel(z.per)}</b><small>${id === 'conquest' ? `${z.tickets} TICKETS` : id === 'tdm' ? `${z.kills} KILLS` : `${MD.score} POINTS`}</small></button>`).join('')}</div></div>`;
     };

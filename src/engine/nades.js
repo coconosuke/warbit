@@ -11,7 +11,7 @@ import { blastAmmo } from './ammobox.js';
 // 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
 const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
 import { GEAR } from './data/equipment.js';
-import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls } from '../war/destruct.js';
+import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
 import { blastMines, MINE, TRIG } from './mines.js';
 import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
@@ -328,6 +328,8 @@ export function stepBlasts(S, w, dt, ev) {
     if (w.war) shatterNear(S, w, b.x, b.y, b.z, Math.max(2.5, (b.r || 4) * 0.8), ev);
     // 大規模戦: 近くの電柱・細い木は折れて倒れる（車でぶつけて折れる物は、同じくらいの爆発でも折れる。war/destruct.js の CYL_BREAK）
     if (w.war) blastCyls(w, b.x, b.y, b.z, b.kind, ev);
+    // 大規模戦: 止めてある車（燃え、焼けた車になる）
+    if (w.war) blastCars(S, w, b.x, b.y, b.z, b.kind, b.by ?? -1, ev);
     // 壁（石膏・木）を壊す
     if (!w.war && (b.kind === 'c2' || b.kind === 'frame' || b.kind === 'frag')) {
       const R = b.kind === 'frame' ? 1.4 : b.kind === 'c2' ? 0.9 : 0.6;

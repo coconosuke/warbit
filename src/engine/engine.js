@@ -5,7 +5,7 @@ import { rngNew, rnd, setSalt } from './rng.js';
 import { COMPAT } from './data/version.js';
 import { moveActor, separateActors, tryVault, tryJump } from './move.js';
 import { stepWeapon } from './weapon.js';
-import { stepBullets, hooks, stepMelee } from './combat.js';
+import { stepBullets, hooks, stepMelee, pvpDamage } from './combat.js';
 import { makeDoorStates, stepDoors } from './doors.js';
 import { stepNades, stepClouds, stepBlasts } from './nades.js';
 import { stepActs, doAction } from './interact.js';
@@ -17,7 +17,7 @@ import { buildNav } from './ai/nav.js';
 import { bakeLight, HS } from './light.js';
 import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
-import { restoreWorld } from '../war/destruct.js';
+import { restoreWorld, stepCars } from '../war/destruct.js';
 import { stepDrag } from './drag.js';
 import { stepVehicles, vehBlocks, seatOf, stepMount, stepCmg, vehById } from '../war/vehicles.js';
 
@@ -148,6 +148,11 @@ export function step(G, inputs = {}) {
   stepBullets(S, w, dt, ev);
   stepNades(S, w, dt, ev);
   stepBlasts(S, w, dt, ev);
+  // 止めてある車が燃えている（war/destruct.js）: 火のそばの人は傷む
+  if (w.war && w.cars) {
+    stepCars(S, w, dt, ev);
+    for (const a of S.actors) if (a.burnDmg >= 1) { const d = Math.floor(a.burnDmg); a.burnDmg -= d; if (a.alive && !a.down) pvpDamage(S, a, d, null, 'chest', 0, 0, ev, 'fire'); }
+  }
   stepClouds(S, w, dt, ev);
   // 弾がそばを抜けた（制圧）
   for (const a of S.actors) {

@@ -255,6 +255,21 @@ export function moveActor(S, w, a, inp, dt, ev) {
     // 車の体（足より高い所）は壁（車の上を歩いて運転席の屋根へ当たる・車の横へ歩いて当たる）
     if (S.war && S.veh && S.veh.length && vehPush(S, a.x, a.z, a.y, a.y + h, RADIUS, _vq)) { a.x += _vq[0]; a.z += _vq[1]; }
   }
+  // 伏せた体は前後に長い（12-04 12:46「伏せたときに埋もれてしまう時がある」）: 頭（前 0.72m）と足（後ろ 0.78m）も壁・物から押し出す。
+  //  前は真ん中の円柱だけで、壁ぎわで伏せる・向きを変えると頭（目）と足が壁や物に入っていた
+  //  体の線に沿って真ん中から外へ調べ、最初につかえた所から先の分だけ体を反対へずらす（押し出しの向きは体の線に沿う。
+  //  前の物の向こう側へ押し出されないように）
+  if (w.war && a.st > 1.5 && !a.veh) {
+    const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    for (const [L, sg] of [[0.72, 1], [0.78, -1]]) {
+      let hit = -1;
+      for (let d = 0.3; d <= L + 1e-6; d += 0.14) { if (!freeAt(S, w, a.x + fx * d * sg, a.z + fz * d * sg, a.y + STEP, a.y + 0.42, 0.16, 7)) { hit = d; break; } }
+      if (hit < 0) continue;
+      const back = Math.min(0.6, L - hit + 0.16);
+      const nx = a.x - fx * back * sg, nz = a.z - fz * back * sg;
+      if (freeAt(S, w, nx, nz, a.y + STEP, a.y + 0.42, RADIUS - 0.04, 7)) { a.x = nx; a.z = nz; }
+    }
+  }
   // 開いている扉の板に体で当たって進もうとしたら、板は押されて回る（RoN と同じく、半開きの扉は体で押し開けられる）
   if (mag > 0.01) pushLeaves(S, w, a, dvx, dvz, dt);
   // 足元（家具の上にも立てる）。大規模戦: 上る段・坂の先で頭が天井（上の階の床・屋根の板）につかえるなら、そこへは進まない
@@ -391,6 +406,19 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
       if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い（塀・柵）: 越える
       if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
       far = d; y1 = g; onto = 1; hop = 1; ox = x; oz = z;
+      break;
+    }
+  }
+  // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」）: 跳んで届かない高さでも、
+  //  上が奥へ 0.6m 以上続き、上に立てる広さがあれば、向こうへ越えずに上へよじ登る（薄い塀・柵は今までどおり向こうへ）
+  if (w.war && far < 0 && top > VAULT.hop && !o.noHop) {
+    for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
+      const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
+      if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
+      const xd = sx + fx * (d + 0.6), zd = sz + fz * (d + 0.6);
+      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い: 越える
+      if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
+      far = d; y1 = g; onto = 1; ox = x; oz = z;
       break;
     }
   }
