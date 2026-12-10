@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-10T03:12:39.293Z）
+HARD ENTRY ソース一式（2026-12-10T08:13:27.710Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 263808
+@@@@ FILE DESIGN.md text 272849
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -648,6 +648,31 @@ HARD ENTRY ソース一式（2026-12-10T03:12:39.293Z）
     - 工場の構内: 打ちっぱなしのコンクリートの版（4m 角）ごとに色が少しずつ違い、版の継ぎ目は黒い目地（前は白いタイルの広場のようだった）。コンテナは実物の褪せた色（紫をやめた）
     - 砲弾（戦車の榴弾・砲撃）が地面に落ちると、土を円すい形に 10m ほど吹き上げて崩れ落ちる
   - キルログ・出来事の欄を右上の空いた帯へ（方位・得点の右、メニューの左。高さを決めて上から並べる）。前は大規模戦の投げ物・道具のボタンと名前に重なっていた
+- 12-10 WAR BIT 0.1.98（指摘の直し: 近接・電線・陣地・KIA・砲と銃座の狙い・乗り物の視点・物へのぶつかり・出撃の乗り物・ミニマップ）:
+  - 近接の単押し（12-04 21:48「近接、単押しでも構えになる」）: 指を短く離すと入力からは「タップ」が来るのに「離した」だけを見ていて、押した時刻が残ったまま 0.3 秒後に長押しとして持ち替えていた。タップ・離す・取り消しを見る
+  - 空まで伸びる棒（12-05 00:11）: 倒れた電柱の電線。張った電線は地面と木の側の形にあるのに、柱が倒れた時は箱の側だけ作り直していて、柱のない所へ前の電線が宙に残った。柱が倒れたら地面と木の側も作り直す。倒れた柱の電線は長さを変えずに: たるめば余りが地面に横たわって立っている柱の近くで腕木へ垂れ上がり、張りすぎれば倒れた側で切れて腕木からまっすぐ垂れ、残りは地面を這う
+  - 陣地（12-05 00:11「本家や bf みたいにランダムで入ったチームによって自陣がどちらになるか決まるように」）: 入るチームは試合ごとにくじ。チームで陣地・乗り物（US・RU）・隊の名前が決まる（射撃場は 0）
+  - KIA（12-05 12:22「自滅じゃないのに kia になることがある」）: 一撃で倒れた時（ダウンを経ない爆発・頭）は「KIA」だけで、自滅と見分けがつかなかった。「KIA」の下に倒した相手（味方・敵の色）と武器。自分の爆発は「自分の爆発」、落下・範囲の外はそう書く
+  - 戦車の砲の狙い（12-05 00:18「砲台のエイム操作精度悪すぎる。勝手に動きすぎるし細かい狙いも付けれない」・00:21「直撃しても何もダメージがない」・03:24「砲台の上下とレクティルの上下の限界値が違う」）:
+    - 外から見て撃つ時、照準の真ん中の線が最初に当たる物を砲が狙う。前は地形と建物だけ見ていて、車や人を狙うと線が向こうの地面まで抜け、カメラ（砲より 2m ほど上）と砲の高さの差で弾が狙った物の手前の下へ行っていた。今は車と人も見る
+    - 砲の上下の範囲の外へは照準も行かない（車長は機関銃の範囲・銃座は銃の範囲）
+    - 照準をのぞく時（戦車の砲手 4 倍・車長 3 倍・銃座 2.5 倍）はその倍率のスコープと同じ感度。外からは 0.8 倍。乗り物ではエイムアシストなし（照準の下の敵の見かけの動きについていく分で、車が動くと照準が勝手に流れた）
+    - のぞいて撃つ砲・銃座は、指の向きが砲より 0.08 秒分（回る速さ × 0.08）より先へ行かない。前は指の向きが先へいくらでも行き、遅れて追う砲（＝視界）が指を止めた後も動き続けて行き過ぎた
+    - 砲・銃が今向いている向きで撃った弾が落ちる所（弾の速さと重さで落ちる道を追う）を小さな黄色い輪で出す。照準の真ん中と重なれば薄く
+  - 戦車の運転席の一人称（12-05 00:13「ヘルメット被ってるみたいなもんじゃん」）: 潜望鏡の枠を、画面の 3 割ほどの小さな窓から、画面のほとんどが見える並んだ 3 つの窓（細い仕切りと角の丸いふちの影）へ。T-90 は横長の 1 つ
+  - 乗り物の外からの視点（12-05 03:24「低いオブジェクトなどであれば裏にいる敵が見えてしまう」）: 車の屋根の上（ハッチの高さ）から頭と胸のどちらにも見通しの無い敵は描かない（300m まで・0.2 秒ごと）。カメラも少し近く・低く・狭く（運転 66° → 60°・砲手 62° → 58°）
+  - 物へのぶつかり（12-05 03:19「おなじ当たり方なのに破壊できたりできなかったりでつっかえたり弾かれたりする」・12-10 12:12「同時に複数のオブジェクトにぶつかった時に一つしか壊れない」）: 前は押し出しながら当たった物を集めていて、1 つ目で押し戻された分だけ隣の物が漏れ、次のこまにはもう遅くて壊れずに跳ね返った。今は押し出す前に、進んだ先で車体に重なる物を全部集め、同じ勢いで全部を調べてから押し出す。ぶつかる強さは物の面へ向かう速さ（こすった分は 4 分の 1）。失う速さは壊した物の分を足す（7 割まで）
+  - 出撃の画面の乗り物（12-05 00:08「スクロールの反応悪い。また、この仕様だと特定の乗りたい個体に乗れない」）: 同じ種類を 1 枚にまとめていたのを 1 台ずつに（場所の見出し・同じ場所に 2 台以上なら番号）。札の上から指を上下に動かせば列が送れる（前は触れた時点で選ばれて列が動かなかった）。動かさずに離せば選ぶ
+  - ミニマップの向き（12-07 15:16）: 設定で「自分の向きが上」と「北が上」
+  - テイクダウンの表示（12-07 15:16「テイクダウン可能な時は近接アイコンが変わるように…色も薄く赤とか」）: 今振ればテイクダウンになる相手（振った時と同じ選び方・壁の向こうは除く）が目の前にいる間、近接のボタンを短剣の絵と薄い赤に
+  - キルログ・出来事は右上の帯（0.1.97）
+  - テイクダウンの動き（12-04 21:17。research/WARBIT.md の 102。engine/takedown.js・engine/tkpose.js）: 前は当てた瞬間に倒れていた。今は組みついてから決めるまでを体ごと動かす。体の形は見た目と当たりが同じ式（pose.js の形からカプセル）なので、動きの最中の当たりは見たまま
+    - 型: ナイフ（後ろ 0.42m）は左手で口と鼻を覆って頭を後ろへ引き、相手の重心をかかとへ崩す → 右手で首の右を突く（0.78 秒）→ 手を放すと相手はひざから崩れて前へ伏せる。掛けた側は体を右へ傾け、頭を相手の頭の右に並べる（頭どうしが重ならない）。マチェーテ・トマホーク・シャベルは襟を引いて振りかぶり、首の付け根へ（0.9 秒）。戦斧は右足で膝の裏を蹴って膝をつかせてから両手で振り下ろす（1.04 秒）。伏せた相手は腰にまたがって両ひざを地面につき、左手で後頭部を押さえて首の付け根を突く。倒れた相手は胸の横に片ひざをつく
+    - 関節: ひざは前へだけ・ひじは外と下へ（向きのヒントを時間でなめらかに回し、裏返らない）・首の反りは 0.5 rad まで。驚いた相手の左手は 0.15 秒遅れて口の手へ
+    - つなぎ: 立つ所へは 0.1〜0.3 秒で滑り込む（瞬間移動しない）。振った手の位置から組みつく手へ 0.2 秒、銃は始めの 0.16 秒で胸の前へ吊り下ろし、終わりの 0.3 秒で構え直す（手と銃が同じ重み）。死んだ瞬間の腕は銃を下げていた手から 0.3 秒で垂れる。崩れて伏せた体は、終わったあとも同じ形のまま床へ落ち着く（前は終わった瞬間に棒のように倒れた形へ飛んでいた）。1 ステップで 0.35m 以上動く所が無いことと、胴・頭・脚が 0.13m 以上めり込まないことを試験で見る
+    - カメラ: 入りは目から斜め後ろの横へ 0.3 秒、戻りは肩ごし（頭の後ろ上）を通って目へ 0.34 秒（まっすぐ戻すと体の中を通った）
+    - とどめは起こしてもらえない死（ダウンを挟まない）。倒した表示は「テイクダウン」と近接武器の名前（前は手に持っていない銃の名前が出ていた。近接で倒した時はいつも近接武器の名前）
+  - 表面の質感（12-04 21:26「ツヤツヤした…もっとマットな質感」・12-10 12:44「表面の細かい模様、質感、傷、風合い、劣化などを細かく描写するように。マットにした分一色だとのっぺりして安っぽさは消えない」）: 23 の層すべてに傷・しみ・劣化を描き足した（render/textures.js の Surf: 引っかき傷・ひび・しみ・欠け・雨だれ・すす・細かい穴。コンクリートは気泡と型枠の跡と水のしみ、れんがは焼きむらと角の欠けと白華、金属は研磨の筋とへこみと錆の流れ、塗装は欠けて下地と錆が出る所、木は節と割れと日焼け、布は織り目と土の汚れ）。明るさの平均はそろえたまま（全体の明るさは変えない）。同じ傷が同じ間隔で並んで見えないよう、目地の無い面は同じ層を左右反転・0.71 倍で読み直して大きなむらで混ぜる（画質「中」以上）
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -802,10 +827,10 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 247121
+@@@@ FILE src/app/game.js text 261565
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
-import { eyeOf, capsOf } from '../engine/combat.js';
+import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
 import { curWeapon, curW, ammoCount, makeWeapon, magCap, createActor } from '../engine/actor.js';
 import { contextOf, OP_NAME, doorOps, personOps, personPoint, myC4 } from '../engine/interact.js';
 import { WAR_DOWN_T } from '../engine/status.js';
@@ -850,7 +875,9 @@ import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
-import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS } from '../war/vehicles.js';
+import { TK } from '../engine/takedown.js';
+const sm01 = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
 import { WAR_MAPS } from '../war/maps/index.js';
@@ -1035,9 +1062,13 @@ export class Match {
   _look(inp, dt) {
     const st = this.app.settings, p = this.p;
     const W = curW(p), wi = curWeapon(p);
-    const ads = p.ads;
-    const zoom = binocZoom(p) || zoomOf(wi);
+    let ads = p.ads, zoom = binocZoom(p) || zoomOf(wi);
+    // 乗り物の銃・砲（12-05 00:18「砲台のエイム操作精度悪すぎる…細かい狙いも付けれない」）: 照準をのぞいている間（戦車の砲手 4 倍・車長 3 倍・
+    //  銃座 2.5 倍）は、その倍率のスコープと同じ感度。外から見て撃つ時は少し遅く（0.8）。前は乗り物の照準でも持っている銃の感度のままだった
+    const vsv = this.S.war && p.veh ? seatView(this.S, p) : null;
+    if (vsv) { const vz = vsv === 'tgun' && this.adsOn ? 4 : vsv === 'cmdr' && this.adsOn ? 3 : vsv === 'gun' && this.adsOn ? 2.5 : 1; ads = vz > 1 ? 1 : 0; zoom = vz; }
     let k = (inp.mouse ? 0.0022 : 0.0052) * (st.sens || 1);
+    if (vsv && (vsv === 'tgun' || vsv === 'cmdr' || vsv === 'gun') && zoom <= 1) k *= 0.8;
     // 倍率の照準器は「スコープ」の感度（4倍が基準）を倍率に合わせて変える（画面の上で同じ速さ。2倍は0.72・8倍は0.23）
     // 構えの途中（覗き込む 0.2〜0.8）は、腰だめと構えの感度の間をなめらかに移す（11-26: 前は半分を超えた瞬間に感度が跳んだ）
     //  11-27 16:37「40倍などで構える時に一気に視点が飛ぶ」: 倍率の照準器は、画面の倍率（構えの途中は 1〜倍率）に合わせて感度を下げる
@@ -1047,7 +1078,8 @@ export class Match {
     // エイムアシスト（タッチ）。対戦は部屋の設定（0なし・1弱い・2ふつう）
     let want = 1, track = null;
     const aa = this.S.war ? (st.aimAssist || 'mid') : this.S.pvp ? ['off', 'weak', 'strong'][this.S.rules.aimAssist ?? 1] : st.aimAssist;
-    if (this.S.war) {
+    // 乗り物の中ではエイムアシストなし（12-05 00:18「勝手に動きすぎる」: 車が動くと、照準の下の敵の見かけの動きについていく分が大きく、照準が勝手に流れた）
+    if (this.S.war && !p.veh) {
       // 大規模戦（11-19 23:27 の要望: オフ〜最大を選べる。最大でも撃ち合いが崩れない強さ）。照準を敵へ引き寄せることはしない
       //  ① 減速: 照準が敵の体の近くにある間、見回しをゆっくりに（体の見かけの大きさに合わせる。遠い敵ほど狭い）
       //  ② 追従: 照準が敵の体の上にあり、指で見回している・歩いている・構えている・撃っている時だけ、敵の見かけの動きの一部についていく
@@ -1084,6 +1116,8 @@ export class Match {
     // ジャイロ
     const gy = st.gyro || 'off';
     if (gy === 'always' || (gy === 'ads' && ads > 0.5)) { const g = (st.gyroSens || 1) * DEG * (ads > 0.5 ? 0.7 : 1); dx -= inp.gyroX * g * (st.gyroInvX ? -1 : 1); dy -= inp.gyroY * g * (st.gyroInvY ? -1 : 1); }
+    // テイクダウンの間は見回さない（カメラは _tkCam）
+    if (p.tk) return;
     if (this.droneId != null) { const d = this.S.byId[this.droneId]; if (d && d.alive) { this.dyaw = (this.dyaw ?? d.yaw) - dx; this.dpitch = clamp((this.dpitch ?? 0) - dy * (st.invertY ? -1 : 1), -0.6, 0.6); return; } }
     // 監視カメラ: 向きは据え付けの向きから左右 60°・上下の範囲だけ
     if (this.camView != null) {
@@ -1231,7 +1265,8 @@ export class Match {
         //  設定で「1回押しで落とす」にもできる
         case 'reload': {
           if (k === 'down') {
-            const dbl = this.time - (this._rlT ?? -9) < (st.rlDbl ?? 0.4) && p.ws.st === 'reload' && p.ws.rk === 'tac';
+            // 2 回目: 1 回目を押してから、またはリロードが始まってから 0.4 秒以内（こまが遅い端末で、1 回目がリロードになるまでに窓が過ぎないように）
+            const win = st.rlDbl ?? 0.4, dbl = p.ws.st === 'reload' && p.ws.rk === 'tac' && (this.time - (this._rlT ?? -9) < win || (p.ws.rd != null && p.ws.t != null && p.ws.rd - p.ws.t < win + 0.25));
             this.acts.push({ a: 'reload', fast: dbl || (this.S.war && st.reloadDrop === true) }); this._rlT = dbl ? -9 : this.time;
           } else if (k === 'long' || (k === 'longup' && e.key)) this.acts.push({ a: 'reload', fast: true });
           break;
@@ -1349,7 +1384,9 @@ export class Match {
           if (this.droneId != null) break;
           if (!(this.S && this.S.war)) { if (k === 'down') this.acts.push({ a: 'melee' }); break; }
           if (k === 'down') { this._melT = this.time; this._melHeld = false; }
-          else if (k === 'up' || k === 'slid') { if (this._melT != null && !this._melHeld) this.acts.push({ a: 'melee' }); this._melT = null; }
+          // 離した: 指を短く離すと入力からは 'tap' が来る（12-04 21:48「近接、単押しでも構えになる」: 前は 'up' だけ見ていて、短く押すと
+          //  押した時刻が残ったまま 0.3 秒後に「長押し」として持ち替えていた）。取り消し（指を横取りされた）は何もしない
+          else if (k === 'tap' || k === 'up' || k === 'slid' || k === 'longup' || k === 'cancel') { if (this._melT != null && !this._melHeld && k !== 'cancel' && k !== 'longup') this.acts.push({ a: 'melee' }); this._melT = null; }
           break;
         case 'radial': if (k === 'pick' && e.item && e.item.go) e.item.go(); break;
       }
@@ -1726,6 +1763,14 @@ export class Match {
     if (magNear(S, p)) this.acts.push({ a: 'pickmag' });
     else if (depNear(S, p)) this.acts.push({ a: 'pickdep' });
   }
+  // テイクダウンできる相手が目の前にいるか（近接のボタンの絵と色を変える）。重くないよう 0.1 秒ごとに調べる
+  _takeHint() {
+    const S = this.S, p = this.p;
+    if (!S || !S.war || !p || !p.alive || p.down || p.veh) return false;
+    if (this._tkT != null && this.time - this._tkT < 0.1) return this._tk;
+    this._tkT = this.time; this._tk = !!meleeTakeable(S, this.w, p);
+    return this._tk;
+  }
   _ctxView() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return null;
     if (p.drag != null) return 'drop';
@@ -1870,6 +1915,14 @@ export class Match {
           break;
         }
         // 近接武器が人に当たった（12-04 16:38）: 肉の音・血・当てた側の手応え（後ろからの一撃は重く）
+        // テイクダウン（takedown.js）: 組みつく音（装備の擦れ・息）・決まった音・止められた
+        case 'tk': {
+          const pos = e.x != null && e.id !== me && e.tgt !== me ? [e.x, e.y, e.z] : null;
+          if (e.ph === 'start') { au.sfx('act', pos, { vol: 0.9, rate: 0.7 }); au.sfx('throw', pos, { vol: 0.5, rate: 0.6 }); if (e.id === me || e.tgt === me) this.shake = Math.min(1, this.shake + 0.25); }
+          else if (e.ph === 'hit') { au.sfx('fleshHit', pos, { vol: 1, rate: 0.75 }); if (e.id === me) this.shake = Math.min(1, this.shake + 0.3); }
+          else if (e.ph === 'cancel') { if (e.id === me) hud.feed('テイクダウンを止められた', 'warn'); else if (e.tgt === me) hud.feed('組みつきから逃れた', 'ok'); }
+          break;
+        }
         case 'meleehit': if (e.k === 'parry' && e.x != null) { au.sfx('impMetal', e.id === me || e.tgt === me ? null : [e.x, e.y, e.z], { vol: 1, rate: 1.3 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 1, 0, 6); if (e.id === me || e.tgt === me) { this.shake = Math.min(1, this.shake + 0.35); hud.feed('弾き合った', 'warn'); } break; }
         if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
         if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
@@ -1880,7 +1933,9 @@ export class Match {
           // 倒した印（赤）: 大規模戦では自分がダウンさせた相手には、ダウンの時に出す（あとで失血で死んだときに急に出さない）
           if (e.by === me && e.id !== me && !(this._downBy && this._downBy.get(e.id) > this.time - 120)) hud.hit('kill');
           if (this._downBy) this._downBy.delete(e.id);
-          if (v === p) this._onDeath();
+          // 自分: 「KIA」の下に、倒した相手と武器（12-05 12:22「自滅じゃないのに kia になることがある」: 前は一撃で倒れた時（ダウンを経ない
+          //  爆発・頭）は「KIA」だけで、誰に何で倒されたか出ず、自滅と見分けがつかなかった）。自分の爆発・落下・範囲の外はそう書く
+          if (v === p) { const w = killWpn(k, e); this._onDeath(S.war ? (k === p ? (e.kind === 'blast' || e.kind === 'fire' ? '自分の' + (w || '爆発') : w || '自滅') : !k ? w : `<b class="${k.team === p.team ? 'ally' : 'enemy'}">${nm(k)}</b>${w ? '　' + w : ''}${e.hs ? '・頭' : ''}`) : null); }
           if (v && v.kind === 'swat' && v !== p && !S.pvp) this._say(this._anyOfficer(v), 'swat_mandown');
           if (v && v.kind === 'sus' && k && k.kind === 'swat' && !S.pvp) this._say(k === p ? this._anyOfficer() : k, 'swat_susdown');
           break;
@@ -1955,7 +2010,9 @@ export class Match {
           if (this.w && this.w.war) { const c = this.w.cyls[e.id]; if (c && c.alive) ks = e.kind === 'pole' && c.pole ? fellPole(this.w, c, e.dx, e.dz) : knockCyl(this.w, c, e.dx, e.dz); }
           // 電柱: 根もとから倒れていく（render/fallen.js）
           if (e.kind === 'pole' && this.wfall) this.wfall.animate(e.id, e.w0 || 0.6);
-          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree ? 'tree' : undefined);
+          // 電柱も 'tree'（地面と木の側の形を作り直す）: 張った電線はそちらの形にあり、箱だけ作り直すと、柱が消えたあとも前の電線が
+          //  柱のあった高さへ宙に伸びたまま残っていた（12-05 00:11「謎の空まで続く棒みたいなのある」）
+          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree || e.kind === 'pole' ? 'tree' : undefined);
           if (fx.debris) { const n = e.tree ? 6 : 3; for (let i = 0; i < n; i++) fx.debris(e.x + (Math.random() - 0.5) * 1.6, e.y + Math.random() * (e.tree ? 3 : 0.8), e.z + (Math.random() - 0.5) * 1.6, e.tree && i % 2 ? [0.2, 0.32, 0.14] : [0.4, 0.3, 0.2]); }
           au.sfx(e.kind === 'barrel' ? 'impMetal' : 'barricade', [e.x, e.y, e.z], { vol: e.tree ? 1 : 0.7, rate: e.tree ? 0.62 : 1 });
           break;
@@ -2236,11 +2293,11 @@ export class Match {
     const inp = this.app.input; if (inp) { inp.sprintLock = false; inp.sprintArm = false; if (inp.onStick) inp.onStick(null); if (inp.radial) inp.closeRadial(); }
     if (this.p) { this.p.lean = 0; this.p.ads = 0; this.p.low = 0; }
   }
-  _onDeath() {
+  _onDeath(why) {
     this.dead = true; this.deathK = 1;
     this._resetControls();
     this.kiaT = this.time;
-    this.hud.showBanner(this.S.war ? `KIA` : this.S.pvp ? (this.S.m.kind === 'tdm' ? 'KIA — 4秒後に復帰' : 'KIA — 観戦中') : 'KIA — 観戦中', 3000, 'bad');
+    this.hud.showBanner(this.S.war ? (why ? `KIA<br><small>${why}</small>` : 'KIA') : this.S.pvp ? (this.S.m.kind === 'tdm' ? 'KIA — 4秒後に復帰' : 'KIA — 観戦中') : 'KIA — 観戦中', 3000, 'bad');
     this.au.deafen(1.5);
   }
 
@@ -2304,6 +2361,14 @@ export class Match {
   // 砲塔・銃座の見る向き（12-04 12:23「カメラ操作の滑らかさや緻密さが阻害される…引っかかるような感覚」）:
   //  前は試合のステップ（1/60 秒）ごとの砲塔の向きをそのまま使い、描くこまと合わず段々に動いた。描くこまごとに、試合と同じ速さの上限で
   //  指の向きへ寄せる（同じ式なので試合の砲塔と同じ所へ着く）。試合の向きから離れたら（ステップが遅れた・乗り直した）寄せ直す
+  // 照準をのぞいて撃つ砲・銃座（見る向き＝砲の向き）: 指で回した向きが、砲より先へ 0.08 秒分（回る速さ × 0.08）より行かない。
+  //  12-05 00:18「勝手に動きすぎるし細かい狙いも付けれない」: 前は指の向きが先へいくらでも行き、砲（見ている向き）が遅れて追いかけ、
+  //  指を止めても視界が動き続けて行き過ぎた。今は指を止めればすぐ止まり、細かく動かせば細かく動く（回る速さの上限はそのまま）
+  _leadClamp(gy, gp, rate) {
+    const L = Math.max(0.02, rate * 0.08), d = Math.atan2(Math.sin(this.yaw - gy), Math.cos(this.yaw - gy));
+    if (Math.abs(d) > L) this.yaw = gy + Math.sign(d) * L;
+    const e = this.pitch - gp; if (Math.abs(e) > L) this.pitch = gp + Math.sign(e) * L;
+  }
   _turretView(v, dt) {
     const T = VEH[v.type].turret, w = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const ty = v.tYaw || 0, tp = v.tPitch || 0;
@@ -2324,7 +2389,9 @@ export class Match {
     const st0 = this.app.settings, vk = { f: (st0.vehFov ?? 100) / 100, d: (st0.vehDist ?? 100) / 100 };
     // 戦車の車長: 砲塔の上の覗き窓から（自分の目。見回しは自由）。構えのボタンで 3 倍、視点のボタンで熱線の像。撃つボタンで上の機関銃（見ている向きへ回る）
     if (s && s.cmdr) {
-      this.pitch = Math.max(-0.5, Math.min(0.6, this.pitch));
+      // 上下は機関銃の届く範囲まで（12-05 03:24: 前は -0.5 まで見下ろせたが銃は -0.2 までで、下を狙うと弾が上へ外れた）
+      const CP = (D.cmg && D.cmg.pitch) || [-0.5, 0.6];
+      this.pitch = Math.max(Math.max(-0.5, CP[0]), Math.min(Math.min(0.6, CP[1]), this.pitch));
       const T = D.turret, P = this._turretPt(v, -0.55, T.top + 0.62, -0.45);
       return { x: P[0], y: P[1], z: P[2], yaw: this.yaw, pitch: this.pitch, roll: 0, fov: (this.adsOn ? 62 / 3 : 64) * DEG };
     }
@@ -2332,17 +2399,19 @@ export class Match {
     if (s && s.gun && D.tank && this.adsOn) {
       const T = D.turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch));
       const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), tv = this._turretView(v0, dt); // 砲身が映らない高さ（砲の軸より 0.8m 上）
+      this._leadClamp(v.yaw + tv.y, tv.p, T.rate);
       return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / 4 * DEG, sight: true };
     }
     // 運転しながら上の砲を撃つ（装甲車）・戦車の砲手（外から）: 見る向きが狙う向き。カメラは車の後ろの上から、その向きのまま（照準の真ん中の先を砲が狙う）
     if (s && s.gun && (s.drive || s.tps)) {
       this.pitch = Math.max(-0.55, Math.min(0.6, this.pitch));
-      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6.5, D.L * 1.25) * vk.d;
-      const tx = v.x, ty = v.y + D.H + 1.0, tz = v.z;
+      // 12-05 03:24「距離が遠く視野が広すぎる」: 少し近く・低く・狭く（前は 車長の 1.25 倍・屋根の 1.0m 上・62°）
+      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6, D.L * 1.1) * vk.d;
+      const tx = v.x, ty = v.y + D.H + 0.8, tz = v.z;
       let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
       cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.6);
       const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 62 * DEG * vk.f };
+      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 58 * DEG * vk.f };
     }
     // 運転中に見回していない（1.2 秒）: 車の後ろへゆっくり戻す
     if (s && s.drive && this.time - (this._lookAt ?? -9) > 1.2 && Math.abs(v.spd) > 1.5) {
@@ -2351,13 +2420,13 @@ export class Match {
       this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 1.5);
     }
     this.pitch = Math.max(-0.75, Math.min(0.55, this.pitch));
-    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5.2, D.L * 1.55 + 0.5) * vk.d;
-    const tx = v.x, ty = v.y + D.H + 0.35, tz = v.z;
+    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5, D.L * 1.35 + 0.5) * vk.d;
+    const tx = v.x, ty = v.y + D.H + 0.25, tz = v.z;
     let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
     // 地面・壁に入らない
     cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.5);
     const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 66 * DEG * vk.f };
+    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 60 * DEG * vk.f };
   }
   // 乗り物の音（エンジン・タイヤ）と、壊れた車の火と煙
   _vehFx(dt) {
@@ -2394,11 +2463,97 @@ export class Match {
   _tgunAim(p) {
     const v = vehById(this.S, p.veh.id); if (!v) return {};
     if (this.cam && this.cam.sight) return { yaw: this.yaw, pitch: this.pitch }; // 照準をのぞいている: 見る向きがそのまま砲の向き
+    // 外から: 照準の真ん中の線が最初に当たる物（地形・建物・車・人。前は地形と建物だけで、車や人を狙うと線がその向こうの地面まで抜け、
+    //  カメラ（砲より 2m ほど上）と砲の高さの差で弾が狙った物の手前の下へ行った: 12-05 00:21「直撃しても何もダメージがない」）を砲が狙う
     const c = this.cam, cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp;
-    let t = 700; for (const h of warRay(this.w, c.x, c.y, c.z, dx, dy, dz, 700)) if (h.t0 > 1 && h.t0 < t) t = h.t0;
+    const t = this._aimHit(c.x, c.y, c.z, dx, dy, dz, 900, v.id);
     const ax = c.x + dx * t, ay = c.y + dy * t, az = c.z + dz * t, T = VEH[v.type].turret;
     const P = vehToWorld(v, T.x, T.y + T.gy, T.z);
-    return { yaw: Math.atan2(ax - P[0], az - P[2]), pitch: Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2])) };
+    const yaw = Math.atan2(ax - P[0], az - P[2]), pitch = Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2]));
+    // 砲の上下の範囲の外を狙えない（12-05 03:24「砲台の上下とレクティルの上下の限界値が違うため向いてる方向に撃てない」）: 照準も戻す
+    const cl = Math.max(T.pitch[0], Math.min(T.pitch[1], pitch));
+    if (cl !== pitch) this.pitch += cl - pitch;
+    return { yaw, pitch: cl };
+  }
+  // 乗り物の外からの視点で、車の中から見えない敵は描かない（12-05 03:24「距離が遠く視野が広すぎるせいか、低いオブジェクトなどであれば
+  //  裏にいる敵が見えてしまう」）: 車の屋根の上（ハッチの高さ）から、敵の頭と胸のどちらにも見通しが無ければ隠す。300m まで・0.2 秒ごと
+  _vehOccl() {
+    const S = this.S, p = this.p;
+    if (!p || !p.alive || p.down || !p.veh || !this.cam) return null;
+    const sv = seatView(S, p), third = (sv === 'tgun' && !(this.cam && this.cam.sight)) || ((sv === 'third' || sv === 'arms') && !this._fpOn(p));
+    if (!third) return null;
+    const v = vehById(S, p.veh.id); if (!v) return null;
+    const D = VEH[v.type], ey = v.y + D.H + 0.25, O = this._vocc || (this._vocc = { set: new Set(), t: new Map() });
+    for (const a of S.actors) {
+      if (a.team === p.team || !a.alive || a.isDrone || (a.veh && a.vHide)) { O.set.delete(a.id); continue; }
+      const d = Math.hypot(a.x - v.x, a.z - v.z); if (d > 300 || d < 6) { O.set.delete(a.id); continue; }
+      const last = O.t.get(a.id); if (last != null && this.time - last < 0.2) continue;
+      O.t.set(a.id, this.time);
+      const hh = a.st > 1.5 ? 0.35 : a.st > 0.5 ? 1.1 : 1.55;
+      const ok = warLos(this.w, v.x, ey, v.z, a.x, a.y + hh, a.z) || warLos(this.w, v.x, ey, v.z, a.x, a.y + hh * 0.6, a.z);
+      if (ok) O.set.delete(a.id); else O.set.add(a.id);
+    }
+    return O.set;
+  }
+  // テイクダウンのカメラ（12-04 21:17「没入感、クオリティの高さが伺えるモーション」・「ゲームの流れや快適性が損なわれない範囲で」）:
+  //  始めの 0.3 秒で自分の目から、二人の横（掛けた側の左）の少し後ろ 2.3m・胸の高さの少し上へ寄り、終わりの 0.3 秒で目へ戻る。
+  //  見るのは二人の真ん中（伏せ・倒れた相手は低く）。壁があれば手前へ。指の見回しは止める（終われば元の向き）
+  _tkCam(p, dt) {
+    const S = this.S, t = p.tk, o = S.byId[t.o], K = TK[t.k]; if (!K) return null;
+    const A = t.r === 'a' ? p : o, yaw = A && A.tk ? A.tk.yaw : p.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), lx = fz, lz = -fx;
+    const low = t.k === 'prone' || t.k === 'down', ox = o ? o.x : p.x, oz = o ? o.z : p.z;
+    const cx = (p.x + ox) / 2, cz = (p.z + oz) / 2, cy = Math.max(p.y, o ? o.y : p.y) + (low ? 0.45 : 1.15);
+    let qx = cx + lx * 2.0 - fx * 1.1, qz = cz + lz * 2.0 - fz * 1.1, qy = cy + (low ? 0.75 : 0.4);
+    qy = Math.max(qy, heightAt(this.w, qx, qz) + 0.5);
+    const c = camClear(this.w, cx, cy, cz, qx, qy, qz, CAM_CLR); qx = c[0]; qy = c[1]; qz = c[2];
+    // 入り（0.3 秒）は目から横へ。戻り（0.34 秒）は横から肩ごし（頭の後ろ上）を通って目へ（まっすぐ戻すと体の中を通る）
+    const kIn = sm01(t.t / 0.3), kOut = sm01((t.t - (K.dur - 0.34)) / 0.34), k = kIn * (1 - kOut);
+    const e = eyeOf(S, p), pf = Math.sin(p.yaw), pz = Math.cos(p.yaw);
+    let x, y, z;
+    if (kOut <= 0) { x = e[0] + (qx - e[0]) * kIn; y = e[1] + (qy - e[1]) * kIn; z = e[2] + (qz - e[2]) * kIn; }
+    else {
+      const os = camClear(this.w, e[0], e[1], e[2], e[0] - pf * 0.6, e[1] + 0.28, e[2] - pz * 0.6, CAM_CLR);
+      if (kOut < 0.6) { const u = sm01(kOut / 0.6); x = qx + (os[0] - qx) * u; y = qy + (os[1] - qy) * u; z = qz + (os[2] - qz) * u; }
+      else { const u = sm01((kOut - 0.6) / 0.4); x = os[0] + (e[0] - os[0]) * u; y = os[1] + (e[1] - os[1]) * u; z = os[2] + (e[2] - os[2]) * u; }
+    }
+    const lyaw = Math.atan2(cx - x, cz - z), lp = Math.atan2(cy - y, Math.hypot(cx - x, cz - z));
+    const w = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    this.yaw = p.yaw; this.pitch = p.pitch;
+    return { x, y, z, yaw: w(p.yaw, lyaw), pitch: p.pitch + (lp - p.pitch) * k, roll: 0, fov: vfovOf(this.app.settings.hfov) };
+  }
+  // 見る線が最初に当たる所までの距離（地形・建物・車・人。自分の車は除く）
+  _aimHit(x, y, z, dx, dy, dz, max, skipVeh = -1) {
+    let t = max;
+    for (const h of warRay(this.w, x, y, z, dx, dy, dz, max)) if (h.t0 > 1 && h.t0 < t) t = h.t0;
+    const hv = rayVeh(this.S, x, y, z, dx, dy, dz, t, skipVeh); if (hv && hv.t > 1 && hv.t < t) t = hv.t;
+    for (const a of this.S.actors) {
+      if (!a.alive || a.isDrone || (a.veh && (a.vHide || a.veh.id === skipVeh))) continue;
+      const ox = a.x - x, oy = a.y + 0.85 - y, oz = a.z - z, tc = ox * dx + oy * dy + oz * dz;
+      if (tc < 1 || tc > t) continue;
+      if (ox * ox + oy * oy + oz * oz - tc * tc < 0.36) t = tc;
+    }
+    return t;
+  }
+  // 乗り物の砲・銃が今向いている向きで撃った弾が落ちる所（弾の速さと重さで落ちる道を、30 分の 1 秒ずつ追う。3 秒まで）。照準の輪とは別の小さな印で出す
+  _gunPoint(p) {
+    const S = this.S, v = p.veh && vehById(S, p.veh.id), s = v && seatOf(S, p); if (!v || !s) return null;
+    const D = VEH[v.type], o = [0, 0, 0], d = [0, 0, 0];
+    let vel;
+    if (s.cmdr && D.cmg) { cmgMuzzle(v, o, d); vel = (MOUNTS[D.cmg.gun] || {}).vel || 860; }
+    else if (s.gun && D.turret) {
+      const T = D.turret, mode = MAIN[T.gun] ? (v.gunMode || 'ap') : null;
+      turretMuzzle(v, o, d);
+      vel = mode && mode !== 'mg' ? MAIN[T.gun][mode].vel : (MOUNTS[mode === 'mg' ? T.coax : T.gun] || {}).vel || 890;
+    } else return null;
+    let x = o[0], y = o[1], z = o[2], vx = d[0] * vel, vy = d[1] * vel, vz = d[2] * vel;
+    const h = 1 / 30;
+    for (let i = 0; i < 90; i++) {
+      const nvy = vy - 9.8 * h, sx = vx * h, sy = (vy + nvy) / 2 * h, sz = vz * h, L = Math.hypot(sx, sy, sz);
+      const t = this._aimHit(x, y, z, sx / L, sy / L, sz / L, L, v.id);
+      if (t < L) return [x + sx / L * t, y + sy / L * t, z + sz / L * t];
+      x += sx; y += sy; z += sz; vy = nvy;
+    }
+    return [x, y, z];
   }
   // HUD: 乗る・降りるのボタンと、乗っている車の様子
   // 遠くの撃ち合い（12-04 16:16「戦争感、ライブ感…前線以外の各所で起こるゲリラ的戦闘」）: 700m より先の銃声は 1 発ずつ鳴らさず、向き（8 つ）ごとに数えて、
@@ -2495,6 +2650,9 @@ export class Match {
         cam = { x: z.x, y: 2.6, z: z.z, yaw: Math.atan2(tx - z.x, tz - z.z), pitch: -0.1, roll: 0, fov: 62 * DEG };
       }
       this.av.hidden.delete(p.id);
+    } else if (S.war && p.tk && (cam = this._tkCam(p, dt))) {
+      // テイクダウンの間（掛けた側・掛けられた側）: 二人を横の少し後ろから見る（自分の体を出す）
+      this.av.hidden.delete(p.id);
     } else if (S.war && p.alive && !p.down && p.veh && (seatView(S, p) === 'tgun' || seatView(S, p) === 'cmdr' || ((seatView(S, p) === 'third' || seatView(S, p) === 'arms') && !this._fpOn(p))) && (cam = this._vehCam(p, dt))) {
       // 車の中（運転・中の席）: 車の後ろの上から（見回しは指で。運転中は放すと車の後ろへ戻る）
       this.av.hidden.delete(p.id);
@@ -2524,6 +2682,7 @@ export class Match {
       const gv = S.war && p.veh && seatView(S, p) === 'gun' ? vehById(S, p.veh.id) : null;
       if (gv) { const T = VEH[gv.type].turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch)); }
       const gvl = gv ? this._vehLerp(gv) : null, tv = gv ? this._turretView(gv, dt) : null;
+      if (gv) this._leadClamp(gvl.yaw + tv.y, tv.p, VEH[gv.type].turret.rate);
       const cyaw = gv ? gvl.yaw + tv.y : lookFree ? this.yaw : p.yaw, cpitch = gv ? tv.p : lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
       const W = curW(p), wi = curWeapon(p);
       const zoom = binocZoom(p) || zoomOf(wi);
@@ -2609,10 +2768,11 @@ export class Match {
       const half = Math.atan(Math.tan((cam.fov || 60 * DEG) / 2) * asp);
       cull = { x: cam.x, z: cam.z, yaw: cam.yaw, d: 360 * Math.max(1, zw), cos: Math.cos(Math.min(Math.PI, half + 0.4)) };
     }
+    this.av.occl = S.war ? this._vehOccl() : null;
     this.av.prepare(S, this.w, { cull });
     this._unlerp(keep);
     this.av.hideCam = this.camView; // 見ているカメラ自身は描かない
-    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && (seatView(S, p) !== 'arms' || !this._fpOn(p)));
+    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !p.tk && !(p.veh && (seatView(S, p) !== 'arms' || !this._fpOn(p)));
     if (fp) this.vm.update(p, cam, dt, { pip: !!this._pipMode, vmFov: (st.vmFov || 54) * DEG, aspect: r.canvas.width / Math.max(1, r.canvas.height) }); else this.vm.on = false;
     // スコープの中の像: レンズの画面の上の位置と大きさ。像の向きは銃の向き（揺れ・反動の跳ねも映る）
     this._pip = null;
@@ -2792,7 +2952,7 @@ export class Match {
       return t;
     };
     // 自分
-    if (fp && p.laser && this.vm.out.laser && (p.laser !== 'ir' || nvg)) {
+    if (fp && p.laser && !p.veh && this.vm.out.laser && (p.laser !== 'ir' || nvg)) {
       const yaw = this.yaw + p.ws.ry * DEG, pitch = Math.max(-1.45, Math.min(1.45, this.pitch)) + p.ws.rp * DEG;
       const cp = Math.cos(pitch);
       let dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, ox = cam.x, oy = cam.y, oz = cam.z;
@@ -2825,6 +2985,9 @@ export class Match {
     cand.length = 0;
     for (const e2 of this.av.list) {
       if (e2.drone || !e2.gun || !e2.gun.wi || !e2.gun.wi.lightOn || !e2.gun.wi.att.laser) continue;
+      // 乗り物の中の人（12-05 00:11「自陣側に謎の空まで続く棒みたいなのある」: 装甲車の中の隊員の銃のレーザーが、描かない体の銃の向き
+      //  （上）のまま車体を抜けて空まで伸びていた）・倒れた人は描かない
+      if (e2.a && (e2.a.veh || e2.a.down || !e2.a.alive)) continue;
       if (e2.gun.wi.att.laser === 'ir' && !nvg) continue;
       const d = Math.hypot(e2.x - cam.x, e2.z - cam.z);
       if (d <= far) cand.push([d, e2]);
@@ -2912,7 +3075,7 @@ export class Match {
     this.app.input.nadeHeld = nadeHeld;
     const v = {
       veh: S.war && S.veh ? this._vehView() : null,
-      p, wi, pvp: S.pvp, war: !!S.war, yaw: this.cam ? this.cam.yaw : p.yaw, adsOn: this.adsOn, slots: S.war ? this._slotView() : null, pick: S.war ? this._ctxView() : null, nadeHeld, underArm: nadeHeld && !!this.app.input.underArm,
+      p, wi, pvp: S.pvp, war: !!S.war, yaw: this.cam ? this.cam.yaw : p.yaw, adsOn: this.adsOn, slots: S.war ? this._slotView() : null, pick: S.war ? this._ctxView() : null, take: S.war ? this._takeHint() : false, nadeHeld, underArm: nadeHeld && !!this.app.input.underArm,
       // ダッシュを押しているが、ほかの操作（構える・リーン・撃つ・リロード）が先で走っていない
       sprWait: !!(p.alive && !p.sprint && this.app.input && (this.app.input.sprintArm || this.app.input.sprintLock)), leanL: this.leanSide < 0, leanR: this.leanSide > 0, nvgOn: this.nvgOn, hasNvg: p.armor.head === 'nvg',
       gearSel: this.gearSel, gearId: p.ws.gear, team: this.team, c4n: S.war ? (S.nades || []).filter(n => n.type === 'c4' && n.by === p.id).length : 0,
@@ -3044,6 +3207,15 @@ export class Match {
     const proj = (x, y, z) => { const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (cw < 0.1) return null; return [(cx / cw * 0.5 + 0.5) * W, (1 - (cy / cw * 0.5 + 0.5)) * H]; };
     const my = p.team, goal = S.m.sqGoal && S.m.sqGoal[my + ':' + p.squad];
     const colOf = (o) => o < 0 ? 'rgba(235,235,230,0.95)' : o === my ? TC.ally : TC.enemy;
+    // 乗り物の砲・銃が今向いている先（弾が落ちる所。12-05 00:18・03:24）: 照準の真ん中とずれていれば、砲が追いついていない・届かない
+    if (p.alive && !p.down && p.veh) {
+      const sv = seatView(S, p);
+      if (sv === 'tgun' || sv === 'cmdr' || sv === 'gun') {
+        if (!this._gpT || this.time - this._gpT > 0.05) { this._gpT = this.time; this._gp = this._gunPoint(p); }
+        const q = this._gp && proj(this._gp[0], this._gp[1], this._gp[2]);
+        if (q && q[0] > -20 && q[0] < W + 20 && q[1] > -20 && q[1] < H + 20) list.push({ k: 'gunpt', x: q[0], y: q[1], on: Math.hypot(q[0] - W / 2, q[1] - H / 2) < 6 });
+      }
+    }
     for (const f of S.m.flags) {
       const q = proj(f.x, f.y + 11, f.z); if (!q) continue;
       const d = Math.hypot(f.x - cam.x, f.z - cam.z);
@@ -3314,17 +3486,18 @@ export class Match {
       opts.push({ id: 'hq', label: 'HQ', x: m.hq[p.team][0], z: m.hq[p.team][1], hq: true });
       for (const f of m.flags) if (canSpawnAt(S, f, p.team)) opts.push({ id: f.id, label: f.id, x: f.x, z: f.z });
       // 乗り物に乗って出る（本家: 出撃できる所の範囲の味方の乗り物。空いた席があれば乗った状態で出る）。地図の下の札で選ぶ
-      const seen = new Map();
+      // 1 台ずつ（12-05 00:08「この仕様だと特定の乗りたい個体（乗り物）に乗れない」: 前は同じ種類を 1 枚にまとめていた）。
+      //  並びは場所（本陣が先・拠点の名前順）→ 種類（戦車・装甲車・銃の車・車・バギー）→ 番号。同じ場所に同じ種類が 2 台以上あれば番号を付ける
+      const ORD = { tank: 0, apc: 1, armed: 2, car: 3, quad: 4 }, vl = [];
       for (const v of S.veh || []) {
         if (!vehSpawnOK(S, p.team, v)) continue;
-        // 同じ種類の車は 1 枚（空いた席がいちばん多い車。選んでいる車があればそれ）
-        const fr = v.seats.filter(q => q == null).length, pv = seen.get(v.type);
-        if (pv && (this.dsel === 'veh:' + pv.id || (pv.fr >= fr && this.dsel !== 'veh:' + v.id))) continue;
-        if (pv) { const i = opts.findIndex(o => o.id === 'veh:' + pv.id); if (i >= 0) opts.splice(i, 1); }
-        seen.set(v.type, { id: v.id, fr });
         const D = VEH[v.type], h = m.hq[p.team], f = Math.hypot(v.x - h[0], v.z - h[1]) < VEH_SPAWN_HQ ? null : m.flags.find(q => canSpawnAt(S, q, p.team) && Math.hypot(v.x - q.x, v.z - q.z) < q.r + 15);
-        opts.push({ id: 'veh:' + v.id, label: D.short || D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind: D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car' });
+        const kind = D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car';
+        vl.push({ id: 'veh:' + v.id, vid: v.id, type: v.type, label: D.short || D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind });
       }
+      vl.sort((a, b) => (a.at === 'HQ' ? -1 : 0) - (b.at === 'HQ' ? -1 : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || ORD[a.kind] - ORD[b.kind] || a.type.localeCompare(b.type) || a.vid - b.vid);
+      const cnt = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; cnt.set(k, (cnt.get(k) || 0) + 1); }
+      const no = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; if (cnt.get(k) > 1) { const i = (no.get(k) || 0) + 1; no.set(k, i); o.num = i; } opts.push(o); }
     }
     // 本家と同じく、分隊のビーコン（分隊長が置く）と、撃ち合いの最中でない分隊の仲間の上からも出られる（11-26 22:35）
     const rl = m.mode !== 'tdm' && m.mode !== 'range' ? rallyOf(S, p.team, p.squad) : null;
@@ -3390,9 +3563,9 @@ export class Match {
     const S = this.S, hud = this.hud, v = S.byId[e.v];
     const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした' };
     if (e.why === 'kill') {
-      const W = WEAPONS[e.w];
+      const W = e.mel ? MELEE_W[e.w] : WEAPONS[e.w];
       const line = `${v ? (v.name || '敵') : '敵'} を倒した${W ? '　' + W.name : ''}${e.d ? '　' + e.d + 'm' : ''}`;
-      hud.points({ pts: e.pts - (e.hs || 0), label: '敵を倒した', line });
+      hud.points({ pts: e.pts - (e.hs || 0), label: e.tk ? 'テイクダウン' : '敵を倒した', line });
       if (e.hs) hud.points({ pts: e.hs, label: 'ヘッドショット' });
       return;
     }
@@ -3483,10 +3656,14 @@ function import_end(S) { endMission(S, S.m.softDone ? 'done' : 'abort', 'player'
 function bodyH(a) { return a.st < 1 ? 1.8 - 0.6 * a.st : 1.2 - 0.7 * (a.st - 1); }
 function fmtT(s) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑者' : a.kind === 'civ' ? '市民' : a.name) : '?'; }
+// 倒れた理由（武器・爆発・落下など）
+function killWpn(k, e) {
+  return e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'fire' ? '火' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+}
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'fire' ? '火' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = killWpn(k, e) + (e.kind === 'melee' && v.tk && v.tk.r === 'v' ? '・テイクダウン' : '');
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }
@@ -3521,7 +3698,7 @@ export function glintSize(d, px, k = 1, lens = GLINT.lens, pxB = px) {
   return { core, halo };
 }
 
-@@@@ FILE src/app/main.js text 19828
+@@@@ FILE src/app/main.js text 20279
 // アプリ全体: 起動・画面の切り替え・試合の開始と終了・保存・画面の作り直し（WebGLが落ちたとき）
 import { Stage } from '../ui/stage.js';
 import { Input, tapHooks } from '../ui/input.js';
@@ -3787,8 +3964,11 @@ class App {
     this.lastWar = { ...cfg };
     const W = (this.profile.war && typeof this.profile.war === 'object') ? this.profile.war : {};
     const cls = W.cls || 'assault';
-    const roster = [{ pid: 0, name: this.profile.name, team: 0, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
     const range = cfg.wmode === 'range';
+    // 入るチーム（陣地）は試合ごとにくじ（12-05 00:11「本家や bf みたいにランダムで入ったチームによって自陣がどちらになるか決まるように」）。
+    //  チームで陣地・乗り物・隊の名前が決まる。射撃場は 0（標的が 1）。cfg.team で決められる（テスト）
+    const team = range ? 0 : cfg.team === 0 || cfg.team === 1 ? cfg.team : (Math.random() < 0.5 ? 0 : 1);
+    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
     return this._start({ mode: 'war', map: range ? 'range' : (cfg.map || 'riverbend'), wmode: cfg.wmode || 'conquest', size: cfg.size || 'small', roster, predeploy: !range, seed: this._seed() }, range ? '射撃場へ移動中…' : '戦場へ向かっています…');
   }
   startTrain(o) {
@@ -4402,7 +4582,7 @@ export class TitleScene {
   }
 }
 
-@@@@ FILE src/app/settings.js text 8399
+@@@@ FILE src/app/settings.js text 8413
 // 設定の既定値と保存。sv: 設定の形の版（形を変えたら上げて、古い値を直す）
 import { load, save } from './save.js';
 import { LOADOUTS, PVP_LOADOUTS } from '../engine/data/npc.js';
@@ -4422,7 +4602,7 @@ export const DEFAULTS = {
   leanMode: 'toggle', breathMode: 'toggle', adsBreath: true, adsBreathMode: 'hold', breathBtn: true, jumpBtn: false, fineAim: 'mid', stickMode: 'float', vehCtl: 'stick', vehFov: 100, vehDist: 100, stickSprint: true, handed: 'right', leftFire: true, stickLock: false, radialScale: 1, confirm: 'auto',
   // HUD
   fpBody: true, // 一人称で自分の体（胸・足、運転中の手）を見る
-  hud: {}, hudVeh: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, subtitles: true, subBg: 0.42, hitMarker: true,
+  hud: {}, hudVeh: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, mmRot: 'rot', subtitles: true, subBg: 0.42, hitMarker: true,
   // BattleBit のゲームの設定に合わせて足した物（11-20）: 照準の大きさ・濃さ、ヒットマーカーの色（体・頭・防具・倒した）、倒れたら自動で出撃、描画距離
   crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#4aa8ff', enemyCol: '#ff4b3e', flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
   // 11-20 続き（BattleBit の Friendly Name Tag Size・Show Pings・Screen Shake・2回押しのリロードの間）: 味方の名前の大きさ（文字の px）、
@@ -8381,7 +8561,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 49361
+@@@@ FILE src/engine/combat.js text 52431
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -8391,6 +8571,7 @@ import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
 import { MELEE_W, MELEE_SLOT, BACKSTAB, PARRY } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
+import { startTakedown, TK } from './takedown.js';
 import { ACT_POSE } from './data/acts.js';
 import { hrand } from './rng.js';
 import { hitBar, bashBar } from './barricade.js';
@@ -8433,6 +8614,13 @@ export function poseInput(a, o = {}) {
   o.gestP = toLocal(a, a.gest ? a.gest.tgt : null, o.gestP);
   o.gestC = a.gest ? a.gest.cut || null : null; // 近接武器の振り方（stab・slash・chop・heavy）
   o.cuffT = a.cuffK || 0;
+  // テイクダウン（takedown.js）: 役（a 掛けた側・v 掛けられた側）・型・経過秒・相手の身長。掛けた側は素手の形（近接武器は手の物）、
+  //  掛けられた側は銃を下げる。当たりのカプセルも同じ形から作るので、動きの最中の当たりは見た目のまま
+  //  テイクダウンで崩れて死んだ体（a.crumple = 型）は、そのあとも崩れた形のまま（落ち着く動きはテイクダウンの時計の続き: kill + 死んでからの秒）
+  const tk = a.tk || (a.dead && a.crumple && TK[a.crumple] ? (a._tkc || (a._tkc = { r: 'v', oh: 1.8, cut: '', mel: null })) : null);
+  if (tk && tk === a._tkc) { tk.k = a.crumple; tk.t = TK[a.crumple].kill + (a.stateT || 0); }
+  o.tk = tk ? (o._tk || (o._tk = {})) : null;
+  if (tk) { o.tk.r = tk.r; o.tk.k = tk.k; o.tk.t = tk.t; o.tk.oh = tk.oh; o.tk.cut = tk.cut; o.tk.mel = tk.mel || null; o.tk.w0 = tk.w0 || null; if (tk.r === 'v') { o.low = tk.k === 'prone' || tk.k === 'down' ? 0 : Math.min(1, tk.t / 0.2); o.ads = 0; } else { o.ads = 0; o.low = 0; o.reload = -1; o.fire = 0; } }
   // 車の席（12-04）: 1 運転（両手でハンドル）・2 車の中（手はひざ）・3 荷台（銃を持つ）。座った足
   o.seat = a.veh ? (a.seatK || 2) : 0;
   // 運転している人: ハンドルの切れ（手がハンドルといっしょに回る。12-04 03:43）
@@ -8464,6 +8652,12 @@ export function capsOf(S, a) {
   return a._caps;
 }
 export function wristsOf(S, a) { capsOf(S, a); return a._wr.slice(); }
+// 左右の手首（体の向きの座標）。テイクダウンの始まりで、振っていた手から組みつく手へつなぐのに使う
+export function wristsLocal(S, a) {
+  computePose(poseInput(a, _pi), _bones); a._capT = -1;
+  const w = (b) => toLocal(a, [_bones[b * 12], _bones[b * 12 + 1], _bones[b * 12 + 2]], [0, 0, 0]);
+  return [w(7), w(10)];
+}
 // AI が見回すときの目: 体の形（computePose）は重いので、4ステップに1回（人ごとにずらして）だけ計算し、
 // 間は体が動いた分だけずらす（そのステップで計算済みならそれを使う）。撃つ弾の出どころは eyeOf（毎回正確）
 export function eyeAI(S, a) {
@@ -8859,6 +9053,7 @@ export function killActor(S, a, by, ev, kind = 'bullet', part = '') {
   // 倒れていた人（ダウン・行動不能）はそのまま横たわった姿で死ぬ（11-26: 前は a.down を先に消してから見ていて、
   //  倒れる時間が 0 に戻り、死体が一度起き上がってから倒れ直していた）
   const wasDown = a.down;
+  a.crumple = null; // テイクダウンの崩れた形（takedown.js が死なせたあとに入れ直す）
   a.alive = false; a.dead = true; a.down = false; a.stateT = wasDown ? a.stateT : 0; a.comply = 0; a.hp = Math.min(0, a.hp);
   a.vx = a.vz = 0; if (a.act && a.act.k === 'restrain') { const b = S.byId[a.act.id]; if (b) { b.cuffBy = null; b.cuffYaw = null; b.cuffK = 0; } } a.act = null; a.ads = 0; a.dbno = 0;
   dropWeapon(S, a, ev);
@@ -8926,7 +9121,8 @@ export function stepMelee(S, w, a, dt, ev) {
 //  味方は傷つけない。壁: 板・石膏・布の壁は wall の強さで叩いた回数を数え、大ハンマーと同じ回数で穴（刃物でコンクリートは割れない）。ガラスは割れる
 const _rcW = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true };
 const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS;
-function meleeHitWar(S, w, a, M, ev) {
+// 振ったら当たる人（壁の向こうは除く）。meleeHitWar と、ボタンの「テイクダウンできる」表示（meleeTakeable）が同じ選び方を使う
+function meleePick(S, w, a, M) {
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
   let best = null;
   for (const off of [0, -M.arc, M.arc]) {
@@ -8958,6 +9154,24 @@ function meleeHitWar(S, w, a, M, ev) {
     const hs = raycast(w, eye[0], eye[1], eye[2], best.dx * rh, ry, best.dz * rh, best.t, S.doors, _rcW);
     if (hs.some(h => !(h.kind === 'slab' && h.ny > 0.5) && h.kind !== 'ground' && h.mat !== M_GLASSB && h.t0 < best.t - 0.05)) best = null;
   }
+  return best;
+}
+// 後ろから（武器ごとの広さ）か、伏せた・倒れた相手
+export function isTakeFrom(a, b, M) {
+  const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1, face = (fx * vx + fz * vz) / l;
+  return face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
+}
+// 今振ればテイクダウンになる相手（近接のボタンの表示。12-07 15:16「テイクダウン可能な時は近接アイコンが変わるように」）
+export function meleeTakeable(S, w, a) {
+  if (!S.war || !a.alive || a.down || a.veh || !a.inv || !a.inv.mel) return null;
+  const M = MELEE_W[a.inv.mel]; if (!M) return null;
+  const best = meleePick(S, w, a, M);
+  if (!best || best.b.team === a.team || best.b.spawnProt > 0 || !isTakeFrom(a, best.b, M)) return null;
+  return best.b;
+}
+function meleeHitWar(S, w, a, M, ev) {
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
+  const best = meleePick(S, w, a, M);
   const dx = Math.sin(a.yaw) * cp, dz = Math.cos(a.yaw) * cp;
   if (best) {
     const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
@@ -8973,8 +9187,10 @@ function meleeHitWar(S, w, a, M, ev) {
       ev.push({ e: 'meleehit', id: a.id, k: 'parry', tgt: b.id, x, y, z, c: M.cut });
       return;
     }
-    const take = face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
-    // とどめ: 振った手を 0.4 秒長く残す（刺したまま押す。カメラは奪わない）
+    const take = isTakeFrom(a, b, M);
+    // テイクダウン（takedown.js）: 組みついて決める動き。入る所がなければ（壁ぎわ）、その場で一撃
+    if (take && startTakedown(S, w, a, b, M, ev)) return;
+    // とどめ（組みつけない時）: 振った手を 0.4 秒長く残す
     if (take && am) { am.take = true; am.dur = Math.max(am.dur, am.t + 0.4); }
     const d = take ? Math.max(999, b.hp + 200) : M.dmg;
     b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
@@ -9144,7 +9360,7 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
     a.bleedOut = 0;
     // w: 倒した武器（本家は倒れた時、左下に倒された武器を出す。11-27 20:22。research/WARBIT.md の 78）
     const sw = shooter && shooter.inv && shooter.ws && shooter.ws.slot >= 0 && shooter.ws.slot < 2 ? shooter.inv.w[shooter.ws.slot] : null;
-    ev.push({ e: 'down', id: a.id, by: shooter ? shooter.id : -1, dbno: 1, part, w: kind === 'blast' ? 'blast' : sw ? sw.id : null });
+    ev.push({ e: 'down', id: a.id, by: shooter ? shooter.id : -1, dbno: 1, part, kind, w: kind === 'blast' ? 'blast' : kind === 'melee' && shooter && shooter.inv && shooter.inv.mel ? shooter.inv.mel : sw ? sw.id : null });
     return;
   }
   killActor(S, a, shooter, ev, kind, part);
@@ -9508,7 +9724,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.97';
+export const VERSION = '0.1.98';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -10588,15 +10804,16 @@ export function stepDrag(S, w, ev) {
   }
 }
 
-@@@@ FILE src/engine/engine.js text 11498
+@@@@ FILE src/engine/engine.js text 12100
 // エンジン: 状態（関数を含まないデータ）と1ステップの進め方。命令（入力）→ 出来事（イベント）。
 // 固定ステップ 1/60 秒（シミュレーションでは 1/30 も可）。乱数はシード付き。dump/load で丸ごと保存・復元。
 import { compileMap, CS, LH } from './world.js';
 import { rngNew, rnd, setSalt } from './rng.js';
 import { COMPAT } from './data/version.js';
-import { moveActor, separateActors, tryVault, tryJump } from './move.js';
+import { moveActor, separateActors, tryVault, tryJump, bodyFreeAt } from './move.js';
 import { stepWeapon } from './weapon.js';
-import { stepBullets, hooks, stepMelee, pvpDamage } from './combat.js';
+import { stepBullets, hooks, stepMelee, pvpDamage, killActor, wristsLocal } from './combat.js';
+import { TKH, tkInput, stepTakedowns } from './takedown.js';
 import { makeDoorStates, stepDoors } from './doors.js';
 import { stepNades, stepClouds, stepBlasts } from './nades.js';
 import { stepActs, doAction } from './interact.js';
@@ -10682,6 +10899,7 @@ export function reindex(S) { S.byId = {}; for (const a of S.actors) S.byId[a.id]
 // 1ステップ。inputs: { [actorId]: {mx,mz,yaw,pitch,fire,ads,low,stance,lean,sprint,act:[...]} }
 export function step(G, inputs = {}) {
   const { S, w } = G;
+  if (!TKH.kill) { TKH.free = bodyFreeAt; TKH.kill = killActor; TKH.wr = wristsLocal; }
   const dt = S.dt;
   const ev = [];
   if (S.paused) return ev;
@@ -10695,6 +10913,8 @@ export function step(G, inputs = {}) {
     if (a.isDrone) continue;
     let inp = a.pid != null ? (inputs[a.id] || idle(a)) : (aiIn[a.id] || idle(a));
     // 拘束されている最中: 動かず、警官に背中を向ける
+    // テイクダウンを掛けている・掛けられている間（takedown.js）: 何もできない
+    if (a.tk) { a._inp = tkInput(a); continue; }
     if (a.cuffBy != null) { const c = S.byId[a.cuffBy]; if (!c || !c.act || c.act.k !== 'restrain' || c.act.id !== a.id) { a.cuffBy = null; a.cuffYaw = null; } else inp = heldInput(a, inp, dt); }
     // AI が手元の動作をしている: その場で、手元（目標）を見続ける
     else if (a.pid == null && a.act && !a.act.quick && a.act.kind !== 'self' && a.act.k !== 'report') inp = actingInput(a, inp, dt);
@@ -10728,11 +10948,14 @@ export function step(G, inputs = {}) {
       else stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev);
       continue;
     }
+    // テイクダウンの間: 体は takedown.js が置く（歩かない・撃たない）
+    if (a.tk) { stepWeapon(S, w, a, { ...inp, fire: false, ads: false, mx: 0, mz: 0, sprint: false }, dt, ev); continue; }
     moveActor(S, w, a, inp, dt, ev);
     // 近接で振っている間は撃てず、構えられない
     stepWeapon(S, w, a, a.melee ? { ...inp, fire: false, ads: false } : inp, dt, ev);
     if (a.melee) stepMelee(S, w, a, dt, ev);
   }
+  if (S.war) stepTakedowns(S, w, dt, ev);
   separateActors(S, w);
   if (S.war) stepDrag(S, w, ev);
   stepActs(S, w, dt, ev);
@@ -15085,7 +15308,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 45260
+@@@@ FILE src/engine/modes/war.js text 45516
 // 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -15135,7 +15358,8 @@ function award(S, a, pts, why, ev, extra) {
   if (a.pid != null) ev.push({ e: 'score', id: a.id, pts, why, ...(extra || {}) });
 }
 // 倒した点: ダウンさせた時に入る（起こされても取り消さない）。ダウンを経ずに死んだ時は死んだ時に入る
-function creditKill(S, v, k, part, ev) {
+// kind: 倒した手段（近接なら近接武器の名前で出す。テイクダウンは別の札）
+function creditKill(S, v, k, part, ev, kind) {
   const m = S.m, cr = m.scd || (m.scd = {});
   if (cr[v.id]) return;
   cr[v.id] = 1;
@@ -15143,7 +15367,8 @@ function creditKill(S, v, k, part, ev) {
     const d = Math.round(Math.hypot(k.x - v.x, (k.y || 0) - (v.y || 0), k.z - v.z));
     const wi = k.ws && k.ws.slot >= 0 && k.inv && k.inv.w ? k.inv.w[k.ws.slot] : null;
     const hs = part === 'head' ? hsBonus(d) : 0;
-    award(S, k, PTS.kill + hs, 'kill', ev, { v: v.id, d, hs, w: wi ? wi.id : '' });
+    const mel = kind === 'melee' && k.inv && k.inv.mel;
+    award(S, k, PTS.kill + hs, 'kill', ev, { v: v.id, d, hs, w: mel ? k.inv.mel : wi ? wi.id : '', mel: mel ? 1 : 0, tk: v.tk && v.tk.r === 'v' ? 1 : 0 });
     const gid = m.sqGoal && k.squad != null && m.sqGoal[k.team + ':' + k.squad], gf = gid && m.flags.find(f => f.id === gid);
     if (gf && (Math.hypot(v.x - gf.x, v.z - gf.z) <= gf.r || Math.hypot(k.x - gf.x, k.z - gf.z) <= gf.r)) sqPoints(S, k.team, k.squad, SQP.objKill, 'objKill', ev, gf.id);
   }
@@ -15706,13 +15931,13 @@ export default {
       // 双眼鏡の印（射撃場でも）
       if (e.e === 'binocSpot') { const a = S.byId[e.id]; if (a && !m.over) spotEnemy(S, w, a, evs, { range: 800, deg: 2.5 }); continue; }
       if (m.mode === 'range' || m.over) { if (e.e === 'kill' && m.scd) delete m.scd[e.id]; if (e.e !== 'kill') continue; }
-      else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs); continue; }
+      else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs, e.kind); continue; }
       else if (e.e === 'healPts') { award(S, S.byId[e.id], 10, 'heal', evs, { v: e.v }); continue; }
       else if (e.e === 'revive') { const v = S.byId[e.id], b = S.byId[e.by]; if (m.scd) delete m.scd[e.id]; if (b && v && b !== v) award(S, b, PTS.revive, 'revive', evs, { v: v.id }); continue; }
       if (e.e !== 'kill') continue;
       const v = S.byId[e.id], k = S.byId[e.by];
       if (!v) continue;
-      if (m.mode !== 'range' && !m.over) creditKill(S, v, k, e.part, evs);
+      if (m.mode !== 'range' && !m.over) creditKill(S, v, k, e.part, evs, e.kind);
       if (m.scd) delete m.scd[v.id];
       v.stats.d++;
       if (k && k.team !== v.team) { k.stats.k++; if (m.mode === 'tdm' && !m.over) m.score[k.team]++; }
@@ -15723,7 +15948,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 43607
+@@@@ FILE src/engine/move.js text 43800
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
@@ -16078,6 +16303,7 @@ function settle(S, w, a, dt) {
 // 4) 向こうに降りる所がなければ、物の上面に乗る（かがんだ体が入る広さと天井の高さがあれば）
 const _vp = { top: 0, far: 0, x1: 0, z1: 0, y1: 0, drop: 0, onto: 0, crouch: 0, gk: -1, sx: 0, sz: 0, dur: 0 };
 // 体が入るか（大規模戦は車の体も物として見る。12-04 03:40: 車も乗り越え・跳んで乗れる）
+export function bodyFreeAt(S, w, x, z, y0, y1, r) { return freeAt(S, w, x, z, y0, y1, r); }
 function freeAt(S, w, x, z, y0, y1, r, mode) { pushOut(w, x, z, y0, y1, r, S.doors, -1, _pv, mode); if (_pv[2]) return false; return !(S.war && S.veh && S.veh.length && vehPush(S, x, z, y0 - STEP, y1, r, _vq)); } // y0 は帯の下（段差込み）。vehPush は足の高さを受けて段差を足す
 // 上に立てる面（大規模戦は車の上面も）
 function sAt(S, w, x, z, y) { const g = standAt(w, x, z, y); if (!S.war || !S.veh || !S.veh.length) return g; return Math.max(g, vehTopAt(S, x, z, y)); }
@@ -16309,9 +16535,9 @@ function land(S, w, a, h, v, ev) {
 export function separateActors(S, w) {
   const A = S.actors;
   for (let i = 0; i < A.length; i++) {
-    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged || a.veh) continue;
+    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged || a.veh || a.tk) continue; // テイクダウンの二人は重なって組み合う（takedown.js が置く）
     for (let j = i + 1; j < A.length; j++) {
-      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged || b.veh) continue;
+      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged || b.veh || b.tk) continue;
       if (Math.abs(a.y - b.y) > 1.4) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, R = RADIUS * 2 - 0.04;
       if (d2 >= R * R || d2 < 1e-8) continue;
@@ -16716,7 +16942,8 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 42310
+@@@@ FILE src/engine/pose.js text 46192
+import { tkPlan } from './tkpose.js';
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -16815,13 +17042,16 @@ export function computePose(p, out) {
   const st = clamp(p.stance || 0, 0, 2) * (1 - ck);
   const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const T = p.stateT || 0;
+  // テイクダウン（takedown.js・tkpose.js）: 型ごとの腰・胴・頭・手足の行き先
+  const tkA = p.tk && p.tk.r === 'a' && state !== 'dead' && state !== 'down' ? p.tk : null, tkV = p.tk && p.tk.r === 'v' ? p.tk : null;
+  const TP = tkA || tkV ? tkPlan(p.tk, s, state, D) : null;
   const pitch = clamp(p.pitch || 0, -1.4, 1.4);
-  const lean = clamp(p.lean || 0, -1, 1);
+  const lean = clamp((p.lean || 0) + (TP && TP.ln || 0), -1, 1); // TP.ln: テイクダウンの体の横の傾き（頭どうしが重ならないよう、掛けた側は右・相手は左へ）
   // 動作（拘束・作業・拾う・取りつけ・包帯・無線・蹴る）。両手を使う動作では銃を胸の前に吊る
   const act = state === 'normal' || state === 'shield' ? (p.act || null) : null;
   const actT = clamp(p.actT || 0, 0, 1);
   const aP = p.actP || null;
-  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek';
+  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek' || !!tkA; // テイクダウンを掛けている間は両手（長い銃は胸の前に吊る）
   const hold0 = state === 'normal' || state === 'shield' ? (p.hold || 'none') : 'none';
   const hold = free ? 'none' : hold0;
   const H = HOLD[hold] || null;
@@ -16863,9 +17093,11 @@ export function computePose(p, out) {
   const seat = state === 'normal' || state === 'shield' ? (p.seat | 0) : 0;
   const sitting = seat > 0 && seat !== 6, straddle = seat === 4 || seat === 5;
   if (sitting) { pelvisY = 0.47 * s; torsoBend = seat === 3 || seat === 5 ? 0.12 : seat === 4 ? 0.28 : -0.06; }
+  if (TP) { pelvisY += TP.py; torsoBend += TP.bend; }
   // ローカルでの関節
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
+  if (TP) { P[0] += TP.px || 0; P[2] += TP.pz || 0; }
   // 伏せ: 体を前に倒す（腰を支点に）
   let tUp = rotAxis(up, left, torsoBend);
   // 体の傾き（リーン）: 前の軸まわり
@@ -16900,6 +17132,8 @@ export function computePose(p, out) {
   if (prone > 0) headFwd = norm(lerp3(headFwd, norm(v3(0, Math.sin(pitch) + 0.2, 1)), prone));
   let headUp = norm(sub(up, mul(headFwd, dot(up, headFwd))));
   headUp = rotAxis(headUp, headFwd, leanAng * (0.6 + 0.4 * prone));
+  // テイクダウン: 首の反り（上 +）と傾き。首の反りは実物の範囲（0.5 rad まで）
+  if (TP && (TP.hp || TP.hr)) { headFwd = norm(rotAxis(headFwd, left, -clamp(TP.hp, -0.6, 0.55))); headUp = norm(sub(up, mul(headFwd, dot(up, headFwd)))); headUp = norm(rotAxis(headUp, headFwd, TP.hr)); }
   if (state === 'cuffed' || state === 'kneel') headFwd = norm(v3(0, -0.15, 1));
   if (state === 'cower' || state === 'stun') { headFwd = norm(v3(0, -0.6, 0.8)); headUp = norm(v3(0, 0.8, 0.6)); }
   // 這う: 前へ倒したあと前を見るように、立った形では上を向く
@@ -17001,6 +17235,10 @@ export function computePose(p, out) {
     const cR = v3(-(D.hipW + 0.03 + 0.2 * kR) * s, footY + (-0.06 + 0.46 * kR) * s, 0.02 * s);
     ankL = lerp3(ankL, cL, ck); ankR = lerp3(ankR, cR, ck);
     kneeHintL = norm(lerp3(kneeHintL, v3(1, 0, 0.7), ck)); kneeHintR = norm(lerp3(kneeHintR, v3(-1, 0, 0.7), ck));
+  }
+  if (TP && TP.lw > 0) {
+    if (TP.ankL) { ankL = lerp3(ankL, TP.ankL, TP.lw); if (TP.khL) kneeHintL = norm(lerp3(kneeHintL, TP.khL, TP.lw)); }
+    if (TP.ankR) { ankR = lerp3(ankR, TP.ankR, TP.lw); if (TP.khR) kneeHintR = norm(lerp3(kneeHintR, TP.khR, TP.lw)); }
   }
   const kneeL = ik2(hipL, ankL, legL, legS, kneeHintL);
   const kneeR = ik2(hipR, ankR, legL, legS, kneeHintR);
@@ -17232,6 +17470,27 @@ export function computePose(p, out) {
     const k = Math.min(1, pb * 1.25);
     wristL = lerp3(wristL, plant, k); handDirL = norm(lerp3(handDirL, v3(0.05, -0.4, 1), k)); elbowHintL = norm(lerp3(elbowHintL, v3(0.8, 0.2, -0.6), k));
   }
+  // テイクダウン: 手首の行き先（腕の長さの 97% まで。届かない所は肩からその向きへ伸ばしきる）
+  if (TP) {
+    const reach = (tg, sh) => { const o = sub(tg, sh), l = len(o), m = (ua + fa) * 0.97; return l > m ? madd(sh, o, m / l) : tg; };
+    if (TP.wL && TP.wLw > 0) { wristL = lerp3(wristL, reach(TP.wL, shL), TP.wLw); if (TP.hdL) handDirL = norm(lerp3(handDirL, TP.hdL, TP.wLw)); if (TP.ehL) elbowHintL = norm(lerp3(elbowHintL, TP.ehL, TP.wLw)); }
+    if (TP.wR && TP.wRw > 0) { wristR = lerp3(wristR, reach(TP.wR, shR), TP.wRw); if (TP.hdR) handDirR = norm(lerp3(handDirR, TP.hdR, TP.wRw)); if (TP.ehR) elbowHintR = norm(lerp3(elbowHintR, TP.ehR, TP.wRw)); }
+    // 始めの 0.16 秒は構えた銃を胸の前へ吊り下ろし、終わりの 0.3 秒で両手で構え直す（銃も手も同じ重みで動く。前後の銃の構えへそのままつながる）
+    const Hh = tkA && TP.gunUp > 0 ? HOLD[hold0] : null;
+    if (Hh) {
+      const k = TP.gunUp, isP = hold0 === 'pistol';
+      const gp = madd(madd(madd(shR, chestFwd, (isP ? 0.36 : 0.12) * s), chestUp, -0.03 * s), chestLeft, (isP ? 0.16 : 0.03) * s);
+      const gf = aimDir, gu = norm(sub(up, mul(gf, dot(up, gf)))), gl = norm(cross(gu, gf));
+      const toW = (o) => add(add(add(gp, mul(gl, o[0] * s)), mul(gu, o[1] * s)), mul(gf, o[2] * s));
+      wristR = lerp3(wristR, toW(Hh.r), k); wristL = lerp3(wristL, toW(Hh.l), k);
+      handDirR = norm(lerp3(handDirR, norm(add(gf, mul(gu, -0.6))), k)); handDirL = norm(lerp3(handDirL, norm(add(gf, mul(gl, -0.4))), k));
+      elbowHintL = norm(lerp3(elbowHintL, norm(v3(0.8, -1, -0.2)), k)); elbowHintR = norm(lerp3(elbowHintR, norm(v3(-1.0, -0.8, -0.4)), k));
+      if (gun && !isP) { const f = norm(lerp3(gun.f, gf, k)), u0 = lerp3(gun.u, gu, k), u = norm(sub(u0, mul(f, dot(u0, f)))); gun = { p: lerp3(gun.p, gp, k), f, u, l: norm(cross(u, f)) }; }
+    }
+    // 始め: 近接で振って当てた瞬間の手首から（瞬間で手が飛ばない）
+    const W0 = tkA && TP.w0k > 0 && p.tk.w0;
+    if (W0) { wristL = lerp3(wristL, v3(W0[0][0], W0[0][1], W0[0][2]), TP.w0k); wristR = lerp3(wristR, v3(W0[1][0], W0[1][1], W0[1][2]), TP.w0k); }
+  }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
   // ---- 骨の枠（ローカル）
@@ -17257,7 +17516,7 @@ export function computePose(p, out) {
   // ---- 倒れる・横たわる: 足元を支点に回す
   let extra = null;
   let yawW = p.yaw || 0;
-  if (down) {
+  if (down && !(TP && TP.noFall)) {
     // ローカルでの倒れる向き。這う間（ck）は頭の向き（yaw + fallYaw）を保ったまま、前へ倒れた形（うつ伏せ）へ寄せる
     const fy0 = Math.atan2(Math.sin(p.fallYaw || 0), Math.cos(p.fallYaw || 0)), fy = fy0 * (1 - ck);
     yawW += fy0 - fy;
@@ -17304,7 +17563,10 @@ export function computePose(p, out) {
   let gunW = null;
   if (gun && !down) gunW = { p: tw(gun.p), f: tr(gun.f), u: tr(gun.u), l: tr(gun.l) };
   const shieldW = shield && !down ? { p: tw(shield.p), f: tr(shield.f), u: tr(shield.u), l: tr(shield.l) } : null;
-  return { eye: eyeW, gun: gunW, shield: shieldW, s, extra };
+  // テイクダウンで持つ近接武器: 右手の位置と、刃（柄から先）の向き
+  let melW = null;
+  if (tkA && TP.blade && !(TP.gunUp > 0.45)) { const u = norm(TP.blade), x0 = Math.abs(u[2]) < 0.9 ? norm(cross(u, v3(0, 0, 1))) : norm(cross(u, v3(1, 0, 0))), f = cross(x0, u); melW = { p: tw(wristR), u: tr(u), x: tr(x0), f: tr(f) }; }
+  return { eye: eyeW, gun: gunW, shield: shieldW, s, extra, mel: melW };
 }
 export const POSE_LEN = new Float32Array(NBONE);
 function lerpN(a, b, t) { return a + (b - a) * t; }
@@ -17462,6 +17724,337 @@ export function stepStatus(S, w, dt, ev) {
       }
     }
   }
+}
+
+@@@@ FILE src/engine/takedown.js text 9884
+// テイクダウン（12-04 21:17「テイクダウンのモーションはゲームの流れや快適性が損なわれない範囲でしっかりと没入感、クオリティの高さが伺える
+//  モーションを作り込んで。関節の動きなどリアルな解剖学に沿った動きで、また実際の bf のモーションや現実の格闘技、cqc を参考に。このモーション中の
+//  判定等も細かく不整合がないように」。research/WARBIT.md の 102）
+//  後ろから（武器ごとの広さ）か、伏せた・倒れた相手へ近接で当てると始まる。型は武器の振り方と相手の姿勢で決まる:
+//   stab（ナイフ）: 左手で口を覆って頭を後ろへ引き、相手の重心を自分の側へ崩す（CQC の後ろからの制圧）→ 右手で首の横を突く → 手を放すと
+//     力の抜けた体はひざから崩れて前へ倒れる（倒れた体が掛けた側の前に残り、自分の目で確かめられる）
+//   chop（マチェーテ・トマホーク・シャベル）: 左手で襟をつかんで引き → 右手で振りかぶり → 首の付け根へ振り下ろす → 膝から崩れて前へ倒れる
+//   heavy（戦斧）: 右足で膝の裏を蹴って膝をつかせ → 両手で振りかぶり → 背中へ振り下ろす → 前へ倒れる
+//   prone（伏せた相手）: 腰の上へ片膝で乗って押さえ、左手で首の後ろを押さえ → 右手で上から突く
+//   down（倒れて動けない相手）: そばに片膝をつき、胸を押さえて突く
+//  掛けている間（dur 秒）: 二人とも動けず・撃てず・何もできない（入力は止める）。体の当たりは動きのまま（pose.js が同じ形で当たりも作る）。
+//   周りの敵味方は二人とも撃てる。とどめ（kill 秒）より前に掛けた側が倒される・爆風で怯むと、相手は助かる（0.7 秒怯む）。
+//   相手がほかの人に倒されたら、掛けた側はとどめの後の戻りへ進む
+//  長さは BF よりやや短い（スマホで画面を長く奪わない。1.2〜1.75 秒）
+export const TK = {
+  stab: { dur: 1.45, kill: 0.78, d: 0.42, fall: 0 },
+  chop: { dur: 1.55, kill: 0.9, d: 0.52, fall: 0 },
+  heavy: { dur: 1.75, kill: 1.04, d: 0.8, fall: 0 },
+  prone: { dur: 1.3, kill: 0.74, d: 0.62, fall: 0 },
+  down: { dur: 1.15, kill: 0.62, d: 0.64, fall: 0 },
+};
+// 外から入れる道具（循環 import を避ける）: kill = combat.js の killActor・wr = wristsLocal（手首）・free = move.js の体が入るか
+export const TKH = { kill: null, wr: null, free: null };
+const sm = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+
+export function tkKind(M, b) {
+  if (b.down) return 'down';
+  if (b.st > 1.5) return 'prone';
+  return M.cut === 'stab' ? 'stab' : M.cut === 'heavy' ? 'heavy' : 'chop';
+}
+// 掛けた側の立つ所（相手の向きの座標: 後ろ d m。伏せは腰の上・倒れた相手は胸の横）
+function spotOf(k, b, d) {
+  const T = TK[k], fy = b.yaw, fx = Math.sin(fy), fz = Math.cos(fy), lx = fz, lz = -fx;
+  if (k === 'down') {
+    // 倒れた体: 足（体の位置・倒れる支点）から倒れた向きへ 1.25m が胸（腰 0.92m＋背 0.3m）。その右横 d m に、胸を向いて
+    const hy = b.yaw + (b.fallYaw || 0), hx = Math.sin(hy), hz = Math.cos(hy), cx = b.x + hx * 1.25, cz = b.z + hz * 1.25, sx = hz, sz = -hx;
+    return { x: cx - sx * d, z: cz - sz * d, yaw: Math.atan2(sx, sz) };
+  }
+  if (k === 'prone') return { x: b.x - fx * d, z: b.z - fz * d, yaw: fy }; // 伏せた体の腰の上（またがる）
+  return { x: b.x - fx * d, z: b.z - fz * d, yaw: fy };
+}
+// 始める（当たった時。combat.js の meleeHitWar から）。入れなければ false（その場で一撃の扱いに戻す）
+export function startTakedown(S, w, a, b, M, ev) {
+  if (!S.war || a.tk || b.tk || a.veh || b.veh || !a.alive || a.down || !b.alive) return false;
+  const k = tkKind(M, b), T = TK[k];
+  let sp = null;
+  for (const f of [1, 0.85, 0.7]) {
+    const q = spotOf(k, b, T.d * f);
+    if (!TKH.free || TKH.free(S, w, q.x, q.z, a.y + 0.35, a.y + 1.7, 0.28)) { sp = q; break; }
+  }
+  if (!sp) return false;
+  const st0 = a.ws ? a.ws.slot : 0;
+  const w0 = TKH.wr ? TKH.wr(S, a) : null; // 振っていた手の位置（組みつく手へ 0.2 秒でつなぐ）
+  // 立つ所へは滑り込む（瞬間移動しない）: 離れているほど少し長く（0.1〜0.3 秒）。向きも同じ時間で
+  const dd = Math.hypot(sp.x - a.x, sp.z - a.z);
+  a.tk = { r: 'a', o: b.id, k, t: 0, x0: sp.x, z0: sp.z, x: sp.x, z: sp.z, yaw: sp.yaw, sx: a.x, sz: a.z, syaw: a.yaw, bt: 0.1 + 0.08 * Math.min(dd, 2.5), w0, cut: M.cut, mel: a.inv.mel, oh: b.h || 1.8, done: false, slot: st0 };
+  b.tk = { r: 'v', o: a.id, k, t: 0, yaw: b.yaw, oh: a.h || 1.8, done: false, cut: M.cut };
+  Object.assign(a, { pitch: k === 'prone' || k === 'down' ? -0.5 : -0.12, vx: 0, vz: 0, melee: null, gest: null, ads: 0, adsOn: false, sprint: false, lean: 0, act: null });
+  if (k !== 'prone' && k !== 'down') a.st = 0;
+  Object.assign(b, { vx: 0, vz: 0, melee: null, gest: null, ads: 0, adsOn: false, sprint: false, lean: 0, act: null, peek: null });
+  if (b.ws && (b.ws.st === 'reload' || b.ws.st === 'shell' || b.ws.st === 'pump')) { b.ws.st = 'ready'; b.ws.t = 0; }
+  ev.push({ e: 'tk', ph: 'start', id: a.id, tgt: b.id, k, mel: a.inv.mel, x: b.x, y: b.y + 1.2, z: b.z });
+  return true;
+}
+// 掛けている間の入力: 何もしない（向きはそのまま）
+export function tkInput(a) {
+  const t = a.tk;
+  return { mx: 0, mz: 0, yaw: t && t.r === 'a' ? t.yaw : a.yaw, pitch: a.pitch, fire: false, ads: false, low: false, stance: a.stance, lean: 0, sprint: false, act: null };
+}
+// 1 ステップ（掛けた側ごと）
+export function stepTakedowns(S, w, dt, ev) {
+  for (const a of S.actors) {
+    const t = a.tk; if (!t) continue;
+    if (t.r === 'v') {
+      // 相手（掛けられた側）: 掛けた側が居なくなった・やめた
+      const o = S.byId[t.o];
+      if (!o || !o.tk || o.tk.o !== a.id) { a.tk = null; continue; }
+      t.t = o.tk.t;
+      a.vx = a.vz = 0;
+      // 死んでからの時計（pose.js の dead・崩れた形 a.crumple）を takedown の時計に合わせる（終わった時にそのままつながる）。
+      //  倒れていた相手（down）は寝たままの時計を触らない
+      if (a.dead && t.k !== 'down') a.stateT = Math.max(0, t.t - TK[t.k].kill);
+      continue;
+    }
+    const b = S.byId[t.o], T = TK[t.k];
+    // 掛けた側が倒された・爆風で怯んだ（とどめの前）: 相手は助かる
+    if (!t.done && (!a.alive || a.down || a.stun > 0.25)) {
+      if (b && b.tk && b.tk.o === a.id) { b.tk = null; if (b.alive && !b.down) b.stun = Math.max(b.stun || 0, 0.7); }
+      a.tk = null;
+      ev.push({ e: 'tk', ph: 'cancel', id: a.id, tgt: t.o });
+      continue;
+    }
+    if (!a.alive) { a.tk = null; if (b && b.tk && b.tk.o === a.id) b.tk = null; continue; }
+    t.t += dt;
+    // 相手がほかの人に倒された・消えた: とどめの後の戻りへ
+    if (!t.done && (!b || !b.alive || b.down !== (t.k === 'down'))) { t.done = true; t.t = Math.max(t.t, T.kill); }
+    // とどめ
+    if (!t.done && t.t >= T.kill) {
+      t.done = true;
+      if (b && b.alive) {
+        b.lastMel = t.mel;
+        ev.push({ e: 'meleehit', id: a.id, k: 'take', tgt: b.id, x: b.x, y: b.y + (t.k === 'prone' || t.k === 'down' ? 0.3 : 1.35), z: b.z, c: t.cut, w: t.mel, tk: t.k });
+        ev.push({ e: 'hit', id: b.id, by: a.id, part: 'chest', d: b.hp + 20, x: b.x, y: b.y + 1.2, z: b.z, hs: false, melee: 1 });
+        // とどめは起こしてもらえない（ダウンを挟まず、その場で死ぬ。BF のテイクダウンと同じ）。与えた傷・最後の当たりは撃った時と同じに数える
+        const d = Math.max(0, b.hp) + 20;
+        if (b.dmgBy) b.dmgBy[a.id] = (b.dmgBy[a.id] || 0) + d;
+        if (a.stats) { a.stats.dmg += d; a.stats.hi++; }
+        b.lastHit = { by: a.id, t: S.t, part: 'chest', kind: 'melee' };
+        b.hp = 0;
+        if (TKH.kill) TKH.kill(S, b, a, ev, 'melee', 'chest'); else { b.alive = false; b.dead = true; b.down = false; }
+        // 崩れた形のまま寝る（combat.js の poseInput）。伏せはそのまま伏せた形で
+        if ((!b.alive || b.dead) && t.k !== 'down') { if (t.k !== 'prone') { b.fallYaw = T.fall; b.stateT = 0; } b.crumple = t.k; }
+      }
+      ev.push({ e: 'tk', ph: 'hit', id: a.id, tgt: t.o, k: t.k, x: b ? b.x : a.x, y: b ? b.y + 1.2 : a.y + 1.2, z: b ? b.z : a.z });
+    }
+    // 位置: 掛けた所に止める（始めは滑り込む）。ナイフ・刃物はとどめのあと手を放して半歩下がる（ひざから崩れる体の脚をよける。壁があれば下がらない）
+    let nx = t.x0, nz = t.z0, yaw = t.yaw;
+    if (t.k === 'stab' || t.k === 'chop') {
+      const u = sm((t.t - T.kill - 0.08) / 0.35), fx = Math.sin(t.yaw), fz = Math.cos(t.yaw);
+      const bx = t.x0 - fx * 0.3 * u, bz = t.z0 - fz * 0.3 * u;
+      if (!TKH.free || TKH.free(S, w, bx, bz, a.y + 0.35, a.y + 1.7, 0.28)) { nx = bx; nz = bz; } else { nx = t.x; nz = t.z; }
+    }
+    if (t.sx != null && t.t < t.bt) {
+      const u = sm(t.t / t.bt), dy = Math.atan2(Math.sin(t.yaw - t.syaw), Math.cos(t.yaw - t.syaw));
+      nx = t.sx + (nx - t.sx) * u; nz = t.sz + (nz - t.sz) * u; yaw = t.syaw + dy * u;
+    }
+    t.x = nx; t.z = nz; a.x = nx; a.z = nz; a.vx = a.vz = 0; a.yaw = yaw;
+    if (b && b.tk && b.tk.o === a.id) b.tk.t = t.t;
+    // 終わり
+    if (t.t >= T.dur) {
+      a.tk = null;
+      if (b && b.tk && b.tk.o === a.id) {
+        b.tk = null;
+      }
+      ev.push({ e: 'tk', ph: 'end', id: a.id, tgt: t.o });
+    }
+  }
+}
+
+@@@@ FILE src/engine/tkpose.js text 18229
+// テイクダウンの体の動き（takedown.js の型ごと。pose.js が腰・胴・頭・手足の行き先に使う。当たりのカプセルも同じ形から作る）
+//  座標は自分の体の向き（+Z 前・+X 左・Y は足元から）。掛けた側（a）は相手が前 d m にいる。掛けられた側（v）は自分の体のまま。
+//  関節の動きは実物の範囲で: 首の反り 0.5 rad まで・背中の反り 0.25 rad まで・ひざは前へだけ曲がる（ik2 の向きのヒント）・ひじは外と下へ。
+//  人の反応（驚いて手が口の手へ上がる）は 0.15 秒遅れる。力が抜けた体は、ひざから崩れて重さで倒れる
+import { TK } from './takedown.js';
+
+const sm = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+const E = (t, a, b) => sm((t - a) / (b - a));
+const L3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const N3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// 時刻 t の位置（キー [t, [x,y,z]] の列をなめらかにつなぐ）
+function path(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) { const [t1, p1] = keys[i]; if (t <= t1) { const [t0, p0] = keys[i - 1]; return L3(p0, p1, sm((t - t0) / Math.max(1e-3, t1 - t0))); } }
+  return keys[keys.length - 1][1];
+}
+// 掛けられた側の体のずれ（掛けた側の手の行き先にも使う。同じ式なので手と体が合う）:
+//  vb 後ろ（掛けた側）へ引かれる m・arch 背中の反り・hp 首の反り（上へ）・drop ひざが曲がって腰が下がる m・ln 横の傾き（pose.js の lean。- は左）
+export function tkVic(k, t) {
+  const K = TK[k];
+  if (k === 'stab') return { vb: 0.11 * E(t, 0.02, 0.24), arch: 0.24 * E(t, 0.02, 0.22), hp: 0.48 * E(t, 0.0, 0.2) * (1 - 0.5 * E(t, K.kill, K.kill + 0.3)), drop: 0.05 * E(t, 0.1, 0.3), ln: -0.28 * E(t, 0.02, 0.22) };
+  if (k === 'chop') return { vb: 0.09 * E(t, 0.05, 0.25) * (1 - E(t, K.kill, K.kill + 0.25)), arch: 0.14 * E(t, 0.05, 0.25) * (1 - E(t, K.kill, K.kill + 0.2)), hp: 0.25 * E(t, 0.02, 0.2) * (1 - E(t, 0.6, K.kill)), drop: 0 };
+  if (k === 'heavy') return { vb: 0, arch: -0.22 * E(t, 0.3, 0.5), hp: -0.25 * E(t, 0.3, 0.55), drop: 0, kneel: E(t, 0.22, 0.46) };
+  return { vb: 0, arch: 0, hp: 0, drop: 0 };
+}
+// 崩れたあと、体が落ち着く（腰が床へ下がり、脚が後ろへ伸びて、うつ伏せに寝る）。終わり（dur）をまたいで続く:
+//  死んだ体はテイクダウンの後もこの形のまま（combat.js の poseInput が a.crumple のある死体に時計 kill + stateT を渡す）
+const settleK = (t, K) => E(t, K.dur - 0.3, K.dur + 0.5);
+// 銃を下げて持つ手首（立った人・肩付けの長い銃。pose.js の low の構えに近い所）: 死んだ瞬間の腕の出どころ
+const LOWL = [-0.11, 1.06, 0.29], LOWR = [-0.16, 1.26, 0.12];
+// 計画: { py 腰の上下・px pz 腰の前後左右・ln 体の横の傾き・bend 前かがみ・hp 首の反り（上 +）・hr 首の傾き・ankL/ankR と lw（足の行き先と重み）・
+//  khL/khR ひざの向き・wL/wR と wLw/wRw（手首の行き先と重み）・hdL/hdR 手の向き・ehL/ehR ひじの向き・blade 刃の向き・noFall 倒れる回りを使わない・
+//  gunUp 銃を構えた形の重み（始めに 1→0・終わりに 0→1） }
+export function tkPlan(tk, s, state, D) {
+  const t = tk.t, k = tk.k, K = TK[k], sv = (tk.oh || 1.8) / 1.8, P = { py: 0, px: 0, pz: 0, bend: 0, hp: 0, hr: 0, lw: 0, wLw: 0, wRw: 0, noFall: false };
+  const fy = D.ankle * s, hw = D.hipW * s;
+  if (tk.r === 'a') {
+    const d = K.d, V = tkVic(k, t);
+    P.gunUp = Math.max(1 - E(t, 0, 0.16), E(t, K.dur - 0.3, K.dur)); // 始めに銃を吊り下ろし、終わりに構え直す（pose.js。手と銃がいっしょに動く）
+    P.w0k = 1 - E(t, 0, 0.2); // 始めの 0.2 秒: 振っていた手（当たった瞬間の手首 tk.w0）から組みつく手へ
+    if (k === 'stab') {
+      // 口: 相手の頭は首の反りで上・後ろへ（頭の芯は相手の足から 0.34m 後ろ・高さ 1.63m）。手首は相手の左の頬に置き、
+      //  手のひらで口と鼻を覆って指先は右の頬へ回り込む
+      //  相手の頭は掛けた側の左肩へ引き寄せられ（相手の体が左へ傾く: V.ln）、掛けた側は体を右へ傾けて頭を相手の頭の右へ逃がす
+      //  （頬と頬が並ぶ。右の肩ごしに首の右を見る）
+      const hx = -V.ln * 0.3 * sv, mouth = [hx + 0.085 * s, 1.57 * sv, d - V.vb - 0.09];
+      P.wL = path([[0, [0.16 * s, 1.05 * s, 0.22 * s]], [0.2, mouth], [K.kill + 0.05, mouth], [K.kill + 0.4, [0.18 * s, 1.08 * s, 0.24 * s]]], t);
+      P.wLw = E(t, 0, 0.16) * (1 - E(t, K.kill + 0.3, K.kill + 0.55));
+      P.hdL = N3([-0.75, 0.05, 0.6]); P.ehL = [1, 0.15, 0.25];
+      // 右手（ナイフ）: 腰で構え → 首の横へ突く → 引き抜く → 下げる
+      const neck = [-0.13 * s, 1.4 * sv, d - V.vb - 0.04];
+      P.wR = path([[0, [-0.22 * s, 1.0 * s, 0.24 * s]], [0.3, [-0.3 * s, 1.08 * s, 0.04 * s]], [0.48, [-0.3 * s, 1.15 * s, 0.02 * s]], [0.58, neck], [K.kill - 0.04, neck], [K.kill + 0.2, [-0.27 * s, 1.15 * s, 0.18 * s]], [K.dur, [-0.22 * s, 0.98 * s, 0.26 * s]]], t);
+      P.wRw = 1 - E(t, K.dur - 0.25, K.dur);
+      P.hdR = N3(L3([0.2, -0.4, 0.9], [0.65, 0.15, 0.75], E(t, 0.48, 0.58) * (1 - E(t, K.kill, K.kill + 0.2)))); P.ehR = [-1, -0.7, -0.3];
+      P.blade = P.hdR;
+      // 体: 胸で相手の背中を受け止める（背すじは立てたまま）→ 手を放して崩れる体を見下ろす（少しかがむ）→ 戻る
+      P.pz = 0.0;
+      P.ln = 0.5 * E(t, 0.02, 0.2) * (1 - E(t, K.kill + 0.1, K.kill + 0.45));
+      const fol = E(t, K.kill + 0.05, K.kill + 0.35) * (1 - E(t, K.dur - 0.35, K.dur));
+      P.py = -0.06 * s * fol; P.bend = 0.03 * E(t, 0, 0.2) * (1 - E(t, K.dur - 0.35, K.dur)) + 0.14 * fol;
+      // 足: 前後に開いて踏ん張る（左を前・右を後ろ）
+      //  とどめのあと半歩下がる（takedown.js）: 前の左足を引きもどす
+      const stepB = E(t, K.kill + 0.08, K.kill + 0.43);
+      P.ankL = [hw * 1.1, fy + 0.05 * s * Math.sin(Math.PI * stepB), (0.2 - 0.2 * stepB) * s]; P.ankR = [-hw * 1.2, fy, -0.22 * s]; P.lw = E(t, 0, 0.18) * (1 - E(t, K.dur - 0.3, K.dur));
+      P.khL = [0.15, 0, 1]; P.khR = [-0.15, 0, 1];
+    } else if (k === 'chop') {
+      // 左手: 襟の後ろをつかんで引く → とどめのあと放す
+      const collar = [0.07 * sv, 1.43 * sv, d - V.vb - 0.08];
+      P.wL = path([[0, [0.16 * s, 1.05 * s, 0.22 * s]], [0.22, collar], [K.kill + 0.05, collar], [K.kill + 0.3, [0.2 * s, 1.0 * s, 0.25 * s]]], t);
+      P.wLw = E(t, 0, 0.18) * (1 - E(t, K.kill + 0.15, K.kill + 0.4));
+      P.hdL = N3([-0.2, 0.3, 0.9]); P.ehL = [1, -0.4, -0.2];
+      // 右手: 右肩の上へ振りかぶり → 首の付け根（右）へ振り下ろす（手首は当たる所の少し手前・上）→ 下げる
+      const hitP = [-0.1 * s, 1.42 * sv, d - V.vb - 0.12];
+      P.wR = path([[0, [-0.22 * s, 1.0 * s, 0.24 * s]], [0.28, [-0.26 * s, 1.5 * s, 0.05 * s]], [0.6, [-0.3 * s, 1.88 * s, -0.04 * s]], [0.82, hitP], [K.kill + 0.05, [hitP[0], hitP[1] - 0.06, hitP[2]]], [K.kill + 0.4, [-0.22 * s, 1.0 * s, 0.28 * s]]], t);
+      P.wRw = 1 - E(t, K.dur - 0.2, K.dur);
+      P.hdR = N3(L3([0.1, 0.9, 0.3], [0.15, -0.55, 0.85], E(t, 0.62, 0.82))); P.ehR = [-1, 0.2 - 0.8 * E(t, 0.6, 0.82), -0.4];
+      P.blade = N3([P.hdR[0], P.hdR[1] + 0.3, P.hdR[2]]);
+      P.bend = -0.08 * E(t, 0.3, 0.6) + 0.3 * E(t, 0.62, 0.84) * (1 - E(t, K.kill + 0.1, K.kill + 0.5));
+      P.py = -0.06 * s * E(t, 0.62, 0.84) * (1 - E(t, K.kill + 0.1, K.kill + 0.5));
+      const stepB = E(t, K.kill + 0.08, K.kill + 0.43);
+      P.ankL = [hw * 1.1, fy + 0.05 * s * Math.sin(Math.PI * stepB), (0.22 - 0.22 * stepB) * s]; P.ankR = [-hw * 1.25, fy, -0.24 * s]; P.lw = E(t, 0, 0.2) * (1 - E(t, K.dur - 0.3, K.dur));
+      P.khL = [0.15, 0, 1]; P.khR = [-0.15, 0, 1];
+    } else if (k === 'heavy') {
+      // 右足で相手の右ひざの裏を蹴る（膝を引き上げ → 前下へ踏み抜く → 戻す）。斧は両手で右下に持ったまま
+      const kneeBack = [-0.08 * sv, 0.47 * sv, d - 0.12];
+      P.ankR = path([[0, [-hw, fy, -0.03 * s]], [0.12, [-hw, 0.42 * s, 0.1 * s]], [0.26, kneeBack], [0.4, [-hw * 1.2, fy, -0.2 * s]]], t);
+      P.ankL = [hw * 1.15, fy, 0.12 * s]; P.lw = E(t, 0, 0.08) * (1 - E(t, K.dur - 0.3, K.dur));
+      P.khL = [0.15, 0, 1]; P.khR = [-0.1, 0.4, 1];
+      // 斧: 右手は柄の上（頭の近く）・左手は柄の下。振りかぶり（頭の上・少し後ろ）→ ひざをついた相手の背中へ振り下ろす
+      const back = [0.0, 1.08 * sv, d - 0.28];
+      const R = path([[0, [-0.2 * s, 0.98 * s, 0.26 * s]], [0.4, [-0.2 * s, 1.0 * s, 0.22 * s]], [0.76, [-0.06 * s, 1.96 * s, 0.06 * s]], [0.98, back], [K.kill + 0.06, [back[0], back[1] - 0.05, back[2]]], [K.kill + 0.45, [-0.2 * s, 1.02 * s, 0.24 * s]]], t);
+      const Ld = N3(L3([0.35, -0.85, 0.3], [0.1, -0.9, 0.3], E(t, 0.42, 0.76) * (1 - E(t, 0.78, 0.98)))); // 右手から左手へ（柄の下へ。振りかぶっても左手は顔の前: 肩の前を通らない）
+      P.wR = R; P.wL = [R[0] + Ld[0] * 0.3 * s, R[1] + Ld[1] * 0.3 * s, R[2] + Ld[2] * 0.3 * s];
+      P.wRw = 1 - E(t, K.dur - 0.2, K.dur); P.wLw = P.wRw;
+      P.hdR = N3(L3([0.1, -0.2, 1], [0, 1, 0.1], E(t, 0.42, 0.76) * (1 - E(t, 0.8, 0.98)))); P.hdL = P.hdR; P.ehR = [-1, -0.6, -0.3];
+      // 左ひじ: 振りかぶりでは外・後ろ上へ張り、振り下ろしで前・下へ回す（左手が肩の前を通る時にひじが裏返らない）
+      P.ehL = N3(L3([1, 0.2, -0.7], [1, -0.7, 0.3], E(t, 0.76, 0.92)));
+      P.blade = N3([-Ld[0], -Ld[1], -Ld[2]]);
+      P.bend = -0.12 * E(t, 0.05, 0.2) * (1 - E(t, 0.3, 0.42)) - 0.16 * E(t, 0.45, 0.76) * (1 - E(t, 0.78, 0.92)) + 0.42 * E(t, 0.8, 0.98) * (1 - E(t, K.kill + 0.15, K.kill + 0.55));
+      P.py = -0.1 * s * E(t, 0.8, 0.98) * (1 - E(t, K.kill + 0.15, K.kill + 0.55));
+    } else if (k === 'prone') {
+      // 背中に乗る（マウント）: 相手の腰の上にまたがって両ひざを相手の腰の両わきの地面につき、すねは相手の脚の外を後ろへ。
+      //  胴を大きく前へ倒し（1.05 rad）、左手で相手の後頭部から首を地面へ押さえ、右手は高く振りかぶって首の付け根（右）へ突き下ろす
+      const drop = E(t, 0, 0.3) * (1 - E(t, K.dur - 0.32, K.dur));
+      P.py = (0.52 - D.hip) * s * drop; P.bend = 1.05 * drop;
+      //  足: 組みついた瞬間に相手の脚の外へ開いて立ち（またぐ）→ ひざをつく → 終わりにまたいだまま立つ
+      const kn = E(t, 0.04, 0.3) * (1 - E(t, K.dur - 0.32, K.dur - 0.05));
+      P.ankL = L3([0.27 * s, fy, -0.04 * s], [0.24 * s, 0.08 * s, -0.37 * s], kn); P.ankR = L3([-0.27 * s, fy, -0.04 * s], [-0.24 * s, 0.08 * s, -0.37 * s], kn);
+      P.lw = 1;
+      P.khL = [0.25, -0.7, 0.65]; P.khR = [-0.25, -0.7, 0.65];
+      const neck = [0.0, 0.36 * sv, d - 0.02], hitP = [-0.03 * s, 0.38 * sv, d - 0.1];
+      P.wL = neck; P.wLw = E(t, 0.08, 0.3) * (1 - E(t, K.kill + 0.15, K.kill + 0.4)); P.hdL = N3([0, -0.55, 0.85]); P.ehL = [1, 0, -0.2];
+      P.wR = path([[0, [-0.22 * s, 1.0 * s, 0.24 * s]], [0.3, [-0.2 * s, 0.8 * s, 0.3 * s]], [0.5, [-0.2 * s, 1.08 * s, 0.3 * s]], [0.64, hitP], [K.kill, hitP], [K.kill + 0.3, [-0.22 * s, 0.8 * s, 0.35 * s]]], t);
+      P.wRw = 1 - E(t, K.dur - 0.25, K.dur); P.hdR = N3(L3([0.1, -0.3, 1], [0.1, -0.95, 0.25], E(t, 0.5, 0.64))); P.ehR = [-1, -0.3, -0.3];
+      P.blade = P.hdR;
+    } else if (k === 'down') {
+      // 倒れた相手の胸の横に片ひざ（右）をつき、左手で胸を押さえて突く
+      const kn = E(t, 0, 0.25) * (1 - E(t, K.dur - 0.3, K.dur));
+      P.py = -0.36 * s * kn; P.bend = 0.42 * kn;
+      P.ankR = [-hw * 1.1, fy * 0.8, -0.42 * s]; P.ankL = [hw * 1.1, fy, 0.32 * s]; P.lw = kn; P.khR = [0, -0.9, 0.4];
+      const chest = [0.0, 0.26, d];
+      P.wL = [0.06, 0.3, d - 0.02]; P.wLw = E(t, 0.1, 0.28) * (1 - E(t, K.kill + 0.1, K.kill + 0.3)); P.hdL = N3([0, -0.8, 0.6]);
+      P.wR = path([[0, [-0.22 * s, 1.0 * s, 0.24 * s]], [0.25, [-0.2 * s, 0.75 * s, 0.25 * s]], [0.45, [-0.16 * s, 1.0 * s, 0.25 * s]], [0.56, [chest[0] - 0.04, chest[1] + 0.1, chest[2] - 0.08]], [K.kill + 0.05, [chest[0] - 0.04, chest[1] + 0.1, chest[2] - 0.08]], [K.kill + 0.3, [-0.22 * s, 0.8 * s, 0.3 * s]]], t);
+      P.wRw = 1 - E(t, K.dur - 0.2, K.dur); P.hdR = N3(L3([0.1, -0.3, 1], [0.05, -0.95, 0.2], E(t, 0.45, 0.56))); P.ehR = [-1, -0.3, -0.3]; P.ehL = [1, -0.3, -0.2];
+      P.blade = P.hdR;
+    }
+    return P;
+  }
+  // ---- 掛けられた側
+  const V = tkVic(k, t);
+  const dead = state === 'dead';
+  if (k === 'stab') {
+    // 口を覆われて頭と体を後ろへ引かれる（重心がかかとの後ろへ: つま先が浮きかけ、ひざは少し曲がる）。驚いて左手が口の手へ・右手は銃を下げたまま。
+    //  力が抜けると（dead）: 口の手が放れるまでの 0.05 秒は頭を後ろへ引かれたまま → ひざから崩れ（腰がひざの高さへ）→ 胴が前へ倒れて
+    //  顔を横に向けて伏せる（chop と同じ崩れ方。倒れる回りは使わない。終わりに寝た形へ渡す）
+    const ankS = [hw, fy + 0.04 * s * E(t, 0.05, 0.25), 0.06 * s], ankRS = [-hw, fy, -0.06 * s];
+    if (!dead) {
+      P.pz = -V.vb; P.py = -V.drop * s; P.bend = -V.arch; P.hp = V.hp; P.hr = 0.12 * E(t, 0.1, 0.3); P.ln = V.ln;
+      P.wL = [0.06 * s, (1.44 + 0.04 * V.hp) * s, 0.1 * s - V.vb]; P.wLw = E(t, 0.15, 0.36); P.hdL = N3([-0.3, 0.9, 0.3]); P.ehL = [1, -0.2, 0.3];
+      P.ankL = ankS; P.ankR = ankRS; P.lw = E(t, 0, 0.2);
+      return P;
+    }
+    P.noFall = true;
+    const c = E(t, K.kill + 0.05, K.kill + 0.36), f = E(t, K.kill + 0.2, K.dur - 0.05), r = 1 - c, g = settleK(t, K);
+    P.pz = -V.vb * r + 0.32 * s * f; P.bend = -V.arch * r + 1.3 * f + 0.17 * g; P.hp = V.hp * r - 0.35 * c * (1 - f) + 0.2 * f; P.hr = 0.12 * r + 0.75 * f; P.ln = V.ln * r;
+    P.py = -V.drop * s * r - (D.hip - 0.62) * s * c - 0.32 * s * f - 0.12 * s * g;
+    P.ankL = L3(ankS, [hw * 1.05, fy, (-0.46 - 0.09 * g) * s], c); P.ankR = L3(ankRS, [-hw * 1.05, fy, (-0.46 - 0.09 * g) * s], c); P.lw = 1;
+    P.khL = [0.05, -0.4 - 0.6 * g, 1 - 0.6 * g]; P.khR = [-0.05, -0.4 - 0.6 * g, 1 - 0.6 * g];
+    //  腕: 口の手をつかんでいた左手・銃を下げていた右手から、力なく垂れて（0.3 秒）伏せた体のわきへ
+    const a0 = E(t, K.kill, K.kill + 0.3);
+    P.wL = L3([0.06 * s, (1.44 + 0.04 * V.hp) * s, 0.1 * s - V.vb], L3([0.26 * s, 0.55 * s, 0.2 * s], [0.25 * s, 0.09 * s, 0.34 * s], f), a0);
+    P.wR = L3(LOWR, L3([-0.27 * s, 0.55 * s, 0.18 * s], [-0.26 * s, 0.09 * s, 0.3 * s], f), a0);
+    P.wLw = P.wRw = 1; P.hdL = N3(L3([0.1, -0.9, 0.3], [0.1, -0.3, -0.9], f)); P.hdR = N3(L3([-0.1, -0.9, 0.3], [-0.1, -0.3, -0.9], f)); P.ehL = [1, 0.4, 0.1]; P.ehR = [-1, 0.4, 0.1];
+    return P;
+  }
+  if (k === 'chop' || k === 'heavy') {
+    // とどめの前: chop は襟を引かれて少し反る・heavy は膝の裏を蹴られて両ひざをつく（手は太ももへ）。
+    //  とどめのあと: ひざから崩れ（腰がひざの高さへ）、胴が前へ倒れて顔を横に向けて伏せる（倒れる回りは使わない。終わりに寝た形へ渡す）
+    P.noFall = true;
+    const kneel = k === 'heavy' ? V.kneel : 0, c = dead ? E(t, K.kill, K.kill + 0.32) : 0, f = dead ? E(t, K.kill + 0.15, K.dur - 0.05) : 0, kw = Math.max(kneel, c), g = dead ? settleK(t, K) : 0;
+    P.pz = -V.vb + 0.32 * s * f; P.bend = -V.arch + 0.25 * kneel * (1 - f) + 1.3 * f + 0.17 * g; P.hp = V.hp - 0.35 * c * (1 - f) + 0.2 * f; P.hr = 0.75 * f;
+    P.py = -(D.hip - 0.62) * s * kw - 0.32 * s * f - 0.12 * s * g;
+    P.ankL = [hw * 1.05, fy, (-0.46 - 0.09 * g) * s]; P.ankR = [-hw * 1.05, fy, (-0.46 - 0.09 * g) * s]; P.lw = kw; P.khL = [0.05, -0.4 - 0.6 * g, 1 - 0.6 * g]; P.khR = [-0.05, -0.4 - 0.6 * g, 1 - 0.6 * g];
+    if (kneel > 0 && !dead) { P.wL = [0.14 * s, 0.56 * s, 0.22 * s]; P.wR = [-0.14 * s, 0.58 * s, 0.24 * s]; P.wLw = P.wRw = kneel; P.hdL = P.hdR = N3([0, -0.6, 0.8]); }
+    if (dead) {
+      // 腕は力なく垂れ、伏せた体のわきへ（手のひらは上）。銃を下げていた手（戦斧はひざをついて太ももに置いた手）から 0.3 秒で
+      const a0 = E(t, K.kill, K.kill + 0.3);
+      P.wL = L3(k === 'heavy' ? [0.14 * s, 0.56 * s, 0.22 * s] : LOWL, L3([0.26 * s, 0.55 * s, 0.2 * s], [0.25 * s, 0.09 * s, 0.34 * s], f), a0);
+      P.wR = L3(k === 'heavy' ? [-0.14 * s, 0.58 * s, 0.24 * s] : LOWR, L3([-0.27 * s, 0.55 * s, 0.18 * s], [-0.26 * s, 0.09 * s, 0.3 * s], f), a0);
+      P.wLw = P.wRw = 1; P.hdL = N3(L3([0.1, -0.9, 0.3], [0.1, -0.3, -0.9], f)); P.hdR = N3(L3([-0.1, -0.9, 0.3], [-0.1, -0.3, -0.9], f)); P.ehL = [1, 0.4, 0.1]; P.ehR = [-1, 0.4, 0.1];
+    }
+    return P;
+  }
+  if (k === 'prone') {
+    // 伏せたまま: 腰に乗られて頭を上げかけ、腕で床を押そうとして押さえつけられる。とどめのあとは力が抜けて頭が横を向く
+    P.noFall = true;
+    const st = E(t, 0.05, 0.2) * (1 - E(t, 0.28, 0.42)), pin = E(t, 0.28, 0.42);
+    P.hp = 0.32 * st - 0.12 * pin; P.hr = dead ? 0.7 * E(t, K.kill, K.kill + 0.3) : 0;
+    P.bend = -0.12 * st;
+    // 力が抜けると: 銃を構えていた両手（左は銃の下・右はグリップ）から、ひじが外へ開いて両手が肩の横の地面へ落ちる（0.3 秒）
+    if (dead) {
+      const f = E(t, K.kill, K.kill + 0.3);
+      P.wL = L3([-0.14 * s, 0.04 * s, 0.2 * s], [0.34 * s, 0.04 * s, 0.0], f); P.wR = L3([-0.16 * s, 0.04 * s, -0.05 * s], [-0.36 * s, 0.04 * s, -0.08 * s], f);
+      P.wLw = P.wRw = 1; P.hdL = N3([0.3, -0.2, 0.9]); P.hdR = N3([-0.3, -0.2, 0.9]); P.ehL = [1, 0.5, 0]; P.ehR = [-1, 0.5, 0];
+    }
+    return P;
+  }
+  return P;
 }
 
 @@@@ FILE src/engine/weapon.js text 34927
@@ -20110,7 +20703,7 @@ function lerp(a, b, k) { return a + (b - a) * k; }
 function lerpA(a, b, k) { let d = b - a; const T = 2000 * Math.PI; d = ((d + T / 2) % T + T) % T - T / 2; return a + d * k; }
 function lerpPhase(a, b, k) { let d = b - a; if (d < -300) d += 628.3; if (d > 300) d -= 628.3; return a + d * k; }
 
-@@@@ FILE src/render/actors.js text 29993
+@@@@ FILE src/render/actors.js text 30594
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
 import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
@@ -20243,6 +20836,7 @@ export class ActorView {
     for (const a of S.actors) {
       if (a.isDrone) { if (a.alive && !this.hidden.has(a.id)) this.list.push({ drone: true, a, x: a.x, y: a.y, z: a.z }); continue; }
       if (this.hidden.has(a.id)) continue;
+      if (this.occl && this.occl.has(a.id)) continue; // 乗り物の外からの視点で、車の中から見えない敵（game.js の _vehOccl）
       if (!a.alive && !a.dead) continue;
       if (a.veh && a.vHide) continue; // 戦車・装甲車の中の人は外から見えない
       if (C) { const dx = a.x - C.x, dz = a.z - C.z, d = Math.hypot(dx, dz); if (d > C.d || (d > 8 && dx * sy + dz * cy < d * C.cos)) continue; }
@@ -20277,7 +20871,7 @@ export class ActorView {
       let held = null;
       if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
       // 近接武器（構えている・銃から 1 回振っている）は右手に
-      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k) || (a.tk && a.tk.r === 'a')) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw, m: res.mel || null }; }
       this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
     }
     this.items = S.items.filter(it => !it.gone);
@@ -20398,8 +20992,14 @@ export class ActorView {
       if (!e.held) continue;
       const m = this.heldMesh(e.held.id); if (!m) continue;
       const h = e.held, c = Math.cos(h.yaw), s = Math.sin(h.yaw), M = this.M;
-      M[0] = c; M[1] = 0; M[2] = -s; M[3] = 0; M[4] = 0; M[5] = 1; M[6] = 0; M[7] = 0; M[8] = s; M[9] = 0; M[10] = c; M[11] = 0;
-      M[12] = h.x + s * 0.04; M[13] = h.y - 0.03; M[14] = h.z + c * 0.04; M[15] = 1;
+      if (h.m) {
+        // テイクダウン: 手の中の向き（刃＝物の +Y を pose.js の刃の向きへ）
+        const q = h.m; M[0] = q.x[0]; M[1] = q.x[1]; M[2] = q.x[2]; M[3] = 0; M[4] = q.u[0]; M[5] = q.u[1]; M[6] = q.u[2]; M[7] = 0; M[8] = q.f[0]; M[9] = q.f[1]; M[10] = q.f[2]; M[11] = 0;
+        M[12] = q.p[0]; M[13] = q.p[1]; M[14] = q.p[2]; M[15] = 1;
+      } else {
+        M[0] = c; M[1] = 0; M[2] = -s; M[3] = 0; M[4] = 0; M[5] = 1; M[6] = 0; M[7] = 0; M[8] = s; M[9] = 0; M[10] = c; M[11] = 0;
+        M[12] = h.x + s * 0.04; M[13] = h.y - 0.03; M[14] = h.z + c * 0.04; M[15] = 1;
+      }
       gl.uniformMatrix4fv(W.u.uModel, false, M);
       gl.uniform1f(W.u.uRoomOverride, Math.max(0, e.room));
       drawMesh(gl, m); r.stats.draws++;
@@ -20842,7 +21442,7 @@ export function hex(h) {
 export function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 export function mulc(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
 
-@@@@ FILE src/render/fallen.js text 8466
+@@@@ FILE src/render/fallen.js text 11935
 // 倒れる電柱と垂れる電線（12-04 16:06「電柱が壊れた時電線が宙に浮いて残り続けるのと電柱は一瞬で消失する…電柱なら折れて倒れる。電線は垂れ下がる」）
 //  世界の側（war/destruct.js の fellPole）は ww.fallen に倒れた柱を記録し、柱と腕木を消して、寝た柱の当たりを置く。ここはその見た目:
 //   ・折れた柱: 根もと 0.3m で折れ、根もとを軸に倒れる（棒が根もとを中心に倒れる動き: 角加速度 = 3g/(2L)・sinθ）。先が地面に着いて止まる
@@ -20881,6 +21481,52 @@ function rot(dx, dz, th) {
   ];
 }
 const apply = (R, x, y, z) => [R[0][0] * x + R[1][0] * y + R[2][0] * z, R[0][1] * x + R[1][1] * y + R[2][1] * z, R[0][2] * x + R[1][2] * y + R[2][2] * z];
+
+// 電線の長さ（張ってあった時の弦と、たるみの分。放物線の弧の長さ ≒ 弦 + 8s²/3弦）。伸びも縮みもしない
+export function wireLen(wi) {
+  if (wi.len) return wi.len;
+  const a = wi.a0 || wi.a, b = wi.b0 || wi.b, s = wi.sag0 ?? wi.sag ?? 0, C = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
+  return (wi.len = C + 8 * s * s / (3 * C));
+}
+// 倒れた柱につながった電線の形（12-05 00:11「自陣側に謎の空まで続く棒みたいなのある」: 前は、地面に落ちた端と、まだ立っている柱の腕木を
+//  ほぼまっすぐな線で結んでいて、近くで見上げると 2 本の線が地面から空へ伸びる棒に見えた）。電線の長さは変わらないとして:
+//   ・たるんだ（倒れた柱が立っている柱の方へ倒れ、端どうしが近づいた）: 余った分は地面に横たわり、立っている柱の近くで地面から腕木へ
+//     垂れ上がる（ぶら下がった鎖の形。地面に着く所で水平）。余りが多いほど、柱のすぐそばでほぼまっすぐ下がる
+//   ・張りすぎた（倒れた柱が離れる向きへ倒れ、端どうしが電線より遠くなった）: 倒れた柱の側で切れ、立っている柱の腕木からまっすぐ垂れ、
+//     残りは倒れた柱の方へ地面を這う
+//   ・両端とも倒れた: 地面に沿って這う
+//  戻り値: [[点, 点], …]（細い管でつなぐ区間）
+export function wireShape(ww, a, b, L, fa, fb) {
+  const segs = [], g = (x, z) => heightAt(ww, x, z) + 0.03;
+  const line = (p, q, n) => { let o = [p[0], Math.max(g(p[0], p[2]), p[1]), p[2]]; for (let i = 1; i <= n; i++) { const t = i / n, x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t, y = Math.max(g(x, z), p[1] + (q[1] - p[1]) * t); const o2 = [x, y, z]; segs.push([o, o2]); o = o2; } return o; };
+  const ground = (p, q) => line([p[0], -1e9, p[2]], [q[0], -1e9, q[2]], Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 2.5)));
+  if (fa && fb) { ground(a, b); return segs; }
+  // hi: 立っている柱の端・lo: 倒れた柱の端
+  const hi = fa ? b : a, lo = fa ? a : b, D = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) || 0.01, ux = (lo[0] - hi[0]) / D, uz = (lo[2] - hi[2]) / D;
+  const H = Math.max(0.2, hi[1] - g(hi[0], hi[2])), C = Math.hypot(D, hi[1] - lo[1]);
+  if (L < C - 0.05) {
+    // 切れた: 腕木から真下へ（風で少し振れた形）、残り（L - H）を倒れた柱の方へ這わせる
+    const foot = [hi[0] + ux * 0.25, -1e9, hi[2] + uz * 0.25], rest = Math.max(0, Math.min(D - 0.25, L - H));
+    line(hi, [foot[0], g(foot[0], foot[2]), foot[2]], 6);
+    if (rest > 0.3) ground(foot, [foot[0] + ux * rest, 0, foot[2] + uz * rest]);
+    return segs;
+  }
+  // たるんだ: 地面に着く所から腕木まで X（放物線 y = H(u/X)²・弧 ≒ X + 2H²/3X）。余り e = L - D が全部この弧の伸びに入る
+  const e = Math.max(0.01, L - D), X = Math.max(0.25, Math.min(D, 2 * H * H / (3 * e)));
+  if (X >= D - 0.05) {
+    // 地面に着かない（余りが少ない）: 両端の間に垂れる（弧の長さが L になるたるみ）
+    const s = Math.sqrt(Math.max(0, 3 * C * (L - C) / 8));
+    let p = [lo[0], Math.max(g(lo[0], lo[2]), lo[1]), lo[2]];
+    for (let i = 1; i <= 14; i++) { const t = i / 14, x = lo[0] + (hi[0] - lo[0]) * t, z = lo[2] + (hi[2] - lo[2]) * t; const q = [x, Math.max(g(x, z), lo[1] + (hi[1] - lo[1]) * t - 4 * s * t * (1 - t)), z]; segs.push([p, q]); p = q; }
+    return segs;
+  }
+  const T = [hi[0] + ux * X, 0, hi[2] + uz * X];
+  ground(lo, T);
+  const gT = g(T[0], T[2]);
+  let p = [T[0], gT, T[2]];
+  for (let i = 1; i <= 10; i++) { const u = X * (1 - i / 10), x = hi[0] + ux * u, z = hi[2] + uz * u; const q = [x, Math.max(g(x, z), gT + (hi[1] - gT) * (1 - u / X) ** 2), z]; segs.push([p, q]); p = q; }
+  return segs;
+}
 
 export class WarFallen {
   constructor(r) {
@@ -20942,13 +21588,9 @@ export class WarFallen {
     }
     if (!this.lite) for (const wi of ww.wires || []) {
       if (!wi.down) continue;
-      const a = (this.st.has(wi.pa) && this._endPt(ww, wi.pa, wi.a0)) || wi.a, b = (this.st.has(wi.pb) && this._endPt(ww, wi.pb, wi.b0)) || wi.b;
-      // たるみ: 倒れていくほど増える（張りが抜ける）
-      const sa = this.st.get(wi.pa), sb = this.st.get(wi.pb), k = Math.max(sa ? sa.th / sa.end : 0, sb ? sb.th / sb.end : 0);
-      const sag = (wi.sag0 ?? wi.sag) + (wi.sag - (wi.sag0 ?? wi.sag)) * k;
-      const N = 14, P = (t) => { const x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; return [x, Math.max(heightAt(ww, x, z) + 0.03, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t)), z]; };
-      let p = P(0);
-      for (let q = 1; q <= N; q++) { const p2 = P(q / N); B.tube(p, p2, 0.018, 0.018, 3, LAYER.rubber, WIRE); p = p2; }
+      const fa = this.st.has(wi.pa), fb = this.st.has(wi.pb);
+      const a = (fa && this._endPt(ww, wi.pa, wi.a0)) || wi.a, b = (fb && this._endPt(ww, wi.pb, wi.b0)) || wi.b;
+      for (const seg of wireShape(ww, a, b, wireLen(wi), fa, fb)) B.tube(seg[0], seg[1], 0.018, 0.018, 3, LAYER.rubber, WIRE);
     }
     if (this.stat) delMesh(this.gl, this.stat);
     this.stat = B.n ? makeWorldMesh(this.gl, B) : null;
@@ -26223,7 +26865,7 @@ function wireMesh() {
   return B;
 }
 
-@@@@ FILE src/render/shaders.js text 33142
+@@@@ FILE src/render/shaders.js text 34165
 // シェーダー。照らし方は全部同じ関数（光の格子＋太陽の影＋動く光＋もや）で、壁・人・銃・扉が同じ明るさになる。
 export const MAX_DL = 8;
 
@@ -26453,6 +27095,15 @@ void main(){
   //  画質「低」は省く（uGrime 0）
   if (uGrime > 0.0 && vEmit > -0.5 && vLayer < 22.5 && abs(vLayer - 8.0) > 0.5 && abs(vLayer - 9.0) > 0.5 && abs(vLayer - 14.0) > 0.5 && abs(vLayer - 21.0) > 0.5) {
     float g1 = texture(uTex, vec3(vUV * 0.37 + 0.13, 9.0)).r, g2 = texture(uTex, vec3(vUV * 1.7 + 0.71, 1.0)).r;
+    // くり返しを崩す（12-10 12:44「表面の細かい模様、質感、傷、風合い、劣化などを細かく描写」）: 傷・しみ・ひびが同じ形で
+    //  並んで見えないよう、模様に向きのない面（無地・コンクリート・しっくい・カーペット・アスファルト・金属・布・生地・ナイロン・塗装・ゴム）は
+    //  同じ層を左右反転・0.71 倍で読み直し、大きなむら（g1）で混ぜる（上下は保つ: 雨だれは下へ流れたまま）。れんが・板・タイルなど目地の
+    //  ある面は目地がずれるので混ぜない
+    float Ly = vLayer;
+    if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
+      vec3 t2 = texture(uTex, vec3(vec2(-vUV.x, vUV.y) * 0.71 + vec2(0.29, 0.47), vLayer)).rgb;
+      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1));
+    }
     float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
     alb *= mix(1.0, gm, 0.42 * uGrime);
     float l = dot(alb, vec3(0.2126, 0.7152, 0.0722));
@@ -26774,7 +27425,7 @@ void main(){
 }`;
 export const COPY_FS = `uniform sampler2D uSrc; in vec2 vUV; layout(location=0) out vec4 oCol; void main(){ oCol = vec4(texture(uSrc, vUV).rgb, 1.0); }`;
 
-@@@@ FILE src/render/textures.js text 11883
+@@@@ FILE src/render/textures.js text 22552
 // 手続きのテクスチャ（外部の画像なし）。BattleBit のように低い解像度でやわらかい質感。128×128 のテクスチャ配列の各層
 export const TEX = 128;
 export const LAYER = {
@@ -26807,93 +27458,171 @@ function fbm(N, seed, oct = 4, base = 4) {
 }
 const cl = (v) => v < 0 ? 0 : v > 255 ? 255 : v;
 
+// ---- 表面の細部（12-10 12:44「グラフィックは全てにおいて、表面の細かい模様、質感、傷、風合い、劣化などを細かく描写するように。
+//  マットにした分一色だとのっぺりして安っぽさは消えない」）: 明るさの板（L）と色の寄せ（T。錆・汚れ・水染み・日焼け）に、
+//  傷・ひび・欠け・しみ・雨だれ・細かい穴を描く。どれも繰り返しの端をまたいでつながる（タイルの継ぎ目が見えない）
+const sm01 = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+function Surf(N, seed) {
+  const L = new Float32Array(N * N), T = new Float32Array(N * N * 3).fill(1), R = rng(seed);
+  const at = (x, y) => (((Math.floor(y) % N) + N) % N) * N + (((Math.floor(x) % N) + N) % N);
+  // 一筆の線（点の列）: 画素ごとに覆う割合の最大だけを足す（つなぎ目が濃くならない）。amp > 0 明るく・< 0 暗く。強さ f(i) で途中を抜ける
+  const stroke = (pts, w, amp, c, ck = 1, fk = null) => {
+    const cov = new Map(), W = Math.ceil(w);
+    for (let j = 0; j + 1 < pts.length; j++) {
+      const [x0, y0] = pts[j], [x1, y1] = pts[j + 1], d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d * 2)), f = fk ? fk(j / Math.max(1, pts.length - 1)) : 1;
+      for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; for (let ox = -W; ox <= W; ox++) for (let oy = -W; oy <= W; oy++) { const px = Math.floor(x) + ox, py = Math.floor(y) + oy, k = (1 - Math.hypot(px + 0.5 - x, py + 0.5 - y) / (w + 0.5)) * f; if (k <= 0) continue; const q = at(px, py); if (!(cov.get(q) >= k)) cov.set(q, k); } }
+    }
+    for (const [q, k] of cov) { L[q] += amp * k; if (c) { T[q * 3] += (c[0] - 1) * k * ck; T[q * 3 + 1] += (c[1] - 1) * k * ck; T[q * 3 + 2] += (c[2] - 1) * k * ck; } }
+  };
+  const S = {
+    L, T, R, N,
+    stroke,
+    // 引っかき傷: 少し曲がった細い線。両端は抜ける
+    scratches(n, l0, l1, amp, w = 0.45, dir = null, c = null, ck = 1) {
+      for (let k = 0; k < n; k++) {
+        let x = R() * N, y = R() * N, a = dir == null ? R() * Math.PI * 2 : dir + (R() - 0.5) * 0.5; const pts = [[x, y]];
+        const len = l0 + R() * (l1 - l0), cv = (R() - 0.5) * 0.05;
+        for (let t = 0; t < len; t++) { x += Math.cos(a); y += Math.sin(a); a += cv; pts.push([x, y]); }
+        stroke(pts, w, amp * (0.5 + R() * 0.7), c, ck, (u) => 0.35 + 0.65 * Math.sin(Math.PI * u));
+      }
+    },
+    // ひび: 折れ曲がって進み、ときどき枝分かれする細い暗い線
+    cracks(n, len, amp, w = 0.45) {
+      const walk = (x, y, a, l, s, depth) => { const pts = [[x, y]]; for (let t = 0; t < l; t++) { a += (R() - 0.5) * 0.7; x += Math.cos(a); y += Math.sin(a); pts.push([x, y]); if (depth < 2 && R() < 0.035) walk(x, y, a + (R() < 0.5 ? 1 : -1) * (0.6 + R() * 0.6), l * (0.3 + R() * 0.3), s * 0.7, depth + 1); } stroke(pts, w, s, null, 0, (u) => 1 - u * 0.6); };
+      for (let k = 0; k < n; k++) walk(R() * N, R() * N, R() * Math.PI * 2, len * (0.6 + R() * 0.6), amp, 0);
+    },
+    // しみ・まだら: ふちがでこぼこのやわらかい丸（c があれば色も寄せる）
+    blot(cx, cy, r, amp, c = null, ck = 1, rough = 0.45) {
+      const R0 = Math.ceil(r * 1.5), ph = R() * 6.28, ph2 = R() * 6.28;
+      for (let oy = -R0; oy <= R0; oy++) for (let ox = -R0; ox <= R0; ox++) {
+        const a = Math.atan2(oy, ox), rr = r * (1 + rough * 0.5 * Math.sin(a * 3 + ph) + rough * 0.3 * Math.sin(a * 7 + ph2)), d = Math.hypot(ox, oy);
+        const k = sm01((rr - d) / Math.max(1, rr * 0.45)); if (k <= 0) continue;
+        const q = at(cx + ox, cy + oy); L[q] += amp * k; if (c) { T[q * 3] += (c[0] - 1) * k * ck; T[q * 3 + 1] += (c[1] - 1) * k * ck; T[q * 3 + 2] += (c[2] - 1) * k * ck; }
+      }
+    },
+    stains(n, r0, r1, a0, a1, c = null, ck = 1) { for (let k = 0; k < n; k++) S.blot(R() * N, R() * N, r0 + R() * (r1 - r0), a0 + R() * (a1 - a0), c, ck); },
+    // 欠け: 角ばった小さなかけら（地の色と、片側のふちの影）
+    chips(n, r0, r1, amp, c = null, ck = 1) {
+      for (let k = 0; k < n; k++) { const x = R() * N, y = R() * N, r = r0 + R() * (r1 - r0); S.blot(x + 0.7, y - 0.7, r * 1.12, -Math.abs(amp) * 0.4, null, 0, 0.9); S.blot(x, y, r, amp, c, ck, 0.9); }
+    },
+    // 雨だれ・すすの筋: 上から下へ細く流れて薄くなる（テクスチャの行が増える向き＝上）
+    streaks(n, l0, l1, amp, c = null, ck = 1) {
+      for (let k = 0; k < n; k++) { let x = R() * N; const y0 = R() * N, len = l0 + R() * (l1 - l0), w = 0.6 + R() * 1.3, pts = []; for (let t = 0; t < len; t++) { x += (R() - 0.5) * 0.35; pts.push([x, y0 - t]); } stroke(pts, w, amp * (0.5 + R() * 0.6), c, ck, (u) => 1 - u); }
+    },
+    // 細かい穴・点（気泡・砂粒・ほこり）
+    pores(n, amp, size = 0.8) { for (let k = 0; k < n; k++) S.blot(R() * N, R() * N, size * (0.6 + R() * 0.8), amp * (0.4 + R() * 0.8), null, 0, 0.2); },
+    noise(arr, k, off = 0.5) { for (let i = 0; i < N * N; i++) L[i] += (arr[i] - off) * k; },
+    set(fn) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) L[y * N + x] += fn(x, y, y * N + x); },
+  };
+  return S;
+}
+
 export function makeTextures() {
   const N = TEX, out = new Uint8Array(N * N * 4 * NLAYER);
-  const put = (layer, fn) => {
-    const o = layer * N * N * 4;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = fn(x, y, y * N + x); const k = o + (y * N + x) * 4; out[k] = cl(c[0] * 255); out[k + 1] = cl(c[1] * 255); out[k + 2] = cl(c[2] * 255); out[k + 3] = cl((c[3] ?? 1) * 255); }
-  };
   const n1 = fbm(N, 11, 4, 4), n2 = fbm(N, 23, 3, 8), n3 = fbm(N, 37, 2, 16), grain = fbm(N, 51, 2, 32);
   const r = rng(99);
   const white = new Float32Array(N * N); for (let i = 0; i < white.length; i++) white[i] = r();
-  // 0 無地（ほんのかすかなむら）
-  put(LAYER.plain, (x, y, i) => { const v = 0.93 + (n1[i] - 0.5) * 0.06 + (white[i] - 0.5) * 0.02; return [v, v, v]; });
-  // 1 コンクリート
-  put(LAYER.concrete, (x, y, i) => { const v = 0.8 + (n1[i] - 0.5) * 0.22 + (n3[i] - 0.5) * 0.08 + (white[i] - 0.5) * 0.05 - (white[i] > 0.985 ? 0.15 : 0); return [v, v * 0.99, v * 0.97]; });
-  // 2 レンガ（色つき）: 1枚 0.25m × 0.0625m 相当。1テクスチャ = 1m
-  put(LAYER.brick, (x, y, i) => {
-    const row = Math.floor(y / 8), off = (row % 2) * 16, bx = (x + off) % 32;
-    const mortar = (y % 8) < 1 || bx < 1;
-    if (mortar) { const v = 0.62 + (n3[i] - 0.5) * 0.1; return [v, v * 0.97, v * 0.92]; }
-    const id = (Math.floor((x + off) / 32) + row * 7) % 13;
-    const t = 0.82 + (id / 13 - 0.5) * 0.18 + (n2[i] - 0.5) * 0.14 + (white[i] - 0.5) * 0.06;
-    return [0.62 * t + 0.08, 0.3 * t + 0.03, 0.22 * t + 0.02];
+  // 色の寄せ（明るさにかける。頂点の色にさらにかかる）
+  const RUST = [1.22, 0.86, 0.62], DIRT = [1.05, 0.98, 0.86], SOOT = [0.92, 0.93, 0.96], WATER = [1.04, 1.0, 0.86], MOSS = [0.9, 1.06, 0.84], GREY = [0.97, 0.99, 1.03], PRIMER = [1.08, 1.02, 0.9];
+  // 層を作る: base(x, y, i) で地の明るさ（0〜1 程度）、det(S) で細部。最後に明るさの平均を 0.85（無地は 0.92）にそろえ、色の寄せをかける
+  const make = (layer, seed, base, det) => {
+    const S = Surf(N, seed);
+    S.set(base);
+    if (det) det(S);
+    const L = S.L, T = S.T;
+    let sum = 0; for (let q = 0; q < N * N; q++) sum += L[q];
+    const k = (layer === LAYER.plain ? 0.92 : 0.85) / (sum / (N * N) || 1), o = layer * N * N * 4;
+    for (let q = 0; q < N * N; q++) { const v = Math.max(0, L[q] * k), j = o + q * 4; out[j] = cl(v * T[q * 3] * 255); out[j + 1] = cl(v * T[q * 3 + 1] * 255); out[j + 2] = cl(v * T[q * 3 + 2] * 255); out[j + 3] = 255; }
+  };
+  // 0 無地（塗った物の面）: ごくかすかなまだら・ほこり・細い擦り傷
+  make(LAYER.plain, 1, (x, y, i) => 0.93 + (n1[i] - 0.5) * 0.06 + (white[i] - 0.5) * 0.02, (S) => { S.stains(6, 6, 16, -0.03, 0.02); S.scratches(10, 6, 20, 0.05); S.pores(30, -0.05, 0.6); });
+  // 1 コンクリート: 骨材のつぶ・気泡の穴・細いひび・水のしみ（色が黄ばむ）・型枠の板の跡（横の筋）・雨だれ
+  make(LAYER.concrete, 2, (x, y, i) => 0.8 + (n1[i] - 0.5) * 0.22 + (n3[i] - 0.5) * 0.08 + (white[i] - 0.5) * 0.06 + ((y % 32) < 1 ? -0.05 : 0), (S) => {
+    S.pores(260, -0.12, 0.7); S.pores(120, 0.06, 0.6); S.cracks(5, 34, -0.22); S.stains(7, 8, 22, -0.1, -0.03, WATER, 0.6); S.streaks(14, 18, 60, -0.08, SOOT, 0.5); S.chips(6, 1.2, 3, 0.07);
   });
-  // 3 しっくい・石膏（塗装）
-  put(LAYER.plaster, (x, y, i) => { const v = 0.92 + (n2[i] - 0.5) * 0.06 + (grain[i] - 0.5) * 0.05; return [v, v, v * 0.99]; });
-  // 4 木の床（板）
-  put(LAYER.woodfloor, (x, y, i) => {
-    const plank = Math.floor(x / 16), seg = Math.floor((y + plank * 37) / 96);
-    const edge = (x % 16) < 1 || ((y + plank * 37) % 96) < 1;
-    const id = (plank * 5 + seg * 3) % 7;
-    const ring = Math.sin((y * 0.35 + n2[i] * 9 + plank * 3)) * 0.5 + 0.5;
-    const t = 0.75 + id * 0.035 + ring * 0.08 + (grain[i] - 0.5) * 0.08 - (edge ? 0.28 : 0);
-    return [0.62 * t + 0.12, 0.42 * t + 0.06, 0.26 * t + 0.03];
+  // 2 れんが: 1 枚ごとの焼きむら・目地は引っ込んで暗い・角の欠け・すすの筋・白い粉（白華）・表面の細かい穴
+  make(LAYER.brick, 3, (x, y, i) => {
+    const row = Math.floor(y / 8), off = (row % 2) * 16, bx = (x + off) % 32, mortar = (y % 8) < 1 || bx < 1;
+    if (mortar) return 0.6 + (n3[i] - 0.5) * 0.1 - 0.05;
+    const id = (Math.floor((x + off) / 32) + row * 7) % 13, edge = (y % 8) === 1 || (y % 8) === 7 || bx === 1 || bx === 31;
+    return 0.82 + (id / 13 - 0.5) * 0.2 + (n2[i] - 0.5) * 0.14 + (white[i] - 0.5) * 0.07 - (edge ? 0.04 : 0);
+  }, (S) => { S.pores(220, -0.1, 0.6); S.chips(26, 0.8, 2.2, -0.12); S.streaks(10, 20, 70, -0.1, SOOT, 0.7); S.stains(5, 6, 14, 0.08, 0.14, [1.06, 1.08, 1.1], 0.8); });
+  // 3 しっくい・塗った壁: 刷毛のむら・細いひび・補修の跡（少し明るい四角）・下の方の汚れ・はがれ（下地が見える）
+  make(LAYER.plaster, 4, (x, y, i) => 0.92 + (n2[i] - 0.5) * 0.06 + (grain[i] - 0.5) * 0.05, (S) => {
+    S.cracks(2, 46, -0.13, 0.4); S.stains(5, 12, 26, 0.03, 0.06); S.stains(3, 16, 30, -0.05, -0.02, WATER, 0.5); S.streaks(12, 20, 64, -0.07, DIRT, 0.6); S.chips(10, 1, 3.2, -0.14, PRIMER, 0.6); S.pores(60, -0.05, 0.6);
   });
-  // 5 タイル（30cm）
-  put(LAYER.tile, (x, y, i) => { const g = (x % 32) < 1 || (y % 32) < 1; const id = (Math.floor(x / 32) * 3 + Math.floor(y / 32) * 5) % 4; const v = g ? 0.6 : 0.9 + id * 0.015 + (n3[i] - 0.5) * 0.05; return [v, v, v * 0.98]; });
-  // 6 カーペット
-  put(LAYER.carpet, (x, y, i) => { const v = 0.8 + (white[i] - 0.5) * 0.18 + (n2[i] - 0.5) * 0.1; return [v, v, v]; });
-  // 7 アスファルト
-  put(LAYER.asphalt, (x, y, i) => { const v = 0.28 + (white[i] - 0.5) * 0.12 + (n1[i] - 0.5) * 0.1 + (white[i] > 0.97 ? 0.12 : 0); return [v, v, v * 1.02]; });
-  // 8 草
-  put(LAYER.grass, (x, y, i) => { const t = n1[i] * 0.5 + n3[i] * 0.3 + white[i] * 0.2; return [0.26 + t * 0.14, 0.38 + t * 0.2, 0.16 + t * 0.06]; });
-  // 9 土
-  put(LAYER.dirt, (x, y, i) => { const t = n1[i] * 0.6 + white[i] * 0.4; return [0.4 + t * 0.15, 0.33 + t * 0.12, 0.24 + t * 0.08]; });
-  // 10 金属（細い筋）
-  put(LAYER.metal, (x, y, i) => { const v = 0.78 + (vnoiseLine(x, y) - 0.5) * 0.08 + (n2[i] - 0.5) * 0.08; return [v, v, v * 1.02]; });
-  // 11 木（家具の木目）
-  put(LAYER.wood, (x, y, i) => { const ring = Math.sin(x * 0.25 + n2[i] * 12) * 0.5 + 0.5; const t = 0.8 + ring * 0.12 + (grain[i] - 0.5) * 0.1; return [0.68 * t, 0.5 * t, 0.34 * t]; });
-  // 12 布
-  put(LAYER.fabric, (x, y, i) => { const weave = ((x + y) % 4 < 2 ? 0.03 : -0.03); const v = 0.86 + weave + (n2[i] - 0.5) * 0.1; return [v, v, v]; });
-  // 13 天井板（60cmの格子）
-  put(LAYER.ceiling, (x, y, i) => { const g = (x % 64) < 2 || (y % 64) < 2; const v = g ? 0.7 : 0.94 + (white[i] - 0.5) * 0.06 - (white[i] > 0.9 ? 0.05 : 0); return [v, v, v * 0.98]; });
-  // 14 肌（わずかなむら）
-  put(LAYER.skin, (x, y, i) => { const v = 0.95 + (n2[i] - 0.5) * 0.06; return [v, v * 0.98, v * 0.97]; });
-  // 15 制服の生地
-  put(LAYER.cloth, (x, y, i) => { const v = 0.9 + ((x ^ y) & 2 ? 0.02 : -0.02) + (n3[i] - 0.5) * 0.08; return [v, v, v]; });
-  // 16 ベニヤ（キルハウス）
-  put(LAYER.plywood, (x, y, i) => { const g = (x % 64) < 1; const t = 0.82 + (Math.sin(y * 0.15 + n1[i] * 10) * 0.5 + 0.5) * 0.1 + (grain[i] - 0.5) * 0.08 - (g ? 0.2 : 0); return [0.78 * t, 0.62 * t, 0.42 * t]; });
-  // 17 歩道（1mの目地）
-  put(LAYER.sidewalk, (x, y, i) => { const g = (x % 128) < 2 || (y % 64) < 2; const v = (g ? 0.55 : 0.72) + (n1[i] - 0.5) * 0.12 + (white[i] - 0.5) * 0.05; return [v, v, v * 0.97]; });
-  // 18 ナイロン（装備）
-  put(LAYER.nylon, (x, y, i) => { const v = 0.88 + ((y % 6) < 3 ? 0.04 : -0.04) + (white[i] - 0.5) * 0.06; return [v, v, v]; });
-  // 19 塗装（車・銃）
-  put(LAYER.paint, (x, y, i) => { const v = 0.95 + (n3[i] - 0.5) * 0.04; return [v, v, v]; });
-  // 20 ゴム・樹脂
-  put(LAYER.rubber, (x, y, i) => { const v = 0.9 + (white[i] - 0.5) * 0.12; return [v, v, v]; });
+  // 4 木の床（板）: 板ごとの色・木目・板の継ぎ目・釘の穴・擦り傷・歩いて薄れた所
+  make(LAYER.woodfloor, 5, (x, y, i) => {
+    const plank = Math.floor(x / 16), seg = Math.floor((y + plank * 37) / 96), edge = (x % 16) < 1 || ((y + plank * 37) % 96) < 1;
+    const id = (plank * 5 + seg * 3) % 7, ring = Math.sin((y * 0.35 + n2[i] * 9 + plank * 3)) * 0.5 + 0.5;
+    const nail = ((y + plank * 37) % 96 === 4 || (y + plank * 37) % 96 === 92) && (x % 16 === 3 || x % 16 === 12);
+    return 0.75 + id * 0.035 + ring * 0.08 + (grain[i] - 0.5) * 0.08 - (edge ? 0.28 : 0) - (nail ? 0.25 : 0);
+  }, (S) => { S.scratches(40, 5, 26, 0.08, 0.4, 0); S.stains(5, 10, 24, 0.05, 0.08, GREY, 0.5); S.stains(4, 4, 10, -0.08, -0.04, DIRT, 0.6); });
+  // 5 タイル: 目地の汚れ・角の欠け・しみ
+  make(LAYER.tile, 6, (x, y, i) => { const g = (x % 32) < 1 || (y % 32) < 1, id = (Math.floor(x / 32) * 3 + Math.floor(y / 32) * 5) % 4; return g ? 0.52 + (n3[i] - 0.5) * 0.1 : 0.9 + id * 0.015 + (n3[i] - 0.5) * 0.05; }, (S) => { S.chips(10, 0.8, 2, -0.15); S.stains(6, 5, 14, -0.06, -0.02, WATER, 0.5); S.scratches(14, 6, 18, 0.05); });
+  // 6 カーペット: 毛足・しみ・すり減った通り道
+  make(LAYER.carpet, 7, (x, y, i) => 0.8 + (white[i] - 0.5) * 0.18 + (n2[i] - 0.5) * 0.1, (S) => { S.stains(8, 5, 16, -0.12, -0.05, DIRT, 0.7); S.stains(3, 18, 34, 0.04, 0.07); });
+  // 7 アスファルト: 骨材（白と黒の粒）・ひび（亀甲）・補修の黒い四角・油のしみ
+  make(LAYER.asphalt, 8, (x, y, i) => 0.28 + (white[i] - 0.5) * 0.12 + (n1[i] - 0.5) * 0.1 + (white[i] > 0.97 ? 0.12 : 0), (S) => {
+    S.pores(300, 0.07, 0.6); S.pores(200, -0.06, 0.7); S.cracks(7, 40, -0.1, 0.55); S.stains(5, 8, 20, -0.06, -0.03, [0.96, 0.95, 0.98], 0.6);
+    for (let k = 0; k < 2; k++) { const x0 = S.R() * N, y0 = S.R() * N, w = 14 + S.R() * 26, h = 10 + S.R() * 20; S.stroke([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h], [x0, y0]], 0.6, -0.05); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) S.L[((Math.floor(y0 + yy) % N + N) % N) * N + ((Math.floor(x0 + xx) % N + N) % N)] -= 0.035; }
+  });
+  // 8 草・9 土（地面は地形の側でも色を混ぜる）: 土は小石と乾いたひび
+  make(LAYER.grass, 9, (x, y, i) => n1[i] * 0.5 + n3[i] * 0.3 + white[i] * 0.2);
+  make(LAYER.dirt, 10, (x, y, i) => 0.5 + (n1[i] * 0.6 + white[i] * 0.4) * 0.3, (S) => { S.pores(140, 0.08, 0.9); S.pores(140, -0.08, 0.8); S.cracks(4, 20, -0.08); });
+  // 10 金属: 圧延・研磨の細い筋・引っかき傷（明るい地の金属）・へこみ（明暗の対）・錆の点と流れ・細かい腐食の穴
+  make(LAYER.metal, 11, (x, y, i) => 0.78 + (vnoiseLine(x, y) - 0.5) * 0.08 + (n2[i] - 0.5) * 0.08, (S) => {
+    S.scratches(46, 6, 30, 0.12, 0.4); S.scratches(20, 4, 14, -0.08, 0.4);
+    for (let k = 0; k < 6; k++) { const x = S.R() * N, y = S.R() * N, r = 3 + S.R() * 5; S.blot(x - r * 0.3, y + r * 0.3, r, 0.05); S.blot(x + r * 0.3, y - r * 0.3, r, -0.06); }
+    S.stains(8, 2, 7, -0.08, -0.02, RUST, 0.9); S.streaks(6, 10, 34, -0.04, RUST, 0.6); S.pores(80, -0.08, 0.5);
+  });
+  // 11 木（家具・板・柵）: 木目・節（暗い輪）・木目にそった割れ・日焼けで灰色がかる・擦り傷
+  make(LAYER.wood, 12, (x, y, i) => { const ring = Math.sin(x * 0.25 + n2[i] * 12) * 0.5 + 0.5; return 0.8 + ring * 0.12 + (grain[i] - 0.5) * 0.1; }, (S) => {
+    for (let k = 0; k < 3; k++) { const x = S.R() * N, y = S.R() * N; S.blot(x, y, 2.5 + S.R() * 2, -0.22, null, 0, 0.2); S.blot(x, y, 5 + S.R() * 3, -0.06, null, 0, 0.3); }
+    for (let k = 0; k < 6; k++) { const x0 = S.R() * N, y0 = S.R() * N, l = 10 + S.R() * 30, pts = []; for (let t = 0; t < l; t++) pts.push([x0 + Math.sin(t * 0.2) * 0.6, y0 + t]); S.stroke(pts, 0.45, -0.2, null, 0, (u) => Math.sin(Math.PI * u)); }
+    S.stains(5, 12, 30, 0.03, 0.06, GREY, 0.8); S.scratches(18, 5, 18, 0.07);
+  });
+  // 12 布（土のうの袋・テント・HESCO の袋）: 粗い織り目・太い糸の筋・土の汚れ（茶色）・すり切れ
+  make(LAYER.fabric, 13, (x, y, i) => ((x + y) % 4 < 2 ? 0.03 : -0.03) + ((x % 3 === 0) ? 0.02 : 0) + 0.86 + (n2[i] - 0.5) * 0.1, (S) => {
+    S.stains(10, 5, 18, -0.12, -0.04, DIRT, 1.0); S.stains(4, 3, 8, 0.06, 0.1); S.pores(60, -0.06, 0.6); S.streaks(6, 10, 30, -0.05, DIRT, 0.7);
+  });
+  // 13 天井板: 格子・小さな穴・雨漏りのしみ（黄ばんだ輪）
+  make(LAYER.ceiling, 14, (x, y, i) => { const g = (x % 64) < 2 || (y % 64) < 2; return g ? 0.7 : 0.94 + (white[i] - 0.5) * 0.06 - (white[i] > 0.9 ? 0.05 : 0); }, (S) => { for (let k = 0; k < 2; k++) { const x = S.R() * N, y = S.R() * N, r = 8 + S.R() * 10; S.blot(x, y, r, -0.05, WATER, 1.2); S.blot(x, y, r * 0.8, 0.03, null); } });
+  // 14 肌: わずかなむら・毛穴
+  make(LAYER.skin, 15, (x, y, i) => 0.95 + (n2[i] - 0.5) * 0.06, (S) => { S.pores(140, -0.025, 0.5); S.stains(6, 6, 14, -0.02, 0.02, [1.03, 0.98, 0.97], 0.8); });
+  // 15 制服の生地: 綾織りの筋・縫い目・泥のしみ（ひざ・すそに多い形は出せないので散らす）・色あせ・しわ
+  make(LAYER.cloth, 16, (x, y, i) => 0.9 + (((x + y) & 3) < 2 ? 0.025 : -0.025) + (n3[i] - 0.5) * 0.08 + ((y % 64) === 0 ? -0.08 : 0), (S) => {
+    S.stains(9, 5, 16, -0.1, -0.03, DIRT, 1.1); S.stains(5, 10, 26, 0.04, 0.07, GREY, 0.6);
+    for (let k = 0; k < 8; k++) { const x0 = S.R() * N, y0 = S.R() * N, a = (S.R() - 0.5) * 1.2 + Math.PI / 2, l = 8 + S.R() * 20; S.stroke([[x0, y0], [x0 + Math.cos(a) * l, y0 + Math.sin(a) * l]], 1.2, -0.05, null, 0, (u) => Math.sin(Math.PI * u)); }
+  });
+  // 16 ベニヤ: 木目・板の継ぎ目・しみ・擦り傷・ねじの穴
+  make(LAYER.plywood, 17, (x, y, i) => { const g = (x % 64) < 1; return 0.82 + (Math.sin(y * 0.15 + n1[i] * 10) * 0.5 + 0.5) * 0.1 + (grain[i] - 0.5) * 0.08 - (g ? 0.2 : 0); }, (S) => { S.stains(6, 6, 18, -0.08, -0.03, DIRT, 0.7); S.scratches(20, 5, 20, 0.06); S.pores(16, -0.25, 0.7); });
+  // 17 歩道（1m の目地）: ひび・ガムの黒い点・しみ・角の欠け・目地の苔
+  make(LAYER.sidewalk, 18, (x, y, i) => { const g = (x % 128) < 2 || (y % 64) < 2; return (g ? 0.55 : 0.72) + (n1[i] - 0.5) * 0.12 + (white[i] - 0.5) * 0.05; }, (S) => {
+    S.cracks(4, 24, -0.14); S.pores(40, -0.14, 0.9); S.stains(6, 6, 16, -0.07, -0.02, WATER, 0.5); S.chips(8, 1, 2.6, -0.1);
+    for (let x = 0; x < N; x++) for (const y of [0, 1, 64, 65]) if (S.R() < 0.5) S.blot(x, y, 1.2, -0.04, MOSS, 1.2, 0.3);
+  });
+  // 18 ナイロン（装備）: 織りの筋・縫い目・汚れ・すれて毛羽立った明るい所
+  make(LAYER.nylon, 19, (x, y, i) => 0.88 + ((y % 6) < 3 ? 0.04 : -0.04) + (white[i] - 0.5) * 0.06 + ((x % 32) === 0 ? -0.06 : 0), (S) => { S.stains(8, 4, 12, -0.1, -0.03, DIRT, 0.9); S.stains(5, 3, 8, 0.06, 0.1); });
+  // 19 塗装（車・銃・コンテナ）: 吹きつけのむら・塗装の欠け（下地の明るい所と、錆が出た所）・引っかき傷・ほこりの点・雨だれ
+  make(LAYER.paint, 20, (x, y, i) => 0.95 + (n3[i] - 0.5) * 0.05 + (n2[i] - 0.5) * 0.04, (S) => {
+    S.chips(26, 0.7, 2.4, 0.1, PRIMER, 0.6); S.chips(10, 0.8, 2.2, -0.1, RUST, 1.0); S.scratches(34, 5, 26, 0.1); S.pores(90, 0.04, 0.5); S.streaks(10, 12, 50, -0.05, DIRT, 0.7); S.stains(6, 8, 20, -0.05, -0.02, DIRT, 0.6);
+  });
+  // 20 ゴム・樹脂: 細かい肌・擦れて明るい所・細かいひび
+  make(LAYER.rubber, 21, (x, y, i) => 0.9 + (white[i] - 0.5) * 0.12, (S) => { S.stains(6, 5, 14, 0.05, 0.1); S.scratches(16, 4, 12, 0.08); S.cracks(2, 12, -0.08); });
   // 21 葉（木）
-  put(LAYER.leaves, (x, y, i) => { const t = n2[i] * 0.6 + white[i] * 0.4; return [0.2 + t * 0.12, 0.32 + t * 0.2, 0.12 + t * 0.05]; });
-  // 22 下見板（住宅の外壁）: 1枚16cm。下の縁が張り出して明るく、その下に影の線
-  put(LAYER.siding, (x, y, i) => {
+  make(LAYER.leaves, 22, (x, y, i) => n2[i] * 0.6 + white[i] * 0.4);
+  // 22 下見板（住宅の外壁）: 1 枚 16cm。下の縁が張り出して明るく、その下に影。塗装のはがれ・雨だれ・節
+  make(LAYER.siding, 23, (x, y, i) => {
     const bh = 128 / 6.25, yy = y % bh, f = yy / bh;
     let v = 0.86 + f * 0.08 + (grain[i] - 0.5) * 0.05 + (n2[i] - 0.5) * 0.04;
     if (f > 0.9) v += 0.06; if (f < 0.08) v -= 0.3;
-    return [v, v, v];
-  });
-  // 色は頂点の色で決めるので、テクスチャは明るさの細かさだけ（平均0.85にそろえる）
-  for (let L = 0; L < 23; L++) {
-    const o = L * N * N * 4;
-    let sum = 0;
-    const lum = new Float32Array(N * N);
-    for (let q = 0; q < N * N; q++) { const k = o + q * 4; lum[q] = (0.2126 * out[k] + 0.7152 * out[k + 1] + 0.0722 * out[k + 2]) / 255; sum += lum[q]; }
-    const mean = sum / (N * N) || 1;
-    const target = L === LAYER.plain ? 0.92 : 0.85;
-    for (let q = 0; q < N * N; q++) { const v = Math.min(1, lum[q] / mean * target); const k = o + q * 4; out[k] = out[k + 1] = out[k + 2] = Math.round(v * 255); }
-  }
+    return v;
+  }, (S) => { S.chips(14, 1, 3.4, -0.12, [0.98, 0.95, 0.9], 0.8); S.streaks(14, 14, 50, -0.08, DIRT, 0.8); S.stains(4, 10, 24, 0.04, 0.06, GREY, 0.6); });
   cutCards(out, N);
   return out;
 }
+
 function vnoiseLine(x, y) { return (Math.sin(y * 1.7 + Math.sin(x * 0.05) * 3) * 0.5 + 0.5); }
 
 // ---- 抜きのある板（葉の房・針葉の枝・草の株）。明るさ（灰色）と抜き（a）。抜いた所の色は葉の平均にして、遠くでふちが黒くならないように
@@ -28502,7 +29231,7 @@ export class Book {
 // 爆弾の制限時間（マップで違う）: 「10〜15分」
 function bombMin(M) { const ts = MAP_LIST.filter(id => MAPS[id].missions && MAPS[id].missions.bomb).map(id => MAPS[id].missions.bomb.time || M.time); if (!ts.length) ts.push(M.time); const a = Math.floor(Math.min(...ts) / 60), b = Math.floor(Math.max(...ts) / 60); return a === b ? `${a}分` : `${a}〜${b}分・マップによる`; }
 
-@@@@ FILE src/ui/deployscreen.js text 23564
+@@@@ FILE src/ui/deployscreen.js text 24199
 // 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -28549,7 +29278,7 @@ export class DeployScreen {
     this.cv = document.createElement('canvas'); this.cv.className = 'dps-cv'; this.mapw.appendChild(this.cv);
     this.pts = el('div', 'dps-pts'); this.mapw.appendChild(this.pts);
     // 乗り物に乗って出る（12-04 03:05）: 地図の下に札を並べる（本陣の乗り物は地図の上で重なって押せないので）
-    this.vehs = el('div', 'dps-vehs'); this.mapw.appendChild(this.vehs);
+    this.vehs = el('div', 'dps-vehs dps-scroll'); this.mapw.appendChild(this.vehs);
     this.sq = el('div', 'dps-sq'); root.appendChild(this.sq);
     this.card = el('div', 'dps-card'); root.appendChild(this.card);
     this.bot = el('div', 'dps-bot'); root.appendChild(this.bot);
@@ -28714,7 +29443,11 @@ export class DeployScreen {
     if (this.cache.vehs !== kv) {
       this.cache.vehs = kv;
       this.vehs.classList.toggle('on', vo.length > 0);
-      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物</span>' + vo.map(o => `<div class="dps-v${o.id === d.sel ? ' on' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}に乗って出る（${o.at === 'HQ' ? '本陣' : esc(o.at)}・空き ${o.free}/${o.n} 席）"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}</b><span>${o.at === 'HQ' ? '' : esc(o.at) + ' '}${o.free}/${o.n}</span></div>`).join('') : '';
+      // 1 台ずつの札（場所の見出しごと）。指で上下にずらせる（input.js の dps-scroll）
+      let last = null;
+      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物</span>' + vo.map(o => { const head = o.at !== last ? `<span class="g">${o.at === 'HQ' ? 'HQ' : '拠点 ' + esc(o.at)}</span>` : ''; last = o.at; return head + `<div class="dps-v${o.id === d.sel ? ' on' : ''}${o.free ? '' : ' full'}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}${o.num ? ' ' + o.num : ''}に乗って出る（${o.at === 'HQ' ? '本陣' : '拠点 ' + esc(o.at)}・空き ${o.free}/${o.n} 席）"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}${o.num ? `<small>${o.num}</small>` : ''}</b><span>${o.free}/${o.n}</span></div>`; }).join('') : '';
+      // 選んでいる札が見える所まで送る
+      const on = this.vehs.querySelector('.dps-v.on'); if (on && (on.offsetTop < this.vehs.scrollTop || on.offsetTop + on.offsetHeight > this.vehs.scrollTop + this.vehs.clientHeight)) this.vehs.scrollTop = on.offsetTop - 30;
     }
     // 札の列は地図の見える範囲の右の端（右の兵科の欄の左）に寄せる
     if (vo.length) { const lx = Math.round(Rx - (this.vehs.offsetWidth || 70) - 6) + 'px'; if (this.vehs.style.left !== lx) this.vehs.style.left = lx; }
@@ -28737,7 +29470,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 92273
+@@@@ FILE src/ui/hud.js text 94487
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -28826,7 +29559,11 @@ export class Hud {
     // 戦車の照準（砲手がのぞいた時・車長が 3 倍にした時）: 細い十字と距離の目盛り
     this.tsight = el('div', 'hud-tsight', '<i class="h"></i><i class="v"></i><i class="m m1"></i><i class="m m2"></i><i class="m m3"></i>'); r.appendChild(this.tsight);
     // 潜望鏡の枠（戦車・装甲車の中の一人称）: 黒い面に窓の穴（three: 3 つ並び・one: 横長 1 つ）
-    this.peri = el('div', 'hud-peri', '<svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true"><path class="p3" fill-rule="evenodd" d="M0 0H1000V460H0Z M70 170H330V330H70Z M370 150H630V330H370Z M670 170H930V330H670Z"/><path class="p1" fill-rule="evenodd" d="M0 0H1000V460H0Z M120 150H880V320H120Z"/></svg>'); r.insertBefore(this.peri, r.firstChild); // ほかの HUD の下に
+    // 潜望鏡の枠（12-05 00:13「戦車の運転席の一人称視点おかしいよ。これだとヘルメット被ってるみたいなもんじゃん」: 前は画面の 3 割ほどの
+    //  小さな窓 3 つで、残りは黒かった）。今は画面のほとんどが見え、並んだ 3 つの潜望鏡の細い仕切りと、角の丸いふちの影だけ（T-90 は横長の 1 つ）
+    const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+    const p3 = 'M0 0H1000V460H0Z ' + rr(14, 22, 318, 418, 26) + ' ' + rr(341, 14, 318, 432, 22) + ' ' + rr(668, 22, 318, 418, 26), p1 = 'M0 0H1000V460H0Z ' + rr(14, 34, 972, 392, 34);
+    this.peri = el('div', 'hud-peri', `<svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true"><path class="p3" fill-rule="evenodd" d="${p3}"/><path class="p1" fill-rule="evenodd" d="${p1}"/></svg><i class="pv"></i>`); r.insertBefore(this.peri, r.firstChild); // ほかの HUD の下に
     this.cross = el('div', 'hud-cross', '<i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i>'); r.appendChild(this.cross);
     this.reticle = el('div', 'hud-reticle'); r.appendChild(this.reticle);
     // 息の残り（息止めの間と、戻るまで。構えているときだけ）
@@ -29103,6 +29840,11 @@ export class Hud {
         this.cache.pickOn = k; this.btn.pick.classList.toggle('ads-off', !k);
         if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : k === 'dep' ? '回収' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
       }
+    }
+    // 近接: テイクダウンできる相手が目の前にいる間は、絵（短剣）と色（薄い赤）を変える（12-07 15:16）
+    if (this.btn.melee) {
+      const tk = !!(v.take && !this.editing);
+      if (this.cache.take !== tk) { this.cache.take = tk; this.btn.melee.classList.toggle('take', tk); const sv = this.btn.melee.querySelector('svg'); if (sv) sv.innerHTML = ICONS[tk ? 'take' : 'melee'] || ''; }
     }
     // 手に持つ物でボタンの絵を変える（11-26）:
     //  C4: 射撃のボタンは「投げる」、構えのボタンは「起爆」（貼った C4 が無い間は起爆を薄く）
@@ -29477,6 +30219,14 @@ export class Hud {
   }
   _mark(c, m) {
     {
+      // 乗り物の砲・銃が今向いている先（弾が落ちる所）: 小さな輪と十字の切れ目。照準の真ん中に重なっている間は薄く
+      if (m.k === 'gunpt') {
+        c.globalAlpha = m.on ? 0.45 : 0.95; c.lineWidth = 1.6; c.strokeStyle = '#ffe48a';
+        c.beginPath(); c.arc(m.x, m.y, 7, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(m.x + a * 9, m.y + b * 9); c.lineTo(m.x + a * 13, m.y + b * 13); } c.stroke();
+        c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.8; c.beginPath(); c.arc(m.x, m.y, 8.3, 0, Math.PI * 2); c.stroke();
+        return;
+      }
       if (m.k === 'flag') {
         c.globalAlpha = 0.92;
         c.beginPath(); c.arc(m.x, m.y, 11, 0, Math.PI * 2); c.fillStyle = 'rgba(8,12,18,0.6)'; c.fill();
@@ -29563,7 +30313,8 @@ export class Hud {
   setWarPlan(ww, m) { this.plan = { war: true, img: warPlanImage(ww, m), m }; this.planW = ww; }
   _drawWarMinimap(v) {
     const ctx = this.mmCtx, Wc = 240, p = v.p, P = this.plan;
-    const ppm = 1.25 * (v.mmZoom || 1), a = Math.PI + (v.yaw || 0), c = Math.cos(a), s = Math.sin(a);
+    // 向き（12-07 15:16「ミニマップ回転式と固定選べるように」）: 回す（自分の向きが上）か、北が上で自分の矢印が回る
+    const fixed = this.S.mmRot === 'fixed', ppm = 1.25 * (v.mmZoom || 1), a = fixed ? 0 : Math.PI + (v.yaw || 0), c = Math.cos(a), s = Math.sin(a);
     ctx.save();
     ctx.clearRect(0, 0, Wc, Wc);
     ctx.beginPath(); ctx.arc(Wc / 2, Wc / 2, Wc / 2 - 2, 0, Math.PI * 2); ctx.clip();
@@ -29577,10 +30328,16 @@ export class Hud {
     drawWarMarks(ctx, P.m, p.team, toXY, 1);
     for (const mk of v.marks || []) { const [x, y] = toXY(mk.x, mk.z); ctx.fillStyle = mk.col; ctx.beginPath(); if (mk.sq) ctx.rect(x - 3, y - 3, 6, 6); else ctx.arc(x, y, mk.r ? Math.min(4, mk.r) : 3.2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.fillStyle = '#ffd34a';
-    ctx.beginPath(); ctx.moveTo(Wc / 2, Wc / 2 - 9); ctx.lineTo(Wc / 2 + 6, Wc / 2 + 6); ctx.lineTo(Wc / 2, Wc / 2 + 2); ctx.lineTo(Wc / 2 - 6, Wc / 2 + 6); ctx.closePath(); ctx.fill();
-    const n = this.info.minimap.querySelector('.hud-mm-n'), yw = v.yaw || 0;
+    this._mmArrow(ctx, Wc, fixed ? -(Math.PI + (v.yaw || 0)) : 0);
+    const n = this.info.minimap.querySelector('.hud-mm-n'), yw = fixed ? Math.PI : v.yaw || 0;
     n.style.transform = `translate(-50%,-50%) translate(${-Math.sin(yw) * 54}px, ${Math.cos(yw) * 54}px)`;
+  }
+  // 自分の矢印（真ん中。rot: 画面の上からの回り）
+  _mmArrow(ctx, Wc, rot) {
+    ctx.save(); ctx.translate(Wc / 2, Wc / 2); ctx.rotate(rot);
+    ctx.fillStyle = '#ffd34a';
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 6); ctx.lineTo(0, 2); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
   drawMinimap(v) {
     if (!this.plan || !v.p || this.S.minimap === false) return;
@@ -29593,7 +30350,8 @@ export class Hud {
     ctx.fillStyle = 'rgba(10,14,18,0.78)'; ctx.fillRect(0, 0, Wc, Wc);
     const f = 4.6 * (v.mmZoom || 1) * CS / s; // 1m = 4.6画素（半径およそ26m）
     ctx.translate(Wc / 2, Wc / 2);
-    ctx.rotate(Math.PI + (v.yaw || 0)); // 自分の向きが上
+    const fixed = this.S.mmRot === 'fixed';
+    ctx.rotate(fixed ? 0 : Math.PI + (v.yaw || 0)); // 自分の向きが上（固定なら北が上）
     ctx.scale(f, f);
     const px = p.x / CS * s, pz = p.z / CS * s;
     ctx.globalAlpha = 0.95;
@@ -29605,11 +30363,10 @@ export class Hud {
     for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq, m.dia);
     ctx.restore();
     // 自分（真ん中の矢印）
-    ctx.fillStyle = '#ffd34a';
-    ctx.beginPath(); ctx.moveTo(Wc / 2, Wc / 2 - 9); ctx.lineTo(Wc / 2 + 6, Wc / 2 + 6); ctx.lineTo(Wc / 2, Wc / 2 + 2); ctx.lineTo(Wc / 2 - 6, Wc / 2 + 6); ctx.closePath(); ctx.fill();
+    this._mmArrow(ctx, Wc, fixed ? -(Math.PI + (v.yaw || 0)) : 0);
     // 北の印の位置
     const n = this.info.minimap.querySelector('.hud-mm-n');
-    const yw = v.yaw || 0;
+    const yw = fixed ? Math.PI : v.yaw || 0;
     n.style.transform = `translate(-50%,-50%) translate(${-Math.sin(yw) * 54}px, ${Math.cos(yw) * 54}px)`;
   }
 
@@ -29880,7 +30637,7 @@ export function buildPlan(w, def, s = 4) {
   return { levels, s };
 }
 
-@@@@ FILE src/ui/hudlayout.js text 25195
+@@@@ FILE src/ui/hudlayout.js text 25790
 // HUD のボタンの既定の配置（CODモバイル／PUBGモバイルを参考）。基準は 844×390 の横画面。
 // ax: 'l'|'r'|'c'（左右の基準）、ay: 't'|'b'|'c'。x, y は基準からの距離（中心まで）、s は直径、o は濃さ。
 // 設定の hud[id] = { x, y, s, o, hide } で上書きする（HUD の編集）。
@@ -30009,6 +30766,8 @@ export const ICONS = {
   // 要請: 吹き出しと無線の波
   comm: '<path d="M4 5.5h12a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H10l-4 3.5V15H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 7.8v3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="13" r="1.1" fill="currentColor"/><path d="M20 6.5a5 5 0 0 1 0 6.5M22.2 4.5a8 8 0 0 1 0 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   // 近接（11-27 20:22「もっとわかりやすく。拳とか」）: 握った拳
+  // テイクダウンできる時の近接（刃を下へ向けた短剣と、背中の印の弧）
+  take: '<path d="M14.6 3.2 9.4 13.6l1.9 1 5.2-10.4z" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.6 13.2l5.2 2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9.7 15.1 8.1 18.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.2 20.4c2.4-1.6 5.3-2.2 8.2-1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 1.6"/>',
   melee: '<path d="M5.4 12V9.9a1.65 1.65 0 0 1 3.3 0v-.6a1.65 1.65 0 0 1 3.3 0v.1a1.65 1.65 0 0 1 3.3 0v.5a1.6 1.6 0 0 1 3.2 0V15c0 2.6-1.7 4.6-4.1 5.1H9.6c-2.5-.5-4.2-2.5-4.2-5.1z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.7 10v2.4M12 9.5v2.9M15.3 10v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M5.5 13.9c1.7-.7 3.8-.8 5.6-.3 1.2.3 1.4 1.7.4 2.3-.9.6-2.3.7-3.6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.4 20.3v2.4h5.2v-2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
   zone: '<path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/>',
   board: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16M9 3v19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -30065,7 +30824,7 @@ export const ICONS = {
   wpn: '',
 };
 
-@@@@ FILE src/ui/input.js text 35782
+@@@@ FILE src/ui/input.js text 37097
 // 入力: タッチ（スティック・視点・ボタン、2本指以上の同時操作）、長押し、円形メニュー、ジャイロ、キーボードとマウス
 // タップは pointerup で判定し、続く click は捨てる（iPhoneは2本目の指に click が来ない）
 import { sprintZone } from './stick.js';
@@ -30184,6 +30943,10 @@ export class Input {
       // 円形メニューが開いていて、タップで選ぶ方式
       if (this.radial && this.radial.tapMode) { this.ptr.set(e.pointerId, { kind: 'radialTap', x: sx, y: sy, pt: e.pointerType }); this._radialMove(sx, sy); return; }
       const el = this._btnOf(e);
+      // 指でずらせる札の列（出撃の画面の乗り物。12-05 00:08「乗り物一覧のスクロールの反応悪い」: 前は札に触れた時点で選ばれ、
+      //  札の上から指を動かしても列が動かなかった）。押した時は何もせず、指を上下に動かせば列を送り、動かさずに離せば押したことにする
+      const box = el && el.closest ? el.closest('.dps-scroll') : null;
+      if (el && box) { this.ptr.set(e.pointerId, { kind: 'sbtn', btn: el.dataset.btn, el, box, cy: e.clientY, st: box.scrollTop, moved: 0, t0: evT(e) }); el.classList.add('down'); return; }
       if (el) {
         const b = el.dataset.btn;
         // 時刻は出来事の起きた時（重いこまで処理が遅れても、短く押したのを長押しにしない）
@@ -30246,6 +31009,10 @@ export class Input {
       else if (p.kind === 'look') { this._lookAdd(e, p, sx, sy); }
       else if (p.kind === 'slid') this._slideInto(e, p);
       else if (p.kind === 'radialTap') this._radialMove(sx, sy);
+      else if (p.kind === 'sbtn') {
+        const dy = e.clientY - p.cy; p.moved = Math.max(p.moved, Math.abs(dy));
+        if (p.moved > 7) { p.el.classList.remove('down'); p.box.scrollTop = p.st - dy * ((p.box.offsetHeight / Math.max(1, p.box.getBoundingClientRect().height)) || 1); }
+      }
       else if (p.kind === 'btn') {
         p.moved = Math.max(p.moved, Math.hypot(sx - p.x0, sy - p.y0));
         // 投げ物・道具のボタン: 指をずらした時点で選ぶ円を出す（長押しを待たない。11-20 の要望）。円はその場ですぐ開き、続く動きで選ぶ
@@ -30285,6 +31052,7 @@ export class Input {
         if (this.onStick) this.onStick(null, 0, 0, lock, lock); return;
       }
       if (p.kind === 'radialTap') { if (!cancel) this._radialPick(true); return; }
+      if (p.kind === 'sbtn') { p.el.classList.remove('down'); if (!cancel && p.moved <= 7 && p.el.isConnected) { const sub = p.el.dataset.sub || null; this.edges.push({ b: p.btn, k: 'down', sub }); if (this.onBtn) this.onBtn(p.btn, 'down', p); this.edges.push({ b: p.btn, k: 'tap', sub, dur: evT(e) - p.t0, moved: p.moved }); if (this.onBtn) this.onBtn(p.btn, 'tap', p); } return; }
       if (p.kind !== 'btn') return;
       this.hold.delete(p.btn); p.el.classList.remove('down');
       // 下投げ: 投げ物を持って押した射撃の指を、一定の距離より外へずらして離した（取り消しは除く）
@@ -30770,7 +31538,7 @@ export class LookResampler {
   pending() { return [this.cx - this.ox, this.cy - this.oy]; }
 }
 
-@@@@ FILE src/ui/screens.js text 63094
+@@@@ FILE src/ui/screens.js text 63219
 // 画面: 読み込み・タイトル（WAR BIT）・PLAY（モードと人数）・一時停止・地図（タブレット）・結果・設定。
 // メニューの形と表記は BattleBit に合わせる（英語の大文字に日本語を小さく添える。research/WARBIT.md の 10）。
 // 旧 HARD ENTRY の画面（作戦・対戦・訓練・ロビー・資料室）はメニューから外した（11-13 03:10・03:15 の要望）。中身は後で消す
@@ -31358,6 +32126,7 @@ export class Screens {
       row('照準', '腰だめ', 'crosshair'); ch('crosshair', [['cross', '十字'], ['dot', '点'], ['none', 'なし']]);
       row('照準の色', '', 'crossColor'); binds.push(() => chips(body.querySelector('[data-k="crossColor"]'), [['#ffffff', '白'], ['#7dff7a', '緑'], ['#ffe14a', '黄'], ['#4ae8ff', '水色'], ['#ff5ad2', '桃']], S.crossColor, (v) => { S.crossColor = v; save(); }, { swatch: true }));
       row('ミニマップ', 'タップで地図', 'minimap'); ch('minimap', [[true, '表示'], [false, '非表示']]);
+      row('ミニマップの向き', '', 'mmRot'); ch('mmRot', [['rot', '自分の向きが上'], ['fixed', '北が上']]);
       row('照準の大きさ', '', 'crossSize'); sl('crossSize', 0.6, 2, 0.05, pct);
       row('照準の濃さ', '', 'crossOpacity'); sl('crossOpacity', 0.2, 1, 0.05, pct);
       row('ヒットマーカー', '', 'hitMarker'); ch('hitMarker', [[true, '表示'], [false, '非表示']]);
@@ -31536,7 +32305,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 94918
+@@@@ FILE src/ui/style.css text 95770
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
@@ -31899,6 +32668,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-breath i { display: block; height: 100%; width: 100%; border-radius: 2px; background: #dfe8ee; }
 .hud-breath.gasp i { background: #e2574c; }
 .hb.ads-off { visibility: hidden; pointer-events: none; }
+/* テイクダウンできる時の近接のボタン（薄い赤） */
+.hb[data-btn="melee"].take { background: rgba(176,46,38,.42); border-color: rgba(255,150,132,.95); color: #ffe1da; box-shadow: 0 0 10px rgba(255,90,70,.35); }
 #hud.editing .hb.ads-off { visibility: visible; pointer-events: auto; }
 .hud-cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --gap: 6px; transform: translateZ(0) scale(var(--cs, 1)); opacity: var(--co, 1); will-change: transform; }
 .hud-cross i { position: absolute; background: var(--cross, #fff); box-shadow: 0 0 2px rgba(0,0,0,.9); }
@@ -32216,6 +32987,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .dps-vehs.on { display: flex; }
 /* 12-04 12:01「出撃画面の乗り物選択の ui でマップ隠れてる。もっとスッキリさせて視認性と利便性を両立」: 地図の下の横の帯をやめ、地図の右の端に縦の小さな札の列 */
 .dps-vehs .t { font: 800 11px var(--f-body); line-height: 1.1; color: #cfd8df; text-align: center; letter-spacing: .04em; }
+.dps-vehs .g { font: 700 11px var(--f-body); color: #9fb0bd; text-align: center; margin-top: 2px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 3px; }
+.dps-v b small { font: 800 9px var(--f-head); margin-left: 2px; opacity: .85; }
+.dps-v.full { opacity: .5; }
 .dps-v { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px; padding: 4px 2px 3px; border-radius: 6px; background: rgba(46,120,214,.8); border: 1.5px solid rgba(234,244,255,.7); color: #fff; }
 .dps-v svg { width: 24px; height: 17px; }
 .dps-v b { font: 900 11px var(--f-head); letter-spacing: .02em; white-space: nowrap; max-width: 54px; overflow: hidden; text-overflow: clip; }
@@ -32331,7 +33105,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-peri { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 0; }
 .hud-peri.on { display: block; }
 .hud-peri svg { width: 100%; height: 100%; }
-.hud-peri path { fill: rgba(6,8,7,.96); stroke: rgba(70,80,72,.9); stroke-width: 6; }
+.hud-peri path { fill: rgba(10,12,11,.94); stroke: rgba(58,66,60,.85); stroke-width: 3; vector-effect: non-scaling-stroke; }
+/* 潜望鏡のガラス: ふちが少し暗く、わずかに緑がかる（厚いガラスのブロック） */
+.hud-peri .pv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,8,4,.28) 100%), linear-gradient(rgba(40,70,50,.06), rgba(40,70,50,.06)); }
 .hud-peri.three .p1, .hud-peri.one .p3 { display: none; }
 
 @@@@ FILE src/ui/teamcol.js text 531
@@ -38207,14 +38983,14 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 83791
+@@@@ FILE src/war/vehicles.js text 85627
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。BattleBit の地上の乗り物（research/WARBIT.md の 89）
 //  第 1 段: 武器のない四輪の車。US は HUMVEE・RU はガスタイガー（本家の wiki: どちらも 6 席・後ろの 2 席は荷台で後ろ向き）
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
 //  座標: 車の向き（+z 前・+x 左・y は車の下の地面から）。世界へは 前 = (sin yaw, cos yaw)、左 = (cos yaw, -sin yaw)（体の向きと同じ）
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
-import { groundAt, heightAt, pushOut, PO_HITS } from './world.js';
+import { groundAt, heightAt, pushOut, PO_HITS, probeHits } from './world.js';
 import { knockDown, carve, shatter, knockCyl, crushCar, breakCyl, carDamage } from './destruct.js';
 import { M } from '../engine/data/materials.js';
 import { hrand } from '../engine/rng.js';
@@ -38861,17 +39637,30 @@ function stepOne(S, w, v, dt, ev) {
   let nx = x0 + wx * dt, nz = z0 + wz * dt;
   // 壁・木・高い段差（車体の下 0.55m までの物は乗り越える）
   const push = () => { for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) { pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po); if (_po[2]) { nx += _po[0]; nz += _po[1]; } } };
-  PO_HITS.on = true; PO_HITS.ids.length = 0; PO_HITS.cyls.length = 0;
-  push();
-  PO_HITS.on = false;
-  // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）
-  if ((PO_HITS.ids.length || PO_HITS.cyls.length) && !air && w.boxes) {
-    const sp = Math.hypot(wx, wz), P = massOf(v) * sp, hx = x0 + wx * dt + fx * D.L * 0.5, hz = z0 + wz * dt + fz * D.L * 0.5;
-    let lost = 0;
-    for (const id of PO_HITS.ids.slice()) { const k = breakByVeh(S, w, v, w.boxes[id], P, ev, hx, v.y + 0.9, hz); if (k) lost = Math.max(lost, k); }
-    for (const id of PO_HITS.cyls.slice()) { const k = breakCylByVeh(S, w, v, w.cyls[id], P, ev, wx / (sp || 1), wz / (sp || 1)); if (k) lost = Math.max(lost, k); }
-    if (lost) { nx = x0 + wx * dt; nz = z0 + wz * dt; push(); v.spd *= 1 - lost; v.lat *= 1 - lost; }
+  // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）。
+  //  12-10 12:12・12-05 03:19「同時に複数のオブジェクトにぶつかった時に一つしか壊れない」「おなじ当たり方なのに破壊できたりできなかったりで
+  //  つっかえたり弾かれたり」: 前は押し出しながら当たった物を集めていたので、1 つ目で押し戻された分だけ隣の物が候補から漏れ、次のこまには
+  //  もう遅くなっていて壊れずに当たって跳ね返った。今は押し出す前に、進んだ先で車体の円に重なる物を全部集め、同じ勢いで全部を調べてから
+  //  押し出す（壊れた物は押し戻さない）。失う速さは壊した物の分を足す（7 割まで）
+  if (!air && w.boxes) {
+    const hb = _hb || (_hb = { ids: [], cyls: [], cb: [], cc: [] }); hb.ids.length = 0; hb.cyls.length = 0; hb.cb.length = 0; hb.cc.length = 0;
+    for (const [cz, r] of D.circ) {
+      const n0 = hb.ids.length, m0 = hb.cyls.length, px = nx + fx * cz, pz = nz + fz * cz;
+      probeHits(w, px, pz, v.y + 0.2, v.y + D.H, r + 0.03, hb.ids, hb.cyls);
+      for (let i = n0; i < hb.ids.length; i++) hb.cb.push(px, pz);
+      for (let i = m0; i < hb.cyls.length; i++) hb.cc.push(px, pz);
+    }
+    if (hb.ids.length || hb.cyls.length) {
+      // ぶつかる強さは、物の面へ向かう速さ（正面から当てれば全部・こすっただけなら少し。こすった分も 4 分の 1 は効く）
+      const sp = Math.hypot(wx, wz), M0 = massOf(v), sg = v.spd < -0.3 ? -1 : 1, hx = x0 + wx * dt + fx * D.L * 0.5 * sg, hz = z0 + wz * dt + fz * D.L * 0.5 * sg;
+      const Pn = (ox, oz, px, pz) => { let ux = px - ox, uz = pz - oz; const l = Math.hypot(ux, uz); if (l < 1e-3) return M0 * sp; ux /= l; uz /= l; const vn = Math.max(0, -(wx * ux + wz * uz)), vt = Math.sqrt(Math.max(0, sp * sp - vn * vn)); return M0 * (vn + 0.25 * vt); };
+      let lost = 0;
+      for (let i = 0; i < hb.ids.length; i++) { const b = w.boxes[hb.ids[i]], px = hb.cb[i * 2], pz = hb.cb[i * 2 + 1]; if (!b) continue; const qx = Math.max(b.x0, Math.min(px, b.x1)), qz = Math.max(b.z0, Math.min(pz, b.z1)); lost += breakByVeh(S, w, v, b, Pn(qx, qz, px, pz), ev, hx, v.y + 0.9, hz) || 0; }
+      for (let i = 0; i < hb.cyls.length; i++) { const c = w.cyls[hb.cyls[i]]; if (!c) continue; lost += breakCylByVeh(S, w, v, c, Pn(c.x, c.z, hb.cc[i * 2], hb.cc[i * 2 + 1]), ev, wx / (sp || 1), wz / (sp || 1)) || 0; }
+      if (lost) { lost = Math.min(0.7, lost); v.spd *= 1 - lost; v.lat *= 1 - lost; }
+    }
   }
+  push();
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
   let h = wheelGround(w, v, nx, nz, v.yaw, wh0);
   // 車輪の下が 0.62m より急に高くなった（段・塀の根もと）: 進めない
@@ -38909,6 +39698,7 @@ function stepOne(S, w, v, dt, ev) {
   v.wheel = (v.wheel + v.spd * dt / D.wr) % (Math.PI * 2);
   // 世界の外（端）: 押し戻されている
 }
+let _hb = null;
 function hitWall(S, v, imp, ev) {
   if (imp > 2) ev.push({ e: 'vehHit', v: v.id, k: imp, x: v.x, y: v.y + 0.8, z: v.z });
   crash(S, v, imp, ev);
@@ -39378,7 +40168,7 @@ export function vehAmmo(S, a, ev) {
   return true;
 }
 
-@@@@ FILE src/war/world.js text 25894
+@@@@ FILE src/war/world.js text 27191
 // WAR BIT の世界: 地形（hs m ごとの高さの格子）＋箱（壁・床・屋根・塀・岩など。材質と耐久つき）＋坂の板（階段）＋円柱（木・柱）。
 // G m の格子（引き出し）で引く。弾・視線（raycast）・足もと（groundAt）・天井（ceilAt）・体の押し出し（pushOut）はみなここ。
 // 0.5m のマスの建物（engine/world.js）とは別物。engine/world.js の関数は w.war のときここへ回す。
@@ -39605,6 +40395,26 @@ export function ceilAt(ww, x, z, y) {
 // 上面が足から STEP 以内の箱（段差・床）は押さない（上に乗る）。坂の板の横は箱の壁で囲む前提
 // PO_HITS.on の間は、押し出した箱の番号を PO_HITS.ids へためる（乗り物が倒す物を知るため）
 export const PO_HITS = { on: false, ids: [], cyls: [] }; // 乗り物が押し出された箱・円柱（木など）の番号（vehicles.js が倒す）
+// 円に重なっている箱・円柱を全部集める（押し出さない）。乗り物が一度にぶつかった物を全部知るため（12-10 12:12「戦車で同時に複数の
+//  オブジェクトにぶつかった時に一つしか壊れない」: pushOut は 1 つ目で円を押し戻すので、隣の物はもう重ならず、壊す候補に入らなかった）
+export function probeHits(ww, x, z, y0, y1, r, ids, cyls) {
+  const i0 = Math.max(0, Math.floor((x - r) / G)), i1 = Math.min(ww.GW - 1, Math.floor((x + r) / G));
+  const j0 = Math.max(0, Math.floor((z - r) / G)), j1 = Math.min(ww.GD - 1, Math.floor((z + r) / G));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * ww.GW + i;
+    for (const id of ww.cellBox[k]) {
+      const b = ww.boxes[id];
+      if (!b.alive || b.y1 <= y0 + STEP || b.y0 >= y1 || ids.includes(id)) continue;
+      const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1));
+      if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) ids.push(id);
+    }
+    for (const id of ww.cellCyl[k]) {
+      const c = ww.cyls[id];
+      if (!c.alive || c.y1 <= y0 + STEP || c.y0 >= y1 || cyls.includes(id)) continue;
+      if ((x - c.x) ** 2 + (z - c.z) ** 2 < (r + c.r) ** 2) cyls.push(id);
+    }
+  }
+}
 export function pushOut(ww, x, z, y0, y1, r, out = [0, 0, 0]) {
   let px = x, pz = z, hit = 0;
   ww.stampN++;
@@ -40039,7 +40849,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 126792
+@@@@ FILE tests/run_all.mjs text 126883
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（WAR BIT: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -40914,7 +41724,7 @@ try {
       await tapAt(await center('#hud .hb[data-btn="veh"]'), 83); await page.waitForTimeout(600);
       const out = await page.evaluate(() => ({ veh: window.__app.game.p.veh, cls: document.querySelector('#hud').className }));
       rec('WAR BIT', '乗り物: 車のそばで「乗る」→ 運転席・乗り物の HUD（降りるの場所が歩兵と別・撃つボタンを隠す・車の様子・席の一覧）→ W で進む → 席の一覧で助手席へ → 降りる',
-        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1 運転/.test(seatsTxt) && /2 助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
+        !b0.na && /乗る/.test(b0.lb) && in1.veh && in1.veh.seat === 0 && /inveh/.test(in1.cls) && /HUMVEE|GAS TIGER/.test(in1.panel) && in1.fire === 'hidden' && /降りる/.test(in1.lb) && Math.hypot(in1.x - b0.x, in1.y - b0.y) > 20 && mv > 3 && seat === 1 && /1 運転/.test(seatsTxt) && /2 助手/.test(seatsTxt) && !out.veh && !/inveh/.test(out.cls),
         `乗る ${JSON.stringify(b0)}・中 ${JSON.stringify({ ...in1, cls: undefined })}・進んだ ${mv.toFixed(1)}m・席の一覧 ${seatsTxt}・席 ${seat}・降りた ${!out.veh}`);
     }
     // 点（11-19）: 倒した点が照準の下に出る（合計と内訳。続けて入ると足す）。スコア表に点の列
@@ -41030,7 +41840,7 @@ try {
     await tapAt(await center('#hud .hud-board'), 79);
     rec('WAR BIT', '上の帯を押すとスコア表（両チームの上位・点の列）', bd.on && bd.rows >= 12 && bd.sc, JSON.stringify(bd));
     // 決着 → 結果 → もう一度
-    await page.evaluate(() => { window.__app.game.S.m.tickets[1] = 0; });
+    await page.evaluate(() => { const g = window.__app.game; g.S.m.tickets[1 - g.p.team] = 0; }); // 陣地は試合ごとにどちらか（12-05 00:11）
     await page.waitForFunction(() => window.__app.screens.cur === 'result', null, { timeout: 90000 }).catch(() => {});
     const r = await page.evaluate(() => ({ cur: window.__app.screens.cur, h: (document.querySelector('.screen.result h2') || {}).textContent, rows: document.querySelectorAll('.screen.result .board tbody tr').length, me: !!document.querySelector('.screen.result tr.me') }));
     await shot('WAR-結果');
@@ -45721,7 +46531,7 @@ test('ボットの衛生: 近くの傷ついた仲間の人を治す', () => {
   ok(me.hp > 50, '治った ' + me.hp.toFixed(1));
 });
 
-@@@@ FILE tests/unit/war_melee.test.mjs text 8269
+@@@@ FILE tests/unit/war_melee.test.mjs text 8522
 // 近接武器（12-04 16:38「ナイフをはじめとした近接武器を実装したいね。ここは bf からとりたい…単押しで近接を繰り出して元の武器を構える。
 //  長押ししたら…近接武器に切り替わる」。research/WARBIT.md の 100）
 import { test, ok, eq } from '../lib/t.mjs';
@@ -45784,10 +46594,12 @@ test('近接の傷: ナイフは前から 2 回で倒れ（55）、後ろから�
     eq(n, front, `${MELEE_W[mel].name} は前から ${front} 回`);
   }
   // 後ろから
+  //  （テイクダウンは組みついてから 0.78 秒でとどめ。engine/takedown.js）
   { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.0, Math.PI / 2); const ev = swing(G, me, 1, { act: [{ a: 'melee' }] }).concat(swing(G, me, 30));
-    ok(!foe.alive || foe.down, '後ろからは 1 回'); ok(ev.some(e => e.e === 'meleehit' && e.k === 'take'), 'テイクダウン'); }
+    ok(ev.some(e => e.e === 'tk' && e.ph === 'start'), 'テイクダウンが始まる'); ev.push(...swing(G, me, 120));
+    ok(!foe.alive && !foe.down, '後ろからは 1 回（起こしてもらえない）'); ok(ev.some(e => e.e === 'meleehit' && e.k === 'take'), 'テイクダウン'); }
   // 伏せた相手（足元を狙う）
-  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.1, -Math.PI / 2); foe.st = 2; foe.stance = 2; me.pitch = -0.75; swing(G, me, 1, { act: [{ a: 'melee' }], pitch: -0.75 }); swing(G, me, 30, { pitch: -0.75, }); ok(!foe.alive || foe.down, '伏せた相手は 1 回'); }
+  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.1, -Math.PI / 2); foe.st = 2; foe.stance = 2; me.pitch = -0.75; swing(G, me, 1, { act: [{ a: 'melee' }], pitch: -0.75 }); swing(G, me, 140, { pitch: -0.75, }); ok(!foe.alive || foe.down, '伏せた相手は 1 回'); }
   // 味方
   { const { G, S, me, mate } = setup('axe'); place(G, mate, me, 1.0, -Math.PI / 2); swing(G, me, 1, { act: [{ a: 'melee' }] }); swing(G, me, 70); ok(mate.alive && mate.hp === 100, '味方は傷つけない'); }
   function place2(b, me) { if (b.alive && !b.down) { b.x = me.x + 1.0; b.z = me.z; b.vx = b.vz = 0; b.yaw = -Math.PI / 2; } }
@@ -47122,6 +47934,246 @@ test('構えを変えると音の知らせが 1 回だけ出る（立つ→伏�
   for (const s of [2, 2, 2, 1, 1]) for (let i = 0; i < 20; i++) evs.push(...step(G, inp(a, { stance: s })).filter(e => e.e === 'stance' && e.id === a.id));
   ok(evs.length === 2, `知らせ ${evs.length} 回`);
   ok(evs[0].pose === 2 && evs[1].pose === 1, `順番 ${evs.map(e => e.pose).join(',')}`);
+});
+
+@@@@ FILE tests/unit/war_takedown.test.mjs text 10939
+// テイクダウン（12-04 21:17「テイクダウンのモーションは…没入感、クオリティの高さが伺えるモーションを作り込んで…このモーション中の判定等も
+//  細かく不整合がないように」。engine/takedown.js・engine/tkpose.js）
+import { test, ok, eq } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { heightAt } from '../../src/war/world.js';
+import { capsOf, eyeOf } from '../../src/engine/combat.js';
+import { TK } from '../../src/engine/takedown.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+function setup(mel = 'knife') {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team), mate = S.actors.find(b => b !== me && b.team === me.team), foe2 = S.actors.find(b => b.team !== me.team && b !== foe);
+  for (const b of S.actors) if (b !== me && b !== foe && b !== mate && b !== foe2) { b.alive = false; b.dead = true; b.x = -500; }
+  for (const q of S.veh || []) q.z += 3000;
+  const x = 300, z = 600, y = heightAt(G.w, x, z);
+  Object.assign(me, { x, z, y, yaw: Math.PI / 2, pitch: -0.05, vx: 0, vz: 0, spawnProt: 0 });
+  me.inv.mel = mel;
+  Object.assign(foe, { alive: true, dead: false, down: false, hp: 100, x: x + 1.0, z, y: heightAt(G.w, x + 1.0, z), yaw: Math.PI / 2, st: 0, spawnProt: 0, stun: 0 });
+  mate.x = -500; foe2.x = -400;
+  return { G, S, w: G.w, me, foe, mate, foe2 };
+}
+const run = (G, n, inp = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(G, inp())); return ev; };
+
+test('テイクダウン（ナイフ・後ろから）: 当てると組みついて、二人とも動けず・撃てない。とどめ（0.78 秒）で倒れ、1.45 秒で終わる', () => {
+  const { G, S, me, foe } = setup('knife');
+  let ev = step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+  ev = ev.concat(run(G, 20, () => ({ [me.id]: idle(me) }))); // 立つ所へは 0.1〜0.3 秒で滑り込む
+  ok(me.tk && foe.tk && me.tk.k === 'stab', '組みついた ' + (me.tk && me.tk.k));
+  ok(ev.some(e => e.e === 'tk' && e.ph === 'start'), '始まりの出来事');
+  ok(foe.alive && !foe.down, 'まだ倒れていない');
+  // 後ろ 0.42m・同じ向き
+  ok(Math.abs(Math.hypot(me.x - foe.x, me.z - foe.z) - TK.stab.d) < 0.05 && Math.abs(me.yaw - foe.yaw) < 1e-6, '後ろに同じ向きで ' + Math.hypot(me.x - foe.x, me.z - foe.z).toFixed(2));
+  // 動けない・撃てない（入力を入れても）
+  const p0 = [me.x, me.z], f0 = [foe.x, foe.z], am = me.inv.w[0] && me.inv.w[0].mags ? me.inv.w[0].mags[0] : null;
+  ev = run(G, 10, () => ({ [me.id]: idle(me, { mz: 1, mx: 1, fire: true }), [foe.id]: idle(foe, { mz: 1, fire: true }) }));
+  ok(Math.hypot(me.x - p0[0], me.z - p0[1]) < 0.02 && Math.hypot(foe.x - f0[0], foe.z - f0[1]) < 0.02, '二人とも動かない');
+  ok(!ev.some(e => e.e === 'shot'), '撃てない');
+  // とどめまで
+  let killT = -1;
+  for (let i = 0; i < 120 && killT < 0; i++) for (const e of step(G, {})) if (e.e === 'kill' && e.id === foe.id) killT = me.tk ? me.tk.t : -1;
+  ok(killT > 0 && Math.abs(killT - TK.stab.kill) < 0.05, 'とどめの時 ' + killT.toFixed(2));
+  ok(!foe.alive, '倒れた');
+  run(G, 60, () => ({}));
+  ok(!me.tk && !foe.tk, '終わった');
+  ok(Math.abs(foe.fallYaw) < 1e-6, 'ひざから崩れて前へ倒れた（掛けた側の前に残る）');
+  const dd = Math.hypot(me.x - foe.x, me.z - foe.z);
+  ok(dd > 0.6 && dd < 0.8, '掛けた側は手を放して半歩（0.3m）下がる ' + dd.toFixed(2));
+});
+
+test('テイクダウンの最中の当たり: 掛けられた側の頭は後ろへ引かれて上を向き（見た目の動きのまま）、周りの人の弾は二人に当たる', () => {
+  const { G, S, me, foe, foe2 } = setup('knife');
+  const head0 = capsOf(S, foe).find(c => c.part === 'head').a.slice();
+  step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+  run(G, 30, () => ({}));
+  ok(foe.tk && me.tk, '組みついている');
+  const h1 = capsOf(S, foe).find(c => c.part === 'head');
+  const back = (head0[0] - h1.a[0]); // 体の向きは +x（yaw π/2）。後ろ（掛けた側）へ
+  ok(back > 0.05, '頭が後ろへ引かれた ' + back.toFixed(2));
+  // 掛けた側の左手は掛けられた側の口元にある（手首と頭の芯が近い）
+  const lh = capsOf(S, me).find(c => c.part === 'arm' && c.bone === 6); // farmL
+  const dHead = Math.hypot(lh.b[0] - h1.b[0], lh.b[1] - h1.b[1], lh.b[2] - h1.b[2]);
+  ok(dHead < 0.25, '左手が口元 ' + dHead.toFixed(2));
+  // 横の敵（foe2 は掛けた側の敵）から掛けた側を撃つ: 当たる
+  Object.assign(foe2, { alive: true, dead: false, down: false, hp: 100, x: me.x, z: me.z + 15, y: me.y, yaw: Math.PI, st: 0, spawnProt: 0 });
+  const e2 = eyeOf(S, me);
+  S.bullets.push({ x: me.x, y: e2[1] - 0.35, z: me.z + 14, vx: 0, vy: 0, vz: -800, pen: 2600, pen0: 2600, k: 1, owner: foe2.id, team: foe2.team, wid: 'ak74m', cal: '545', am: 'ap', t: 0, dist: 0, pellet: false, tr: false, lag: 0, skip: foe2.id, less: false, shell: null });
+  const hp0 = me.hp; run(G, 3, () => ({}));
+  ok(me.hp < hp0, '掛けた側は撃たれる ' + hp0 + ' → ' + me.hp);
+});
+
+test('とどめの前に掛けた側が倒されると、相手は助かる（少し怯む）', () => {
+  const { G, S, me, foe } = setup('knife');
+  step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+  run(G, 20, () => ({}));
+  ok(me.tk && me.tk.t < TK.stab.kill, 'とどめの前');
+  me.hp = 1; const ev = [];
+  // 掛けた側を倒す（爆発）
+  // 掛けた側の後ろ（相手から遠い側）で小さな爆発。相手には届かない
+  S.blasts.push({ x: me.x - 0.6, y: me.y + 0.9, z: me.z, r: 1.1, dmg: 400, fall: 1.4, kind: 'frag', by: -1, t: 0 });
+  ev.push(...run(G, 6, () => ({})));
+  ok(!me.tk && !foe.tk, '組みつきがとける');
+  ok(ev.some(e => e.e === 'tk' && e.ph === 'cancel'), 'やめの出来事');
+  ok(foe.alive && !foe.down && foe.hp > 0, '相手は助かった');
+  ok(foe.stun > 0.3, '少し怯む ' + (foe.stun || 0).toFixed(2));
+});
+
+test('型: 戦斧は膝の裏を蹴って膝をつかせてから（後ろ 0.8m）、伏せた相手には腰に乗って決める。壁ぎわで入れなければその場で一撃', () => {
+  {
+    const { G, S, me, foe } = setup('axe');
+    step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+    run(G, 30, () => ({}));
+    ok(me.tk && me.tk.k === 'heavy', '戦斧の型');
+    const pel = capsOf(S, foe).find(c => c.part === 'pelvis');
+    run(G, 12, () => ({}));
+    const pel2 = capsOf(S, foe).find(c => c.part === 'pelvis');
+    ok(pel2.a[1] < pel.a[1] - 0.1 || pel2.a[1] - foe.y < 0.75, '膝をついて腰が下がる ' + (pel2.a[1] - foe.y).toFixed(2));
+  }
+  {
+    const { G, S, me, foe } = setup('knife');
+    foe.st = 2; foe.stance = 2;
+    me.pitch = -0.6;
+    step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+    run(G, 12, () => ({}));
+    ok(me.tk && me.tk.k === 'prone', '伏せの型');
+    let killed = false; for (let i = 0; i < 90 && !killed; i++) for (const e of step(G, {})) if (e.e === 'kill' && e.id === foe.id) killed = true;
+    ok(killed, '倒れた');
+  }
+});
+
+// 体どうしのめり込み（腕は相手に触れるので除く）。当たりのカプセルの表面どうしが 0.13m 以上食い込まない。倒れていた相手は寝たまま
+function segd(a0, a1, b0, b1) {
+  let m = 1e9; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const p = [0, 1, 2].map(k => a0[k] + (a1[k] - a0[k]) * i / 6), q = [0, 1, 2].map(k => b0[k] + (b1[k] - b0[k]) * j / 6); m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); } return m;
+}
+test('型ごとに体がめり込まない（胴・頭・脚。頭どうしは並ぶ）。倒れていた相手はとどめで起き上がらない', () => {
+  for (const [mel, st, dn] of [['knife', 0, 0], ['machete', 0, 0], ['axe', 0, 0], ['knife', 2, 0], ['knife', 0, 1]]) {
+    const { G, S, me, foe } = setup(mel);
+    if (st) { foe.st = st; foe.stance = st; me.pitch = -0.6; }
+    if (dn) { Object.assign(foe, { down: true, hp: 0, dbno: 20, downT: 3, stateT: 3, fallYaw: 0, bleedOut: 0 }); me.pitch = -0.6; }
+    step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+    let started = false, worst = 0, at = '', headUp = 0;
+    for (let i = 0; i < 140; i++) {
+      step(G, {}); if (!me.tk) { if (started) break; continue; } started = true;
+      if (i % 2) continue;
+      const A = capsOf(S, me), B = capsOf(S, foe);
+      for (const ca of A) for (const cb of B) {
+        if (ca.part === 'arm' || cb.part === 'arm') continue;
+        const d = segd(ca.a, ca.b, cb.a, cb.b) - ca.r - cb.r;
+        if (d < worst) { worst = d; at = me.tk.t.toFixed(2) + ' ' + ca.part + ca.bone + '/' + cb.part + cb.bone; }
+      }
+      if (dn) headUp = Math.max(headUp, B.find(c => c.part === 'head').b[1] - foe.y);
+    }
+    ok(started, mel + ' 始まった');
+    ok(worst > -0.13, mel + (st ? '・伏せ' : dn ? '・倒れた相手' : '') + ' めり込み ' + worst.toFixed(2) + ' ' + at);
+    if (dn) ok(headUp < 0.6, '倒れた相手の頭は低いまま ' + headUp.toFixed(2));
+  }
+});
+
+test('型ごとに体の形が飛ばない（始まり・とどめ・終わり・終わった後の死体も、1 ステップで 0.35m 以上動く所がない）', () => {
+  for (const [mel, st, dn] of [['knife', 0, 0], ['machete', 0, 0], ['axe', 0, 0], ['knife', 2, 0], ['knife', 0, 1]]) {
+    const { G, S, me, foe } = setup(mel);
+    if (st) { foe.st = st; foe.stance = st; me.pitch = -0.6; }
+    if (dn) { Object.assign(foe, { down: true, hp: 0, dbno: 20, downT: 3, stateT: 3, fallYaw: 0, bleedOut: 0 }); me.pitch = -0.6; }
+    step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }) });
+    let prev = null, started = false, worst = 0, at = '', after = 0;
+    for (let i = 0; i < 220 && after < 40; i++) {
+      step(G, {}); if (me.tk) started = true; else if (started) after++;
+      const cur = [capsOf(S, foe).map(c => c.b.slice()), capsOf(S, me).map(c => c.b.slice())];
+      if (prev && started) for (let k = 0; k < 2; k++) for (let j = 0; j < cur[k].length; j++) {
+        const d = Math.hypot(cur[k][j][0] - prev[k][j][0], cur[k][j][1] - prev[k][j][1], cur[k][j][2] - prev[k][j][2]);
+        if (d > worst) { worst = d; at = (k ? '掛けた側' : '相手') + ' ' + (me.tk ? me.tk.t.toFixed(2) : '後') + ' #' + j; }
+      }
+      prev = cur;
+    }
+    ok(started && worst < 0.35, mel + (st ? '・伏せ' : dn ? '・倒れた相手' : '') + ' 一番大きな 1 ステップ ' + worst.toFixed(2) + ' ' + at);
+  }
+});
+
+@@@@ FILE tests/unit/war_vehhits.test.mjs text 5688
+// 乗り物が物にぶつかった時（12-05 03:19「おなじ当たり方なのに破壊できたりできなかったりでつっかえたり弾かれたりする」・
+//  12-10 12:12「戦車で同時に複数のオブジェクトにぶつかった時に一つしか壊れない」）と、テイクダウンできる相手の表示（12-07 15:16）
+import { test, ok, eq } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { heightAt, addBox, reindexBox, probeHits } from '../../src/war/world.js';
+import { meleeTakeable } from '../../src/engine/combat.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+
+// 戦車を開けた平らな所（前 30m に物がない）へ。運転席に自分
+function tankSetup() {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 2 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, w = G.w, me = S.actors[0];
+  for (const b of S.actors) if (b !== me) { b.alive = false; b.dead = true; b.x = -500; }
+  const v = S.veh.find(q => q.type === (me.team === 0 ? 'm1' : 't90'));
+  for (const q of S.veh) if (q !== v) q.z += 3000;
+  // 開けた平らな所（升目に調べる。左右 8m・後ろ 10m・前 34m に物がなく、高さの差 0.5m まで）
+  const R = S.m.rect;
+  let x = 0, z = 0, found = false;
+  for (let zz = R[1] + 60; zz < R[3] - 60 && !found; zz += 9) for (let xx = R[0] + 60; xx < R[2] - 60 && !found; xx += 9) {
+    const h = [[-6, -8], [6, -8], [-6, 30], [6, 30], [0, 10], [0, 20]].map(([a, c]) => heightAt(w, xx + a, zz + c));
+    if (Math.max(...h) - Math.min(...h) < 0.5 && !w.boxes.some(b => b.alive && b.x1 > xx - 8 && b.x0 < xx + 8 && b.z1 > zz - 10 && b.z0 < zz + 34) && !w.cyls.some(c => c.alive && Math.abs(c.x - xx) < 8 && c.z > zz - 10 && c.z < zz + 34)) { x = xx; z = zz; found = true; }
+  }
+  if (!found) throw new Error('開けた所がない');
+  Object.assign(v, { x, z, y: heightAt(w, x, z), yaw: 0, spd: 0, lat: 0, spin: 0 });
+  me.x = x + 3; me.z = z; me.y = heightAt(w, me.x, me.z); me.yaw = 0;
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn', id: v.id }] }) });
+  return { G, S, w, me, v, x, z };
+}
+const crate = (w, x0, x1, z0, z1) => { const g = heightAt(w, (x0 + x1) / 2, (z0 + z1) / 2), b = addBox(w, { x0, x1, z0, z1, y0: g - 0.05, y1: g + 0.9, kind: 'crate' }); reindexBox(w, b); return b; };
+
+test('重なる物を全部集める: 円に重なる箱と円柱をすべて返す（押し出さない）', () => {
+  const { w, x, z } = tankSetup();
+  const a = crate(w, x - 1.2, x - 0.2, z + 20, z + 21), b = crate(w, x + 0.2, x + 1.2, z + 20, z + 21);
+  const g = heightAt(w, x, z + 20), ids = [], cy = [];
+  probeHits(w, x, z + 20.5, g + 0.2, g + 2, 1.6, ids, cy);
+  ok(ids.includes(a.id) && ids.includes(b.id), '両方 ' + ids.join(','));
+});
+
+test('戦車が横に並んだ 2 つの木箱へ同時に当たると、どちらも壊れて止まらずに進む（3 回とも同じ）', () => {
+  for (let k = 0; k < 3; k++) {
+    const { G, w, me, v, x, z } = tankSetup();
+    eq(me.veh && me.veh.seat, 0, '運転');
+    const a = crate(w, x - 1.3, x - 0.15, z + 14, z + 15), b = crate(w, x + 0.15, x + 1.3, z + 14, z + 15);
+    let vmax = 0;
+    for (let i = 0; i < 60 * 6 && v.z < z + 22; i++) { step(G, { [me.id]: idle(me, { mz: 1 }) }); vmax = Math.max(vmax, v.spd); }
+    ok(!a.alive && !b.alive, `${k + 1} 回目: 両方壊れた a=${a.alive} b=${b.alive}`);
+    ok(v.z > z + 18, `${k + 1} 回目: 通り抜けた z+${(v.z - z).toFixed(1)}`);
+  }
+});
+
+test('土のう（要る強さ 220）: 戦車（62t）が 5m/s ほどで正面から当てると崩れる', () => {
+  // 正面: 戦車（62t）が 5m/s（P 310）で当たると崩れる
+  {
+    const { G, w, me, v, x, z } = tankSetup();
+    const g = heightAt(w, x, z + 12), sb = addBox(w, { x0: x - 1.5, x1: x + 1.5, z0: z + 12, z1: z + 12.6, y0: g - 0.1, y1: g + 1.0, kind: 'sandbag' }); reindexBox(w, sb);
+    for (let i = 0; i < 60 * 8 && v.z < z + 16; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
+    ok(!sb.alive, '正面から当てると崩れる');
+  }
+});
+
+test('テイクダウンできる相手: 後ろからなら返し、前からや味方なら返さない', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 3 }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  const S = G.S, w = G.w, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team), mate = S.actors.find(b => b !== me && b.team === me.team);
+  for (const b of S.actors) if (b !== me && b !== foe && b !== mate) { b.alive = false; b.dead = true; b.x = -500; }
+  for (const q of S.veh || []) q.z += 3000;
+  const x = 300, z = 600, y = heightAt(w, x, z);
+  Object.assign(me, { x, z, y, yaw: Math.PI / 2, pitch: -0.05, vx: 0, vz: 0, spawnProt: 0 }); me.inv.mel = 'knife';
+  const put = (b, yaw) => Object.assign(b, { alive: true, dead: false, down: false, hp: 100, x: x + 1.1, z, y: heightAt(w, x + 1.1, z), yaw, st: 0, spawnProt: 0 });
+  mate.x = -500;
+  put(foe, Math.PI / 2); step(G, {}); me.x = x; me.z = z;
+  ok(meleeTakeable(S, w, me) === foe, '背中を見せている敵');
+  put(foe, -Math.PI / 2); step(G, {}); me.x = x; me.z = z;
+  ok(meleeTakeable(S, w, me) === null, '向かい合った敵は返さない');
+  foe.x = -500; put(mate, Math.PI / 2); step(G, {}); me.x = x; me.z = z;
+  ok(meleeTakeable(S, w, me) === null, '味方は返さない');
 });
 
 @@@@ FILE tests/unit/war_vehicles.test.mjs text 76256
