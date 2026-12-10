@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-04T12:15:18.067Z）
+HARD ENTRY ソース一式（2026-12-10T03:12:39.293Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 256929
+@@@@ FILE DESIGN.md text 263808
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -625,6 +625,29 @@ HARD ENTRY ソース一式（2026-12-04T12:15:18.067Z）
   - 乗り越え（12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」）: 跳んで届かない高さ（0.8〜1.45m）でも、上が奥へ 0.6m 以上続いて立てる広さがあれば、向こうへ越えずに上へよじ登る。薄い塀・柵は今までどおり向こうへ
   - 伏せた体（12:46「伏せたときに埋もれてしまう時がある」）: 伏せた体は前後に長いので、頭（前 0.72m）と足（後ろ 0.78m）の線も壁・物に当てる。つかえたら体の線に沿って反対へずらす（前は真ん中の円柱だけで、壁ぎわで頭と目が壁に入っていた）
   - ボットの見つけ方（12:51「高所で一方的に撃っているときに…遠い距離から多数の敵が一瞬で見つけて集中砲火するのはおかしい」）: 遠いほど見つけるのが遅い（30m まで 1・100m 0.6・200m 0.3・その先 0.18）。撃っている相手が見つけやすいのは近い時だけ（60m で 2 倍 → 300m で 1 倍。前はどれだけ遠くても 2 倍）。撃っていても 150m より先は茂み・葉の隠れが効く。高い所（6m 以上上・60m より先）は 0.7 倍。もう 3 人以上が狙っている 120m より先の相手は、ほかの人は気づくのが半分の速さ。撃ち返すまでの間も遠いほど長い（200m で +0.5 秒）
+- 12-04 WAR BIT 0.1.97（分隊長の要請・建築）:
+  - 分隊長の要請（16:16「支援物資とか爆撃要請とかって本家ある？…建築（土嚢みたいなのとか）…取り入れたい」・16:22「大規模モードに実装しよう。チームデスマッチには確実にいらない。ドミネーションは乗り物ないから爆撃はいらないが他はゲームバランスみて任せる」）: 分隊長だけ、左上の「要請」ボタン（札は分隊ポイント）から円で選ぶ。本家は分隊ポイントで防御物と補給の箱（research の 99）、砲撃は BF V の増援を参考にした
+    - 土のう（100）: 目の前 1.6m に長さ 2.4m・高さ 1.0m・厚さ 0.6m（向きは 90° ごと）。土が詰まっていて小銃の弾を止め、体は通れない。近い爆発（RPG 2.2m・C4・戦車の砲弾・砲撃 3m）で崩れる
+    - HESCO（200）: 1.1m 四方・高さ 1.35m の土の箱。RPG では崩れず、戦車の砲弾・C4・砲撃を 3 回で崩れる
+    - 補給の投下（300）: 照準の先（250m まで）に色煙（緑）の目印、8 秒で大きい弾薬箱の倍の中身の箱が降りる（弾・包帯・投げ物・道具。2 分で消える）
+    - 煙幕（250）: 照準の先へ 5 秒で煙の弾 5 つ（半径 12m）
+    - 砲撃（900。コンクエストだけ・チームで 2 分に 1 回）: 照準の先に赤い色煙の目印、7 秒後から 1 秒ずつ 105mm の榴弾 8 発（半径 22m に散る）。落ちる前に空を切る音（敵にも聞こえる）
+    - モード: コンクエストは全部、ドミネーションは砲撃なし、チームデスマッチはなし。足りない・建てられない所（平らでない・物や人・車と重なる）は出来事の欄に理由
+    - ボットの分隊長も使う: 攻める敵の拠点（60〜250m）に敵が 3 人以上いて味方が近くにいない時は砲撃、分隊の 2 人以上の弾が少ない時は補給、自分の拠点を守る場所に着いた時は土のう（3 割は HESCO）
+    - 建てた物は次の試合で消える
+  - 近接の続き（21:11「bf6 や 4 みたいにテイクダウンのアクションを実装するか bf1 みたいに…迷う」）: 長い演出（2 人とも数秒止まる）は入れない（スマホで画面を奪われ、その間に撃たれる・大人数の流れが止まる）。BF1 から: テイクダウンの広さを武器ごとに（ナイフは後ろ 170°・マチェーテとトマホーク 145°・シャベル 130°・戦斧 113°。軽い物ほど広い）。この作品の物（BF1 以降の BF に返し技はない。BF4 の返し技は正面からのテイクダウンだけ。research の 102）: 正面から向かい合ってほぼ同時（0.18 秒以内）に振り合うと刃が当たって弾き合う（どちらも傷なし・少しよろめく・金属の音）。とどめは当てた所で 0.35 秒止めて押し込んでから戻す（カメラは奪わない）
+  - 出入り口（12:29「建物入口にオブジェクトが置いてあってドアと重なってたりする。見栄え悪いし入りにくい」）: 扉の外へ 1.6m・中へ 1.0m（扉の幅より左右 0.25m 広く）にかかる置き物をどける（家具・木箱・車はまるごと・岩・土のう・柵・植え込み・ドラム缶・木など）。大きい地図で扉 424 か所、家具 98・車 1 台・植え込み 1 つ・ドラム缶 1 つがどいた。本家の扉の扱いは資料で確かめられなかった（WAR BIT は開いたままの扉の板を描くだけで、出入り口はいつも通れる）
+  - 拳銃の照準（12:15「ハンドガンのサイトにドットが表示されないものがある。また、武器の視野角最小にしてもハンドガンなどではまだ小さくて見ずらい」）: 素の照準の拳銃はどれも 3 点の夜光の点（照星に 1 つ・照門に 2 つ。夜は薄く光る）。腰だめの拳銃を少し手前へ（見た目 15% ほど大きく）、武器の視野角は 38° まで下げられる
+  - 地図に置いてある土のうも土が詰まった物に（前は布の扱いで小銃の弾が抜けた。12-04 16:06「現実の物理に忠実に」）
+  - 土のうと HESCO の形（20:15「素材ごとのグラフィック、質感…細かく」）: 土のうは実物の積み方（袋 約 0.6×0.33m・1 段 0.17〜0.2m。壁にそわせる段と壁を横切る段を交互に、上の段ほど内側へ、継ぎ目は段ごとにずらす。画質「低」は 3 段）。HESCO は鉄線の網の籠（縦 3 本・横 5 本の線と角の芯）にベージュの袋、上は詰めた土と袋の縁の折り返し。建てた物も地図の物も同じ形
+  - 質感（21:26「ツヤツヤした素人の作った 3D モデル感…BattleBit みたいもっとマットな質感で戦場感」・21:27「根本的なグラフィックの作りはリアルに」）:
+    - 色の幅: 色は画面の色（sRGB）で決めてあり、そのまま光をかけると暗い物と明るい物の差が実物より小さく、淡いおもちゃの色になっていた。大規模戦では色を 1.45 乗して実物の反射率の幅へ広げ、中くらい（0.55）の明るさは変えない（制服・アスファルト・草は深く、白っぽい物は白く）。1.8 は人が黒くつぶれたので 1.45
+    - 使い込んだ面: 人の手で作った物（壁・車・木・布・銃。地面・草・葉・肌は除く）に、土ぼこり・雨だれのような大きなむら（約 1.4m）と細かいむら（約 0.3m）、塗った色を少し褪せさせ、白すぎる面を抑える。画質「低」は省く
+    - つや: 一人称の銃と腕のつやは金属だけ広く弱く（前は全部に強いつや）、ふちの明るさ 0.45 → 0.16。人のふちの明るさ 0.12 → 0.05。日の当たった明るい面はにじませない（光のにじみは火・閃光・太陽だけ）
+    - 地面の照り返し: 日の当たった土と草が返す温かい光を、横と下を向いた面へ（影の中が空の青だけにならない）
+    - 工場の構内: 打ちっぱなしのコンクリートの版（4m 角）ごとに色が少しずつ違い、版の継ぎ目は黒い目地（前は白いタイルの広場のようだった）。コンテナは実物の褪せた色（紫をやめた）
+    - 砲弾（戦車の榴弾・砲撃）が地面に落ちると、土を円すい形に 10m ほど吹き上げて崩れ落ちる
+  - キルログ・出来事の欄を右上の空いた帯へ（方位・得点の右、メニューの左。高さを決めて上から並べる）。前は大規模戦の投げ物・道具のボタンと名前に重なっていた
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -779,7 +802,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 243243
+@@@@ FILE src/app/game.js text 247121
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf } from '../engine/combat.js';
@@ -816,7 +839,7 @@ import { LINES } from '../audio/lines.js';
 import { vfovOf } from './settings.js';
 import { gfxOf, WAR_SKY, WAR_GRADE } from '../render/renderer.js';
 import { sunVisAt } from '../war/render.js';
-import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole, burnCar } from '../war/destruct.js';
+import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole, burnCar, addBuilt, removeBuilt } from '../war/destruct.js';
 import { los as warLos, camClear, heightAt, raycast as warRay } from '../war/world.js';
 // 目と壁の間（m）。近くを切る面（0.08m 先・画面の隅まで約 0.13m）が壁に入らないように
 const CAM_CLR = 0.16;
@@ -825,6 +848,7 @@ import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout }
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
+import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
 import { profOf } from '../ui/hudlayout.js';
@@ -1282,6 +1306,7 @@ export class Match {
         // 要請（11-27 16:51）: タップで円を開いて選ぶ（画面のまん中）・ずらすか長押しでその指で選ぶ（投げ物の円と同じ）
         case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._commMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
+        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._callMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
         // 席の一覧の札（本家の F1〜F8）: その席へ
@@ -1845,7 +1870,8 @@ export class Match {
           break;
         }
         // 近接武器が人に当たった（12-04 16:38）: 肉の音・血・当てた側の手応え（後ろからの一撃は重く）
-        case 'meleehit': if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
+        case 'meleehit': if (e.k === 'parry' && e.x != null) { au.sfx('impMetal', e.id === me || e.tgt === me ? null : [e.x, e.y, e.z], { vol: 1, rate: 1.3 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 1, 0, 6); if (e.id === me || e.tgt === me) { this.shake = Math.min(1, this.shake + 0.35); hud.feed('弾き合った', 'warn'); } break; }
+        if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
         if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
         case 'whiz': if (e.id === me) { this._heatUp(0.35); this.suppK = Math.min(1, this.suppK + e.k * 0.5); au.sfx('whiz', null, { vol: 0.4 + e.k * 0.5, rate: 0.9 + Math.random() * 0.2 }); } break;
         case 'kill': {
@@ -2066,6 +2092,22 @@ export class Match {
         // 止めてある車が燃え始めた・焼け終わった（12-04。war/destruct.js）
         case 'carfire': { const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && !c.st) { c.st = 1; c.t = S.t; } au.sfx('explosion', [e.x, e.y, e.z], { vol: 0.7, rate: 1.35 }); fx.flame(e.x, e.y, e.z, 1.4); fx.smoke(e.x, e.y + 0.8, e.z, 1.6, [0.15, 0.13, 0.12], 0.55, 6); break; }
         case 'carburnt': { let ks = e.ks || []; const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && c.st !== 2) ks = burnCar(this.w, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); break; }
+        // 分隊長の要請（war/callin.js）
+        case 'callin': {
+          const W = this.w, me2 = e.by === me, mate = e.team === p.team, nm2 = CALLIN[e.what] ? CALLIN[e.what].name : '';
+          if (e.k === 'no') { if (me2) hud.feed({ pts: '分隊ポイントが足りない', place: 'ここには建てられない（平らで空いた所）', aim: '照準の先が遠すぎる', cool: '砲撃は少し待つ', who: '分隊長だけ', mode: 'このモードでは使えない' }[e.why] || 'できない', 'warn'); break; }
+          if (e.k === 'build') { let ks = e.ks || []; if (W && (!W.boxes[e.spec.id] || W.boxes[e.spec.id].built !== e.spec.built)) ks = addBuilt(W, { ...e.spec }); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); au.sfx('boxDown', [e.spec.x0, e.spec.y1, e.spec.z0], { vol: 0.9, rate: 0.7 }); if (me2) hud.feed(`${nm2}を建てた`, 'ok'); break; }
+          if (e.k === 'gone') { let ks = e.ks || []; if (W && W.boxes[e.id] && W.boxes[e.id].alive) ks = removeBuilt(W, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); fx.debris(e.x, e.y, e.z, [0.55, 0.48, 0.36]); break; }
+          if (e.k === 'call') {
+            // 目印の色煙（味方には見える。敵にも見える＝本物の目印と同じ）・無線
+            fx.smoke(e.x, e.y + 0.4, e.z, 1.1, e.what === 'arty' ? [0.75, 0.25, 0.2] : e.what === 'supply' ? [0.3, 0.65, 0.3] : [0.75, 0.75, 0.75], 0.6, Math.max(6, e.delay + 4));
+            if (mate) { hud.feed(`${me2 ? '' : (S.byId[e.by] ? S.byId[e.by].name + ': ' : '')}${nm2}を要請（${e.delay} 秒後）`, 'ok'); au.ui('radio'); }
+            // 砲撃: 落ちる 1.2 秒前から空を切る音（敵にも聞こえる）
+            if (e.what === 'arty') { const n = CALLIN.arty.n; for (let i = 0; i < n; i++) setTimeout(() => { if (this.au) this.au.sfx('whiz', [e.x, e.y + 30, e.z], { vol: 1, rate: 0.45 }); }, Math.max(0, (e.delay - 1.2 + i * CALLIN.arty.every) * 1000)); }
+            break;
+          }
+          break;
+        }
         case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
         case 'ammoBox': if (e.k === 'gone' && e.broke) { fx.debris(e.x, e.y + 0.2, e.z, [0.3, 0.36, 0.2]); au.sfx('impMetal', [e.x, e.y + 0.2, e.z], { vol: 1, rate: 0.8 }); if (e.by === me) hud.feed('敵の弾薬箱を壊した', 'ok'); break; }
           if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
@@ -2879,7 +2921,7 @@ export class Match {
       giveup: S.war && S.m.mode !== 'range' && p.alive && p.down ? (this.time - (this._guT ?? -99) < 2.5 ? 2 : 1) : 0,
       rangeM: this._rangeM(),
       downInfo: S.war && S.m.mode !== 'range' && p.alive && p.down ? this._downInfo() : null,
-      optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), rl: this._rlProg(p),
+      optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), call: this._callBtn(), rl: this._rlProg(p),
       ctxLabel: c && !tooFar(c) ? (c.def.far ? '回り込む' : (OP_NAME[c.def.op] || c.def.op)) : '',
       cmdLabel: '命令', mmZoom: this.mmZoom,
       droneOK: S.pvp && S.m.kind !== 'tdm' && p.team === S.m.att && (S.m.phase === 'prep' ? !!p.staged : S.m.phase === 'action' && p.alive && !p.down) && ((p.dronesLeft ?? 2) > 0 || S.actors.some(d => d.isDrone && d.owner === p.id && d.alive)),
@@ -3119,6 +3161,22 @@ export class Match {
     this.hud.deploy(this._warDeployData());
   }
   // 集合地点のボタン: 分隊長（コンクエスト・ドミネーション）だけ。ポイントが足りない・待ち の間は薄く
+  // 分隊長の要請のボタン（war/callin.js）: 分隊長で、要請のあるモードの時だけ。札は分隊ポイント
+  _callBtn() {
+    const S = this.S, p = this.p, m = S.m;
+    if (!S.war || !m || p.sqIdx !== 0 || !p.alive || p.down || p.veh || !CALLIN_ORDER.some(k => callinOK(S, k))) return null;
+    return { lb: String((m.sqp || {})[p.team + ':' + p.squad] || 0) };
+  }
+  _callMenu(e) {
+    const S = this.S, p = this.p, m = S.m, pts = (m.sqp || {})[p.team + ':' + p.squad] || 0, cd = m.artyCd && m.artyCd[p.team] > S.t ? Math.ceil((m.artyCd[p.team] - S.t) * S.dt) : 0;
+    const items = CALLIN_ORDER.filter(k => callinOK(S, k)).map(k => ({
+      label: CALLIN[k].name, sub: k === 'arty' && cd ? cd + '秒' : CALLIN[k].cost + ' pt',
+      disabled: pts < CALLIN[k].cost || (k === 'arty' && cd > 0),
+      go: () => { this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
+    }));
+    this.app.input.openRadial('call', items, e.pid, e.x, e.y);
+    if (this.app.input.radial) this.app.input.radial.title = CALLIN.arty && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
+  }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;
     if (!S.war || !m || m.mode === 'range' || m.mode === 'tdm' || p.sqIdx !== 0 || !p.alive || p.down) return null;
@@ -8067,7 +8125,7 @@ function search(S, w, a, inp, dt, o, people) {
   return true;
 }
 
-@@@@ FILE src/engine/ammobox.js text 7376
+@@@@ FILE src/engine/ammobox.js text 7415
 // 弾薬箱（大規模戦）: 援護は大きい弾薬箱 ×2、突撃は小さい弾薬箱 ×1。手に持って引き金で足もとの前へ置く（拾えない）。
 // 味方（人）が近く（2m）に立っていると、0.8 秒ごとに弾倉を1本ずつ補給する（スマホ向けに、見て押すのではなく近くにいれば補給）。
 // 主の銃と拳銃はかわるがわる。包帯・投げ物・道具は 4 秒ごとに枠ごと1つ。
@@ -8127,7 +8185,7 @@ export function stepAmmo(S, ev, award) {
   const life = Math.round(AMMOBOX.life / S.dt), every = Math.max(1, Math.round(AMMOBOX.every / S.dt));
   for (let i = L.length - 1; i >= 0; i--) {
     const b = L[i];
-    if (b.left <= 0 || S.t - b.t > life) { L.splice(i, 1); if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id }); continue; }
+    if (b.left <= 0 || S.t - b.t > (b.life ? Math.round(b.life / S.dt) : life)) { L.splice(i, 1); if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id }); continue; }
     for (const a of S.actors) {
       // 人もボットも（ボットの弾も 11-27 から減る）
       // 乗り物に乗っている間は補給しない（12-04 03:47。本家は箱に近づいて、歩いている人が箱から取る）
@@ -8323,14 +8381,14 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 48450
+@@@@ FILE src/engine/combat.js text 49361
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
 import { MATS, M, BODY_PEN } from './data/materials.js';
 import { WEAPONS, AMMO } from './data/weapons.js';
 import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
-import { MELEE_W, MELEE_SLOT, BACKSTAB } from './data/melee.js';
+import { MELEE_W, MELEE_SLOT, BACKSTAB, PARRY } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
 import { ACT_POSE } from './data/acts.js';
@@ -8905,8 +8963,19 @@ function meleeHitWar(S, w, a, M, ev) {
     const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
     if (b.team === a.team && !S.rules.ff) { ev.push({ e: 'meleehit', id: a.id, k: 'friend', tgt: b.id, x, y, z, c: M.cut }); return; }
     if (b.spawnProt > 0) { ev.push({ e: 'meleehit', id: a.id, k: 'body', tgt: b.id, x, y, z, c: M.cut }); return; }
-    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1;
-    const take = (fx * vx + fz * vz) / l < BACKSTAB || b.st > 1.5 || !!b.down;
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1, face = (fx * vx + fz * vz) / l;
+    // 受け流し: 相手も近接武器で、こちらを向いて、ほぼ同時に振っている
+    const bm = b.melee && b.melee.k ? b.melee : null, am = a.melee;
+    if (bm && am && face > PARRY.face && !bm.parried && Math.abs((bm.t - MELEE_W[bm.k].hitAt) - (am.t - M.hitAt)) < PARRY.dt) {
+      bm.parried = am.parried = true; bm.hit = true;
+      a.stun = Math.max(a.stun, PARRY.stun); b.stun = Math.max(b.stun, PARRY.stun);
+      a.vx = (a.vx || 0) - best.dx * 1.5; a.vz = (a.vz || 0) - best.dz * 1.5; b.vx = (b.vx || 0) + best.dx * 1.5; b.vz = (b.vz || 0) + best.dz * 1.5;
+      ev.push({ e: 'meleehit', id: a.id, k: 'parry', tgt: b.id, x, y, z, c: M.cut });
+      return;
+    }
+    const take = face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
+    // とどめ: 振った手を 0.4 秒長く残す（刺したまま押す。カメラは奪わない）
+    if (take && am) { am.take = true; am.dur = Math.max(am.dur, am.t + 0.4); }
     const d = take ? Math.max(999, b.hp + 200) : M.dmg;
     b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
     b.vx = (b.vx || 0) + best.dx * 1.2; b.vz = (b.vz || 0) + best.dz * 1.2;
@@ -9253,7 +9322,7 @@ export const FLOORS = [
 // 人の体を通るときの貫通の消費（1回あたり）
 export const BODY_PEN = 220;
 
-@@@@ FILE src/engine/data/melee.js text 2787
+@@@@ FILE src/engine/data/melee.js text 3475
 // 近接武器（大規模戦。12-04 16:38「ナイフをはじめとした近接武器を実装したい…BF からとりたい」。research/WARBIT.md の 100）
 //  本家には専用の近接武器がない（大ハンマー・ツルハシだけ）ので BF の形: 近接のボタンを短く押すと持っている近接武器で 1 回振って元の銃へ戻る。
 //  長く押すと近接武器を構える（振らない）。構えている間は撃つボタンで振る。後ろからか、伏せた・倒れた敵へは一撃（テイクダウン）。
@@ -9261,16 +9330,20 @@ export const BODY_PEN = 220;
 //  arc: 振りの幅（左右へ少し外れても当たる。ラジアン）・spr: 構えている間の走る速さ・draw: 構えるまで・wall: 板や石膏の壁を叩いて穴を開ける強さ（大ハンマーを 1 として）・
 //  cut: 振り方（stab 突く・slash 横に払う・chop 振り下ろす・heavy 両手で大きく振り下ろす）・kg: 重さ・len: 長さ（見た目）
 export const MELEE_W = {
-  knife: { name: 'ナイフ', en: 'COMBAT KNIFE', hitAt: 0.12, dur: 0.45, reach: 1.55, dmg: 55, arc: 0.22, spr: 1.08, draw: 0.22, wall: 0, cut: 'stab', kg: 0.3, len: 0.3, desc: '速く、2 回で倒せる。持っている間は走るのが少し速い' },
-  machete: { name: 'マチェーテ', en: 'MACHETE', hitAt: 0.2, dur: 0.6, reach: 1.75, dmg: 70, arc: 0.3, spr: 1.04, draw: 0.3, wall: 0, cut: 'slash', kg: 0.6, len: 0.6, desc: '横に払う長い刃。少し遠くまで届く' },
-  tomahawk: { name: 'トマホーク', en: 'TOMAHAWK', hitAt: 0.2, dur: 0.62, reach: 1.65, dmg: 75, arc: 0.26, spr: 1.04, draw: 0.3, wall: 0.5, cut: 'chop', kg: 0.7, len: 0.45, desc: '振り下ろす小さな斧。板の壁も叩き破れる' },
-  shovel: { name: 'シャベル', en: 'ENTRENCHING TOOL', hitAt: 0.26, dur: 0.72, reach: 1.8, dmg: 80, arc: 0.3, spr: 1.0, draw: 0.35, wall: 0.5, cut: 'chop', kg: 1.1, len: 0.6, desc: '折りたたみの携帯シャベル。重く、刃の縁で叩く' },
-  axe: { name: '戦斧', en: 'BATTLE AXE', hitAt: 0.38, dur: 1.0, reach: 1.95, dmg: 110, arc: 0.34, spr: 0.96, draw: 0.5, wall: 1, cut: 'heavy', kg: 2.2, len: 0.9, desc: '両手で大きく振り下ろす。遅いが一撃で倒せる。壁も破れる' },
+  knife: { name: 'ナイフ', en: 'COMBAT KNIFE', take: -0.1, hitAt: 0.12, dur: 0.45, reach: 1.55, dmg: 55, arc: 0.22, spr: 1.08, draw: 0.22, wall: 0, cut: 'stab', kg: 0.3, len: 0.3, desc: '速く、2 回で倒せる。持っている間は走るのが少し速い' },
+  machete: { name: 'マチェーテ', en: 'MACHETE', take: -0.3, hitAt: 0.2, dur: 0.6, reach: 1.75, dmg: 70, arc: 0.3, spr: 1.04, draw: 0.3, wall: 0, cut: 'slash', kg: 0.6, len: 0.6, desc: '横に払う長い刃。少し遠くまで届く' },
+  tomahawk: { name: 'トマホーク', en: 'TOMAHAWK', take: -0.3, hitAt: 0.2, dur: 0.62, reach: 1.65, dmg: 75, arc: 0.26, spr: 1.04, draw: 0.3, wall: 0.5, cut: 'chop', kg: 0.7, len: 0.45, desc: '振り下ろす小さな斧。板の壁も叩き破れる' },
+  shovel: { name: 'シャベル', en: 'ENTRENCHING TOOL', take: -0.4, hitAt: 0.26, dur: 0.72, reach: 1.8, dmg: 80, arc: 0.3, spr: 1.0, draw: 0.35, wall: 0.5, cut: 'chop', kg: 1.1, len: 0.6, desc: '折りたたみの携帯シャベル。重く、刃の縁で叩く' },
+  axe: { name: '戦斧', en: 'BATTLE AXE', take: -0.55, hitAt: 0.38, dur: 1.0, reach: 1.95, dmg: 110, arc: 0.34, spr: 0.96, draw: 0.5, wall: 1, cut: 'heavy', kg: 2.2, len: 0.9, desc: '両手で大きく振り下ろす。遅いが一撃で倒せる。壁も破れる' },
 };
 export const MELEE_IDS = Object.keys(MELEE_W);
 export const MELEE_SLOT = 4; // 手に持つ物の番号（0 主・1 副・2 道具・3 特殊・4 近接）
-// 後ろから: 相手の向きと、相手から見た自分の向きの内積がこれより小さい（相手の後ろ 110° の中）
+// 後ろから（テイクダウン）: 相手の向きと、相手から見た自分の向きの内積が take より小さい。武器ごとに広さが違う（BF1 と同じく軽い物ほど広い。
+//  12-04 21:11）: ナイフ -0.1（後ろ 170°）・マチェーテとトマホーク -0.3（145°）・シャベル -0.4（130°）・戦斧 -0.55（113°）
 export const BACKSTAB = -0.35;
+// 受け流し（この作品の物。BF1 以降の BF に返し技はなく、BF4 の返し技は正面からのテイクダウンだけ。research/WARBIT.md の 101）:
+//  正面から向かい合って、ほぼ同時（0.18 秒以内）に振り合うと、刃が当たって弾き合う（どちらも傷なし・少しよろめく）
+export const PARRY = { dt: 0.18, face: 0.5, stun: 0.35 };
 
 @@@@ FILE src/engine/data/missions.js text 3002
 // 作戦の種類と難しさ（資料室の手順書と資料もここから作る）
@@ -9435,7 +9508,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.96';
+export const VERSION = '0.1.97';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -10515,7 +10588,7 @@ export function stepDrag(S, w, ev) {
   }
 }
 
-@@@@ FILE src/engine/engine.js text 11305
+@@@@ FILE src/engine/engine.js text 11498
 // エンジン: 状態（関数を含まないデータ）と1ステップの進め方。命令（入力）→ 出来事（イベント）。
 // 固定ステップ 1/60 秒（シミュレーションでは 1/30 も可）。乱数はシード付き。dump/load で丸ごと保存・復元。
 import { compileMap, CS, LH } from './world.js';
@@ -10536,6 +10609,7 @@ import { bakeLight, HS } from './light.js';
 import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
 import { restoreWorld, stepCars } from '../war/destruct.js';
+import { stepCallins } from '../war/callin.js';
 import { stepDrag } from './drag.js';
 import { stepVehicles, vehBlocks, seatOf, stepMount, stepCmg, vehById } from '../war/vehicles.js';
 
@@ -10666,6 +10740,8 @@ export function step(G, inputs = {}) {
   stepBullets(S, w, dt, ev);
   stepNades(S, w, dt, ev);
   stepBlasts(S, w, dt, ev);
+  // 分隊長の要請（war/callin.js）: 補給の箱・煙・砲弾
+  if (w.war && S.callins && S.callins.length) stepCallins(S, w, dt, ev);
   // 止めてある車が燃えている（war/destruct.js）: 火のそばの人は傷む
   if (w.war && w.cars) {
     stepCars(S, w, dt, ev);
@@ -15009,7 +15085,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 44900
+@@@@ FILE src/engine/modes/war.js text 45260
 // 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -15018,6 +15094,7 @@ export function placeActors(S, w, def) {
 // - TEAM DEATHMATCH: 乗り物なし。町の中。倒した数が先に 50（8対8）・100（16対16）か、10 分で多い方の勝ち
 // 共通: 拠点は範囲に立つと奪える（味方が多いほど速く 4 人分まで、同数なら止まる。敵の拠点はまず中立に戻す）。
 // 範囲の外に 10 秒いると死ぬ。倒されたら数秒で出撃し直す（人は出撃の画面で兵科と場所を選ぶ）
+import { callIn, aimPoint, CALLIN } from '../../war/callin.js';
 import { createActor, makeInventory, makeArmor } from '../actor.js';
 import { killActor, eyeOf } from '../combat.js';
 import { los as warLos } from '../../war/world.js';
@@ -15499,6 +15576,8 @@ export default {
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
+    // 分隊長の要請（war/callin.js）: 照準の先はホストが目から決める
+    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; callIn(S, w, a, ac.k, T, ev); return true; }
     // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }
@@ -16281,7 +16360,7 @@ function pushLeaves(S, w, a, vx, vz, dt) {
   }
 }
 
-@@@@ FILE src/engine/nades.js text 24699
+@@@@ FILE src/engine/nades.js text 24902
 // 投げ物と爆発: 閃光・スティンガー・CSガス・罠（破片）・C2・壁用の爆破薬。ガスの雲。
 import { raycast, los, CS, LH, levelOfY, NB } from './world.js';
 import { hrand } from './rng.js';
@@ -16296,6 +16375,7 @@ import { blastAmmo } from './ammobox.js';
 const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
+import { blastBuilt } from '../war/callin.js';
 import { blastMines, MINE, TRIG } from './mines.js';
 import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
@@ -16614,6 +16694,8 @@ export function stepBlasts(S, w, dt, ev) {
     if (w.war) blastCyls(w, b.x, b.y, b.z, b.kind, ev);
     // 大規模戦: 止めてある車（燃え、焼けた車になる）
     if (w.war) blastCars(S, w, b.x, b.y, b.z, b.kind, b.by ?? -1, ev);
+    // 大規模戦: 建てた土のう・HESCO（war/callin.js）
+    if (w.war && S.built && S.built.length) blastBuilt(S, w, b.x, b.y, b.z, b.kind, ev);
     // 壁（石膏・木）を壊す
     if (!w.war && (b.kind === 'c2' || b.kind === 'frame' || b.kind === 'frag')) {
       const R = b.kind === 'frame' ? 1.4 : b.kind === 'c2' ? 0.9 : 0.6;
@@ -20908,7 +20990,7 @@ export class WarFallen {
   }
 }
 
-@@@@ FILE src/render/fx.js text 22565
+@@@@ FILE src/render/fx.js text 23078
 // 効果: 着弾の粉じん・火花・木くず・ガラス・血、曳光弾、銃口の炎、薬莢、煙とガス、爆発、弾痕と血の跡
 import { groundAt } from '../engine/world.js';
 import { M } from '../engine/data/materials.js';
@@ -21031,6 +21113,8 @@ export class FX {
       for (let i = 0; i < 6; i++) this.add({ x: x + this.rs(0.8), y: y + 0.6 + this.rnd(), z: z + this.rs(0.8), vx: this.rs(2), vy: 2 + this.rnd() * 3, vz: this.rs(2), life: 0.45, s0: 1.0, s1: 1.8, c: [8, 3, 0.7, 0.9], add: true, sh: SH.soft, drag: 3 });
       for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, v = 7 + this.rnd() * 3; this.add({ x, y: y + 0.25, z, vx: Math.cos(a) * v, vy: 0.3 + this.rnd() * 0.4, vz: Math.sin(a) * v, life: 1.4 + this.rnd() * 0.6, s0: 0.6, s1: 2.6, c: [0.5, 0.45, 0.38, 0.5], sh: SH.soft, lit: true, drag: 2.2 }); }
       for (let i = 0; i < 26; i++) this.add({ x, y: y + 0.2, z, vx: this.rs(7), vy: 4 + this.rnd() * 9, vz: this.rs(7), life: 1.6 + this.rnd() * 0.8, s0: 0.06 + this.rnd() * 0.08, s1: 0.05, c: [0.22, 0.19, 0.15, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+      // 土の噴き上げ（地面に落ちた砲弾は土を円すい形に高く吹き上げ、10m ほど上がって崩れ落ちる）
+      for (let i = 0; i < 12; i++) { const a = this.rnd() * Math.PI * 2, s = 0.6 + this.rnd() * 1.6; this.add({ x: x + Math.cos(a) * 0.4, y: y + 0.4, z: z + Math.sin(a) * 0.4, vx: Math.cos(a) * s, vy: 10 + this.rnd() * 7, vz: Math.sin(a) * s, life: 2.2 + this.rnd() * 0.6, s0: 0.9 * R, s1: 2.2 * R, c: [0.3, 0.25, 0.19, 0.85], sh: SH.soft, lit: true, g: 7, drag: 0.6 }); }
       for (let i = 0; i < 14; i++) this.smoke(x + this.rs(1.6), y + 0.5 + this.rnd() * 3.5, z + this.rs(1.6), 2.2 + this.rnd() * 1.2, [0.2, 0.19, 0.18], 0.62, 7 + this.rnd() * 4);
       for (let i = 0; i < 6; i++) this.smoke(x + this.rs(1), y + 3 + this.rnd() * 3, z + this.rs(1), 2.6, [0.28, 0.26, 0.24], 0.45, 10 + this.rnd() * 4);
       this.flashes.push({ x, y: y + 0.6, z, r: 24 * R, col: [46, 24, 8], t: 0.2 });
@@ -21350,7 +21434,7 @@ void main(){
 }`;
 export function drawFS(gl) { gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 
-@@@@ FILE src/render/guns.js text 90119
+@@@@ FILE src/render/guns.js text 90896
 // 銃の見た目（ローポリの実銃）。ローカル: X=左、Y=上、Z=前（銃口）。原点は引き金の上の銃身の軸。
 // 部品: 本体・弾倉（リロードで動く）・前の握り（ポンプ）。照準の高さと目の位置（ADS）、手の位置、銃口の位置も返す。
 import { MeshBuilder, hex, mulc, cross, nrm } from './build.js';
@@ -21418,12 +21502,21 @@ function peep(B, y, z, col = K.blk, base) {
   if (base != null) bx(B, -0.006, base, z - d, 0.006, y - h, z + d, col);
 }
 // 照門（切り欠き）: 2本の柱のすき間から見る（拳銃など）
+// 拳銃の夜光の点（12-04 12:15「ハンドガンのサイトにドットが表示されないものがある」）: 照星に 1 つ・照門に 2 つ（3 点の照準。
+//  夜は薄く光るトリチウムの点。拳銃の素の照準のときだけ。PDOT）
+let PDOT = false;
+const DOTC = [0.86, 0.95, 0.82];
+function dot(B, x, y, z) { B.emit = 1.25; B.box(x - 0.0013, y - 0.0013, z - 0.0006, x + 0.0013, y + 0.0013, z, LAYER.plain, DOTC); B.emit = 0; }
 function notch(B, y, z, col = K.blk, base) {
   const g = 0.0032, w = 0.0085, d = 0.005;
   bx(B, g, base ?? y - 0.007, z - d, w, y + 0.0015, z + d, col); bx(B, -g, base ?? y - 0.007, z - d, -w, y + 0.0015, z + d, col);
+  if (PDOT) { dot(B, (g + w) / 2, y - 0.0025, z - d); dot(B, -(g + w) / 2, y - 0.0025, z - d); }
 }
 // 照星（細い柱）: 先が照準の線
-function post(B, y, z, col = K.blk, base) { bx(B, -0.0016, base ?? y - 0.014, z - 0.003, 0.0016, y + 0.0004, z + 0.003, col); }
+function post(B, y, z, col = K.blk, base) {
+  bx(B, -0.0016, base ?? y - 0.014, z - 0.003, 0.0016, y + 0.0004, z + 0.003, col);
+  if (PDOT) { bx(B, -0.0021, y - 0.0045, z - 0.0032, 0.0021, y - 0.0005, z - 0.0026, col); dot(B, 0, y - 0.0025, z - 0.0032); }
+}
 
 // 曲がった弾倉（上 z0..z1、y0 から下へ、段ごとに前へ）
 function curvedMag(B, z0, z1, y0, len, curve, hx, col, segs = 3) {
@@ -22565,8 +22658,9 @@ export function gunModel(wid, att = {}) {
   const fc = FINC[att.finish] || null;
   if (fc) { K.blk = fc[0]; K.dg = fc[1]; K.fde = fc[1]; FINACT = fc; }
   OPTIC = !!att.sight && !['iron', 'rmr', 'sro'].includes(att.sight);
+  PDOT = W.cat === 'pistol' && (!att.sight || att.sight === 'iron');
   try { fn(B, P, { mdl: W.mdl || {}, fde: W.mdl && W.mdl.fde, stock: att.stock || 'std' }); }
-  finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; }
+  finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; PDOT = false; }
   if ((att.sight === 'rmr' || att.sight === 'sro') && P.pistol) addPistolDot(B, P, att.sight);
   else if (att.sight && att.sight !== 'iron' && att.sight !== 'rmr' && att.sight !== 'sro' && (P.railZ || P.pistol === undefined)) {
     // ブースター（11-27 16:22）: ドット・ホロを前へずらし、後ろに拡大鏡（横へ倒せる別の部品）
@@ -25116,7 +25210,7 @@ function car(B, G, col, van) {
   }
 }
 
-@@@@ FILE src/render/renderer.js text 60449
+@@@@ FILE src/render/renderer.js text 60935
 // 描画の司令塔: 太陽の影 → 本描画(HDR: 空・世界・扉・人・銃・粒子・ガラス) → 一人称 → 光のにじみ → 仕上げ（トーンマップ・暗視・閃光） → FXAA
 import { createGL, tex2D, fbo, depthTex } from './gl.js';
 import { m4, m4mul, m4persp, m4lookAt, m4invert, frustumPlanes, aabbVisible } from './math.js';
@@ -25134,6 +25228,8 @@ export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun
 // 11-19 23:27: 空が白っぽく霞んでいる → 地平線の白い帯を細く、空と遠くのもやを青く薄く（色はこの作品で決めた値）
 // 大規模戦の色の調整（11-19。BattleBit の落ち着いた色。research/WARBIT.md の 17）: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
 //  白っぽく持ち上げるのはやめ（12:28: フェード感と白っぽさで見えにくい）、コントラストは少し締めて見やすく
+// 大規模戦の下地の色の幅（シェーダーの uAlb。1 で元のまま）
+export const WAR_ALB = 1.45;
 export const WAR_GRADE = { contrast: 1.05, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.2, gain: [1.0, 1.0, 0.98], sat: 0.88 };
 
 // 画質: まとめて選ぶ（低・中・高）か、細かく選ぶ（カスタム）
@@ -25604,6 +25700,8 @@ export class Renderer {
     if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, sky.sky);
     if (u.uAmbMin) gl.uniform1f(u.uAmbMin, opts.ambMin || 0);
     if (u.uWar) gl.uniform1f(u.uWar, this.war ? 1 : 0);
+    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 ? 1 : 0);
+    if (u.uAlb) { const g = this.war ? (this.albG ?? WAR_ALB) : 1; gl.uniform2f(u.uAlb, g, Math.pow(0.55, 1 - g)); }
     if (u.uOuter) gl.uniform1f(u.uOuter, this.war ? 1 : 0);
     if (u.uFogFar) gl.uniform1f(u.uFogFar, this.war ? this.viewDist : 0);
     if (u.uGrassD) gl.uniform1f(u.uGrassD, this.war ? this.grassD || 1 : 1);
@@ -26029,7 +26127,7 @@ export class Renderer {
         gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h);
         gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, src);
         gl.uniform2f(P.down.u.uTexel, 0.5 / sw, 0.5 / sh);
-        gl.uniform1f(P.down.u.uThresh, i === 0 ? (p.nvg ? 0.15 : 1.1) : 0);
+        gl.uniform1f(P.down.u.uThresh, i === 0 ? (p.nvg ? 0.15 : this.war ? 1.7 : 1.1) : 0); // 大規模戦: 日の当たった明るい面はにじませない（つやのある見た目になる。12-04 21:26）。火・閃光・太陽だけ
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         src = b.t; sw = b.w; sh = b.h;
       }
@@ -26125,7 +26223,7 @@ function wireMesh() {
   return B;
 }
 
-@@@@ FILE src/render/shaders.js text 30406
+@@@@ FILE src/render/shaders.js text 33142
 // シェーダー。照らし方は全部同じ関数（光の格子＋太陽の影＋動く光＋もや）で、壁・人・銃・扉が同じ明るさになる。
 export const MAX_DL = 8;
 
@@ -26281,8 +26379,11 @@ vec3 shade(vec3 p, vec3 n, vec3 alb, float room, float ao, out float outdoor){
       // 建物の中: 天井（下向きの面）は暗め。窓から入って床・壁に返った日の光を少し足す（BattleBit の屋内のように、暗すぎず形が読める明るさ）
       g1 *= mix(1.0, 1.0 - 0.3 * max(-n.y, 0.0), inr);
       vec3 bounce = uSunCol * (0.085 + 0.03 * n.y) * inr;
+      // 地面の照り返し（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 日の当たった地面（土と草）が返す、温かい色の弱い光。
+      //  横の面（壁の下の方・人の脚・車の側面）と下を向いた面（ひさし・車の下）に。空の青だけだった影の中が、実際の屋外のように少し温かくなる
+      vec3 gb = uSunCol * vec3(0.105, 0.098, 0.074) * (0.55 * (1.0 - abs(n.y)) + 1.0 * max(-n.y, 0.0)) * (1.0 - inr);
       // 影は BattleBit のように濃く（空の光を 0.84 倍。research の 20）
-      return alb * ((g1 * 0.84 + uAmbMin + bounce) * ao +uSunCol * max(nds0, 0.0) * 0.92 * sv + dynLights(p, n, 0.0));
+      return alb * ((g1 * 0.84 + gb + uAmbMin + bounce) * ao +uSunCol * max(nds0, 0.0) * 0.92 * sv + dynLights(p, n, 0.0));
     }
     return alb * ((g0 + uAmbMin) * ao + uSunCol * max(dot(n, uSunDir), 0.0) * 0.92);
   }
@@ -26323,7 +26424,7 @@ void main(){
 }`;
 
 export const WORLD_FS = `
-uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack;
+uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack; uniform float uGrime; uniform vec2 uAlb;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO; flat in float vRoom; flat in float vEmit;
 layout(location=0) out vec4 oCol;
 void main(){
@@ -26338,9 +26439,27 @@ void main(){
   vec4 tx = texture(uTex, vec3(vUV, vLayer));
   // 抜きのある板（葉・針葉・草の株）: 透明の所は描かない
   if (tx.a < 0.5) discard;
-  vec3 alb = tx.rgb * vCol * uTint;
+  // 下地の色の幅（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 色は画面の色（sRGB）で決めてあり、そのまま光をかけると
+  //  暗い物と明るい物の差が実物より小さく、全体が淡いおもちゃのような色になる。大規模戦では色を uAlb.x 乗して実物の反射率の幅へ広げ、
+  //  中くらいの明るさ（0.55）はそのままになるよう uAlb.y 倍する（明るさの平均は変えずに、黒っぽい物は黒く・白っぽい物は白く）
+  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 alb = tx.rgb * vc * uTint;
   // 大規模戦の地面: 大きな模様を重ねて、くり返しを目立たせない
   if (uWar > 0.5 && abs(vLayer - 8.0) < 0.5) alb *= 0.72 + 0.4 * texture(uTex, vec3(vUV * 0.11 + 0.37, 9.0)).r;
+#ifndef GLASS
+  // 使い込んだつやのない面（12-04 21:26「ツヤツヤした素人の作った 3D モデル感…もっとマットな質感で戦場感」）: 人の手で作った物の面
+  //  （壁・車・木・布・銃など。地面・草・葉・肌は除く）に、土ぼこり・雨だれ・手あかのような大きなむら（約 1.4m）と細かいむら
+  //  （約 0.3m）を重ね、塗った色を少し褪せさせ、白すぎる面（実物の反射率より明るい下地）を抑える。座標は面の UV（動く物でもずれない）。
+  //  画質「低」は省く（uGrime 0）
+  if (uGrime > 0.0 && vEmit > -0.5 && vLayer < 22.5 && abs(vLayer - 8.0) > 0.5 && abs(vLayer - 9.0) > 0.5 && abs(vLayer - 14.0) > 0.5 && abs(vLayer - 21.0) > 0.5) {
+    float g1 = texture(uTex, vec3(vUV * 0.37 + 0.13, 9.0)).r, g2 = texture(uTex, vec3(vUV * 1.7 + 0.71, 1.0)).r;
+    float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
+    alb *= mix(1.0, gm, 0.42 * uGrime);
+    float l = dot(alb, vec3(0.2126, 0.7152, 0.0722));
+    alb = mix(vec3(l), alb, 1.0 - 0.16 * uGrime);
+    alb *= 1.0 - 0.2 * uGrime * smoothstep(0.42, 0.9, l);
+  }
+#endif
   float yl = vPos.y - floor((vPos.y + 0.05) / uMapD.w) * uMapD.w;
   // 巾木（塗装の内壁の足元）と回り縁（天井ぎわの細い帯）
   // （大規模戦の建物では描かない: 高さが世界の 3m ごとに固定で、外の壁に白い帯が出ていた）
@@ -26406,9 +26525,11 @@ void main(){
     vec3 kf = normalize(vec3(-0.8, 0.3, -0.2));
     float ndl = max(dot(n, kd), 0.0), ndf = max(dot(n, kf), 0.0);
     vec3 h = normalize(kd + v);
-    float sp = pow(max(dot(n, h), 0.0), 36.0);
+    // つやは金属（削り出しの角・ボルト）にだけ、広く弱く。樹脂・塗装・布・肌はつやなし（12-04 21:26 マットに）。ふちの明るさも弱く
+    float isMetal = 1.0 - step(0.5, abs(vLayer - 10.0));
+    float sp = pow(max(dot(n, h), 0.0), 18.0) * (0.012 + 0.045 * isMetal);
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
-    col += (alb * (0.5 * ndl + 0.16 * ndf + 0.2) + vec3(0.11 * sp) + alb * rim * 0.45) * E * uVM;
+    col += (alb * (0.5 * ndl + 0.16 * ndf + 0.2) + vec3(sp) + alb * rim * 0.16) * E * uVM;
   }
   oCol = vec4(fog(col, vPos, outdoor), 1.0);
 #endif
@@ -26428,18 +26549,19 @@ void main(){
   gl_Position = uVP * wp;
 }`;
 export const SKIN_FS = `
-uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash;
+uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash; uniform vec2 uAlb;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO;
 layout(location=0) out vec4 oCol;
 void main(){
   vec3 n = normalize(vNrm);
-  vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vCol;
+  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vc;
   float outdoor;
   vec3 col = shade(vPos, n, alb, uRoom, vAO, outdoor);
   // ふちの明るさ（ローポリでも形が分かるように、弱いリムライト）
   vec3 v = normalize(uCam - vPos);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  col += alb * rim * 0.12 * (0.3 + outdoor) + uFlash * alb;
+  col += alb * rim * 0.05 * (0.3 + outdoor) + uFlash * alb;
   oCol = vec4(fog(col, vPos, outdoor), 1.0);
 }`;
 
@@ -27324,7 +27446,7 @@ export class WarVehicles {
   }
 }
 
-@@@@ FILE src/render/viewmodel.js text 59544
+@@@@ FILE src/render/viewmodel.js text 59936
 // 一人称の腕と銃: 腰だめ↔ADS（照準の線を目に合わせる）、揺れ（向きの慣性・歩き・呼吸）、撃った跳ね、リロード・ポンプ・持ち替え・ローレディ・ダッシュ・投げ物
 import { MeshBuilder, hex, mulc } from './build.js';
 import { LAYER } from './textures.js';
@@ -27560,7 +27682,7 @@ export class ViewModel {
     // 位置（カメラ空間: x右 y上 z前）と回転
     // 腰だめ: 画面の右下に収まり、銃口が画面の中央の少し下へ向く（スマホの小さい画面で大きすぎないよう、少し遠く・低く）
     // RPG-7 は右の肩に載せる（筒は照準の線の右下。腰だめでも筒の先と弾頭が画面の右に見える）
-    const hip = P.heavy ? [0.05, -0.25, 0.5] : L3 === 'wand' ? [0.09, -0.2, 0.4] : P.rocket ? [0.1, -0.07, 0.22] : pistol ? [0.105, -0.112, 0.4] : [0.128, -0.128, 0.36];
+    const hip = P.heavy ? [0.05, -0.25, 0.5] : L3 === 'wand' ? [0.09, -0.2, 0.4] : P.rocket ? [0.1, -0.07, 0.22] : pistol ? [0.1, -0.106, 0.345] : [0.128, -0.128, 0.36];
     // 照準の窓が画面に対して大きすぎないよう、目を少し後ろに（スマホの小さい画面向け）
     const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? 0.03 : 0.09) : 0.04)];
     // スコープの中の像: 後ろのレンズ（半径 rr）が画面の縦の半分の PIP_LENS になる距離まで目を寄せる
@@ -27767,6 +27889,8 @@ export class ViewModel {
           heavy: [[0, rest], [h * 0.7, [[0.25, 0.08, 0.12], [0.3, 0.6, -0.72]]], [h, [[0.03, -0.18, 0.52], [-0.05, -0.3, 1]]], [h + 0.15, [[0.0, -0.32, 0.42], [0, -0.85, 0.45]]], [D, rest]],
         };
         let KF = KS[M.cut] || KS.chop;
+        // とどめ（後ろから）: 当てた所で 0.35 秒止めて押し込み、それから戻す
+        if (m && m.take) { const hk = KF.findIndex(k => k[0] === h); if (hk >= 0) { const P0 = KF[hk][1]; const push = [[P0[0][0], P0[0][1] - 0.02, P0[0][2] + 0.05], P0[1]]; KF = KF.slice(0, hk + 1).concat([[h + 0.35, push]]).concat(KF.slice(hk + 1).map(k => [k[0] + 0.4, k[1]])); } }
         if (m && m.quick) { KF = [[0, low]].concat(KF.slice(1, -1)).concat([[D, low], [m.dur, low]]); }
         let pos = KF[0][1][0], dir = KF[0][1][1];
         if (t < 0) { pos = rest[0]; dir = rest[1]; }
@@ -28613,7 +28737,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 92006
+@@@@ FILE src/ui/hud.js text 92273
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -29200,6 +29324,7 @@ export class Hud {
           if (this.cache.seatsT !== sk) { this.cache.seatsT = sk; this.seatsEl.innerHTML = seatMapHTML(V); }
         }
       }
+      if (this.btn.call) { const ck = (v.call ? 1 : 0) + '|' + (v.call ? v.call.lb : ''); if (this.cache.call !== ck) { this.cache.call = ck; this.btn.call.classList.toggle('na', !v.call); this.btn.call.querySelector('.lb').textContent = v.call ? v.call.lb : ''; } }
       if (this.btn.rally) { const rk = (v.rally ? 1 : 0) + '|' + (v.rally && v.rally.ok ? 1 : 0) + '|' + (v.rally ? v.rally.lb : ''); if (this.cache.rally !== rk) { this.cache.rally = rk; this.btn.rally.classList.toggle('na', !v.rally); this.btn.rally.classList.toggle('dis', !!v.rally && !v.rally.ok); this.btn.rally.querySelector('.lb').textContent = v.rally ? v.rally.lb : ''; } }
       // 乗り越えのボタンは文字を出さない（11-12 の要望）。大規模戦は越える物がなくても跳ぶ。
       //  ジャンプを分けた時（11-26）: 乗り越えのボタンは乗り越えの絵で、越える物がない間は薄く
@@ -29755,7 +29880,7 @@ export function buildPlan(w, def, s = 4) {
   return { levels, s };
 }
 
-@@@@ FILE src/ui/hudlayout.js text 24468
+@@@@ FILE src/ui/hudlayout.js text 25195
 // HUD のボタンの既定の配置（CODモバイル／PUBGモバイルを参考）。基準は 844×390 の横画面。
 // ax: 'l'|'r'|'c'（左右の基準）、ay: 't'|'b'|'c'。x, y は基準からの距離（中心まで）、s は直径、o は濃さ。
 // 設定の hud[id] = { x, y, s, o, hide } で上書きする（HUD の編集）。
@@ -29790,6 +29915,8 @@ export const BTN = {
   // 要請（11-27 16:51）: タップ・ずらす・長押しで円を開き、弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとうを選ぶ
   comm: { name: '要請（弾薬・衛生兵など。円で選ぶ）', ax: 'l', ay: 't', x: 170, y: 90, s: 40, icon: 'comm', warOnly: true },
   rally: { name: 'ビーコンを置く（分隊長・分隊ポイント 200）', ax: 'l', ay: 't', x: 218, y: 40, s: 40, icon: 'rally', warOnly: true },
+  // 分隊長の要請（12-04 16:22）: 土のう・HESCO・補給の投下・煙幕・砲撃（分隊ポイント。war/callin.js）
+  call: { name: '要請（分隊長・分隊ポイント）', ax: 'l', ay: 't', x: 266, y: 40, s: 40, icon: 'call', warOnly: true },
   // 乗り物（12-04）: 近くに乗れる車がある間「乗る」、乗っている間「降りる」と「席」（空いた次の席へ）
   veh: { name: '乗る・降りる（近くに味方の車がある間）', ax: 'r', ay: 'b', x: 300, y: 200, s: 52, icon: 'veh', warOnly: true },
   // 見え方（車の外から・自分の目）。運転・車の中の席の間
@@ -29817,7 +29944,8 @@ export const INFO = {
   squad: { name: '隊員', ax: 'l', ay: 't', x: 206, y: 58, s: 124, w: 124 },
   compass: { name: '方位', ax: 'c', ay: 't', x: 0, y: 16, s: 22, w: 260 },
   obj: { name: '目的', ax: 'c', ay: 't', x: 0, y: 46, s: 30, w: 300 },
-  feed: { name: 'キルログ・出来事', ax: 'r', ay: 't', x: 128, y: 150, s: 80, w: 240 },
+  // 12-04: 右上の空いた帯（方位・得点の右、メニューの左）。前の場所（右 128・上 150）は大規模戦の投げ物・道具のボタンと名前に重なっていた
+  feed: { name: 'キルログ・出来事', ax: 'r', ay: 't', x: 166, y: 36, s: 64, w: 228 },
   vitals: { name: '体力', ax: 'c', ay: 'b', x: -230, y: 22, s: 30, w: 150 },
   ammo: { name: '弾', ax: 'c', ay: 'b', x: 210, y: 26, s: 38, w: 110 },
   subs: { name: '字幕', ax: 'c', ay: 'b', x: 0, y: 78, s: 30, w: 340 },
@@ -29923,6 +30051,7 @@ export const ICONS = {
   arU: '<path d="M4.5 15.5L12 7l7.5 8.5z" fill="currentColor"/>',
   arD: '<path d="M4.5 8.5L12 17l7.5-8.5z" fill="currentColor"/>',
   seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  call: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね
@@ -31261,7 +31390,7 @@ export class Screens {
       gc('shells', '薬莢', '飛び出す薬莢', [[true, '表示'], [false, '非表示']]);
       row('描画距離', '大規模戦。遠いほど重い（自動は描画の細かさで決める）', 'viewDistSel'); ch('viewDistSel', [['auto', '自動'], ['near', '近い'], ['mid', '標準'], ['far', '遠い'], ['max', '最大']]);
       row('視野角', '横の角度（16:9の画面で）。横長の画面ではもっと広く見える', 'hfov'); sl('hfov', 70, 110, 1, (v) => v + '°');
-      row('武器の視野角', '手と銃の見え方。小さいほど大きく見える', 'vmFov'); sl('vmFov', 45, 70, 1, (v) => v + '°');
+      row('武器の視野角', '手と銃の見え方。小さいほど大きく見える', 'vmFov'); sl('vmFov', 38, 70, 1, (v) => v + '°');
       row('自分の体', '一人称で下を見ると胸と足が見える。運転中はハンドルを握る手も', 'fpBody'); ch('fpBody', [[true, '表示'], [false, '非表示']]);
       row('明るさ', '', 'bright'); sl('bright', 0.6, 1.6, 0.05, pct);
       row('色の鮮やかさ', '', 'sat'); sl('sat', 0.6, 1.5, 0.02, pct);
@@ -31407,7 +31536,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 94697
+@@@@ FILE src/ui/style.css text 94918
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
@@ -31723,8 +31852,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-obj .sc b.t0 { color: var(--ally); } .hud-obj .sc b.t1 { color: var(--enemy); }
 .hud-obj .sc span { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .hud-obj .sc span small { font-size: 11px; color: #cfd6dc; font-weight: 600; font-family: var(--f-body); white-space: nowrap; }
-.hud-feed { position: absolute; width: 240px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.hud-feed .fi { font-size: 11px; font-family: var(--f-body); background: rgba(8,12,18,.55); padding: 2px 8px; border-radius: 3px; max-width: min(300px, 44vw); overflow-wrap: anywhere; transition: opacity .5s; }
+/* 高さを決めて上から並べる（数が増えても中心で上下へ広がらず、決めた帯の中に収まる。古い物は下で切れる） */
+.hud-feed { position: absolute; width: 228px; height: 64px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 2px; }
+.hud-feed .fi { font-size: 11px; font-family: var(--f-body); background: rgba(8,12,18,.55); padding: 2px 8px; border-radius: 3px; max-width: 100%; overflow-wrap: anywhere; transition: opacity .5s; flex: none; }
 .hud-feed .fi.old { opacity: 0; }
 .hud-feed .fi.mine { border-left: 2px solid var(--accent); } .hud-feed .fi.ok { color: #b9f0c9; } .hud-feed .fi.warn { color: #ffd59a; }
 .hud-feed .fi b.ally { color: var(--ally); } .hud-feed .fi b.enemy { color: var(--enemy); } .hud-feed .fi i { font-style: normal; color: #cfd6dc; font-size: .9em; margin: 0 4px; }
@@ -32455,7 +32585,7 @@ export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
 
-@@@@ FILE src/war/ai.js text 91257
+@@@@ FILE src/war/ai.js text 93359
 // 大規模戦のボット（2: 11-13 の作り直し。research/WARBIT.md の 15）
 // 分隊: 目標の拠点へ、2人組ごとに少しずつ違う道で進む（ときどき横へ回り込む道）。仲間と 3m より近づかない。
 // 撃ち合い: 見えた敵へ、近くの遮蔽物の後ろへ移りながら撃つ。遮蔽物の後ろでは「のぞいて撃つ・隠れる」をくり返す
@@ -32470,6 +32600,7 @@ export async function copyText(text) {
 import { baseInput, pushAct, steerToward, turnToward, trigger, SKILL, angDiff, yawTo } from '../engine/ai/common.js';
 import { eyeAI } from '../engine/combat.js';
 import { curW, curWeapon, ammoCount } from '../engine/actor.js';
+import { CALLIN, callinOK } from './callin.js';
 import { los as wLos, heightAt, ceilAt, groundAt, pushOut } from './world.js';
 import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
@@ -32687,6 +32818,27 @@ export function warThink(S, w, dt) {
   return out;
 }
 
+// ボットの分隊長の要請（12-04 16:22）: 分隊ポイントがたまっていれば
+//  砲撃: 攻める敵の拠点（60〜250m）に敵が 3 人以上いて、味方が 30m 以内にいない / 土のう: 自分の拠点を守っていて、まだ建てていない /
+//  補給の投下: 分隊の 2 人以上の弾が 3 割より少ない（90 秒に 1 回）
+function leaderCalls(S, w, a, inp, ctx) {
+  const m = S.m, ai = a.ai, P = (m.sqp || {})[a.team + ':' + a.squad] || 0, foes = ctx.live[1 - a.team], mates = ctx.live[a.team];
+  if (P < 100 || ai.tgt != null) return;
+  const g = goalOf(S, a);
+  if (callinOK(S, 'arty') && P >= CALLIN.arty.cost && !((m.artyCd || [0, 0])[a.team] > S.t) && g && g.owner === 1 - a.team) {
+    const dG = Math.hypot(g.x - a.x, g.z - a.z);
+    const nE = foes.filter(b => Math.hypot(b.x - g.x, b.z - g.z) < 25).length, nF = mates.some(b => Math.hypot(b.x - g.x, b.z - g.z) < 30);
+    if (dG > 60 && dG < 250 && nE >= 3 && !nF) { pushAct(inp, { a: 'callin', k: 'arty', tgt: [g.x, g.y || 0, g.z] }); return; }
+  }
+  if (callinOK(S, 'supply') && P >= 600 && S.t > (ai.supT || 0)) {
+    const low = mates.filter(b => b.squad === a.squad && Math.hypot(b.x - a.x, b.z - a.z) < 40 && (() => { const wi = curWeapon(b); if (!wi) return false; const [inMag, res] = ammoCount(wi); const cap = wi.cap || (curW(b) || {}).mag || 30; return inMag + res < cap * 3 * 0.3; })()).length;
+    if (low >= 2) { ai.supT = S.t + SEC(S, 90); pushAct(inp, { a: 'callin', k: 'supply', tgt: [a.x + Math.sin(a.yaw) * 4, a.y, a.z + Math.cos(a.yaw) * 4] }); return; }
+  }
+  if (callinOK(S, 'sandbag') && ai.hold && g && g.owner === a.team && ai.builtFor !== ai.hold.until && Math.hypot(ai.hold.x - a.x, ai.hold.z - a.z) < 1.5 && ai.hold.y == null) {
+    ai.builtFor = ai.hold.until; pushAct(inp, { a: 'callin', k: P >= 400 && hrand(a.id, S.t, 61) < 0.3 ? 'hesco' : 'sandbag' });
+  }
+}
+
 // 分隊で分け合う敵の場所（見えた・撃ってきた。8秒で古くなる）
 function tellSquad(S, a, b) {
   const I = S.m.intel[a.team];
@@ -32717,6 +32869,8 @@ function think(S, w, a, dt, ctx) {
   if (a.ws.slot === 3 && !(ai.rpgUntil && S.t < ai.rpgUntil) && a.ws.st !== 'holster' && a.ws.st !== 'draw' && (!ai.selT || S.t - ai.selT > SEC(S, 1))) { ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); }
   // 見回す（交代で）
   if ((S.t + a.id) % SCAN_EVERY === 0) scan(S, w, a, ctx, sk);
+  // 分隊長の要請（8 秒ごと。war/callin.js）
+  if (a.sqIdx === 0 && (S.t + a.id * 7) % SEC(S, 8) === 0) leaderCalls(S, w, a, inp, ctx);
   let tgt = ai.tgt != null ? S.byId[ai.tgt] : null;
   if (tgt && (!tgt.alive || tgt.down || S.t - (ai.seenT ?? -1e9) >= SEC(S, 6))) { if (!tgt.alive || tgt.down) { ai.tgtPos = null; ai.tgtId = null; ai.flank = null; } ai.tgt = null; tgt = null; }
   const [, rEff, rMax] = rangeOf(a);
@@ -33776,7 +33930,7 @@ export function bushesBetween(w, ax, ay, az, bx, by, bz) {
 // テスト用（中の決まりを直接確かめる）
 export const _aiT = { planPath, windowSpot, insideSpot, bldsNear };
 
-@@@@ FILE src/war/buildings.js text 49498
+@@@@ FILE src/war/buildings.js text 49857
 // WAR BIT の建物: 箱を組み立てて作る（独自の形。低ポリ・四角い。research/WARBIT.md の 4・13）。
 // 建物は「ローカル座標（幅 bw × 奥 bd、玄関は手前 z=0 の側）」で作り、置く向き rot（0〜3 = 90°ずつ）で世界へ写す。
 // 壁の厚さ T、階の高さ FH、床の板 SL。開口: 扉（幅1.2・高さ2.2）、窓（幅1.2・腰1.0〜2.2）。窓はガラスなし（撃てる・見える）。
@@ -33850,6 +34004,8 @@ function frameDeco(B, P, n, nu, a, b, y0, p) {
   strip(a - w, a, ya - (p.y0 > 0.05 ? 0.08 : 0), yb + 0.02, o);
   strip(b, b + w, ya - (p.y0 > 0.05 ? 0.08 : 0), yb + 0.02, o);
   if (p.y0 <= 0.05 && p.w <= 1.3) {
+    // 出入り口を覚える（world.js の clearDoorways: 前と中の物をどける。12-04 12:29「建物入口にオブジェクトが置いてあってドアと重なってたりする」）
+    { const C = P((a + b) / 2, ya, 0); (B.ww.doorways || (B.ww.doorways = [])).push({ x: C[0], y: C[1], z: C[2], nx: n[0], nz: n[2], w: b - a, bld: B.id }); }
     // 扉: 内へ開いた扉の板（片側の柱から壁に直角。描くだけ）と取っ手
     const dc = B.doorCol || (B.doorCol = ['#6e553a', '#5b4a3a', '#7d6a55', '#4c5a63', '#8a3f30', '#d9d6cf'][(B.id * 7) % 6]);
     const w0 = -(T + 0.03), w1 = -(T + 1.08);
@@ -34377,6 +34533,131 @@ export function container(ww, x, z, rot = 0, y = 0, col = '#3f6f8f') {
   return addBox(ww, { x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y0: y, y1: y + 2.6, mat: M.METAL, kind: 'container', col });
 }
 
+@@@@ FILE src/war/callin.js text 8700
+// 分隊長の要請（12-04 16:16「支援物資とか爆撃要請とかって本家ある？…建築（土嚢みたいなのとか）…取り入れたい」・16:22「大規模モードに実装しよう。
+//  チームデスマッチには確実にいらない。ドミネーションは乗り物ないから爆撃はいらないが他はゲームバランスみて任せる」。research/WARBIT.md の 99）
+//  本家: 分隊ポイントで、分隊長が防御物（壁・土のう）を建て、補給の箱を落とす。爆撃・砲撃の要請は本家にない（BF V の増援を参考にした）。
+//  ここでは分隊長が分隊ポイントで:
+//   ・土のう（100）: 目の前 1.6m に長さ 2.4m・高さ 1.0m・厚さ 0.6m の土のうの壁（土が詰まっていて小銃の弾を止める）。向きは 90° ごとにそろえる
+//   ・HESCO（200）: 目の前 1.6m に 1.1m 四方・高さ 1.35m の土の箱（爆発にも強い）
+//   ・補給の投下（300）: 照準の先（250m まで）へ 8 秒で箱が降りる。大きい弾薬箱と同じ（弾・包帯・投げ物・道具）。2 分で消える
+//   ・煙幕（250）: 照準の先へ 5 秒で煙の弾 5 つ（半径 12m に散る）
+//   ・砲撃（900。コンクエストだけ・チームで 2 分に 1 回）: 照準の先へ 7 秒で 105mm の榴弾 8 発（半径 22m に散る・1 秒ずつ）。落ちてくる音が先に聞こえる
+//  建てた物は撃たれても壊れない（爆発で土のうは崩れる＝消える。HESCO は戦車の砲弾・C4 で）。次の試合で消える
+import { addBuilt, removeBuilt } from './destruct.js';
+import { heightAt, raycast } from './world.js';
+import { M } from '../engine/data/materials.js';
+import { AMMOBOX, AIDBOX } from '../engine/ammobox.js';
+import { hrand } from '../engine/rng.js';
+
+export const CALLIN = {
+  sandbag: { name: '土のう', cost: 100, build: true, modes: ['conquest', 'domination'] },
+  hesco: { name: 'HESCO', cost: 200, build: true, modes: ['conquest', 'domination'] },
+  supply: { name: '補給の投下', cost: 300, delay: 8, modes: ['conquest', 'domination'] },
+  smoke: { name: '煙幕', cost: 250, delay: 5, n: 5, r: 12, modes: ['conquest', 'domination'] },
+  arty: { name: '砲撃', cost: 900, delay: 7, n: 8, r: 22, every: 1, cool: 120, modes: ['conquest'] },
+};
+export const CALLIN_ORDER = ['sandbag', 'hesco', 'supply', 'smoke', 'arty'];
+export const callinOK = (S, k) => !!(S.war && CALLIN[k] && S.m && CALLIN[k].modes.includes(S.m.mode));
+const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
+
+// 照準の先の地面（250m まで。当たらなければ null）
+export function aimPoint(S, w, a, eye, max = 250) {
+  const cp = Math.cos(a.pitch), dx = Math.sin(a.yaw) * cp, dy = Math.sin(a.pitch), dz = Math.cos(a.yaw) * cp;
+  const hs = raycast(w, eye[0], eye[1], eye[2], dx, dy, dz, max, _rc);
+  const h = hs.find(q => q.kind !== 'prop' || (w.cyls[q.cyl] && w.cyls[q.cyl].opaque));
+  if (!h) return null;
+  const x = eye[0] + dx * h.t0, z = eye[2] + dz * h.t0;
+  return [x, heightAt(w, x, z), z];
+}
+
+// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。戻り値: 理由（できなかった時）か null
+export function callIn(S, w, a, k, tgt, ev) {
+  const m = S.m, C = CALLIN[k], key = a.team + ':' + a.squad, P = m.sqp || (m.sqp = {});
+  const no = (why) => { ev.push({ e: 'callin', k: 'no', what: k, why, by: a.id, team: a.team }); return why; };
+  if (!C || !callinOK(S, k)) return no('mode');
+  if (!a.alive || a.down || a.sqIdx !== 0 || a.veh) return no('who');
+  if ((P[key] || 0) < C.cost) return no('pts');
+  if (k === 'arty') { const cd = m.artyCd || (m.artyCd = [0, 0]); if (cd[a.team] > S.t) return no('cool'); }
+  if (C.build) {
+    const spec = buildSpec(S, w, a, k);
+    if (!spec) return no('place');
+    const ks = addBuilt(w, spec);
+    (S.built || (S.built = [])).push({ id: spec.id, team: a.team, k, hp: k === 'hesco' ? 3 : 1 });
+    ev.push({ e: 'callin', k: 'build', what: k, by: a.id, team: a.team, spec, ks });
+  } else {
+    if (!tgt) return no('aim');
+    const L = S.callins || (S.callins = []);
+    L.push({ k, team: a.team, by: a.id, x: tgt[0], y: tgt[1], z: tgt[2], at: S.t + Math.round(C.delay / S.dt), n: 0 });
+    if (k === 'arty') m.artyCd[a.team] = S.t + Math.round(C.cool / S.dt);
+    ev.push({ e: 'callin', k: 'call', what: k, by: a.id, team: a.team, x: tgt[0], y: tgt[1], z: tgt[2], delay: C.delay });
+  }
+  P[key] -= C.cost;
+  ev.push({ e: 'sqp', team: a.team, sq: a.squad, pts: -C.cost, why: k, n: P[key] });
+  return null;
+}
+
+// 建てる物の形（目の前。向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）
+export function buildSpec(S, w, a, k) {
+  const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
+  const cx = a.x + fx * 1.6, cz = a.z + fz * 1.6;
+  const L = k === 'hesco' ? 1.1 : 2.4, T = k === 'hesco' ? 1.1 : 0.6, H = k === 'hesco' ? 1.35 : 1.0;
+  const hx = fx ? T / 2 : L / 2, hz = fx ? L / 2 : T / 2;
+  let lo = 1e9, hi = -1e9;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const g = heightAt(w, cx + sx * hx, cz + sz * hz); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return null;
+  const box = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0: lo - 0.15, y1: hi + H };
+  // 物・人・車と重ならない
+  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return null;
+  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return null;
+  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return null;
+  return { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true };
+}
+
+// 要請の進み（毎こま）: 補給の箱が降りる・煙の弾・砲弾
+export function stepCallins(S, w, dt, ev) {
+  const L = S.callins; if (!L || !L.length) return;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const c = L[i], C = CALLIN[c.k];
+    if (S.t < c.at) continue;
+    if (c.k === 'supply') {
+      const y = heightAt(w, c.x, c.z);
+      const b = { id: (S.ammoN = (S.ammoN || 0) + 1), team: c.team, big: true, drop: true, aid: AIDBOX.aid * 2, thr: AIDBOX.thr * 2, gad: AIDBOX.gad * 2, left: AMMOBOX.big * 2, x: c.x, y, z: c.z, t: S.t, by: c.by, hp: 400, life: 120 };
+      (S.ammo || (S.ammo = [])).push(b);
+      ev.push({ e: 'ammoBox', k: 'place', id: b.id, by: c.by, team: c.team, x: c.x, y, z: c.z, big: true, drop: true });
+      L.splice(i, 1); continue;
+    }
+    // 煙・砲弾: 1 つずつ（every 秒ごと）。散らばりは決まった乱数（同じ要請なら同じ所）
+    const n = c.n++, a = hrand(c.at, n, 51) * Math.PI * 2, r = Math.sqrt(hrand(c.at, n, 52)) * C.r;
+    const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(w, x, z);
+    if (c.k === 'smoke') {
+      (S.nades || (S.nades = [])).push({ id: S.nextItem++, type: 'smoke', x, y: y + 0.15, z, vx: 0, vy: 0, vz: 0, t: 0, fuse: 0, impact: false, by: c.by, team: c.team, rest: true });
+      ev.push({ e: 'callin', k: 'land', what: 'smoke', x, y, z });
+    } else if (c.k === 'arty') {
+      S.blasts.push({ x, y: y + 0.2, z, r: 10, dmg: 200, fall: 1.5, kind: 'he105', by: c.by, t: 0, vr: 5, shock: 24 });
+      ev.push({ e: 'callin', k: 'land', what: 'arty', x, y, z });
+    }
+    c.at = S.t + Math.round((C.every || 0.8) / S.dt);
+    if (c.n >= C.n) L.splice(i, 1);
+  }
+}
+
+// 建てた物と爆発: 土のうは近い爆発（RPG・C4・砲弾 2.5m まで）で崩れる。HESCO は戦車の砲弾・C4・砲撃を 3 回
+const BREAK = { rpg: 2.2, c4: 2.8, he105: 3, he125: 3.2, veh: 2 };
+export function blastBuilt(S, w, x, y, z, kind, ev) {
+  const R = BREAK[kind]; if (!R || !S.built || !S.built.length) return;
+  for (const q of S.built.slice()) {
+    const b = w.boxes[q.id]; if (!b || !b.alive) continue;
+    const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1), dy = Math.max(b.y0 - y, 0, y - b.y1);
+    if (Math.hypot(dx, dy, dz) > R) continue;
+    if (q.k === 'hesco' && kind === 'rpg') continue;
+    if (--q.hp > 0) continue;
+    const ks = removeBuilt(w, q.id);
+    S.built.splice(S.built.indexOf(q), 1);
+    ev.push({ e: 'callin', k: 'gone', id: q.id, what: q.k, ks, x: (b.x0 + b.x1) / 2, y: b.y1, z: (b.z0 + b.z1) / 2 });
+  }
+}
+
 @@@@ FILE src/war/classes.js text 6264
 // 大規模戦の兵科（BattleBit の6つ。research/WARBIT.md の 3・9・10）
 // 体力: 突撃・衛生・工兵・分隊長 100、援護 125、偵察 90（BattleBit 大型アップデートの日誌の値）。
@@ -34472,7 +34753,7 @@ export function classLoadout(cls, gun, sec, att, gad, mel) {
   return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, melee: mel && MELEE_W[mel] ? mel : 'knife', vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
 }
 
-@@@@ FILE src/war/destruct.js text 26448
+@@@@ FILE src/war/destruct.js text 27140
 // 大規模戦の壁と床を壊す（BattleBit の破壊: HEAT のロケットは壁と床に穴を開ける。research/WARBIT.md の 37・38）。
 // 爆発の点のまわり（R）にある薄い壁（kind 'wall'・厚み 0.5m まで）と床（kind 'floor'）に、四角い穴を開ける。
 //   壁: 幅 1.5m・高さ 1.6m（爆発の高さが中心）。床: 1.4m 四方。穴は箱を最大4つに分けて作る（元の箱は alive=false で残す）。
@@ -34734,6 +35015,22 @@ export function blastCyls(ww, x, y, z, kind, ev) {
     if (d > B[0]) continue;
     breakCyl(ww, c, dx || 0.01, dz, ev, 0.9 + (1 - d / B[0]) * 0.8);
   }
+}
+// 建てた物（war/callin.js の土のう・HESCO）: 世界の箱に足す（次の試合で消える。restoreWorld が base より後ろの箱を消す）。描く塊の番号を返す
+export function addBuilt(ww, spec) {
+  mods(ww);
+  const b = addBox(ww, spec);
+  reindexBox(ww, b);
+  spec.id = b.id; b.built = spec.built;
+  const C = ww._chunkItems, k = chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
+  if (C) C.it[k].boxes.push(b);
+  return [k];
+}
+export function removeBuilt(ww, id) {
+  const b = ww.boxes[id]; if (!b || !b.alive) return [];
+  b.alive = false; mods(ww).dead.push(b);
+  fixItems(ww, [b], [], []);
+  return [chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
 }
 // 止めてある車の傷み（12-04 15:36「マップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「現実の物理に忠実に」）:
 //  体力（乗用車 700・小型トラック 900・大型トラック 1400）。弾は薄い鉄板を抜けるだけで 4 分の 1、爆発は近さで大きく。
@@ -35240,7 +35537,7 @@ export function buildRange(seed = 3) {
   return finishWorld(ww);
 }
 
-@@@@ FILE src/war/maps/riverbend.js text 77609
+@@@@ FILE src/war/maps/riverbend.js text 77817
 // リバーベンド（独自のマップ）: 南北に曲がって流れる川（今は水のない川床）と、その東の町・西の工場・農場・電波塔の丘・東の村・石切り場・十字路。
 // 世界 1400m 四方（まわり 100m は山。遊べるのは内側）。人数で範囲が3つ（小 500m・中 800m・大 1200m）。
 // 2（11-13 の作り直し。research/WARBIT.md の 13）: 拠点のまわりを建物と遮蔽物で埋め、拠点の間にも遮蔽物を散らす。
@@ -35809,7 +36106,8 @@ export function buildRiverbend(seed = 7) {
   }
   // ---- 工場（B）: 旗のまわりのコンテナの囲い・サイロ・煙突・給水塔・トラック・木箱・塀（門をあける）
   {
-    const ccols = ['#3f6f8f', '#8f3f3f', '#4f7f3f', '#8f7f3f', '#6f5f8f', '#a0592a', '#3f7f7f'];
+    // 実物の褪せた色（海運会社の青・錆びた赤茶・暗い緑・灰・砂色・橙茶・紺。紫は使わない。12-04 21:27「根本的なグラフィックの作りはリアルに」）
+    const ccols = ['#3d5b70', '#6e3a2c', '#3f4e3d', '#6a6a64', '#7d6c4c', '#84502e', '#2f4656'];
     for (const [x, z, r, two] of [[544, 599, 1, 1], [576, 604, 1, 0], [560, 584, 0, 1], [559, 616, 0, 0], [548, 640, 0, 1], [556, 647, 0, 0], [585, 652, 0, 1], [592, 659, 0, 0], [508, 612, 1, 1], [622, 612, 1, 1], [578, 565, 0, 1], [586, 572, 0, 0], [545, 568, 0, 0], [634, 640, 1, 0]]) {
       const [hx, hz] = r ? [1.25, 3.05] : [3.05, 1.25];
       if (!spot(x - hx, z - hz, x + hx, z + hz, { inFlag: true })) continue;
@@ -36352,7 +36650,7 @@ export function fbm(x, z, wl, oct = 4, s = 0) {
   return sum / norm;
 }
 
-@@@@ FILE src/war/props.js text 43517
+@@@@ FILE src/war/props.js text 43515
 // WAR BIT の小物（遮蔽物）: 車・トラック・焼けた車・防護柵・ヘスコ・対戦車の障害物・木箱・パレット・ドラム缶・柵・石垣・生け垣・
 // 干し草・丸太・電柱・街灯・ごみ箱・バス停・がれき・サイロ・給水塔・屋台・植え込み・噴水・テント（research/WARBIT.md の 13）。形は独自（低ポリ・角を落とした箱）。
 // 箱は軸にそう（rot 0: 長い方が x、1: 長い方が z）。遮蔽物になる物は遠くでも描く（far）。車輪・枠などの細かい物は近くだけ（detail）
@@ -36646,8 +36944,8 @@ export function foxhole(ww, cx, cz, open = 's', o = {}) {
 }
 function addSand(ww, x0, z0, x1, z1, y) {
   const th = 0.7, h = 1.0, alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
-  if (alongX) addBox(ww, { x0: Math.min(x0, x1), z0: z0 - th / 2, x1: Math.max(x0, x1), z1: z0 + th / 2, y0: y, y1: y + h, mat: M.FABRIC, kind: 'sandbag', col: '#a28f68' });
-  else addBox(ww, { x0: x0 - th / 2, z0: Math.min(z0, z1), x1: x0 + th / 2, z1: Math.max(z0, z1), y0: y, y1: y + h, mat: M.FABRIC, kind: 'sandbag', col: '#a28f68' });
+  if (alongX) addBox(ww, { x0: Math.min(x0, x1), z0: z0 - th / 2, x1: Math.max(x0, x1), z1: z0 + th / 2, y0: y, y1: y + h, mat: M.EARTH, kind: 'sandbag', col: '#a28f68' });
+  else addBox(ww, { x0: x0 - th / 2, z0: Math.min(z0, z1), x1: x0 + th / 2, z1: Math.max(z0, z1), y0: y, y1: y + h, mat: M.EARTH, kind: 'sandbag', col: '#a28f68' });
 }
 
 // サイロ（円柱＋円すいの屋根＋外の梯子）
@@ -36833,7 +37131,7 @@ export function fuelTank(ww, cx, cz, rot = 0, o = {}) {
 export function trough(ww, cx, cz, rot = 0) { const y = ground(ww, cx, cz, 1.3, 0.4); part(ww, cx, cz, rot, y, -1.3, 0, -0.4, 1.3, 0.6, 0.4, { mat: M.METAL, kind: 'cover', col: '#8a9096', layer: 19, far: true }); }
 export function dungHeap(ww, cx, cz) { const y = ground(ww, cx, cz, 2.5, 2); addBox(ww, { x0: cx - 2.5, z0: cz - 2, x1: cx + 2.5, z1: cz + 2, y0: y - 0.3, y1: y + 0.8, mat: M.FABRIC, kind: 'cover', col: '#4f3f2c', layer: 12, far: true, bev: 0.4 }); addBox(ww, { x0: cx - 1.6, z0: cz - 1.2, x1: cx + 1.4, z1: cz + 1.3, y0: y + 0.8, y1: y + 1.4, mat: M.FABRIC, kind: 'cover', col: '#57452f', layer: 12, far: true, bev: 0.35 }); }
 
-@@@@ FILE src/war/render.js text 66666
+@@@@ FILE src/war/render.js text 71727
 // WAR BIT の世界の形（描く物）。64m の塊ごとに:
 //   遠い形（いつも持つ）: 地形 8m ごと＋すそ（つなぎ目のすき間を隠す）・簡単な木・箱（建物・塀・岩）
 //   近い形（近づいたときだけ作る）: 地形 2m ごと・道の帯（アスファルトと中央線）・細かい木・箱・階段
@@ -37156,11 +37454,18 @@ function pavedMesh(B, ww, rect, x0, z0, x1, z1) {
   if (a1 <= a0 || b1 <= b0) return;
   B.room = 1;
   const lift = 0.05, st = 2, col = kind === 'yard' ? C.yard : C.paved, layer = kind === 'yard' ? LAYER.concrete : LAYER.sidewalk;
+  // 工場の構内（yard）: 打ちっぱなしのコンクリートの版（4m 角）ごとに少しずつ色が違い（打った日・汚れ・補修）、版の継ぎ目は黒い目地
+  //  （12-04 21:27「根本的なグラフィックの作りはリアルに」。前は同じ色の 2m の四角が並び、白いタイルの広場のようだった）
+  const yard = kind === 'yard', SL = 4, slabCol = (x, z) => { const i = Math.floor((x - px0) / SL), j = Math.floor((z - pz0) / SL), h = Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 269.5 + j * 183.3) * 43758.5453) % 1; return mulc(col, 0.9 + h * 0.13 - (h2 > 0.86 ? 0.1 : 0)); };
   for (let z = b0; z < b1 - 1e-6; z += st) for (let x = a0; x < a1 - 1e-6; x += st) {
     const xa = x, xb = Math.min(a1, x + st), za = z, zb = Math.min(b1, z + st);
     const P = [[xa, za], [xb, za], [xb, zb], [xa, zb]].map(([px, pz]) => [px, heightAt(ww, px, pz) + lift, pz]);
-    B.poly(P, [0, 1, 0], layer, col);
+    B.poly(P, [0, 1, 0], layer, yard ? slabCol((xa + xb) / 2, (za + zb) / 2) : col);
   }
+  if (!yard) return;
+  const jc = mulc(col, 0.42), jw = 0.025, L2 = lift + 0.004;
+  for (let x = px0 + SL; x < px1 - 0.1; x += SL) if (x >= a0 && x < a1) for (let z = b0; z < b1 - 1e-6; z += st) { const zb = Math.min(b1, z + st); B.poly([[x - jw, heightAt(ww, x, z) + L2, z], [x + jw, heightAt(ww, x, z) + L2, z], [x + jw, heightAt(ww, x, zb) + L2, zb], [x - jw, heightAt(ww, x, zb) + L2, zb]], [0, 1, 0], LAYER.asphalt, jc); }
+  for (let z = pz0 + SL; z < pz1 - 0.1; z += SL) if (z >= b0 && z < b1) for (let x = a0; x < a1 - 1e-6; x += st) { const xb = Math.min(a1, x + st); B.poly([[x, heightAt(ww, x, z) + L2, z - jw], [xb, heightAt(ww, xb, z) + L2, z - jw], [xb, heightAt(ww, xb, z) + L2, z + jw], [x, heightAt(ww, x, z) + L2, z + jw]], [0, 1, 0], LAYER.asphalt, jc); }
 }
 
 // 面ごとに平らな光の円すい台（木の葉・幹）。r1=0 で円すい
@@ -37352,6 +37657,9 @@ function boxMesh(B, ww, b, tops, near) {
   if (b.shape === 'wheelX' || b.shape === 'wheelZ') { wheelMesh(B, b, col, near); return; }
   // コンテナ（近く）: 側面の波板の筋・扉の縦の棒・上下の枠
   if (b.kind === 'container' && near) { containerMesh(B, b, col, r, onGround); return; }
+  // 土のう・HESCO（近く）: 角を落とした箱より先に（建てた物も地図の物も同じ形）
+  if (b.kind === 'sandbag' && near) { sandbagMesh(B, b, r, col, near !== 1); return; }
+  if (b.kind === 'hesco' && near) { hescoMesh(B, b, r, col); return; }
   if (b.bev && b.bld < 0) {
     // 小物（車・防護柵・木箱など）: 角を落とした箱。面ごとの色（cols）も使える
     const cols = b.cols ? b.cols.map(c => c && jitter(hex(c), r, 0.03)) : null;
@@ -37367,7 +37675,6 @@ function boxMesh(B, ww, b, tops, near) {
     return;
   }
   if (b.kind === 'rock') { rockMesh(B, b, col, onGround, ww); return; }
-  if (b.kind === 'sandbag' && near) { sandbagMesh(B, b, r, col); return; }
   const layer = b.layer ?? (b.kind === 'container' ? LAYER.metal : (MATLAYER[b.mat] ?? LAYER.concrete));
   const q = b.bld >= 0 ? tops.get(b.bld) : null;
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2, e = 0.15;
@@ -37445,21 +37752,49 @@ function containerMesh(B, b, col, r, onGround) {
   }
   B.box(b.x0 - 0.02, b.y1 - 0.1, b.z0 - 0.02, b.x1 + 0.02, b.y1, b.z1 + 0.02, L, mulc(col, 0.9), { faces: 63 & ~8 });
 }
-// 土のう: 袋を互い違いに積む（近い形だけ。遠くは1つの箱）
-function sandbagMesh(B, b, r, col) {
+// 土のう（近い形だけ。遠くは1つの箱）: 実物の積み方（12-04 20:15「素材ごとの…質感…細かく」）。満たした袋は長さ約 0.6m・幅 0.33m・厚さ 0.15〜0.2m。
+//  段ごとに、袋を壁にそわせて並べる段（長手）と、壁を横切る向きに並べる段（小口）を交互に積み、上の段ほど少し内側へ（崩れにくい形）。
+//  縦の継ぎ目は段ごとにずらす。full: 画質「中」以上（5〜6 段）・画質「低」は 3 段
+function sandbagMesh(B, b, r, col, full = true) {
   const alongX = b.x1 - b.x0 >= b.z1 - b.z0, L = alongX ? b.x1 - b.x0 : b.z1 - b.z0, th = alongX ? b.z1 - b.z0 : b.x1 - b.x0;
-  const layers = 3, lh = (b.y1 - b.y0) / layers, bl = 0.62;
+  const H = b.y1 - b.y0, layers = full ? Math.max(3, Math.round(H / 0.19)) : 3, lh = H / layers;
   B.room = 1;
   for (let k = 0; k < layers; k++) {
-    const off = (k % 2) * bl / 2, y0 = b.y0 + k * lh, y1 = y0 + lh, ins = k * 0.04;
+    // 小口の段（壁を横切る袋）は壁の厚さが袋の長さほどある時だけ（細い列は長手だけ）
+    const header = full && k % 2 === 1 && th > 0.45, bl = header ? 0.34 : 0.6;
+    const off = header ? 0.17 * ((k >> 1) % 2) : (k % 4 === 2 ? bl / 2 : 0), y0 = b.y0 + k * lh, y1 = y0 + lh, ins = k * (full ? 0.022 : 0.04);
     for (let s = -off; s < L - 1e-3; s += bl) {
-      const a = Math.max(0, s) + 0.015, e = Math.min(L, s + bl) - 0.015;
-      if (e - a < 0.12) continue;
-      const c = mulc(col, 0.88 + r() * 0.2), dy = (r() - 0.5) * 0.03;
-      if (alongX) B.bbox(b.x0 + a, y0, b.z0 + ins, b.x0 + e, y1 + dy, b.z1 - ins, 0.07, LAYER.fabric, c, { faces: k ? 63 : 63 & ~8 });
-      else B.bbox(b.x0 + ins, y0, b.z0 + a, b.x1 - ins, y1 + dy, b.z0 + e, 0.07, LAYER.fabric, c, { faces: k ? 63 : 63 & ~8 });
+      const a = Math.max(0, s) + 0.012, e = Math.min(L, s + bl) - 0.012;
+      if (e - a < 0.1) continue;
+      const c = mulc(col, 0.86 + r() * 0.22), dy = (r() - 0.5) * 0.025, sq = header ? 0 : (r() - 0.5) * 0.03;
+      const faces = k ? 63 : 63 & ~8, bev = Math.min(0.06, lh * 0.36);
+      if (alongX) B.bbox(b.x0 + a, y0, b.z0 + ins + sq, b.x0 + e, y1 + dy, b.z1 - ins + sq, bev, LAYER.fabric, c, { faces });
+      else B.bbox(b.x0 + ins + sq, y0, b.z0 + a, b.x1 - ins + sq, y1 + dy, b.z0 + e, bev, LAYER.fabric, c, { faces });
     }
   }
+}
+// HESCO（近い形だけ）: 溶接した鉄線の網の籠に、ベージュの不織布の袋を入れて土を詰めた物。網の目は実物 7.6cm だが、ローポリでは
+//  縦の線を 4 本・横の線を 5 本（籠の角は太い継ぎ目の芯）だけ面の外へ浮かせて描き、上は詰めた土と、袋の縁の折り返し
+function hescoMesh(B, b, r, col) {
+  const { x0, y0, z0, x1, y1, z1 } = b, wire = [0.36, 0.37, 0.36], dirt = mulc(hex('#5d5243'), 0.9 + r() * 0.15), liner = mulc(col, 0.92 + r() * 0.12), e = 0.012, w = 0.015;
+  B.room = 1;
+  // 袋（横の面）と、詰めた土（上の面）
+  B.box(x0, y0, z0, x1, y1 - 0.03, z1, LAYER.fabric, liner, { faces: 63 & ~4 & ~8, uv: 0.5, aoBottom: 0.82 });
+  B.box(x0 + 0.03, y0, z0 + 0.03, x1 - 0.03, y1 - 0.06, z1 - 0.03, LAYER.dirt, dirt, { faces: 4, uv: 0.5 });
+  // 縁の折り返し（袋の上の端が網の上の線にかぶる）
+  const t = 0.03, top = y1, bot = y1 - 0.07, lc = mulc(liner, 0.95);
+  B.box(x0, bot, z0, x1, top, z0 + t, LAYER.fabric, lc, { faces: 63 & ~8 }); B.box(x0, bot, z1 - t, x1, top, z1, LAYER.fabric, lc, { faces: 63 & ~8 });
+  B.box(x0, bot, z0 + t, x0 + t, top, z1 - t, LAYER.fabric, lc, { faces: 63 & ~8 & ~16 & ~32 }); B.box(x1 - t, bot, z0 + t, x1, top, z1 - t, LAYER.fabric, lc, { faces: 63 & ~8 & ~16 & ~32 });
+  // 網: 面ごとに縦 3 本・横 5 本（外へ e だけ浮かせた細い板）
+  const H = y1 - 0.03 - y0;
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const fx = nx > 0 ? x1 + e : nx < 0 ? x0 - e : 0, fz = nz > 0 ? z1 + e : nz < 0 ? z0 - e : 0, n = [nx, 0, nz];
+    const along = nx ? [z0, z1] : [x0, x1], P = (u, y) => nx ? [fx, y, u] : [u, y, fz];
+    for (let q = 1; q <= 3; q++) { const u = along[0] + (along[1] - along[0]) * q / 4; B.poly([P(u - w, y0 + 0.04), P(u + w, y0 + 0.04), P(u + w, y1 - 0.02), P(u - w, y1 - 0.02)], n, LAYER.metal, wire); }
+    for (let q = 1; q <= 5; q++) { const y = y0 + 0.04 + (H - 0.04) * q / 5.2; B.poly([P(along[0], y - w), P(along[1], y - w), P(along[1], y + w), P(along[0], y + w)], n, LAYER.metal, mulc(wire, 0.95)); }
+  }
+  // 角の継ぎ目（コイルの芯）
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) B.box(cx - 0.018, y0 + 0.02, cz - 0.018, cx + 0.018, y1 - 0.01, cz + 0.018, LAYER.metal, mulc(wire, 0.85), { faces: 63 & ~8 & ~4 });
 }
 function rampMesh(B, rp, r, tops) {
   const col = jitter(hex(rp.col || '#8d8a84'), r, 0.04);
@@ -37693,7 +38028,8 @@ export function* buildWarNearBoxesJob(ww, k, o = {}) {
 function* nearBoxesJob(ww, k, o, BX) {
   const tops = bldTops(ww), { it } = sortIn(ww);
   let c = 0;
-  for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, true); if (++c % 32 === 0) yield; }
+  // near: 2 は画質「中」以上、1 は画質「低」（土のうの段の数など、細かさを少し落とす）
+  for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, o.lite ? 1 : 2); if (++c % 32 === 0) yield; }
   const rr = mulberry(8000 + k);
   for (const rp of it[k].ramps) rampMesh(BX, rp, rr, tops);
   for (const cy of it[k].cyls) cylMesh(BX, cy);
@@ -39042,7 +39378,7 @@ export function vehAmmo(S, a, ev) {
   return true;
 }
 
-@@@@ FILE src/war/world.js text 23997
+@@@@ FILE src/war/world.js text 25894
 // WAR BIT の世界: 地形（hs m ごとの高さの格子）＋箱（壁・床・屋根・塀・岩など。材質と耐久つき）＋坂の板（階段）＋円柱（木・柱）。
 // G m の格子（引き出し）で引く。弾・視線（raycast）・足もと（groundAt）・天井（ceilAt）・体の押し出し（pushOut）はみなここ。
 // 0.5m のマスの建物（engine/world.js）とは別物。engine/world.js の関数は w.war のときここへ回す。
@@ -39135,7 +39471,30 @@ function fitRocks(ww) {
   }
 }
 // 置き終わったら引き出しを作る
+// 出入り口の前と中を空ける（12-04 12:29「建物入口にオブジェクトが置いてあってドアと重なってたりする。見栄え悪いし入りにくい」）:
+//  扉の外へ 1.6m・中へ 1.0m、扉の幅より左右 0.25m 広い所（床から 2m まで）にかかる置き物（木箱・家具・車・岩・土のう・柵・植え込み・ドラム缶・木 など）をどける。
+//  車は 1 台ごとまるごと。建物の壁・床・枠・階段はどけない
+const DOOR_CLEAR = new Set(['crate', 'furn', 'car', 'cover', 'barrier', 'container', 'fence', 'hedge', 'sandbag', 'hesco', 'trap', 'rock', 'vine', 'pole']);
+function clearDoorways(ww) {
+  if (!ww.war || !ww.doorways || ww._doorsClear) return;
+  ww._doorsClear = true;
+  const gone = new Set();
+  for (const d of ww.doorways) {
+    const tx = -d.nz, tz = d.nx, hw = d.w / 2 + 0.25;
+    // 外 1.6m・中 1.0m の帯（向きのある四角を、軸にそった箱に直して調べる）
+    const pts = [[-hw, -1.0], [hw, -1.0], [-hw, 1.6], [hw, 1.6]].map(([u, o]) => [d.x + tx * u + d.nx * o, d.z + tz * u + d.nz * o]);
+    const x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0])), z0 = Math.min(...pts.map(q => q[1])), z1 = Math.max(...pts.map(q => q[1]));
+    for (const b of ww.boxes) {
+      if (!b.alive || !DOOR_CLEAR.has(b.kind) || b.x1 <= x0 || b.x0 >= x1 || b.z1 <= z0 || b.z0 >= z1 || b.y0 > d.y + 2 || b.y1 < d.y + 0.15) continue;
+      if (b.car != null && ww.cars && ww.cars[b.car]) { const c = ww.cars[b.car]; for (const i of c.ids) gone.add(i); c.st = 3; c.hp = 0; continue; }
+      gone.add(b.id);
+    }
+    for (const c of ww.cyls) if (c.alive && c.x > x0 - c.r && c.x < x1 + c.r && c.z > z0 - c.r && c.z < z1 + c.r && c.y0 < d.y + 2 && c.y1 > d.y + 0.15) c.alive = false;
+  }
+  for (const i of gone) ww.boxes[i].alive = false;
+}
 export function finishWorld(ww) {
+  clearDoorways(ww);
   fitRocks(ww);
   const n = ww.GW * ww.GD;
   const cb = Array.from({ length: n }, () => []), cr = Array.from({ length: n }, () => []), cc = Array.from({ length: n }, () => []);
@@ -43935,6 +44294,84 @@ test('死ぬと自分の C4 は消える（クレイモアは残る。倒れて�
   ok(!m || S.mines.includes(m), 'クレイモアは残る');
 });
 
+@@@@ FILE tests/unit/war_callin.test.mjs text 5736
+// 分隊長の要請（12-04 16:16・16:22。war/callin.js・research/WARBIT.md の 99）
+import { test, ok, eq } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { heightAt } from '../../src/war/world.js';
+import { CALLIN, callinOK } from '../../src/war/callin.js';
+import { restoreWorld } from '../../src/war/destruct.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+function setup(mode = 'conquest') {
+  const G = createGame({ map: 'riverbend', mode: 'war', wmode: mode, size: 'small', seed: 3, bots: true, per: 2 }); step(G, {});
+  const S = G.S, me = S.actors[0];
+  S.actors.forEach((b, i) => { if (b !== me) { b.ai = null; b.alive = false; b.dead = true; b.x = -500; if (b.pid == null) b.pid = 100 + i; } });
+  me.sqIdx = 0;
+  // 戦場の中の開けた平らな所（8m 四方に物がなく、高さの差 0.3m まで）
+  const R = S.m.rect, w0 = G.w;
+  let x = 0, z = 0;
+  for (let k = 0; k < 400; k++) {
+    x = R[0] + 40 + (R[2] - R[0] - 80) * ((k * 37) % 100) / 100; z = R[1] + 40 + (R[3] - R[1] - 80) * ((k * 61) % 100) / 100;
+    const h = [[-8, -8], [8, -8], [-8, 8], [8, 8], [0, 0], [0, 20]].map(([a, c]) => heightAt(w0, x + a, z + c));
+    if (Math.max(...h) - Math.min(...h) < 0.4 && !w0.boxes.some(b => b.alive && b.x1 > x - 9 && b.x0 < x + 9 && b.z1 > z - 9 && b.z0 < z + 25) && !w0.cyls.some(c => c.alive && Math.abs(c.x - x) < 9 && c.z > z - 9 && c.z < z + 25)) break;
+  }
+  Object.assign(me, { x, z, y: heightAt(G.w, x, z), yaw: 0, pitch: -0.2, vx: 0, vz: 0 });
+  for (const v of S.veh || []) v.z += 3000;
+  S.m.sqp = { [me.team + ':' + me.squad]: 5000 };
+  return { G, S, w: G.w, me };
+}
+const act = (G, me, a) => step(G, { [me.id]: idle(me, { act: [a] }) });
+
+test('要請: モードごと（コンクエストは全部・ドミネーションは砲撃なし・チームデスマッチはなし）', () => {
+  const S0 = { war: true, m: { mode: 'conquest' } }, S1 = { war: true, m: { mode: 'domination' } }, S2 = { war: true, m: { mode: 'tdm' } };
+  ok(Object.keys(CALLIN).every(k => callinOK(S0, k)), 'コンクエスト');
+  ok(callinOK(S1, 'sandbag') && callinOK(S1, 'supply') && !callinOK(S1, 'arty'), 'ドミネーション');
+  ok(Object.keys(CALLIN).every(k => !callinOK(S2, k)), 'チームデスマッチ');
+});
+
+test('土のう: 分隊長が目の前に建てる（分隊ポイント 100）。弾を止め、体は通れない。分隊長でなければ・ポイントが足りなければ建たない。次の試合で消える', () => {
+  const { G, S, w, me } = setup();
+  const n0 = w.boxes.length, key = me.team + ':' + me.squad;
+  const ev = act(G, me, { a: 'callin', k: 'sandbag' });
+  const b = w.boxes.slice(n0).find(q => q.alive && q.kind === 'sandbag' && q.built === 'sandbag');
+  ok(b && ev.some(e => e.e === 'callin' && e.k === 'build'), '建った');
+  eq(S.m.sqp[key], 4900, 'ポイント');
+  ok(b.z0 > me.z + 1 && b.z0 < me.z + 1.6 && b.y1 - heightAt(w, me.x, me.z) > 0.9, '目の前・腰より高い');
+  // 弾を止める（向こうから撃つ）
+  const foe = S.actors.find(q => q.team !== me.team);
+  S.bullets.push({ x: me.x, y: me.y + 0.6, z: b.z1 + 20, vx: 0, vy: 0, vz: -900, pen: 2600, pen0: 2600, k: 1, owner: foe.id, team: foe.team, wid: 'm4a1', cal: '556', am: 'ap', t: 0, dist: 0, pellet: false, tr: false, lag: 0, skip: foe.id, less: false, shell: null });
+  const hp0 = me.hp; for (let i = 0; i < 6; i++) step(G, {});
+  ok(me.hp === hp0, '土のうが弾を止める');
+  // 歩いても通れない
+  for (let i = 0; i < 120; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
+  ok(me.z < b.z0, '通れない z=' + me.z.toFixed(2));
+  // 分隊長でない
+  me.sqIdx = 1; const e2 = act(G, me, { a: 'callin', k: 'sandbag' }); ok(e2.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'who'), '分隊長だけ'); me.sqIdx = 0;
+  S.m.sqp[key] = 50; const e3 = act(G, me, { a: 'callin', k: 'hesco' }); ok(e3.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'pts'), 'ポイントが足りない');
+  restoreWorld(w);
+  ok(!w.boxes.some(q => q.built), '次の試合で消える');
+});
+
+test('砲撃: 照準の先へ 7 秒で 105mm の榴弾 8 発（半径 22m）。チームで 2 分に 1 回。補給の投下は 8 秒で大きい弾薬箱', () => {
+  const { G, S, w, me } = setup();
+  me.pitch = -0.35; // 前の地面
+  let ev = act(G, me, { a: 'callin', k: 'arty' });
+  const c = ev.find(e => e.e === 'callin' && e.k === 'call');
+  ok(c && Math.hypot(c.x - me.x, c.z - me.z) > 3, '照準の先 ' + (c ? Math.hypot(c.x - me.x, c.z - me.z).toFixed(1) : '-'));
+  me.z -= 45; // 後ろへ離れる
+  let booms = [], kills = []; for (let i = 0; i < 60 * 17; i++) for (const e of step(G, {})) { if (e.e === 'boom' && e.kind === 'he105') booms.push(e); if (e.e === 'kill' && e.id === me.id) kills.push(e.kind + '@' + i); }
+  ok(!kills.length, '離れていれば当たらない ' + kills.join(',') + ' rect ' + S.m.rect.map(v => v.toFixed(0)).join(',') + ' me ' + me.x.toFixed(0) + ',' + me.z.toFixed(0));
+  eq(booms.length, 8, '8 発');
+  ok(booms.every(b => Math.hypot(b.x - c.x, b.z - c.z) <= 22.5), '半径 22m');
+  ev = act(G, me, { a: 'callin', k: 'arty' }); ok(ev.some(e => e.e === 'callin' && e.why === 'cool'), '2 分に 1 回 ' + JSON.stringify(ev.filter(e => e.e === 'callin')) + ' alive ' + me.alive);
+  // 補給
+  const n0 = (S.ammo || []).length;
+  act(G, me, { a: 'callin', k: 'supply' });
+  for (let i = 0; i < 60 * 9; i++) step(G, {});
+  ok((S.ammo || []).length === n0 + 1 && S.ammo[S.ammo.length - 1].drop && S.ammo[S.ammo.length - 1].big, '補給の箱が降りた');
+});
+
 @@@@ FILE tests/unit/war_cars.test.mjs text 4192
 // 止めてある車の壊れ方（12-04 15:36「自分たちが乗れる乗り物以外のマップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「全ての破壊、破損は…現実の物理に忠実に」）
 import { test, ok, eq } from '../lib/t.mjs';
@@ -45284,7 +45721,7 @@ test('ボットの衛生: 近くの傷ついた仲間の人を治す', () => {
   ok(me.hp > 50, '治った ' + me.hp.toFixed(1));
 });
 
-@@@@ FILE tests/unit/war_melee.test.mjs text 6914
+@@@@ FILE tests/unit/war_melee.test.mjs text 8269
 // 近接武器（12-04 16:38「ナイフをはじめとした近接武器を実装したいね。ここは bf からとりたい…単押しで近接を繰り出して元の武器を構える。
 //  長押ししたら…近接武器に切り替わる」。research/WARBIT.md の 100）
 import { test, ok, eq } from '../lib/t.mjs';
@@ -45377,6 +45814,20 @@ test('近接の壁: 戦斧は板・石膏の壁を 2 回で、トマホークと
     if (need < 99) ok(n === need, `${MELEE_W[mel].name} は ${need} 回で破る（${n} 回・ham ${b.ham}・mat ${b.mat}）`); else ok(!broke, 'ナイフは破れない');
   }
   ok(GEAR.hammer.soft === 2, '大ハンマーと同じ回数の基準');
+});
+
+// 12-04 21:11（BF1 から）: 正面から同時に振り合うと弾き合う。テイクダウンの広さは武器ごと（ナイフは広く、戦斧は狭い）
+test('受け流し: 向かい合ってほぼ同時に振ると弾き合う（どちらも傷なし）。テイクダウンの広さはナイフが広く戦斧が狭い', () => {
+  { const { G, S, me, foe } = setup('machete'); place(G, foe, me, 1.0, -Math.PI / 2); foe.inv.mel = 'machete';
+    const ev = []; ev.push(...step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }), [foe.id]: idle(foe, { act: [{ a: 'melee' }] }) }));
+    for (let i = 0; i < 50; i++) ev.push(...step(G, { [me.id]: idle(me), [foe.id]: idle(foe) }));
+    ok(ev.some(e => e.e === 'meleehit' && e.k === 'parry'), '弾き合った'); ok(me.hp === 100 && foe.hp === 100, 'どちらも傷なし'); }
+  // 斜め後ろ（相手の向きから 120°）: ナイフはテイクダウン、戦斧は普通の一撃（どちらも倒れるので、出来事で見る）
+  for (const [mel, want] of [['knife', 'take'], ['axe', 'body']]) {
+    const { G, S, me, foe } = setup(mel); place(G, foe, me, 1.0, -Math.PI / 2 + 2.1);
+    const ev = swing(G, me, 1, { act: [{ a: 'melee' }] }).concat(swing(G, me, 70));
+    ok(ev.some(e => e.e === 'meleehit' && e.k === want), `${MELEE_W[mel].name}: 斜め後ろは ${want}`);
+  }
 });
 
 @@@@ FILE tests/unit/war_mines.test.mjs text 6415
