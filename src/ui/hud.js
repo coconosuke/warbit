@@ -286,16 +286,15 @@ export class Hud {
     e.classList.add('on');
   }
 
-  // 建てる物の置き場所（12-10 19:02）: 画面の下のまん中に名前・置けるか（理由）と「回す・置く・やめる」。o: null で隠す
+  // 建てる物の置き場所（12-10 19:02）: 画面の下のまん中に名前・ポイントと「回す・置く・やめる」（置けない時は「置く」が薄い。理由は出さない）。o: null で隠す
   placeUI(o) {
-    if (!this.placeEl) { const d = el('div', 'hud-place', '<div class="pl-h"><b></b><span></span></div><div class="pl-s"></div><div class="pl-b"><i data-btn="plRot">回す<small>R</small></i><i data-btn="plOk" class="ok">置く<small>撃つ</small></i><i data-btn="plNo">やめる</i></div>'); this.root.appendChild(d); this.placeEl = d; this._plK = ''; }
+    if (!this.placeEl) { const d = el('div', 'hud-place', '<div class="pl-h"><b></b><span></span></div><div class="pl-b"><i data-btn="plRot">回す<small>リロード</small></i><i data-btn="plOk" class="ok">置く<small>射撃</small></i><i data-btn="plNo">やめる<small>&nbsp;</small></i></div>'); this.root.appendChild(d); this.placeEl = d; this._plK = ''; }
     const e = this.placeEl;
     if (!o) { if (this._plK) { e.classList.remove('on'); this._plK = ''; } return; }
-    const key = o.name + '|' + o.ok + '|' + o.why;
+    const key = o.name + '|' + o.ok;
     if (key === this._plK) return;
     this._plK = key;
     e.querySelector('.pl-h b').textContent = o.name; e.querySelector('.pl-h span').textContent = o.cost + ' pt';
-    e.querySelector('.pl-s').textContent = o.ok ? '置ける' : o.why;
     e.classList.add('on'); e.classList.toggle('bad', !o.ok);
   }
   // ---- 円形メニュー

@@ -620,6 +620,18 @@ export function computePose(p, out) {
     }
     extra = { ang, axis };
   }
+  // ---- 伏せた体を床の傾きに沿わせる（12-11 00:07「三角屋根に登って伏せるとややめり込む」）: 足もとの点（体の向きの原点＝床の上）を中心に、
+  //  前後（p.gp: 前が高いと正）と左右（p.gr: 左が高いと正）に回す。目・銃も同じに回す（当たりのカプセルも見た目どおり）
+  const gpT = !down ? (p.gp || 0) : 0, grT = !down ? (p.gr || 0) : 0;
+  let tilt = null;
+  if (gpT || grT) {
+    const cp = Math.cos(gpT), sp = Math.sin(gpT), cr = Math.cos(grT), sr = Math.sin(grT);
+    tilt = (v) => { const y1 = v[1] * cp + v[2] * sp, z1 = -v[1] * sp + v[2] * cp; return [v[0] * cr - y1 * sr, v[0] * sr + y1 * cr, z1]; };
+    for (let b = 0; b < NBONE; b++) {
+      const o = b * 12;
+      for (let q = 0; q < 12; q += 3) { const r = tilt([L[o + q], L[o + q + 1], L[o + q + 2]]); L[o + q] = r[0]; L[o + q + 1] = r[1]; L[o + q + 2] = r[2]; }
+    }
+  }
   // ---- 世界へ（yaw と位置）
   const cy = Math.cos(yawW), sy = Math.sin(yawW);
   const tw = (v) => [v[0] * cy + v[2] * sy + p.x, v[1] + p.y, -v[0] * sy + v[2] * cy + p.z];
@@ -635,11 +647,12 @@ export function computePose(p, out) {
   lens[0] = 0.2 * s; lens[1] = D.ps * s; lens[2] = D.sn * s; lens[3] = D.neck * s; lens[4] = 0.2 * s;
   lens[5] = ua; lens[6] = fa; lens[7] = D.hand * s; lens[8] = ua; lens[9] = fa; lens[10] = D.hand * s;
   lens[11] = legL; lens[12] = legS; lens[13] = D.foot * s; lens[14] = legL; lens[15] = legS; lens[16] = D.foot * s;
-  let eyeW = tw(eye);
+  const tl = (v) => tilt ? tilt(v) : v;
+  let eyeW = tw(tl(eye));
   if (down) { const o = 4 * 12; eyeW = [L[o] + L[o + 6] * 0.1, L[o + 1] + L[o + 7] * 0.1, L[o + 2] + L[o + 8] * 0.1]; }
   let gunW = null;
-  if (gun && !down) gunW = { p: tw(gun.p), f: tr(gun.f), u: tr(gun.u), l: tr(gun.l) };
-  const shieldW = shield && !down ? { p: tw(shield.p), f: tr(shield.f), u: tr(shield.u), l: tr(shield.l) } : null;
+  if (gun && !down) gunW = { p: tw(tl(gun.p)), f: tr(tl(gun.f)), u: tr(tl(gun.u)), l: tr(tl(gun.l)) };
+  const shieldW = shield && !down ? { p: tw(tl(shield.p)), f: tr(tl(shield.f)), u: tr(tl(shield.u)), l: tr(tl(shield.l)) } : null;
   // テイクダウンで持つ近接武器: 右手の位置と、刃（柄から先）の向き
   let melW = null;
   if (tkA && TP.blade && !(TP.gunUp > 0.45)) { const u = norm(TP.blade), x0 = Math.abs(u[2]) < 0.9 ? norm(cross(u, v3(0, 0, 1))) : norm(cross(u, v3(1, 0, 0))), f = cross(x0, u); melW = { p: tw(wristR), u: tr(u), x: tr(x0), f: tr(f) }; }

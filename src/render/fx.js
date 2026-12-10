@@ -75,6 +75,40 @@ export class FX {
     // 弾痕
     if (k !== 'glass' && k !== 'fabric') this.decal(x, y, z, nx, ny, nz, 0.022 + this.rnd() * 0.012, k === 'metal' ? [0.18, 0.18, 0.2, 0.95] : [0.1, 0.09, 0.08, 0.95], SH.hole, this.rnd() * 6.28);
   }
+  // 乗り物がぶつかった・こすった（12-11 00:15「当たり方（速度や角度）と当たったオブジェクトの材質によって火花や埃、破片等のエフェクトを」）:
+  //  k: 面へ向かう速さ（m/s）・s: こする速さ・(nx, nz): 面の外向き・(tx, tz): こする向き。材質ごと:
+  //   鉄: 車体の鉄どうしの火花（こする向きへ流れる白橙の筋・跳ねて落ちる）と黒い鉄くず。強いと一瞬橙に照らす
+  //   コンクリート・れんが: 火花は少なめ＋灰色の粉じんと欠け（れんがは赤茶）。木・柵・家具: 木っ端と木の粉。土のう・土: 土くれと茶色の土ぼこり
+  //   木（幹）: 樹皮の木っ端と葉。ガラス: 破片。どれも強さ（k と s）で数が増える。軽さのため 1 回 40 粒まで
+  vehImpact(x, y, z, nx, nz, tx, tz, k, s, mat, kind) {
+    const I = Math.max(0, Math.min(1.6, (k - 2) / 9 + s / 22)); if (I <= 0.02) return;
+    const metal = mat === M.METAL || mat === M.METALFURN || mat === M.CAR || mat === M.DOORMETAL;
+    const hard = mat === M.CONCRETE || mat === M.REINF || mat === M.BRICK;
+    const earth = mat === M.EARTH, tree = kind === 'tree';
+    const wood = !tree && (mat === M.WOOD || mat === M.FURN || mat === M.FENCE || mat === M.DOORWOOD || mat === M.BARRICADE || mat === M.DRYWALL);
+    const glass = mat === M.GLASS || mat === M.GLASSBROKEN;
+    const sp = (a) => this.rs(a);
+    // 火花（鉄・コンクリート）
+    const nS = Math.min(40, Math.round((metal ? 26 : hard ? 12 : 0) * I));
+    for (let i = 0; i < nS; i++) {
+      const v = s * (0.35 + this.rnd() * 0.5) + 1.5 + this.rnd() * 2.5, up = 0.6 + this.rnd() * 2.8;
+      this.add({ x: x + sp(0.15), y: y + sp(0.2), z: z + sp(0.15), vx: tx * v + nx * this.rnd() * 2.2 + sp(1), vy: up, vz: tz * v + nz * this.rnd() * 2.2 + sp(1), life: 0.18 + this.rnd() * 0.45, s0: 0.014, s1: 0.004, c: [11, 5.2, 1.5, 1], add: true, sh: SH.streak, g: 9.8, stretch: 0.05 + this.rnd() * 0.05, bounce: true });
+    }
+    if (metal && I > 0.5) this.flashes.push({ x: x + nx * 0.3, y: y + 0.2, z: z + nz * 0.3, r: 4 + 4 * I, col: [2.6 * I, 1.2 * I, 0.35 * I], t: 0.05 });
+    // かけら・粉じんの色
+    const col = metal ? [0.16, 0.16, 0.17] : mat === M.BRICK ? [0.5, 0.3, 0.23] : hard ? [0.6, 0.59, 0.56] : earth ? [0.42, 0.34, 0.24] : tree ? [0.3, 0.22, 0.15] : wood ? [0.55, 0.42, 0.28] : glass ? [0.72, 0.85, 0.9] : [0.55, 0.53, 0.5];
+    const nD = Math.min(30, Math.round((metal ? 6 : hard ? 12 : earth ? 18 : wood || tree ? 16 : glass ? 18 : 8) * I));
+    for (let i = 0; i < nD; i++) {
+      const t = this.rnd(), out = 1 + this.rnd() * 2.5 * (0.5 + 0.5 * I);
+      this.add({ x: x + sp(0.25), y: y + sp(0.3), z: z + sp(0.25), vx: nx * out + tx * s * 0.25 * this.rnd() + sp(1.2), vy: 0.5 + this.rnd() * 2.6 * I, vz: nz * out + tz * s * 0.25 * this.rnd() + sp(1.2), life: 0.9 + this.rnd() * 0.8, s0: (wood || tree ? 0.03 : earth ? 0.04 : 0.02) + t * 0.035, s1: 0.025, c: [col[0] * (0.85 + t * 0.3), col[1] * (0.85 + t * 0.3), col[2] * (0.85 + t * 0.3), glass ? 0.8 : 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+    }
+    // 葉（木の幹に当たった）
+    if (tree) for (let i = 0; i < Math.min(18, Math.round(14 * I)); i++) this.add({ x: x + sp(1.2), y: y + 2.5 + this.rnd() * 3, z: z + sp(1.2), vx: sp(0.8), vy: -0.3 - this.rnd() * 0.4, vz: sp(0.8), life: 2.2 + this.rnd() * 1.5, s0: 0.05, s1: 0.05, c: [0.22, 0.3, 0.12, 1], sh: SH.square, g: 1.2, lit: true, drag: 1.2 });
+    // 粉じん・土ぼこり（鉄は薄い煙だけ）
+    const nP = Math.min(8, Math.round((metal ? 1 : earth ? 6 : hard ? 5 : wood || tree ? 3 : 2) * I + 0.4));
+    const pc = metal ? [0.45, 0.45, 0.46] : [col[0] * 1.15, col[1] * 1.15, col[2] * 1.15];
+    for (let i = 0; i < nP; i++) this.add({ x: x + nx * 0.2 + sp(0.4), y: y - 0.2 + this.rnd() * 0.6, z: z + nz * 0.2 + sp(0.4), vx: nx * (0.6 + this.rnd()) + tx * s * 0.08 + sp(0.4), vy: 0.25 + this.rnd() * 0.4, vz: nz * (0.6 + this.rnd()) + tz * s * 0.08 + sp(0.4), life: 1.4 + this.rnd() * 1.2, s0: 0.25, s1: 0.9 + 0.6 * I, c: [pc[0], pc[1], pc[2], metal ? 0.22 : 0.42], sh: SH.soft, g: -0.04, lit: true, drag: 1.4 });
+  }
   // 水しぶき（川を歩く足・水面に当たった弾）: k 0.3〜1（強さ）。白っぽい滴が上へ跳ねて落ち、水面に薄い霧
   splash(x, y, z, k = 1) {
     const n = Math.round(3 + 7 * k);

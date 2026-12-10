@@ -312,6 +312,17 @@ function loopTidy(x) {
   const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = x[(best + i) % n];
   return o;
 }
+// 乗り物が壁・物をこする音（12-11 00:15。つながった音 1.2 秒の輪）: 鉄板が擦れて震える高いきしみ（2〜6kHz の帯の雑音が
+//  不規則に強まる）・車体がこすれて震える低いうなり（110〜180Hz）・小石や破片の粒の音。速さ・材質は再生の速さと音量で変える（game.js）
+function scrapeLoop(sr, seed) {
+  const r = rng(seed), L = 1.2, n = S(sr, L), out = new Float32Array(n);
+  // 強さのゆらぎ（擦れて引っかかる・離れる）: 1 秒に 9〜14 回の不規則な山
+  const mod = new Float32Array(n); { let t = 0; while (t < L) { const c = S(sr, t), w = S(sr, 0.03 + r() * 0.06), a = 0.4 + r() * 0.6; for (let i = 0; i < w * 2 && c + i < n; i++) { const u = i / w; mod[(c + i) % n] += a * Math.exp(-((u - 1) ** 2) * 3); } t += 0.06 + r() * 0.06; } }
+  for (const [f, q, g] of [[2600, 2.2, 0.7], [4300, 3, 0.45], [6100, 4, 0.25]]) { const z = noise(n, r); bp(z, f * (0.92 + r() * 0.16), q, sr); for (let i = 0; i < n; i++) out[i] += z[i] * g * (0.25 + mod[i]); }
+  { const z = noise(n, r); lp(z, 180, sr); for (let i = 0; i < n; i++) out[i] += z[i] * 1.6 * (0.6 + 0.4 * mod[i]); }
+  for (let k = 0; k < 26; k++) mixInto(out, clack(sr, r, 1800 + r() * 3000, 0.015, 0.15 + r() * 0.25), S(sr, r() * (L - 0.03)), 1);
+  return loopTidy(normalize(sat(out, 1.2), 0.75));
+}
 // ---- 乗り物（12-04）
 // ディーゼルの V8（HUMVEE の 6.5L・ガスタイガーも同じ大きさのディーゼル）のアイドリング 750 回転: 爆発は 1 秒に 50 回。
 //  8 つの筒で強さと間が少しずつ違う（V8 の「ドロドロ」）。1 回の爆発は低い雑音の塊と圧の山（正弦の鳴りではない）。
@@ -817,7 +828,7 @@ export const SFX = {
   engLav: [(sr) => engineLoop(sr, 63, { nc: 6, N: 72, lpK: 700, knock: 0.2, ex: 130, rum: 1.0, two: true, whine: [1650, 0.08] }), 1],
   engBtr: [(sr) => engineLoop(sr, 64, { nc: 8, N: 48, lpK: 420, knock: 0.12, ex: 80, rum: 1.2, rumF: 110, whine: [2400, 0.03] }), 1],
   engT90: [(sr) => engineLoop(sr, 65, { nc: 12, N: 96, lpK: 380, knock: 0.1, ex: 70, rum: 1.4, rumF: 100, top: 2000 }), 1],
-  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2],
+  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2], vehScrape: [(sr) => scrapeLoop(sr, 71), 1],
 };
 export function renderSfx(name, i, sr) { const d = SFX[name]; if (!d) return new Float32Array(1); return d[0](sr, i); }
 // 銃の音の種類 → 近い音・遠い音・消音器の音

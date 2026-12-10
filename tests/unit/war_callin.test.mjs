@@ -3,6 +3,7 @@ import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
 import { CALLIN, callinOK, buildSpec } from '../../src/war/callin.js';
+import { spawnAir } from '../../src/war/air.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
@@ -147,7 +148,7 @@ test('補給の箱: 降りる途中でも爆発で壊れる・着いた箱は戦
   ok(e1.some(e => e.e === 'drop' && e.k === 'gone' && e.fall), '降りる途中で壊れた');
   // 着いた箱に戦車（戦車のある 32 vs 32 の地図で。戦車・装甲車は止まっていてもつぶす）
   const B = setup('conquest', 'medium'), G2 = B.G, S2 = B.S, me2 = B.me;
-  me2.pitch = -0.3;
+  me2.pitch = -0.3; S2.routeFix = 'direct'; // 箱が開けた地面に降りる道（ほかの道では屋根の上に降りることがある）
   act(G2, me2, { a: 'callin', k: 'supply' });
   let L = null; for (let i = 0; i < 60 * 45 && !L; i++) { step(G2, {}); L = (S2.drops || []).find(d => d.st === 'land'); }
   ok(L, '着いた');
@@ -158,4 +159,18 @@ test('補給の箱: 降りる途中でも爆発で壊れる・着いた箱は戦
   step(G2, { [me2.id]: idle(me2, { act: [{ a: 'vehIn' }] }) });
   const e2 = []; for (let i = 0; i < 60 * 6 && !e2.some(e => e.e === 'drop' && e.k === 'gone'); i++) e2.push(...step(G2, { [me2.id]: idle(me2, { mz: 1 }) }));
   ok(e2.some(e => e.e === 'drop' && e.k === 'gone'), '戦車でつぶれた (' + tk.type + ') tk ' + [tk.x, tk.y, tk.z, tk.dead, tk.spd].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(',') + ' L ' + [L.x, L.y, L.z, L.st].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(',') + ' ev ' + e2.filter(e => e.e === 'drop' || e.e === 'veh').map(e => e.k).join(','));
+});
+
+// 12-11 02:36「爆撃機や補給機の飛行経路は複数パターンを用意しておいて要請時にランダム決まるように」
+test('要請機の飛ぶ道: 要請ごとに型（まっすぐ・左右の斜め・横切る）と高さが変わる', () => {
+  const { G, S, w, me } = setup();
+  const seen = new Set(), yaws = [];
+  for (let i = 0; i < 24; i++) {
+    const ev = []; S.t += 3.7;
+    const p = spawnAir(S, w, i % 2 ? 'cargo' : 'attack', me.team, me.id + i, [me.x + 40, me.y, me.z + 10], ev);
+    seen.add(p.route); yaws.push(p.yaw); p.st = 'gone';
+  }
+  ok(seen.size >= 4, '道の型 ' + [...seen].join(','));
+  const spread = Math.max(...yaws) - Math.min(...yaws);
+  ok(spread > 1.2, '向きの幅 ' + spread.toFixed(2));
 });

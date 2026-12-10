@@ -8,6 +8,7 @@ import { initBars, packBars, applyBarsNet } from '../engine/barricade.js';
 import { packDeps, applyDepsNet } from '../engine/deploy.js';
 import { mapCams } from '../engine/modes/pvp.js';
 import { MAPS } from '../engine/maps/index.js';
+import { proneTilt } from '../engine/move.js';
 
 const KSENT = new WeakMap(); // 状態ごとの「最後に送った成績」
 const BSENT = new WeakMap(); // 状態ごとの「最後に送ったバリケード」
@@ -198,6 +199,7 @@ export class Mirror {
         a.x = lerp(r0[1], r1[1], k) / 100; a.y = lerp(r0[2], r1[2], k) / 100; a.z = lerp(r0[3], r1[3], k) / 100;
         a.yaw = lerpA(r0[4], r1[4], k) / 1000; a.pitch = lerp(r0[5], r1[5], k) / 1000;
         a.st = lerp(r0[6], r1[6], k) / 100; a.lean = lerp(r0[7], r1[7], k) / 100; a.mvx = r1[8] / 100; a.mvz = r1[9] / 100;
+        if (this.w.war) proneTilt(S, this.w, a, 0.033); // 伏せた体の床の傾き（送らずに、こちらの世界の床から決める）
         a.phase = lerpPhase(r0[10], r1[10], k) / 100; a.ads = lerp(r0[11], r1[11], k) / 100; a.low = lerp(r0[12], r1[12], k) / 100;
         a.stateT = r1[14] / 100; a.fallYaw = r1[15] / 100;
         a.ws.slot = r1[19];

@@ -9,6 +9,7 @@ const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.p
 
 // テストで置いた箱（マップの形は同じ所を使い回すので、次の準備の前に片づける。12-10: 川に水を流して平らな開けた所が減った）
 const ADDED = [];
+const VEHB = new Set(['m1', 't90', 'lav25', 'btr82', 'quad']);
 // 戦車を開けた平らな所（前 30m に物がない）へ。運転席に自分
 function tankSetup() {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 2 }); step(G, {});
@@ -79,4 +80,35 @@ test('テイクダウンできる相手: 後ろからなら返し、前からや
   ok(meleeTakeable(S, w, me) === null, '向かい合った敵は返さない');
   foe.x = -500; put(mate, Math.PI / 2); step(G, {}); me.x = x; me.z = z;
   ok(meleeTakeable(S, w, me) === null, '味方は返さない');
+});
+
+// 12-11 00:15「乗り物オブジェクトにあったときに角度次第で弾かれてやや横滑りみたいになる。現実的な物理反応にして」:
+//  車を壁に斜め（壁から 30°）に当てると、角で受けた衝撃で車は壁に沿う向きへ回り、こすった分だけ遅くなって壁ぞいに進む（横すべりは残らない）
+test('Humvee を 15m/s で壁へ 30° で当てると、壁に沿う向きへ回り・遅くなり・横すべりが残らない（壁は抜けない）', () => {
+  const { G, S, w, me, v, x, z } = tankSetup();
+  // 戦車をどけて Humvee に乗る
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) }); for (let i = 0; i < 10; i++) step(G, {});
+  v.z += 3000;
+  const h = S.veh.find(q => q.type === 'humvee' || q.type === 'humvee_m2') || S.veh.find(q => !VEHB.has(q.type));
+  const g = heightAt(w, x, z + 16), wall = addBox(w, { x0: x - 30, x1: x + 30, z0: z + 16, z1: z + 17, y0: g - 0.2, y1: g + 3, kind: 'container', mat: 6 }); reindexBox(w, wall); ADDED.push(wall);
+  const yaw0 = Math.PI / 2 - Math.PI / 6; // 壁（x にそう）から 30°
+  Object.assign(h, { x: x - 10, z: z + 10, y: heightAt(w, x - 10, z + 10), yaw: yaw0, spd: 0, lat: 0, spin: 0, vy: 0, dead: false });
+  me.x = h.x + 3; me.z = h.z; me.y = heightAt(w, me.x, me.z);
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn', id: h.id }] }) });
+  h.spd = 15; h.yaw = yaw0;
+  ok(me.veh && me.veh.id === h.id, '運転席 ' + JSON.stringify(me.veh));
+  let hitT = -1, maxZ = -1e9, ev0 = null;
+  for (let i = 0; i < 60 * 3; i++) {
+    const ev = step(G, { [me.id]: idle(me, { mz: 0 }) }); // アクセルは離す（転がる）
+    const e = ev.find(q => q.e === 'vehHit' && q.v === h.id); if (e && hitT < 0) { hitT = i; ev0 = e; }
+    maxZ = Math.max(maxZ, h.z);
+    if (hitT >= 0 && i > hitT + 40) break;
+  }
+  ok(hitT >= 0, 'ぶつかった');
+  ok(ev0 && ev0.mat === 6 && Math.abs(ev0.nz + 1) < 0.2 && ev0.k > 4 && ev0.k < 10, `当たりの合図（材質・面の向き・強さ）${JSON.stringify(ev0)}`);
+  ok(maxZ < z + 16 - 0.9, `壁を抜けない（車の中心の最大 z ${(maxZ - z).toFixed(2)}）`);
+  const turned = Math.abs(Math.atan2(Math.sin(h.yaw - Math.PI / 2), Math.cos(h.yaw - Math.PI / 2)));
+  ok(turned < 0.2, `壁に沿う向きへ回った（壁との角 ${(turned * 180 / Math.PI).toFixed(0)}°）`);
+  ok(Math.abs(h.lat) < 1.0, `横すべりが残らない（横の速さ ${h.lat.toFixed(2)}）`);
+  ok(h.spd > 4 && h.spd < 13.5, `こすって遅くなったが、壁ぞいに進む（${h.spd.toFixed(1)}m/s）`);
 });

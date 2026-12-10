@@ -557,7 +557,7 @@ export class Match {
         // 出撃の予約（待ちの間に押した）をもう一度押すとやめる（11-27 04:01）。自動で出撃の設定でも、やめたらこの死では予約し直さない
         case 'dgo': if (k === 'down' && this.S.war && !p.alive && !this.S.m.over && p.deployAt) { this.acts.push({ a: 'warDeploy', cancel: true }); this._adT = this.kiaT; this.au.ui('tap'); break; }
           if (k === 'down' && this.S.war && !p.alive && !this.S.m.over) { if (this.S.m.mode === 'conquest' && this.S.m.tickets[p.team] <= 0) break; if (this._dpick && this.dsel == null && this._dpOpts) { this.au.ui('deny'); break; } this.acts.push({ a: 'warDeploy', at: this.S.m.mode === 'conquest' || this.dsel === 'rally' || String(this.dsel).startsWith('sq:') ? (this.dsel || 'hq') : 'auto', ...this._warPick() }); this.au.ui('go'); } break;
-        case 'pause': if (k === 'tap' || (k === 'down' && e.key)) this.app.pauseGame(); break;
+        case 'pause': if (this.place && e.key && k === 'down') { this._placeEnd(); break; } /* 建てる物の置き場所を決めている間の Esc はやめる */ if (k === 'tap' || (k === 'down' && e.key)) this.app.pauseGame(); break;
         case 'drone': if (k === 'down') this._droneToggle(); break;
         case 'zone': if (k === 'down') this._zoneNext(); break;
         case 'cams': if (k === 'down') this._camNext(); else if (k === 'long') this._camExit(); break;
@@ -844,6 +844,12 @@ export class Match {
   }
   // 要請の円（11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで選ぶ。ai もそれに反応するように」）
   //  弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう（requests.js）。倒れている間は衛生兵とありがとうだけ
+  // こする音（乗り物ごとのつながった音。0.3 秒こすらなければ止まる）
+  _scrapeSnd(e, dC) {
+    const metal = e.mat === M.METAL || e.mat === M.CAR || e.mat === M.METALFURN, soft = e.mat === M.EARTH || e.kind === 'tree' || e.mat === M.WOOD || e.mat === M.FENCE;
+    const k = Math.min(1, e.s / 14);
+    this.au.veh('scr' + e.v, 'vehScrape', [e.x, e.y, e.z], (metal ? 1.15 : soft ? 0.7 : 0.9) * (0.85 + 0.3 * k), (soft ? 0.25 : 0.45) * (0.35 + 0.65 * k), { ref: 8, maxD: 160 });
+  }
   // 円のボタンをタップした: 開き方を短く出す（はじめの 3 回だけ）
   _radialTip() { this._rtipN = (this._rtipN || 0) + 1; if (this._rtipN <= 3) this.hud.showBanner('<small>ずらすか長押しで選ぶ</small>', 1100, 'tip'); this.au.ui('tap'); }
   _commMenu(e) {
@@ -1235,7 +1241,14 @@ export class Match {
         case 'vehAmmo': if (e.id === me) { au.sfx('fmode', null, { vol: 0.6 }); hud.showBanner(e.mode === 'ap' ? '徹甲 APFSDS' : e.mode === 'he' ? '榴弾 HE' : '同軸 機関銃', 800); } break;
         case 'mainReady': if (e.id === me) au.sfx('fmode', null, { vol: 0.4, rate: 0.7 }); break;
         case 'vehSeat': if (e.id === me) { au.ui('tap'); const v = vehById(S, e.v); if (v) { const s = VEH[v.type].seats[e.seat]; this.yaw = v.yaw + (s ? s.yaw : 0); this.pitch = -0.05; } } break;
-        case 'vehHit': case 'vehLand': { const k = Math.max(0, Math.min(1, (e.k - 2) / 10)); if (Math.hypot(e.x - this.cam.x, e.z - this.cam.z) < 150) au.sfx('vehCrash', [e.x, e.y, e.z], { vol: (e.e === 'vehLand' ? 0.15 : 0.25) + 0.7 * k, rate: 1.08 - 0.22 * k }); if (p.veh && p.veh.id === e.v) this.shake = Math.max(this.shake, 0.25 + 0.6 * k); break; }
+        case 'vehHit': case 'vehLand': {
+          const k = Math.max(0, Math.min(1, (e.k - 2) / 10)), dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z);
+          if (dC < 150 && e.k > 2) au.sfx('vehCrash', [e.x, e.y, e.z], { vol: (e.e === 'vehLand' ? 0.15 : 0.25) + 0.7 * k, rate: 1.08 - 0.22 * k });
+          // 火花・ほこり・破片（当たり方と材質で。12-11 00:15）
+          if (e.e === 'vehHit' && e.mat != null && e.mat >= 0 && dC < 220) { fx.vehImpact(e.x, e.y, e.z, e.nx || 0, e.nz || 0, e.tx || 0, e.tz || 0, e.k, e.s || 0, e.mat, e.kind); if ((e.s || 0) > 3) this._scrapeSnd(e, dC); }
+          if (p.veh && p.veh.id === e.v) this.shake = Math.max(this.shake, 0.25 + 0.6 * k); break; }
+        // 壁・物をこすって進む（0.07 秒ごと）: 火花・ほこりと、こする音（鉄はきしむ高い音・コンクリートは擦れる低い音）
+        case 'vehScrape': { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 160) { fx.vehImpact(e.x, e.y, e.z, e.nx, e.nz, e.tx, e.tz, 0, e.s * 0.55, e.mat, e.kind); this._scrapeSnd(e, dC); } break; }
         case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
         case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
         // 空の敵の車に乗って奪った
@@ -2654,7 +2667,7 @@ export class Match {
     if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は置く所を決める）' : '要請';
   }
   // 建てる物を置く（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く」）:
-  //  選ぶと半透明の形が照準の先（足もとから 0.9〜5m）の地面に出る。緑なら置ける・赤なら置けない（理由を下に）。
+  //  選ぶと半透明の形が照準の先（足もとから 0.9〜5m）の地面に出る。緑なら置ける・赤なら置けない（12-11 00:11 理由は出さない）。
   //  回す（リロードのボタン・R）: 見ている向きに横 ↔ 縦（90°。見回しても見る向きに対して同じ置き方のまま）。置く: 撃つボタン か「置く」。やめる:「やめる」
   //  分隊ポイントはここでは減らない（置いた時に払う）
   _placeStart(k) {
@@ -2667,7 +2680,7 @@ export class Match {
   _placeRot() { if (this.place) { this.place.rel ^= 1; this.au.ui('tap'); } }
   _placeGo() {
     const P = this.place; if (!P) return;
-    if (!P.spec) { this.hud.showBanner(`<small>${P.why || 'ここには置けない'}</small>`, 1000, 'bad'); this.au.ui('deny'); return; }
+    if (!P.spec) { this.au.ui('deny'); return; } // 置けない時は理由を出さない（12-11 00:11）。形が赤いまま、押しても置かれない
     this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, o: P.o } }); this.au.ui('radio');
     this._plHoldFire = true; this._placeEnd();
   }
@@ -2686,12 +2699,11 @@ export class Match {
     // 長い辺の向き: 見ている向きに横（rel 0）か縦（rel 1）
     const across = Math.abs(fz) >= Math.abs(fx) ? 0 : 1; P.o = across ^ P.rel;
     const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, o: P.o }, out);
-    P.why = P.spec ? '' : { far: '遠すぎる・近すぎる', slope: '地面が傾いている・段がある', block: '物・人・車と重なる' }[out.why] || 'ここには置けない';
     // 置けない時も形は出す（どこに出ようとしているか分かるように）
     let box = P.spec;
     if (!box) { const D = buildDim(P.k), hx = P.o ? D.T / 2 : D.L / 2, hz = P.o ? D.L / 2 : D.T / 2, g = heightAt(this.w, P.x, P.z); box = { x0: P.x - hx, x1: P.x + hx, z0: P.z - hz, z1: P.z + hz, y0: g - 0.15, y1: g + D.H }; }
     if (this.wghost) this.wghost.set({ k: P.k, box, alongZ: P.o === 1, ok: !!P.spec });
-    this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec, why: P.why });
+    this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec });
   }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;

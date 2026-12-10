@@ -257,6 +257,32 @@ void main(){
   }
   float outdoor;
   vec3 col = shade(vPos, n, alb, vRoom, vAO, outdoor);
+#ifndef GLASS
+  // 金属・塗装・ゴムの艶（12-11 00:21「極端にマットにしすぎかも。特に乗り物や金属のオブジェクトは反射や艶がなさすぎて違和感。
+  //  前述した光の作り込みに合わせて」）: 太陽の照り（Blinn–Phong・影のない所だけ）と、空と地面の映り込み（フレネル: 正面は弱く、
+  //  かすめる角度ほど強い）。金属（層 10）は照りに下地の色が乗り（鉄・アルミ）、塗装（19: 軍用のつやの少ない塗り）とゴム（20）は白い弱い照り。
+  //  傷み・ほこりのむら（grime の大きなむら）で、すれた所ほど艶があり、ほこりの所は鈍い。建物の中は空が映らない
+  if (uWar > 0.5 && vEmit > -0.5) {
+    float isM = abs(vLayer - 10.0) < 0.5 ? 1.0 : 0.0, gl = isM > 0.5 ? 1.0 : abs(vLayer - 19.0) < 0.5 ? 0.62 : abs(vLayer - 20.0) < 0.5 ? 0.28 : 0.0;
+    if (gl > 0.0) {
+      vec3 v = normalize(uCam - vPos);
+      float nv = max(dot(n, v), 0.0), wear = texture(uTex, vec3(vUV * 0.37 + 0.13, 9.0)).r;
+      float shin = mix(18.0, 120.0, gl * smoothstep(0.25, 0.8, wear)) ;
+      vec3 F0 = mix(vec3(0.06), clamp(alb * 1.5, 0.0, 1.0), 0.65 * isM);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - nv, 4.0) * 0.7;
+      float out1 = clamp(vRoom, 0.0, 1.0), nds = dot(n, uSunDir), sv = out1;
+      if (uShadowOn > 0.5 && nds > 0.0 && sv > 0.0) { float sh = sunShadow(vPos, n); if (sh >= 0.0) sv *= sh; }
+      vec3 h = normalize(uSunDir + v);
+      float nh = max(dot(n, h), 0.0);
+      // 鋭い照り（磨れた所）と、広くぼんやりした照り（塗装の面全体のつや）
+      float sp = (pow(nh, shin) * (shin + 8.0) / 25.0 + 0.35 * pow(nh, 6.0)) * max(nds, 0.0);
+      vec3 r = reflect(-v, n);
+      vec3 env = mix(uSunCol * vec3(0.11, 0.1, 0.08), uSkyCol * (0.75 + 0.35 * clamp(r.y, 0.0, 1.0)), smoothstep(-0.25, 0.3, r.y));
+      col *= 1.0 - 0.22 * isM;
+      col += (uSunCol * sp * sv * F * 1.5 + env * F * (0.5 + 0.85 * gl) * mix(0.25, 1.0, out1)) * gl * vAO;
+    }
+  }
+#endif
 #ifdef GLASS
   if (vEmit > 4.5) {
     // 建てる物を置く前の半透明の形（12-10 19:02。render/ghost.js）: 色は uTint（置ける＝緑・置けない＝赤）。縁（7）は濃く、

@@ -2,6 +2,7 @@
 // メニューの形と表記は BattleBit に合わせる（英語の大文字に日本語を小さく添える。research/WARBIT.md の 10）。
 // 旧 HARD ENTRY の画面（作戦・対戦・訓練・ロビー・資料室）はメニューから外した（11-13 03:10・03:15 の要望）。中身は後で消す
 import { onTap } from './input.js';
+import { warLogo } from './brand.js';
 import { TC } from './teamcol.js';
 import { Scroller, slider, chips, confirmTap, textModal, copyText, esc } from './widgets.js';
 import { MAPS, MAP_LIST, PVE_MAPS, PVP_MAPS } from '../engine/maps/index.js';
@@ -18,26 +19,8 @@ import { WAR_MAPS } from '../war/maps/index.js';
 import { warPlanImage, drawWarMarks } from './warplan.js';
 import { WAR_MODES, WAR_MODE_LIST, sizeLabel } from '../engine/modes/war.js';
 
-// WAR BIT のロゴ: 独自のブロック文字（5×7 の升目）。WAR は白、BIT は琥珀色。1升下・右に影
-const GLYPH = {
-  W: ['X...X', 'X...X', 'X...X', 'X.X.X', 'X.X.X', 'XX.XX', 'X...X'],
-  A: ['.XXX.', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
-  R: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X.X..', 'X..X.', 'X...X'],
-  B: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
-  I: ['XXX', '.X.', '.X.', '.X.', '.X.', '.X.', 'XXX'],
-  T: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', '..X..'],
-};
-export function warLogo() {
-  const parts = [], shadow = [];
-  let x = 0;
-  for (const ch of 'WAR BIT') {
-    if (ch === ' ') { x += 3; continue; }
-    const g = GLYPH[ch], col = x > 20 ? '#f2b33d' : '#f4f1ea';
-    g.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (row[i] === 'X') { parts.push(`<rect x="${x + i}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`); shadow.push(`<rect x="${x + i + 0.45}" y="${y + 0.45}" width="1.02" height="1.02"/>`); } });
-    x += g[0].length + 1;
-  }
-  return `<svg class="wlogo" viewBox="-0.2 -0.2 ${x + 0.6} 7.8" role="img" aria-label="WAR BIT"><g fill="rgba(0,0,0,.55)">${shadow.join('')}</g>${parts.join('')}</svg>`;
-}
+// WAR BIT のロゴ・アイコンの形は brand.js（12-10 18:48 の刷新。前は 5×7 の升目のブロック文字）
+export { warLogo };
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="currentColor"/><path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5z" fill="currentColor"/></svg>';
 export function fmtTime(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 const BACK = `<button class="back" data-back aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>戻る</span></button>`;

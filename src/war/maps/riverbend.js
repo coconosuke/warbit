@@ -792,6 +792,7 @@ export function buildRiverbend(seed = 7) {
     P.crates(ww, x + 3, z - 5, 3, { rnd }); if (rnd() < 0.5) P.barrels(ww, x + 4, z + 3, 3, { rnd });
   }
   // ---- 道: 焼けた車（道の上と路肩）・がれき・電柱
+  const POLES = [];
   for (const ri of [0, 2, 3, 4, 5, 6]) {
     const r = ROADS[ri];
     for (let k = 0; k + 1 < r.length; k++) {
@@ -806,7 +807,7 @@ export function buildRiverbend(seed = 7) {
         else if (!onRoad) { if (spot(px - 2, pz - 2, px + 2, pz + 2)) P.crates(ww, px - 0.5, pz - 0.5, 2 + Math.floor(rnd() * 3), { rnd }); }
       }
       // 電柱（大通りと南北の道）と電線: 腕木は道に直角。となりの電柱までが 60m 以内なら電線を張る
-      if (ri === 0 || ri === 3 || ri === 5 || ri === 6) { let prev = null; for (let s = 10; s < L; s += 46) { const x = ax + ux * s - uz * 7.6, z = az + uz * s + ux * 7.6; if (!(x > 700 && x < 905 && z > 600 && z < 850) && spot(x - 0.4, z - 0.4, x + 0.4, z + 0.4)) { const pts = P.pole(ww, x, z, { dir: Math.abs(ux) > Math.abs(uz) ? 'x' : 'z' }); if (prev && Math.hypot(prev.x - x, prev.z - z) < 60) P.wires(ww, prev.pts, pts); prev = { x, z, pts }; } else prev = null; } }
+      if (ri === 0 || ri === 3 || ri === 5 || ri === 6) { let prev = null; for (let s = 10; s < L; s += 46) { const x = ax + ux * s - uz * 7.6, z = az + uz * s + ux * 7.6; if (!(x > 700 && x < 905 && z > 600 && z < 850) && spot(x - 0.4, z - 0.4, x + 0.4, z + 0.4)) { const pts = P.pole(ww, x, z, { dir: Math.abs(ux) > Math.abs(uz) ? 'x' : 'z' }); POLES.push({ x, z, pts }); if (prev && Math.hypot(prev.x - x, prev.z - z) < 60) P.wires(ww, prev.pts, pts); prev = { x, z, pts }; } else prev = null; } }
     }
   }
   // ---- 畑（research/WARBIT.md の 14）: 町・工場・村・十字路・石切り場・丘・森・川・本陣・拠点を避けた所を、少しずらした格子で区切る。
@@ -990,6 +991,26 @@ export function buildRiverbend(seed = 7) {
     const x = 160 + rnd() * 1080, z = 160 + rnd() * 1080; if (near(x, z) || inField(x, z) || inTown(x, z)) continue;
     for (let m = 0; m < 4 + Math.floor(rnd() * 4); m++) { const px = x + (rnd() - 0.5) * 12, pz = z + (rnd() - 0.5) * 12; if (!near(px, pz)) rock(ww, px, pz, 1 + rnd() * 2.4, rnd); }
   }
+  // 引き込み線（電柱から家へ）: 電柱から 3〜32m の家・平屋・店・食堂・事務所・集会所・納屋へ、いちばん近い電柱から 1 本。
+  //  電柱の腕木の 2m ほど下（低圧の線の金具）から、家の電柱側の壁の軒の下（碍子の金具）へ。間に別の建物がある時は張らない
+  { const KD = new Set(['house', 'bungalow', 'shop', 'diner', 'office', 'chapel', 'barn', 'gas', 'apartment']), B2 = ww.blds || [];
+    const inOther = (bd, x, z) => B2.some(o => o !== bd && x > o.rect[0] - 0.3 && x < o.rect[2] + 0.3 && z > o.rect[1] - 0.3 && z < o.rect[3] + 0.3);
+    for (const bd of B2) {
+      if (!KD.has(bd.kind)) continue;
+      const [x0, z0, x1, z1] = bd.rect;
+      let best = null, bdist = 1e9;
+      for (const q of POLES) { const cx = Math.max(x0, Math.min(x1, q.x)), cz = Math.max(z0, Math.min(z1, q.z)), d = Math.hypot(q.x - cx, q.z - cz); if (d < bdist) { bdist = d; best = { q, cx, cz }; } }
+      if (!best || bdist > 32 || bdist < 3) continue;
+      const { q, cx, cz } = best, dx = (cx - q.x) / bdist, dz = (cz - q.z) / bdist;
+      let clear = true; for (let k = 1; k < 8; k++) { const t = k / 8; if (inOther(bd, q.x + (cx - q.x) * t, q.z + (cz - q.z) * t)) { clear = false; break; } }
+      if (!clear) continue;
+      const py = q.pts[1][1] - 2.3, hy = bd.y + Math.min(bd.floors || 1, 2) * 2.9 - 0.45;
+      const a = [q.x + dx * 0.18, py, q.z + dz * 0.18], b = [cx - dx * 0.14, hy, cz - dz * 0.14];
+      const mc = { mat: M.METAL, kind: 'pole', col: '#4a4d4f', layer: 10, walk: false, detail: true };
+      addBox(ww, { x0: a[0] - 0.05, z0: a[2] - 0.05, x1: a[0] + 0.05, z1: a[2] + 0.05, y0: py - 0.25, y1: py + 0.08, ...mc });
+      addBox(ww, { x0: b[0] - 0.06, z0: b[2] - 0.06, x1: b[0] + 0.06, z1: b[2] + 0.06, y0: hy - 0.1, y1: hy + 0.06, ...mc });
+      (ww.wires || (ww.wires = [])).push({ a, b, sag: 0.02 * bdist, pa: q.pts.pole ?? -1, pb: -1, drop: 1 });
+    } }
   // 舗装（広場は石畳・工場の構内はコンクリート）と歩道（町の通り）
   ww.paved = PAVED;
   ww.walks = [[[704, 700], [902, 700]], [[748, 612], [748, 846]], [[840, 608], [840, 846]], [[748, 652], [884, 652]], [[700, 772], [884, 772]], [[790, 772], [790, 846]], [[790, 604], [790, 700]]];

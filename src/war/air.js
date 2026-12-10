@@ -13,6 +13,7 @@
 import { heightAt, groundAt } from './world.js';
 import { addBuilt, removeBuilt } from './destruct.js';
 import { M } from '../engine/data/materials.js';
+import { rngNew, hashSeed, rnd } from '../engine/rng.js';
 import { AMMOBOX, AIDBOX } from '../engine/ammobox.js';
 import { VEH } from './vehicles.js';
 
@@ -125,11 +126,26 @@ function bombThrow(v, h) {
 
 let _airId = 1;
 // 呼ぶ（callin.js から）: 機体が遠くに現れて、目標へ向かう
+// 飛ぶ道の型（12-11 02:36「爆撃機や補給機の飛行経路は複数パターンを用意しておいて要請時にランダム決まるように」）:
+//  味方の本陣の方からまっすぐ・左右の斜め（35〜60°）・前線を横切る（80〜100°）。高さも 0.85〜1.3 倍（補給機は落下傘が開く高さを残して 0.95 倍から）。
+//  要請ごとに、要請した人・時刻・目標から決まる乱数で選ぶ（同じ試合の流れでは同じ道。毎回は同じでない）
+export const ROUTES = [
+  { k: 'direct', a: [0, 0], w: 3 }, { k: 'flankL', a: [35, 60], w: 2 }, { k: 'flankR', a: [-60, -35], w: 2 }, { k: 'cross', a: [80, 100], w: 1.5 }, { k: 'crossR', a: [-100, -80], w: 1.5 },
+];
+function pickRoute(S, k, by, tgt) {
+  const r = rngNew(hashSeed(((by | 0) * 7919) ^ Math.round((S.t || 0) * 60) ^ (Math.round(tgt[0] * 13) * 31 + Math.round(tgt[2] * 17)) ^ (k === 'cargo' ? 0x51 : 0xa7)));
+  let tw = 0; for (const q of ROUTES) tw += q.w;
+  let u = rnd(r) * tw, R = ROUTES[0]; for (const q of ROUTES) { u -= q.w; if (u <= 0) { R = q; break; } }
+  if (S.routeFix) R = ROUTES.find(q => q.k === S.routeFix) || R; // 試験で道を決める
+  const ang = (R.a[0] + (R.a[1] - R.a[0]) * rnd(r)) * Math.PI / 180, alt = (k === 'cargo' ? 0.95 : 0.85) + rnd(r) * (k === 'cargo' ? 0.3 : 0.45);
+  return { k: R.k, ang, alt };
+}
 export function spawnAir(S, w, k, team, by, tgt, ev) {
-  const A = AIR[k], [dx, dz] = approachDir(S, team, tgt[0], tgt[2]);
+  const A = AIR[k], [bx, bz] = approachDir(S, team, tgt[0], tgt[2]), RT = pickRoute(S, k, by, tgt);
+  const ca = Math.cos(RT.ang), sa = Math.sin(RT.ang), dx = bx * ca - bz * sa, dz = bx * sa + bz * ca;
   const ty = heightAt(w, tgt[0], tgt[2]);
-  // 高さ: 目標の地面から alt。通り道の山より 45m 上
-  let top = ty + A.alt;
+  // 高さ: 目標の地面から alt（道の型で 0.85〜1.3 倍）。通り道の山より 45m 上
+  let top = ty + A.alt * RT.alt;
   for (let s = -1600; s <= 1600; s += 40) { const x = tgt[0] + dx * s, z = tgt[2] + dz * s; if (x > 0 && z > 0 && x < w.sx && z < w.sz) top = Math.max(top, heightAt(w, x, z) + 45); }
   const y = top, H = y - ty;
   // 落とす所（目標の手前）
@@ -137,7 +153,7 @@ export function spawnAir(S, w, k, team, by, tgt, ev) {
   if (k === 'cargo') rel = dropThrow(A.v, H - 1.8)[0];
   else rel = bombThrow(A.v, H - 1.5) + A.v * A.gap * (A.bombs - 1) / 2;
   const rx = tgt[0] - dx * rel, rz = tgt[2] - dz * rel, D = A.v * A.appr;
-  const p = { id: _airId++, k, team, by, x: rx - dx * D, y, z: rz - dz * D, dx, dz, yaw: Math.atan2(dx, dz), pitch: 0, roll: 0, v: A.v, vy: 0, hp: A.hp, st: 'in', t: 0, rx, rz, tx: tgt[0], ty, tz: tgt[2], dropped: false, bombs: k === 'attack' ? A.bombs : 0, nextAlong: 0, fire: 0 };
+  const p = { id: _airId++, k, team, by, x: rx - dx * D, y, z: rz - dz * D, dx, dz, yaw: Math.atan2(dx, dz), pitch: 0, roll: 0, v: A.v, vy: 0, hp: A.hp, st: 'in', t: 0, rx, rz, tx: tgt[0], ty, tz: tgt[2], route: RT.k, dropped: false, bombs: k === 'attack' ? A.bombs : 0, nextAlong: 0, fire: 0 };
   (S.air || (S.air = [])).push(p);
   ev.push({ e: 'air', k: 'spawn', id: p.id, what: k, team, x: p.x, y: p.y, z: p.z, tx: tgt[0], tz: tgt[2], eta: A.appr });
   return p;

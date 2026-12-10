@@ -657,7 +657,17 @@ function stepOne(S, w, v, dt, ev) {
   const x0 = v.x, z0 = v.z, wx = fx * v.spd + lx * v.lat, wz = fz * v.spd + lz * v.lat;
   let nx = x0 + wx * dt, nz = z0 + wz * dt;
   // 壁・木・高い段差（車体の下 0.55m までの物は乗り越える）
-  const push = () => { for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) { pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po); if (_po[2]) { nx += _po[0]; nz += _po[1]; } } };
+  //  ぶつかった所（いちばん深く押し戻された車体の円）と、押し戻された向き（物の面の外向き）・物の材質を覚える（下の衝撃で使う）
+  let ct = null;
+  const push = () => {
+    PO_HITS.on = true; PO_HITS.ids.length = 0; PO_HITS.cyls.length = 0;
+    for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) {
+      pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po);
+      if (_po[2]) { const dl = Math.hypot(_po[0], _po[1]); nx += _po[0]; nz += _po[1]; if (dl > 1e-5 && (!ct || dl > ct.d)) ct = { cz, r, d: dl, ux: _po[0] / dl, uz: _po[1] / dl }; }
+    }
+    PO_HITS.on = false;
+    if (ct) { const b = PO_HITS.ids.length ? w.boxes[PO_HITS.ids[0]] : null; ct.mat = b ? b.mat : PO_HITS.cyls.length ? (w.cyls[PO_HITS.cyls[0]] && w.cyls[PO_HITS.cyls[0]].mat) ?? M.WOOD : M.CONCRETE; ct.kind = b ? b.kind : 'tree'; }
+  };
   // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）。
   //  12-10 12:12・12-05 03:19「同時に複数のオブジェクトにぶつかった時に一つしか壊れない」「おなじ当たり方なのに破壊できたりできなかったりで
   //  つっかえたり弾かれたり」: 前は押し出しながら当たった物を集めていたので、1 つ目で押し戻された分だけ隣の物が候補から漏れ、次のこまには
@@ -688,15 +698,32 @@ function stepOne(S, w, v, dt, ev) {
   let wall = false; for (let k = 0; k < 4; k++) if (h[k] > wh0[k] + 0.62) wall = true;
   if (wall && !air) { nx = x0; nz = z0; h = wheelGround(w, v, nx, nz, v.yaw, wh0); hitWall(S, v, Math.hypot(v.spd, v.lat), ev); v.spd *= -0.15; v.lat *= -0.15; v.spin = (v.spin || 0) * 0.5; }
   v.wh = h.slice();
-  // ぶつかった: 押し戻された向きの速さを消す（少し跳ね返る。壁に沿う分は残り、横の分は滑る）
-  const px = nx - (x0 + wx * dt), pz = nz - (z0 + wz * dt), pl = Math.hypot(px, pz);
-  if (pl > 1e-4) {
-    const ux = px / pl, uz = pz / pl, vn = wx * ux + wz * uz;
+  // ぶつかった（12-11 00:15「乗り物オブジェクトにあったときに角度次第で弾かれてやや横滑りみたいになる。現実的な物理反応にして」）:
+  //  前は押し戻された向きの速さを消して少し跳ね返すだけで、壁に沿う速さはそのまま（滑らない壁）・車の向きも変わらず、斜めに当てると
+  //  横向きのまま壁ぞいへ流れた。今は当たった点（車体の角・横）での衝撃（剛体の 2 次元の衝突）:
+  //   当たった点の速さ = 車の速さ + 回り × 点までの腕。面へ向かう分を、はね返り 0.12（車体がつぶれて受ける）で返す衝撃と、
+  //   こする向きの摩擦（材質ごと: 鉄 0.35・コンクリート/れんが 0.55・木 0.5・土のう/土 0.7。衝撃 × 摩擦まで）。
+  //   重さ（t）と回りにくさ（重さ ×（長さ²＋幅²）/12）で分ける → 角を斜めに当てると車は壁に沿う向きへ回り、こすった分だけ遅くなる。
+  //   そのあとは横の速さをタイヤが消す（上の grip）。回りもタイヤで止まる
+  if (ct) {
+    const m = massOf(v), I = m * (D.L * D.L + D.W * D.W) / 12, om = (v.spin || 0) - r;
+    const rx = fx * ct.cz - ct.ux * ct.r, rz = fz * ct.cz - ct.uz * ct.r; // 真ん中から当たった点へ
+    const cvx = wx + om * rz, cvz = wz - om * rx, vn = cvx * ct.ux + cvz * ct.uz;
     if (vn < 0) {
-      hitWall(S, v, -vn, ev);
-      const vx = wx - ux * vn * 1.1, vz = wz - uz * vn * 1.1;
-      v.spd = vx * fx + vz * fz; v.lat = vx * lx + vz * lz;
+      const mu = FRICTION(ct.mat), e = 0.12;
+      const pn = rz * ct.ux - rx * ct.uz, kn = 1 / m + pn * pn / I, jn = -(1 + e) * vn / kn;
+      let tx = cvx - vn * ct.ux, tz = cvz - vn * ct.uz; const vt = Math.hypot(tx, tz);
+      let jt = 0;
+      if (vt > 1e-3) { tx /= vt; tz /= vt; const pt = rz * tx - rx * tz, kt = 1 / m + pt * pt / I; jt = -Math.min(vt / kt, mu * jn); }
+      const Jx = jn * ct.ux + jt * tx, Jz = jn * ct.uz + jt * tz;
+      const nvx = wx + Jx / m, nvz = wz + Jz / m;
+      v.spin = (v.spin || 0) + (rz * Jx - rx * Jz) / I;
+      v.spd = nvx * fx + nvz * fz; v.lat = nvx * lx + nvz * lz;
+      ct.tx = vt > 1e-3 ? tx : 0; ct.tz = vt > 1e-3 ? tz : 0;
+      hitWall(S, v, -vn, ev, ct, nx + rx, nz + rz, vt);
     }
+    // 壁に沿ってこすっている（面へ向かう速さはないが、こする速さがある）: 火花・ほこり（0.07 秒ごと）
+    else { const cs = Math.hypot(cvx, cvz); if (cs > 3 && S.t - (v._scT || -9) > 0.07) { v._scT = S.t; ev.push({ e: 'vehScrape', v: v.id, s: Math.round(cs * 10) / 10, mat: ct.mat, kind: ct.kind, x: nx + rx, y: v.y + 0.5, z: nz + rz, nx: ct.ux, nz: ct.uz, tx: Math.round(cvx / cs * 100) / 100, tz: Math.round(cvz / cs * 100) / 100 }); } }
   }
   v.x = nx; v.z = nz;
   // 高さと傾き
@@ -720,8 +747,11 @@ function stepOne(S, w, v, dt, ev) {
   // 世界の外（端）: 押し戻されている
 }
 let _hb = null;
-function hitWall(S, v, imp, ev) {
-  if (imp > 2) ev.push({ e: 'vehHit', v: v.id, k: imp, x: v.x, y: v.y + 0.8, z: v.z });
+// 車体と物の摩擦（こする時）。鉄どうしは滑りやすく、土のう・土は食い込んで止まりやすい
+const FRICTION = (m) => m === M.METAL ? 0.35 : m === M.CONCRETE || m === M.REINF || m === M.BRICK ? 0.55 : m === M.EARTH ? 0.7 : 0.5;
+// ぶつかった時の合図: 強さ k（面へ向かう速さ m/s）・こする速さ s・物の材質と種類・当たった点と面の向き（火花・ほこり・破片は game.js → fx.vehImpact）
+function hitWall(S, v, imp, ev, ct, cx, cz, vt = 0) {
+  if (imp > 2 || (ct && vt > 3)) ev.push({ e: 'vehHit', v: v.id, k: Math.round(imp * 10) / 10, s: Math.round(vt * 10) / 10, mat: ct ? ct.mat : -1, kind: ct ? ct.kind : '', x: cx ?? v.x, y: v.y + 0.6, z: cz ?? v.z, nx: ct ? ct.ux : 0, nz: ct ? ct.uz : 0, tx: ct ? Math.round((ct.tx || 0) * 100) / 100 : 0, tz: ct ? Math.round((ct.tz || 0) * 100) / 100 : 0 });
   crash(S, v, imp, ev);
 }
 // ぶつかった時の傷み（壁・車どうし）: 6m/s（22km/h）より速く速さが変わると傷む。どの車も 22m/s の正面衝突で体力の 4 割ほど

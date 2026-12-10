@@ -36,6 +36,7 @@ export function poseInput(a, o = {}) {
   o.hold = a.veh && !holdsGun(a.seatK) ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
   o.crawlK = a.down ? (a.crawlK || 0) : 0;
+  o.gp = a.gp || 0; o.gr = a.gr || 0; // 伏せた体の床の傾き（move.js の proneTilt）
   // 動作（拘束・作業・拾う・無線…）とその進み、手の行き先（体の向きの座標）
   const x = a.act;
   // 引きずる（大規模戦）: 左手を倒れた人の胸元へ（dragPt は drag.js が毎ステップ置く）。銃は下げる

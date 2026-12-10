@@ -116,6 +116,22 @@ function accelOf(S, a) {
 }
 
 // 1人を1ステップ動かす。inp: {mx,mz,yaw,pitch,stance,lean,sprint}
+// 伏せた体のある点の床（体の真ん中の足の高さから -1.2〜+0.6m の間。その外は体の真ん中の高さ）
+function lieFloor(S, w, a, x, z) { const g = floorY(S, w, a, x, z, a.y + 0.6); return g < a.y - 1.2 || g > a.y + 0.6 ? a.y : g; }
+export function proneTilt(S, w, a, dt) {
+  const k = a.alive !== false && !a.veh && !a.down ? Math.max(0, Math.min(1, (a.st || 0) - 1)) : 0;
+  let tp = 0, tr = 0;
+  if (k > 0.02) {
+    const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), lx = fz, lz = -fx; // 左 = (cos yaw, -sin yaw)
+    const hf = lieFloor(S, w, a, a.x + fx * 0.5, a.z + fz * 0.5), hb = lieFloor(S, w, a, a.x - fx * 1.3, a.z - fz * 1.3);
+    const hl = lieFloor(S, w, a, a.x + lx * 0.28 - fx * 0.4, a.z + lz * 0.28 - fz * 0.4), hr = lieFloor(S, w, a, a.x - lx * 0.28 - fx * 0.4, a.z - lz * 0.28 - fz * 0.4);
+    tp = Math.max(-0.5, Math.min(0.5, Math.atan2(hf - hb, 1.8))) * k;
+    tr = Math.max(-0.35, Math.min(0.35, Math.atan2(hl - hr, 0.56))) * k;
+  }
+  const r = Math.min(1, dt * 10);
+  a.gp = (a.gp || 0) + (tp - (a.gp || 0)) * r; a.gr = (a.gr || 0) + (tr - (a.gr || 0)) * r;
+  if (Math.abs(a.gp) < 1e-4) a.gp = 0; if (Math.abs(a.gr) < 1e-4) a.gr = 0;
+}
 export function moveActor(S, w, a, inp, dt, ev) {
   if (!a.alive && !a.dead) return;
   // 向き（死んでいたら動かない）
@@ -270,7 +286,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
     const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
     for (const [L, sg] of [[0.72, 1], [0.78, -1]]) {
       let hit = -1;
-      for (let d = 0.3; d <= L + 1e-6; d += 0.14) { if (!freeAt(S, w, a.x + fx * d * sg, a.z + fz * d * sg, a.y + STEP, a.y + 0.42, 0.16, 7)) { hit = d; break; } }
+      //  12-11 00:07「三角屋根に登って伏せると…天辺までいくと引っかかる」: 調べる帯はその点の床から（坂・屋根では頭の先の床が高い。
+      //  前は体の真ん中の足の高さからで、棟の笠（屋根から 10cm）が頭に当たって押し戻されていた）
+      for (let d = 0.3; d <= L + 1e-6; d += 0.14) { const px = a.x + fx * d * sg, pz = a.z + fz * d * sg, gl = lieFloor(S, w, a, px, pz); if (!freeAt(S, w, px, pz, gl + STEP, gl + 0.42, 0.16, 7)) { hit = d; break; } }
       if (hit < 0) continue;
       const back = Math.min(0.6, L - hit + 0.16);
       const nx = a.x - fx * back * sg, nz = a.z - fz * back * sg;
@@ -311,6 +329,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
   else { if (a.air) a.jumped = false; a.y = g; a.vy = 0; a.airTop = null; a.air = false; }
   a.ground = a.y - g < 0.05;
   a.airT = a.ground ? 0 : (a.airT || 0) + dt;
+  // 伏せた体を床の傾きに沿わせる（12-11 00:07「三角屋根に登って伏せるとややめり込む」）: 頭の先（前 0.5m）と足（後ろ 1.3m）・左右の床の高さから
+  //  体の前後の傾き a.gp と横の傾き a.gr（rad。pose.js が体を回す。当たりのカプセルも同じ形）。支えのない所（軒の外・段の下）は数えない
+  if (w.war) proneTilt(S, w, a, dt);
   // 車の上に立っている: 次のステップで車といっしょに動けるよう、車の中での場所を覚える
   if (S.war && onV && a.ground && !a.veh) { a.onVeh = onV.id; a.onL = toLocal(onV, a.x, a.y, a.z, a.onL || [0, 0, 0]); a.onYaw = onV.yaw; }
   // 歩きの位相と足音
