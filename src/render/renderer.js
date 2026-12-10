@@ -487,7 +487,9 @@ export class Renderer {
     if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, sky.sky);
     if (u.uAmbMin) gl.uniform1f(u.uAmbMin, opts.ambMin || 0);
     if (u.uWar) gl.uniform1f(u.uWar, this.war ? 1 : 0);
-    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 ? 1 : 0);
+    // 汚れと模様の重ね（3 回テクスチャを読む）: 画質「低」と、重くて自動で軽くしている時（dynLite 1 以上）は省く。
+    //  解像度を 1 段下げた時（dynLite 0・0.86 倍）は繰り返し崩しだけ省く（0.7）
+    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 && !((this.dynLite || 0) >= 1) ? (this.renderScaleK != null && this.renderScaleK < 0.95 ? 0.7 : 1) : 0);
     if (u.uAlb) { const g = this.war ? (this.albG ?? WAR_ALB) : 1; gl.uniform2f(u.uAlb, g, Math.pow(0.55, 1 - g)); }
     if (u.uOuter) gl.uniform1f(u.uOuter, this.war ? 1 : 0);
     if (u.uFogFar) gl.uniform1f(u.uFogFar, this.war ? this.viewDist : 0);

@@ -409,10 +409,8 @@ export class ActorView {
   zipMesh() {
     if (this._zip) return this._zip;
     const B = new MeshBuilder(), Wc = hex('#e9e7df');
-    for (const sx of [-0.05, 0.05]) for (let q = 0; q < 8; q++) {
-      const a0 = q / 8 * Math.PI * 2, a1 = (q + 1) / 8 * Math.PI * 2, r = 0.042;
-      B.tube([sx, Math.cos(a0) * r, Math.sin(a0) * r], [sx, Math.cos(a1) * r, Math.sin(a1) * r], 0.006, 0.006, 4, LAYER.plain, Wc);
-    }
+    // 手首の輪は 1 本の続いた輪（短い柱を並べない。12-05 12:08）
+    for (const sx of [-0.05, 0.05]) { const pts = []; for (let q = 0; q < 20; q++) { const a = q / 20 * Math.PI * 2; pts.push([sx, Math.cos(a) * 0.042, Math.sin(a) * 0.042]); } B.sweep(pts, 0.006, 5, LAYER.plain, Wc, { closed: true, up: [1, 0, 0] }); }
     B.tube([-0.05, 0.04, 0], [0.05, 0.04, 0], 0.007, 0.007, 4, LAYER.plain, Wc);
     B.box(-0.012, 0.035, -0.01, 0.012, 0.06, 0.01, LAYER.plain, hex('#d6d4ca'));
     return (this._zip = makeWorldMesh(this.gl, B));

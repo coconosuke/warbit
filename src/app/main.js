@@ -61,7 +61,7 @@ class App {
   _dynReset() { this.dyn = { i: 0, ema: 0, slowT: 0, fastT: 0, cool: 1, cap: 0 }; }
   _resize() {
     if (!this.renderer || !this.stage.w) return;
-    this.renderer.dynLite = DYN[this.dyn.i][1];
+    this.renderer.dynLite = DYN[this.dyn.i][1]; this.renderer.renderScaleK = DYN[this.dyn.i][0];
     const dpr = Math.min(window.devicePixelRatio || 1, 3) * this.renderScale();
     this.renderer.resize(this.stage.w, this.stage.h, dpr);
   }

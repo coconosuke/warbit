@@ -38,7 +38,7 @@ function bodyHumvee(B, col, dk) {
     B.box(sx > 0 ? 1.12 : -1.26, 1.36, 0.66, sx > 0 ? 1.26 : -1.12, 1.56, 0.7, LAYER.metal, K);
   }
   // 荷台: 床・低い囲い・後ろの戸・腰かけ（背は車室の側）
-  B.box(-1.0, 0.76, -2.4, 1.0, 0.8, -1.38, LAYER.metal, D);
+  B.box(-1.0, 0.76, -2.4, 1.0, 0.806, -1.38, LAYER.metal, D); // 荷台の床（車台の上の面 0.8 より上: 面を重ねない）
   for (const sx of [1, -1]) B.bbox(sx > 0 ? 0.98 : -1.1, 0.78, -2.45, sx > 0 ? 1.1 : -0.98, 1.24, -1.38, 0.02, LAYER.paint, P);
   B.bbox(-1.0, 0.78, -2.45, 1.0, 1.18, -2.36, 0.02, LAYER.paint, P);
   B.box(-0.9, 0.8, -2.12, 0.9, 1.18, -1.76, LAYER.fabric, hex('#3b3a30'));
@@ -83,7 +83,7 @@ function bodyTigr(B, col, dk) {
     B.box(sx > 0 ? 1.0 : -1.22, 0.7, -1.3, sx > 0 ? 1.22 : -1.0, 0.76, 0.95, LAYER.metal, K);
   }
   // 荷台
-  B.box(-1.05, 0.8, -2.6, 1.05, 0.84, -1.5, LAYER.metal, D);
+  B.box(-1.05, 0.8, -2.6, 1.05, 0.846, -1.5, LAYER.metal, D); // 荷台の床（車台の上の面 0.84 より上）
   for (const sx of [1, -1]) B.bbox(sx > 0 ? 1.03 : -1.15, 0.82, -2.65, sx > 0 ? 1.15 : -1.03, 1.3, -1.5, 0.02, LAYER.paint, P);
   B.bbox(-1.05, 0.82, -2.65, 1.05, 1.22, -2.56, 0.02, LAYER.paint, P);
   B.box(-0.92, 0.84, -2.27, 0.92, 1.22, -1.9, LAYER.fabric, hex('#35392c'));
@@ -116,8 +116,8 @@ function interior(B, zf, zr, yb, yIn, o = {}) {
     B.tube([x, y, zf + 0.452], [x, y, zf + 0.456], r * 0.2, r * 0.2, 6, LAYER.plain, D);
   }
   // 真ん中のスイッチの板（小さなつまみの列）
-  B.box(-0.16, yb + 0.02, zf + 0.42, 0.16, yb + 0.12, zf + 0.44, LAYER.plain, D);
-  for (let k = 0; k < 5; k++) B.box(-0.13 + k * 0.065, yb + 0.06, zf + 0.405, -0.11 + k * 0.065, yb + 0.09, zf + 0.42, LAYER.metal, M);
+  B.box(-0.16, yb + 0.02, zf + 0.415, 0.16, yb + 0.117, zf + 0.44, LAYER.plain, D); // 上は計器の台の上の面より下（面を重ねない）
+  for (let k = 0; k < 5; k++) B.box(-0.13 + k * 0.06, yb + 0.06, zf + 0.402, -0.11 + k * 0.06, yb + 0.09, zf + 0.416, LAYER.metal, M);
   // ハンドルの柱（輪は別の形 steerWheel。切れに合わせて回る。12-04 03:43）
   const cx = 0.5, cy = yIn + 0.86, cz = zf + 0.4;
   B.tube([cx, cy - 0.02, cz + 0.03], [cx, cy - 0.18, cz + 0.25], 0.028, 0.028, 6, LAYER.metal, K);
@@ -146,13 +146,27 @@ function interior(B, zf, zr, yb, yIn, o = {}) {
   // 消火器（後ろの席の間の床。赤い筒）
   B.cyl(0, zr - 0.05, yb, yb + 0.34, 0.06, 0.06, 10, LAYER.metal, hex('#a3241c'));
 }
-// ハンドルの輪（輪の面の座標: x 横・y 上・z 手前向き。原点が真ん中）: 縁・3 本の腕（3 時・9 時・6 時）・真ん中・上の印
+// ハンドルの輪（輪の面の座標: x 横・y 上・z 手前向き。原点が真ん中）。12-05 12:08「まっすぐのオブジェクトをつなぎ合わせただけ…曲線のものを丁寧に」:
+//  縁は 1 本の続いた輪（48 点の曲がった管。10 時と 2 時の握る所は少し太い）。真ん中は運転手から 4.5cm 奥（皿の形）で、3 本の腕（3 時・9 時・6 時）は
+//  真ん中から奥を通って縁へ曲がりながら上がり、前後に平たく・縁との付け根は太くなじむ。真ん中のふたは縁を丸めた円盤。上の印は縁に巻いた帯
 function steerWheel(B, r) {
-  const K = hex('#232422'), M = hex('#4a4c4e');
-  for (let k = 0; k < 14; k++) { const a0 = k / 14 * Math.PI * 2, a1 = (k + 1) / 14 * Math.PI * 2; B.tube([Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0], 0.019, 0.019, 6, LAYER.rubber, K); }
-  for (const a of [0, Math.PI, -Math.PI / 2]) B.tube([0, 0, 0.01], [Math.cos(a) * (r - 0.01), Math.sin(a) * (r - 0.01), 0], 0.012, 0.012, 5, LAYER.metal, M);
-  B.tube([0, 0, -0.03], [0, 0, 0.03], 0.055, 0.05, 10, LAYER.plain, K);
-  B.box(-0.012, r - 0.01, -0.022, 0.012, r + 0.012, 0.022, LAYER.plain, hex('#8a7b52')); // 上の印（真っすぐの位置）
+  const K = hex('#232422'), M = hex('#4a4c4e'), Z = [0, 0, 1];
+  const rim = [], rr = [];
+  for (let k = 0; k < 48; k++) {
+    const a = k / 48 * Math.PI * 2, bump = (c) => { const d = ((a - c + Math.PI) % (Math.PI * 2) - Math.PI) / 0.3; return Math.exp(-d * d); }, g = bump(Math.PI / 6) + bump(5 * Math.PI / 6);
+    rim.push([Math.cos(a) * r, Math.sin(a) * r, 0]); rr.push(0.017 + 0.004 * g);
+  }
+  B.sweep(rim, rr, 10, LAYER.rubber, K, { closed: true, up: Z });
+  for (const a of [0, Math.PI, -Math.PI / 2]) {
+    const c = Math.cos(a), s = Math.sin(a), pts = [], rs = [];
+    for (let k = 0; k <= 8; k++) { const u = k / 8, rad = 0.05 + (r - 0.012 - 0.05) * u, z = -0.045 + 0.045 * (1 - (1 - u) * (1 - u)); pts.push([c * rad, s * rad, z]); rs.push(0.016 - 0.005 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.006 * Math.max(0, (u - 0.8) / 0.2)); }
+    B.sweep(pts, rs, 8, LAYER.metal, M, { up: Z, flat: 0.45 });
+  }
+  B.tube([0, 0, -0.085], [0, 0, -0.04], 0.058, 0.058, 16, LAYER.plain, K, { caps: true });
+  const lip = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; lip.push([Math.cos(a) * 0.052, Math.sin(a) * 0.052, -0.04]); }
+  B.sweep(lip, 0.008, 6, LAYER.plain, K, { closed: true, up: Z });
+  const top = []; for (let k = 0; k <= 4; k++) { const a = Math.PI / 2 + (k / 4 - 0.5) * 0.12; top.push([Math.cos(a) * r, Math.sin(a) * r, 0]); }
+  B.sweep(top, 0.0215, 10, LAYER.plain, hex('#8a7b52'), { up: Z }); // 上の印（真っすぐの位置）
 }
 // 窓のガラス（透ける。描くのは透明の段）: 当たりと同じ 1 枚ずつの窓（VEH の win）。ふつうは窓ごとに別の形（割れた窓だけ消す）で描くので、これは予備
 const glassOf = (W) => (G) => { const C = hex('#9fb2bd'); for (const wn of W) G.quad(wn.p[0], wn.p[1], wn.p[2], wn.p[3], wn.n, [0, 0, 1, 0, 1, 1, 0, 1], LAYER.plain, C); };
@@ -184,9 +198,9 @@ function ring(B, T, col, dk) {
 function turretBody(B, col) {
   const P = hex(col), K = hex(DARK);
   for (const b of SHIELD) B.box(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.metal, P);
-  B.box(-0.1, 0.4, 0.6, 0.1, 0.54, 0.63, LAYER.metal, hex('#30343a')); // 盾ののぞき窓（暗い）
+  B.box(-0.1, 0.4, 0.6, 0.1, 0.535, 0.63, LAYER.metal, hex('#30343a')); // 盾ののぞき窓（暗い。上は盾の上の面より下）
   B.cyl(0, 0.5, 0.02, 0.42, 0.05, 0.05, 8, LAYER.metal, K);
-  B.box(-0.12, 0.36, 0.38, 0.12, 0.42, 0.62, LAYER.metal, K);
+  B.box(-0.12, 0.36, 0.38, 0.12, 0.42, 0.615, LAYER.metal, K); // 前は盾の前の面より奥（面を重ねない）
 }
 // 銃（軸が原点・前が +z）: 機関部・長い銃身・銃口・後ろの取っ手・左の弾の箱と帯
 function mgun(B, len, brake) {

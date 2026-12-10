@@ -231,10 +231,11 @@ void main(){
     //  並んで見えないよう、模様に向きのない面（無地・コンクリート・しっくい・カーペット・アスファルト・金属・布・生地・ナイロン・塗装・ゴム）は
     //  同じ層を左右反転・0.71 倍で読み直し、大きなむら（g1）で混ぜる（上下は保つ: 雨だれは下へ流れたまま）。れんが・板・タイルなど目地の
     //  ある面は目地がずれるので混ぜない
-    float Ly = vLayer;
-    if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
+    //  （12-10 17:12「発熱、フレームレート低下」: 読み直しは近く（20m まで。そこから 6m で薄れる）だけ。遠くは模様が細かくて繰り返しは見えない）
+    float Ly = vLayer, dcam = distance(uCam, vPos);
+    if (dcam < 26.0 && uGrime > 0.75) if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
       vec3 t2 = texture(uTex, vec3(vec2(-vUV.x, vUV.y) * 0.71 + vec2(0.29, 0.47), vLayer)).rgb;
-      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1));
+      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1) * smoothstep(26.0, 20.0, dcam));
     }
     float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
     alb *= mix(1.0, gm, 0.42 * uGrime);

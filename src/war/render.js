@@ -861,10 +861,13 @@ export function* buildWarNearJob(ww, k, o = {}) {
   const B = new MeshBuilder();
   terrainMesh(B, ww, x0, z0, x1, z1, ww.hs, 1.5);
   yield;
+  const iR = B.i.length;
   roadMesh(B, ww, ww._roadPieces[k] || []);
   xwalkMesh(B, ww, ww._xwalkPieces ? ww._xwalkPieces[k] || [] : []);
   walkMesh(B, ww, ww._walkPieces ? ww._walkPieces[k] || [] : []);
   for (const pr of ww.paved || []) pavedMesh(B, ww, pr, x0, z0, x1, z1);
+  yield;
+  yield* B.liftCoplanarJob(0.003, iR); // 道の白線・歩道の縁など、同じ平面で重なった面を少し浮かせる（ちらつき）
   yield;
   const BX = o.split ? new MeshBuilder() : B;
   yield* nearBoxesJob(ww, k, o, BX);
@@ -892,7 +895,7 @@ export function* buildWarNearBoxesJob(ww, k, o = {}) {
   return BX;
 }
 function* nearBoxesJob(ww, k, o, BX) {
-  const tops = bldTops(ww), { it } = sortIn(ww);
+  const tops = bldTops(ww), { it } = sortIn(ww), i0 = BX.i.length;
   let c = 0;
   // near: 2 は画質「中」以上、1 は画質「低」（土のうの段の数など、細かさを少し落とす）
   for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, o.lite ? 1 : 2); if (++c % 32 === 0) yield; }
@@ -900,6 +903,8 @@ function* nearBoxesJob(ww, k, o, BX) {
   for (const rp of it[k].ramps) rampMesh(BX, rp, rr, tops);
   for (const cy of it[k].cyls) cylMesh(BX, cy);
   for (const d of it[k].decos) if (d.far || !o.lite) decoMesh(BX, d, tops);
+  yield;
+  yield* BX.liftCoplanarJob(0.003, i0); // 壁と看板・屋根の縁の継ぎ目など、同じ平面で重なった面を少し浮かせる（ちらつき。12-10 17:13）
   yield;
 }
 // 窓ガラス（近い形だけ。透ける板は描く側がガラスの描き方で、奥から順に重ねる）

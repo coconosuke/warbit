@@ -122,7 +122,19 @@ export function computePose(p, out) {
   const ph = p.phase || 0;
   const walkAmt = clamp(spd / 1.2, 0, 1) * (1 - prone);
   const runAmt = clamp((spd - 2.6) / 1.8, 0, 1);
-  const bob = -Math.abs(Math.cos(ph)) * 0.025 * walkAmt * s - runAmt * 0.04 * s;
+  const bob0 = -Math.abs(Math.cos(ph)) * 0.025 * walkAmt * s - runAmt * 0.04 * s; // 前の上下（目の高さはこれのまま: 一人称の揺れと弾の出所を変えない）
+  // 歩きの周期（12-10 15:23「移動している姿は上下左右の揺れなどがなく、足も後ろ歩きのような動きで地面をスライドするように動いている」）:
+  //  前は足が浮いている間に後ろへ・地面にある間に前へ動いていた（後ろ歩き）うえ、歩幅が体の進みより短く足が地面を滑っていた。
+  //  今は 1 周期（2 歩）の中で、地面にある間（割合 β）は体の進みとちょうど同じ速さで後ろへ動き（滑らない）、浮いている間に前へ振り出す。
+  //  β は歩幅から（足が地面にある間に足の下を体が通る長さを 0.85m まで: 歩き 0.5〜0.6・走り 0.35・全力 0.2。残りは両足が浮く）
+  const stepL = Math.max(0.3, p.stepL || 0.8), gA = clamp(spd / 0.35, 0, 1) * (1 - prone);
+  const beta = clamp(0.85 * s / (2 * stepL), 0.2, 0.62), Ls = beta * 2 * stepL;
+  const uL = (((ph / (2 * Math.PI)) % 1) + 1) % 1, uR = (uL + 0.5) % 1;
+  // 腰の上下: 歩きは片足で立つ真ん中で高く・両足の時に低い（2.2cm）。走りは逆に着いて沈み、宙で高い（4.8cm）。左右: 立っている足の側へ（±2cm）
+  //  （歩きから走りへは山の位置をずらしてつなぐ: 足し合わせると途中で打ち消して揺れが消えた）
+  const gc = Math.cos(4 * Math.PI * (uL - beta / 2) + Math.PI * runAmt);
+  const bob = -gA * s * (0.022 + 0.026 * runAmt) * (1 - gc) / 2 - runAmt * 0.04 * s;
+  const sway = gA * s * 0.02 * (1 - 0.55 * runAmt) * Math.cos(2 * Math.PI * (uL - beta / 2));
   let pelvisY = D.hip * s * (1 - crouch) + 0.6 * s * crouch + bob;
   let torsoBend = 0.05 + crouch * 0.28 + runAmt * 0.25; // 前かがみ（ラジアン）
   if (hold !== 'none') torsoBend += 0.04;
@@ -153,6 +165,8 @@ export function computePose(p, out) {
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
   if (TP) { P[0] += TP.px || 0; P[2] += TP.pz || 0; }
+  const swayK = sitting || kneel || down ? 0 : 1;
+  P[0] += sway * swayK; // 立っている足の側へ（ローカルの +x は左）
   // 伏せ: 体を前に倒す（腰を支点に）
   let tUp = rotAxis(up, left, torsoBend);
   // 体の傾き（リーン）: 前の軸まわり
@@ -196,25 +210,31 @@ export function computePose(p, out) {
   const neckTop = madd(N, norm(lerp3(chestUp, headUp, 0.5)), D.neck * s);
   const Hc = madd(neckTop, headUp, (D.nh - D.neck) * s);
   const eye = madd(madd(Hc, headFwd, 0.085 * s), headUp, 0.025 * s);
+  // 目は前の上下のまま（腰の新しい上下・左右の揺れは体の見た目と当たりだけ。一人称の画面と弾の出所は揺らさない）
+  eye[0] -= sway * swayK; eye[1] -= bob - bob0;
   // 肩・腰
   const chestLeft = norm(cross(chestUp, cross(left, chestUp)));
   const chestFwd = norm(cross(chestLeft, chestUp));
   const shL = madd(madd(N, chestLeft, D.shW * s), chestUp, D.shD * s);
   const shR = madd(madd(N, chestLeft, -D.shW * s), chestUp, D.shD * s);
-  const pelLeft = norm(cross(tUp, cross(left, tUp)));
+  // 腰のひねり: 前へ出した足の側の腰が前へ（歩き ±0.08 rad・走り ±0.12）。進む向きの前後の成分だけ（横歩きはひねらない）。胸は狙いのまま（逆へひねる形）
+  const twist = sitting || down || prone > 0.5 ? 0 : gA * (0.08 + 0.04 * runAmt) * Math.cos(2 * Math.PI * uL) * ((p.moveZ || 0) / Math.max(0.05, spd));
+  const pelLeft = norm(madd(norm(cross(tUp, cross(left, tUp))), fwd, twist));
   const hipL = madd(madd(P, pelLeft, D.hipW * s), tUp, -0.03 * s);
   const hipR = madd(madd(P, pelLeft, -D.hipW * s), tUp, -0.03 * s);
   // ---- 足（IK）
   const legL = D.thigh * s, legS = D.shin * s;
   let ankL, ankR, kneeHintL = v3(0.1, 0, 1), kneeHintR = v3(-0.1, 0, 1);
   const mvx = p.moveX || 0, mvz = p.moveZ || 0;
-  const mdir = spd > 0.05 ? norm(v3(mvx, 0, mvz)) : v3(0, 0, 1);
-  const stride = clamp(0.32 + spd * 0.2, 0.32, 0.85) * s * walkAmt;
+  const mdir = spd > 0.05 ? norm(v3(-mvx, 0, mvz)) : v3(0, 0, 1); // moveX は右が +（move.js）。ここの +x は左
   const footY = D.ankle * s;
+  // 片足の位置（o = 0 左・π 右）: 地面にある間は Ls/2 前から Ls/2 後ろへ一定の速さで（体の進みと同じ）、浮いている間に前へ振り出す（持ち上げは真ん中で最も高い）
   const gait = (o) => {
-    const c = Math.cos(ph + o), sn = Math.sin(ph + o);
-    const lift = Math.max(0, sn) * (0.09 + runAmt * 0.12) * s * walkAmt;
-    return add(mul(mdir, c * stride * 0.5), v3(0, lift, 0));
+    const u = o ? uR : uL;
+    let z, lift = 0;
+    if (u < beta) z = Ls * (0.5 - u / beta);
+    else { const v = (u - beta) / (1 - beta), e = v * v * (3 - 2 * v); z = Ls * (-0.5 + e); lift = Math.sin(Math.PI * v) * (0.08 + runAmt * 0.16) * s; }
+    return add(mul(mdir, z * gA), v3(0, lift * gA, 0));
   };
   if (straddle) {
     // またがる: 足は左右の足台（少し前）。ひざは外と前へ
@@ -249,8 +269,10 @@ export function computePose(p, out) {
     kneeHintL = v3(0, -0.4, 1); kneeHintR = v3(0, -0.4, 1);
   } else if (crouch > 0.01) {
     // しゃがみ: 左足を前、右ひざを下げる
-    const cL = add(v3(D.hipW * s * 1.1, footY, 0.34 * s), mul(gait(0), 0.6));
-    const cR = add(v3(-D.hipW * s * 1.2, footY, -0.36 * s), mul(gait(Math.PI), 0.6));
+    // しゃがんで歩く: 前後に開いた足（止まっている時の形）は歩くほど閉じ、足は立って歩く時と同じ周期で運ぶ（滑らない）
+    const stg = 1 - gA;
+    const cL = add(v3(D.hipW * s * 1.1, footY, (0.04 + 0.3 * stg) * s), gait(0));
+    const cR = add(v3(-D.hipW * s * 1.2, footY, (-0.04 - 0.32 * stg) * s), gait(Math.PI));
     const stL = add(v3(D.hipW * s, footY, 0.03 * s), gait(0)), stR = add(v3(-D.hipW * s, footY, -0.03 * s), gait(Math.PI));
     const k = sm(crouch);
     ankL = lerp3(stL, cL, k); ankR = lerp3(stR, cR, k);

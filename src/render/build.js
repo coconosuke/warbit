@@ -64,6 +64,9 @@ export class MeshBuilder {
   }
   // 軸にそった箱 [x0..x1, y0..y1, z0..z1]。faces: ビット(+x,-x,+y,-y,+z,-z)。uvは1mあたりs
   box(x0, y0, z0, x1, y1, z1, layer, col, o = {}) {
+    // 逆向きの範囲（x0 > x1 など。左右を sx で裏返した部品で起きる）は並べ直す: そのままだと面が裏返り、
+    //  外から見えない・隣の面と同じ平面で重なってちらつく（12-10 17:13）
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
     const f = o.faces ?? 63, s = o.uv ?? 1, ao0 = o.aoBottom ?? 1, ao1 = o.aoTop ?? 1;
     const cols = o.cols || null; // 面ごとの色
     const c = (k) => (cols && cols[k]) || col;
@@ -79,6 +82,7 @@ export class MeshBuilder {
   // 角を落とした箱（面取り）。r = 面取りの幅。ローポリでも縁に光が乗って形が締まる（BattleBit の家具や銃のように）
   // o: box と同じ（faces・uv・cols・aoBottom・aoTop）。faces で省いた面の縁と角は、両側とも省いたときだけ消す
   bbox(x0, y0, z0, x1, y1, z1, r, layer, col, o = {}) {
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
     r = Math.min(r, dx * 0.45, dy * 0.45, dz * 0.45);
     if (!(r > 1e-4)) return this.box(x0, y0, z0, x1, y1, z1, layer, col, o);
@@ -230,6 +234,91 @@ export class MeshBuilder {
         for (let k = 0; k <= seg; k++) { const t = (k / seg) * Math.PI * 2 + (o.rot || 0), cc = Math.cos(t), s = Math.sin(t); this.vert([P[0] + (u[0] * cc + w[0] * s) * r, P[1] + (u[1] * cc + w[1] * s) * r, P[2] + (u[2] * cc + w[2] * s) * r], nn, 0, 0, layer, col); }
         for (let k = 0; k < seg; k++) { if (sg > 0) this.i.push(c, c + 1 + k, c + 2 + k); else this.i.push(c, c + 2 + k, c + 1 + k); }
       }
+    }
+  }
+  // 同じ平面で重なった面を少し浮かせる（12-10 15:27・17:13「グラフィックのちらつき」）: 軸にそった面どうしが同じ平面で重なると（壁と看板・
+  //  道と白線・屋根の縁の継ぎ目など）、深さが同じで描くたびに勝ち負けが入れ替わってちらつく。表面の模様を細かくしてから目立っていた。
+  //  色か材料が違う面が重なったら、小さい方の面を法線の向きへ d（既定 3mm）だけ前へ出す（同じ大きさなら後から足した方）。
+  //  i0..: この番号の三角形から後だけを見る（地面など先に足した面は見ない）
+  liftCoplanar(d = 0.003, i0 = 0) { const g = this.liftCoplanarJob(d, i0); let r; do r = g.next(); while (!r.done); return r.value; }
+  // 少しずつ版（町の塊は三角形が数万。描く側の作る仕事の中で、数千ずつ区切って返す: 1 こまが止まらない）
+  *liftCoplanarJob(d = 0.003, i0 = 0) {
+    const V = this.v, I = this.i, groups = new Map(), tris = [];
+    for (let k = i0 - (i0 % 3); k + 2 < I.length; k += 3) {
+      if (k % 9000 === 0 && k > i0) yield;
+      const a = I[k] * WV, b = I[k + 1] * WV, c = I[k + 2] * WV;
+      const nx = V[a + 3], ny = V[a + 4], nz = V[a + 5];
+      const ax = Math.abs(nx) > 0.999 ? 0 : Math.abs(ny) > 0.999 ? 1 : Math.abs(nz) > 0.999 ? 2 : -1;
+      if (ax < 0) continue;
+      const s = (ax === 0 ? nx : ax === 1 ? ny : nz) > 0 ? 1 : 0, pc = V[a + ax];
+      if (Math.abs(V[b + ax] - pc) > 1e-5 || Math.abs(V[c + ax] - pc) > 1e-5) continue;
+      const u = ax === 0 ? 1 : 0, w = ax === 2 ? 1 : 2;
+      const t = { k, a, b, c, u0: Math.min(V[a + u], V[b + u], V[c + u]), u1: Math.max(V[a + u], V[b + u], V[c + u]), w0: Math.min(V[a + w], V[b + w], V[c + w]), w1: Math.max(V[a + w], V[b + w], V[c + w]), col: V[a + 9] * 7 + V[a + 10] * 13 + V[a + 11] * 17 + V[a + 8] * 101, u, w };
+      t.area = (t.u1 - t.u0) * (t.w1 - t.w0);
+      const key = (ax * 2 + s) * 1e9 + Math.round(pc / 0.0003);
+      let g = groups.get(key); if (!g) groups.set(key, g = []); g.push(t); tris.push(t);
+    }
+    const push = new Map(); // 頂点 → 前へ出す量（法線の向き）
+    const inside = (P, A, B, C, u, w) => { const s = (p, q, r) => (V[q + u] - V[p + u]) * (r[1] - V[p + w]) - (V[q + w] - V[p + w]) * (r[0] - V[p + u]); const d1 = s(A, B, P), d2 = s(B, C, P), d3 = s(C, A, P); return (d1 > 1e-9 && d2 > 1e-9 && d3 > 1e-9) || (d1 < -1e-9 && d2 < -1e-9 && d3 < -1e-9); };
+    let gn = 0;
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      if ((gn += g.length) > 3000) { gn = 0; yield; }
+      g.sort((p, q) => p.u0 - q.u0); // u の順に並べ、重なりうる相手だけ見る（掃き出し）
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].u0 < g[i].u1 - 1e-4; j++) {
+        const A = g[i], B = g[j];
+        if (A.col === B.col || A.w1 <= B.w0 + 1e-4 || B.w1 <= A.w0 + 1e-4) continue;
+        const cA = [(V[A.a + A.u] + V[A.b + A.u] + V[A.c + A.u]) / 3, (V[A.a + A.w] + V[A.b + A.w] + V[A.c + A.w]) / 3];
+        const cB = [(V[B.a + B.u] + V[B.b + B.u] + V[B.c + B.u]) / 3, (V[B.a + B.w] + V[B.b + B.w] + V[B.c + B.w]) / 3];
+        if (!inside(cA, B.a, B.b, B.c, B.u, B.w) && !inside(cB, A.a, A.b, A.c, A.u, A.w)) continue;
+        const sm = A.area < B.area - 1e-6 ? A : B.area < A.area - 1e-6 ? B : A.k > B.k ? A : B; // 小さい方（同じなら後から足した方）
+        for (const q of [sm.a, sm.b, sm.c]) push.set(q, d);
+      }
+    }
+    for (const [q, dd] of push) { V[q] += V[q + 3] * dd; V[q + 1] += V[q + 4] * dd; V[q + 2] += V[q + 5] * dd; }
+    return push.size;
+  }
+  // 曲がった管（12-05 12:08「ハンドルがまっすぐのオブジェクトをつなぎ合わせただけのものでクオリティが低い。ハンドルに限らず曲線のものを
+  //  丁寧に作って」）: 点の列にそって 1 本の続いた管を作る（短い柱を並べると、つなぎ目で面が折れて段と隙間が見えた）。断面の向きは
+  //  曲がりにそって少しずつ回す（ねじれない）。法線は断面の外向きで、つなぎ目もなめらか。r は数か点ごとの配列。o.closed で輪（終わりを始めへ）、
+  //  o.caps で両端のふた。o.flat（0〜1）: 断面を w の向き（曲がりの面の外）につぶす（平たい腕など）
+  sweep(pts, r, seg, layer, col, o = {}) {
+    const n = pts.length, closed = !!o.closed; if (n < 2) return;
+    const R = (i) => Array.isArray(r) ? r[Math.min(r.length - 1, i)] : r;
+    const tan = (i) => {
+      const a = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+      return nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    };
+    // 最初の断面の向き: 曲がりの面の法線があればそれ（o.up）、なければ接線に直交するどれか
+    let t0 = tan(0), up = o.up || (Math.abs(t0[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    let u = nrm(cross(t0, up)), w = cross(t0, u);
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      const t = tan(i);
+      if (i > 0) { // 平行移動（前の断面の u を今の接線に直交するよう直す）
+        const d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2];
+        u = nrm([u[0] - t[0] * d, u[1] - t[1] * d, u[2] - t[2] * d]); w = cross(t, u);
+      }
+      frames.push([u, w]);
+    }
+    const rows = closed ? n + 1 : n, base = this.n, fl = 1 - (o.flat || 0);
+    let along = 0;
+    for (let j = 0; j < rows; j++) {
+      const i = j % n, P = pts[i], [fu, fw] = frames[i], rr = R(i);
+      if (j > 0) { const q = pts[(j - 1) % n]; along += Math.hypot(P[0] - q[0], P[1] - q[1], P[2] - q[2]); }
+      for (let k = 0; k <= seg; k++) {
+        const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th);
+        const d = [fu[0] * c + fw[0] * s * fl, fu[1] * c + fw[1] * s * fl, fu[2] * c + fw[2] * s * fl];
+        const nn = nrm([fu[0] * c * fl + fw[0] * s, fu[1] * c * fl + fw[1] * s, fu[2] * c * fl + fw[2] * s]);
+        this.vert([P[0] + d[0] * rr, P[1] + d[1] * rr, P[2] + d[2] * rr], nn, k / seg, along, layer, col);
+      }
+    }
+    for (let j = 0; j + 1 < rows; j++) for (let k = 0; k < seg; k++) { const a = base + j * (seg + 1) + k, b = a + seg + 1; this.i.push(a, a + 1, b + 1, a, b + 1, b); } // 巻きの向きは tube と同じ
+    if (o.caps && !closed) for (const [i, sg] of [[0, -1], [n - 1, 1]]) {
+      const P = pts[i], t = tan(i), [fu, fw] = frames[i], rr = R(i), nn = [t[0] * sg, t[1] * sg, t[2] * sg], c0 = this.n;
+      this.vert(P, nn, 0, 0, layer, col);
+      for (let k = 0; k <= seg; k++) { const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th); this.vert([P[0] + (fu[0] * c + fw[0] * s * fl) * rr, P[1] + (fu[1] * c + fw[1] * s * fl) * rr, P[2] + (fu[2] * c + fw[2] * s * fl) * rr], nn, 0, 0, layer, col); }
+      for (let k = 0; k < seg; k++) { if (sg > 0) this.i.push(c0, c0 + 1 + k, c0 + 2 + k); else this.i.push(c0, c0 + 2 + k, c0 + 1 + k); }
     }
   }
   // 断面をつないだ形（ロフト）: rings = [{y, rx, rz, cx?, cz?}]、seg角形、Y軸にそって

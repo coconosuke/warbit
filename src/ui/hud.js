@@ -903,6 +903,11 @@ export class Hud {
     // 編集は大規模戦の配置で見せる（タイトルの設定から開いても、作り直す前のモードのボタンを出さない）
     this._modeBak = this.mode; if (!this.mode || !this.mode.war) this.mode = { war: true, edit: true };
     this.root.classList.add('editing');
+    // 乗り物に乗ったまま開いた時（12-10 15:18「乗り物乗ってる時に hud 設定開くと本来の hud が出ずに乗り物乗ってる時のしか出ない」）:
+    //  乗っている間の見せ方（歩兵のボタンを隠す組・のぞき窓・乗り物の札）を外して、選んだ組（始めは歩兵）の HUD を見せる。閉じたら次のこまで戻す
+    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh']) this.root.classList.remove(c);
+    if (this.peri) this.peri.className = 'hud-peri';
+    this.vehEl.classList.remove('on');
     // 編集する HUD の組: 歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物があれば）空・操縦 → 空・同乗（押すたびに次へ）
     const cats = new Set(Object.values(VEH).map(d => d.cat || 'ground'));
     const PROFS = [{ id: 'inf', name: '歩兵' }, ...VEH_PROFILES.filter(q => cats.has(q.cat))];
@@ -1110,6 +1115,7 @@ export class Hud {
     onTap(btns.resetAll, () => { if (!armed) { armed = true; btns.resetAll.textContent = 'もう一度押して初期化'; setTimeout(() => { armed = false; btns.resetAll.textContent = 'すべて初期化'; }, 2500); return; } armed = false; btns.resetAll.textContent = 'すべて初期化'; const H = HH(); for (const k of Object.keys(H)) delete H[k]; if (vehE() && settings.hudVeh) delete settings.hudVeh[VALL]; delete settings.hudBarPos; this.layout(); onSave(settings); });
     onTap(btns.done, () => {
       this.editing = false; this.editProf = 'inf'; this.vehEl.classList.toggle('on', !!this.vehProf); this.cache.seatsT = null;
+      this.cache.vehRoot = null; this.cache.vehOn = null; this.cache.vehT = null; // 乗っている間の見せ方を次のこまで付け直す
       if (this._modeBak) { this.mode = this._modeBak; this._modeBak = null; }
       this.root.classList.remove('editing');
       for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel');

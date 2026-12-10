@@ -311,7 +311,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 1歩の長さ。大規模戦は速さから（人の走りの歩数: 歩き 1.7m/s で約 1.9 歩/秒・3.3m/s で約 2.7・全力 6.6m/s で約 3.2。
   // 前は走りが 0.95m で 1 秒に 7 歩近く、足音が細かく速すぎた）。伏せは這う動き
   const sp = dist / Math.max(dt, 1e-4);
-  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  //  ゆっくり歩く時は歩幅も短く（1.7m/s より遅いと 0.3+0.31×速さ、0.35m まで。12-10 15:23 足が滑らない歩きの周期は pose.js）
+  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : sp < 1.7 ? Math.max(0.35, 0.3 + 0.31 * sp) : Math.min(2.05, 0.42 + 0.24 * sp)) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  if (a.ground && !a.air) a.stepL = a.stepL == null ? stepLen : a.stepL + (stepLen - a.stepL) * Math.min(1, dt * 6); // 見た目の歩幅（急に変えない）
   const before = Math.floor(a.phase / Math.PI);
   // 宙にいる間（跳んだ・落ちる）は足を運ばない（足音も出ない。前は走って跳ぶと宙で走る足音が鳴った）
   const onG = a.ground && !a.air;
@@ -374,6 +376,17 @@ function overTall(w, x, z, yb) {
   }
   return !above && topY - base >= VAULT.tall;
 }
+// 上の面の奥行き: 線の d の所（高さ g）から手前・奥へ、同じ高さの面がどこまで続くか（低い段や留め具は続きとみなす）。
+//  戻り値は _td = [手前の縁（d からの差・0 以下）, 奥の縁（0 以上）]
+const TOP_MIN = 0.5, _td = [0, 0];
+function topDepth(S, w, sx, sz, fx, fz, d, g) {
+  const on = (e) => { const h = sAt(S, w, sx + fx * (d + e), sz + fz * (d + e), g - STEP + 0.04) - g; return h >= -0.05 && h <= 0.15; };
+  let b = 0, f = 0;
+  for (let e = -0.05; e >= -0.6 - 1e-6 && on(e); e -= 0.05) b = e;
+  for (let e = 0.05; e <= 1.2 + 1e-6 && on(e); e += 0.05) f = e;
+  _td[0] = b - 0.025; _td[1] = f + 0.025;
+  return _td;
+}
 // 線（始まり sx,sz・向き fx,fz）に沿って調べる
 function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   const y = a.y;
@@ -403,23 +416,26 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
-      const xd = sx + fx * (d + 0.5), zd = sz + fz * (d + 0.5);
-      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い（塀・柵）: 越える
-      if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
-      far = d; y1 = g; onto = 1; hop = 1; ox = x; oz = z;
+      const td = topDepth(S, w, sx, sz, fx, fz, d, g);
+      if (td[1] - td[0] < TOP_MIN) break; // 薄い（塀・柵）: 越える
+      const dc = d + Math.min((td[0] + td[1]) / 2, td[0] + 0.45), xc = sx + fx * dc, zc = sz + fz * dc; // 立つのは上の面の真ん中（深い面は手前の縁から 0.45m）
+      if (ceilAt(w, xc, zc, g) - g < 1.84 || !freeAt(S, w, xc, zc, g + STEP, g + 1.8, RADIUS - 0.04, 6)) break;
+      far = dc; y1 = g; onto = 1; hop = 1; ox = xc; oz = zc;
       break;
     }
   }
-  // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」）: 跳んで届かない高さでも、
-  //  上が奥へ 0.6m 以上続き、上に立てる広さがあれば、向こうへ越えずに上へよじ登る（薄い塀・柵は今までどおり向こうへ）
+  // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」・12-10 15:20「土のうとかも厚みが
+  //  あるのに飛び越えちゃう」）: 跳んで届かない高さでも、上の面が奥へ TOP_MIN（0.5m）以上続き、上に立てる広さがあれば、向こうへ越えずに
+  //  上へよじ登る（土のう 0.7m・HESCO 1.1m は上に乗る。薄い塀・柵・防護柵の上 0.32m は今までどおり向こうへ）
   if (w.war && far < 0 && top > VAULT.hop && !o.noHop) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
-      const xd = sx + fx * (d + 0.6), zd = sz + fz * (d + 0.6);
-      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い: 越える
-      if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
-      far = d; y1 = g; onto = 1; ox = x; oz = z;
+      const td = topDepth(S, w, sx, sz, fx, fz, d, g);
+      if (td[1] - td[0] < TOP_MIN) break; // 薄い: 越える
+      const dc = d + Math.min((td[0] + td[1]) / 2, td[0] + 0.45), xc = sx + fx * dc, zc = sz + fz * dc;
+      if (ceilAt(w, xc, zc, g) - g < 1.84 || !freeAt(S, w, xc, zc, g + STEP, g + 1.8, RADIUS - 0.04, 6)) break;
+      far = dc; y1 = g; onto = 1; ox = xc; oz = zc;
       break;
     }
   }
