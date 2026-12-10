@@ -120,6 +120,8 @@ export class FX {
       for (let i = 0; i < 6; i++) this.add({ x: x + this.rs(0.8), y: y + 0.6 + this.rnd(), z: z + this.rs(0.8), vx: this.rs(2), vy: 2 + this.rnd() * 3, vz: this.rs(2), life: 0.45, s0: 1.0, s1: 1.8, c: [8, 3, 0.7, 0.9], add: true, sh: SH.soft, drag: 3 });
       for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, v = 7 + this.rnd() * 3; this.add({ x, y: y + 0.25, z, vx: Math.cos(a) * v, vy: 0.3 + this.rnd() * 0.4, vz: Math.sin(a) * v, life: 1.4 + this.rnd() * 0.6, s0: 0.6, s1: 2.6, c: [0.5, 0.45, 0.38, 0.5], sh: SH.soft, lit: true, drag: 2.2 }); }
       for (let i = 0; i < 26; i++) this.add({ x, y: y + 0.2, z, vx: this.rs(7), vy: 4 + this.rnd() * 9, vz: this.rs(7), life: 1.6 + this.rnd() * 0.8, s0: 0.06 + this.rnd() * 0.08, s1: 0.05, c: [0.22, 0.19, 0.15, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+      // 土の噴き上げ（地面に落ちた砲弾は土を円すい形に高く吹き上げ、10m ほど上がって崩れ落ちる）
+      for (let i = 0; i < 12; i++) { const a = this.rnd() * Math.PI * 2, s = 0.6 + this.rnd() * 1.6; this.add({ x: x + Math.cos(a) * 0.4, y: y + 0.4, z: z + Math.sin(a) * 0.4, vx: Math.cos(a) * s, vy: 10 + this.rnd() * 7, vz: Math.sin(a) * s, life: 2.2 + this.rnd() * 0.6, s0: 0.9 * R, s1: 2.2 * R, c: [0.3, 0.25, 0.19, 0.85], sh: SH.soft, lit: true, g: 7, drag: 0.6 }); }
       for (let i = 0; i < 14; i++) this.smoke(x + this.rs(1.6), y + 0.5 + this.rnd() * 3.5, z + this.rs(1.6), 2.2 + this.rnd() * 1.2, [0.2, 0.19, 0.18], 0.62, 7 + this.rnd() * 4);
       for (let i = 0; i < 6; i++) this.smoke(x + this.rs(1), y + 3 + this.rnd() * 3, z + this.rs(1), 2.6, [0.28, 0.26, 0.24], 0.45, 10 + this.rnd() * 4);
       this.flashes.push({ x, y: y + 0.6, z, r: 24 * R, col: [46, 24, 8], t: 0.2 });

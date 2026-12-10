@@ -313,8 +313,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-obj .sc b.t0 { color: var(--ally); } .hud-obj .sc b.t1 { color: var(--enemy); }
 .hud-obj .sc span { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .hud-obj .sc span small { font-size: 11px; color: #cfd6dc; font-weight: 600; font-family: var(--f-body); white-space: nowrap; }
-.hud-feed { position: absolute; width: 240px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.hud-feed .fi { font-size: 11px; font-family: var(--f-body); background: rgba(8,12,18,.55); padding: 2px 8px; border-radius: 3px; max-width: min(300px, 44vw); overflow-wrap: anywhere; transition: opacity .5s; }
+/* 高さを決めて上から並べる（数が増えても中心で上下へ広がらず、決めた帯の中に収まる。古い物は下で切れる） */
+.hud-feed { position: absolute; width: 228px; height: 64px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 2px; }
+.hud-feed .fi { font-size: 11px; font-family: var(--f-body); background: rgba(8,12,18,.55); padding: 2px 8px; border-radius: 3px; max-width: 100%; overflow-wrap: anywhere; transition: opacity .5s; flex: none; }
 .hud-feed .fi.old { opacity: 0; }
 .hud-feed .fi.mine { border-left: 2px solid var(--accent); } .hud-feed .fi.ok { color: #b9f0c9; } .hud-feed .fi.warn { color: #ffd59a; }
 .hud-feed .fi b.ally { color: var(--ally); } .hud-feed .fi b.enemy { color: var(--enemy); } .hud-feed .fi i { font-style: normal; color: #cfd6dc; font-size: .9em; margin: 0 4px; }

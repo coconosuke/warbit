@@ -4,7 +4,7 @@ import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
 import { MATS, M, BODY_PEN } from './data/materials.js';
 import { WEAPONS, AMMO } from './data/weapons.js';
 import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
-import { MELEE_W, MELEE_SLOT, BACKSTAB } from './data/melee.js';
+import { MELEE_W, MELEE_SLOT, BACKSTAB, PARRY } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
 import { ACT_POSE } from './data/acts.js';
@@ -579,8 +579,19 @@ function meleeHitWar(S, w, a, M, ev) {
     const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
     if (b.team === a.team && !S.rules.ff) { ev.push({ e: 'meleehit', id: a.id, k: 'friend', tgt: b.id, x, y, z, c: M.cut }); return; }
     if (b.spawnProt > 0) { ev.push({ e: 'meleehit', id: a.id, k: 'body', tgt: b.id, x, y, z, c: M.cut }); return; }
-    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1;
-    const take = (fx * vx + fz * vz) / l < BACKSTAB || b.st > 1.5 || !!b.down;
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1, face = (fx * vx + fz * vz) / l;
+    // 受け流し: 相手も近接武器で、こちらを向いて、ほぼ同時に振っている
+    const bm = b.melee && b.melee.k ? b.melee : null, am = a.melee;
+    if (bm && am && face > PARRY.face && !bm.parried && Math.abs((bm.t - MELEE_W[bm.k].hitAt) - (am.t - M.hitAt)) < PARRY.dt) {
+      bm.parried = am.parried = true; bm.hit = true;
+      a.stun = Math.max(a.stun, PARRY.stun); b.stun = Math.max(b.stun, PARRY.stun);
+      a.vx = (a.vx || 0) - best.dx * 1.5; a.vz = (a.vz || 0) - best.dz * 1.5; b.vx = (b.vx || 0) + best.dx * 1.5; b.vz = (b.vz || 0) + best.dz * 1.5;
+      ev.push({ e: 'meleehit', id: a.id, k: 'parry', tgt: b.id, x, y, z, c: M.cut });
+      return;
+    }
+    const take = face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
+    // とどめ: 振った手を 0.4 秒長く残す（刺したまま押す。カメラは奪わない）
+    if (take && am) { am.take = true; am.dur = Math.max(am.dur, am.t + 0.4); }
     const d = take ? Math.max(999, b.hp + 200) : M.dmg;
     b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
     b.vx = (b.vx || 0) + best.dx * 1.2; b.vz = (b.vz || 0) + best.dz * 1.2;

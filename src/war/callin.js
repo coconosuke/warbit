@@ -1,0 +1,123 @@
+// 分隊長の要請（12-04 16:16「支援物資とか爆撃要請とかって本家ある？…建築（土嚢みたいなのとか）…取り入れたい」・16:22「大規模モードに実装しよう。
+//  チームデスマッチには確実にいらない。ドミネーションは乗り物ないから爆撃はいらないが他はゲームバランスみて任せる」。research/WARBIT.md の 99）
+//  本家: 分隊ポイントで、分隊長が防御物（壁・土のう）を建て、補給の箱を落とす。爆撃・砲撃の要請は本家にない（BF V の増援を参考にした）。
+//  ここでは分隊長が分隊ポイントで:
+//   ・土のう（100）: 目の前 1.6m に長さ 2.4m・高さ 1.0m・厚さ 0.6m の土のうの壁（土が詰まっていて小銃の弾を止める）。向きは 90° ごとにそろえる
+//   ・HESCO（200）: 目の前 1.6m に 1.1m 四方・高さ 1.35m の土の箱（爆発にも強い）
+//   ・補給の投下（300）: 照準の先（250m まで）へ 8 秒で箱が降りる。大きい弾薬箱と同じ（弾・包帯・投げ物・道具）。2 分で消える
+//   ・煙幕（250）: 照準の先へ 5 秒で煙の弾 5 つ（半径 12m に散る）
+//   ・砲撃（900。コンクエストだけ・チームで 2 分に 1 回）: 照準の先へ 7 秒で 105mm の榴弾 8 発（半径 22m に散る・1 秒ずつ）。落ちてくる音が先に聞こえる
+//  建てた物は撃たれても壊れない（爆発で土のうは崩れる＝消える。HESCO は戦車の砲弾・C4 で）。次の試合で消える
+import { addBuilt, removeBuilt } from './destruct.js';
+import { heightAt, raycast } from './world.js';
+import { M } from '../engine/data/materials.js';
+import { AMMOBOX, AIDBOX } from '../engine/ammobox.js';
+import { hrand } from '../engine/rng.js';
+
+export const CALLIN = {
+  sandbag: { name: '土のう', cost: 100, build: true, modes: ['conquest', 'domination'] },
+  hesco: { name: 'HESCO', cost: 200, build: true, modes: ['conquest', 'domination'] },
+  supply: { name: '補給の投下', cost: 300, delay: 8, modes: ['conquest', 'domination'] },
+  smoke: { name: '煙幕', cost: 250, delay: 5, n: 5, r: 12, modes: ['conquest', 'domination'] },
+  arty: { name: '砲撃', cost: 900, delay: 7, n: 8, r: 22, every: 1, cool: 120, modes: ['conquest'] },
+};
+export const CALLIN_ORDER = ['sandbag', 'hesco', 'supply', 'smoke', 'arty'];
+export const callinOK = (S, k) => !!(S.war && CALLIN[k] && S.m && CALLIN[k].modes.includes(S.m.mode));
+const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
+
+// 照準の先の地面（250m まで。当たらなければ null）
+export function aimPoint(S, w, a, eye, max = 250) {
+  const cp = Math.cos(a.pitch), dx = Math.sin(a.yaw) * cp, dy = Math.sin(a.pitch), dz = Math.cos(a.yaw) * cp;
+  const hs = raycast(w, eye[0], eye[1], eye[2], dx, dy, dz, max, _rc);
+  const h = hs.find(q => q.kind !== 'prop' || (w.cyls[q.cyl] && w.cyls[q.cyl].opaque));
+  if (!h) return null;
+  const x = eye[0] + dx * h.t0, z = eye[2] + dz * h.t0;
+  return [x, heightAt(w, x, z), z];
+}
+
+// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。戻り値: 理由（できなかった時）か null
+export function callIn(S, w, a, k, tgt, ev) {
+  const m = S.m, C = CALLIN[k], key = a.team + ':' + a.squad, P = m.sqp || (m.sqp = {});
+  const no = (why) => { ev.push({ e: 'callin', k: 'no', what: k, why, by: a.id, team: a.team }); return why; };
+  if (!C || !callinOK(S, k)) return no('mode');
+  if (!a.alive || a.down || a.sqIdx !== 0 || a.veh) return no('who');
+  if ((P[key] || 0) < C.cost) return no('pts');
+  if (k === 'arty') { const cd = m.artyCd || (m.artyCd = [0, 0]); if (cd[a.team] > S.t) return no('cool'); }
+  if (C.build) {
+    const spec = buildSpec(S, w, a, k);
+    if (!spec) return no('place');
+    const ks = addBuilt(w, spec);
+    (S.built || (S.built = [])).push({ id: spec.id, team: a.team, k, hp: k === 'hesco' ? 3 : 1 });
+    ev.push({ e: 'callin', k: 'build', what: k, by: a.id, team: a.team, spec, ks });
+  } else {
+    if (!tgt) return no('aim');
+    const L = S.callins || (S.callins = []);
+    L.push({ k, team: a.team, by: a.id, x: tgt[0], y: tgt[1], z: tgt[2], at: S.t + Math.round(C.delay / S.dt), n: 0 });
+    if (k === 'arty') m.artyCd[a.team] = S.t + Math.round(C.cool / S.dt);
+    ev.push({ e: 'callin', k: 'call', what: k, by: a.id, team: a.team, x: tgt[0], y: tgt[1], z: tgt[2], delay: C.delay });
+  }
+  P[key] -= C.cost;
+  ev.push({ e: 'sqp', team: a.team, sq: a.squad, pts: -C.cost, why: k, n: P[key] });
+  return null;
+}
+
+// 建てる物の形（目の前。向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）
+export function buildSpec(S, w, a, k) {
+  const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
+  const cx = a.x + fx * 1.6, cz = a.z + fz * 1.6;
+  const L = k === 'hesco' ? 1.1 : 2.4, T = k === 'hesco' ? 1.1 : 0.6, H = k === 'hesco' ? 1.35 : 1.0;
+  const hx = fx ? T / 2 : L / 2, hz = fx ? L / 2 : T / 2;
+  let lo = 1e9, hi = -1e9;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const g = heightAt(w, cx + sx * hx, cz + sz * hz); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return null;
+  const box = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0: lo - 0.15, y1: hi + H };
+  // 物・人・車と重ならない
+  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return null;
+  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return null;
+  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return null;
+  return { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true };
+}
+
+// 要請の進み（毎こま）: 補給の箱が降りる・煙の弾・砲弾
+export function stepCallins(S, w, dt, ev) {
+  const L = S.callins; if (!L || !L.length) return;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const c = L[i], C = CALLIN[c.k];
+    if (S.t < c.at) continue;
+    if (c.k === 'supply') {
+      const y = heightAt(w, c.x, c.z);
+      const b = { id: (S.ammoN = (S.ammoN || 0) + 1), team: c.team, big: true, drop: true, aid: AIDBOX.aid * 2, thr: AIDBOX.thr * 2, gad: AIDBOX.gad * 2, left: AMMOBOX.big * 2, x: c.x, y, z: c.z, t: S.t, by: c.by, hp: 400, life: 120 };
+      (S.ammo || (S.ammo = [])).push(b);
+      ev.push({ e: 'ammoBox', k: 'place', id: b.id, by: c.by, team: c.team, x: c.x, y, z: c.z, big: true, drop: true });
+      L.splice(i, 1); continue;
+    }
+    // 煙・砲弾: 1 つずつ（every 秒ごと）。散らばりは決まった乱数（同じ要請なら同じ所）
+    const n = c.n++, a = hrand(c.at, n, 51) * Math.PI * 2, r = Math.sqrt(hrand(c.at, n, 52)) * C.r;
+    const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = heightAt(w, x, z);
+    if (c.k === 'smoke') {
+      (S.nades || (S.nades = [])).push({ id: S.nextItem++, type: 'smoke', x, y: y + 0.15, z, vx: 0, vy: 0, vz: 0, t: 0, fuse: 0, impact: false, by: c.by, team: c.team, rest: true });
+      ev.push({ e: 'callin', k: 'land', what: 'smoke', x, y, z });
+    } else if (c.k === 'arty') {
+      S.blasts.push({ x, y: y + 0.2, z, r: 10, dmg: 200, fall: 1.5, kind: 'he105', by: c.by, t: 0, vr: 5, shock: 24 });
+      ev.push({ e: 'callin', k: 'land', what: 'arty', x, y, z });
+    }
+    c.at = S.t + Math.round((C.every || 0.8) / S.dt);
+    if (c.n >= C.n) L.splice(i, 1);
+  }
+}
+
+// 建てた物と爆発: 土のうは近い爆発（RPG・C4・砲弾 2.5m まで）で崩れる。HESCO は戦車の砲弾・C4・砲撃を 3 回
+const BREAK = { rpg: 2.2, c4: 2.8, he105: 3, he125: 3.2, veh: 2 };
+export function blastBuilt(S, w, x, y, z, kind, ev) {
+  const R = BREAK[kind]; if (!R || !S.built || !S.built.length) return;
+  for (const q of S.built.slice()) {
+    const b = w.boxes[q.id]; if (!b || !b.alive) continue;
+    const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1), dy = Math.max(b.y0 - y, 0, y - b.y1);
+    if (Math.hypot(dx, dy, dz) > R) continue;
+    if (q.k === 'hesco' && kind === 'rpg') continue;
+    if (--q.hp > 0) continue;
+    const ks = removeBuilt(w, q.id);
+    S.built.splice(S.built.indexOf(q), 1);
+    ev.push({ e: 'callin', k: 'gone', id: q.id, what: q.k, ks, x: (b.x0 + b.x1) / 2, y: b.y1, z: (b.z0 + b.z1) / 2 });
+  }
+}

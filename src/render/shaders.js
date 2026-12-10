@@ -153,8 +153,11 @@ vec3 shade(vec3 p, vec3 n, vec3 alb, float room, float ao, out float outdoor){
       // 建物の中: 天井（下向きの面）は暗め。窓から入って床・壁に返った日の光を少し足す（BattleBit の屋内のように、暗すぎず形が読める明るさ）
       g1 *= mix(1.0, 1.0 - 0.3 * max(-n.y, 0.0), inr);
       vec3 bounce = uSunCol * (0.085 + 0.03 * n.y) * inr;
+      // 地面の照り返し（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 日の当たった地面（土と草）が返す、温かい色の弱い光。
+      //  横の面（壁の下の方・人の脚・車の側面）と下を向いた面（ひさし・車の下）に。空の青だけだった影の中が、実際の屋外のように少し温かくなる
+      vec3 gb = uSunCol * vec3(0.105, 0.098, 0.074) * (0.55 * (1.0 - abs(n.y)) + 1.0 * max(-n.y, 0.0)) * (1.0 - inr);
       // 影は BattleBit のように濃く（空の光を 0.84 倍。research の 20）
-      return alb * ((g1 * 0.84 + uAmbMin + bounce) * ao +uSunCol * max(nds0, 0.0) * 0.92 * sv + dynLights(p, n, 0.0));
+      return alb * ((g1 * 0.84 + gb + uAmbMin + bounce) * ao +uSunCol * max(nds0, 0.0) * 0.92 * sv + dynLights(p, n, 0.0));
     }
     return alb * ((g0 + uAmbMin) * ao + uSunCol * max(dot(n, uSunDir), 0.0) * 0.92);
   }
@@ -195,7 +198,7 @@ void main(){
 }`;
 
 export const WORLD_FS = `
-uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack;
+uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack; uniform float uGrime; uniform vec2 uAlb;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO; flat in float vRoom; flat in float vEmit;
 layout(location=0) out vec4 oCol;
 void main(){
@@ -210,9 +213,27 @@ void main(){
   vec4 tx = texture(uTex, vec3(vUV, vLayer));
   // 抜きのある板（葉・針葉・草の株）: 透明の所は描かない
   if (tx.a < 0.5) discard;
-  vec3 alb = tx.rgb * vCol * uTint;
+  // 下地の色の幅（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 色は画面の色（sRGB）で決めてあり、そのまま光をかけると
+  //  暗い物と明るい物の差が実物より小さく、全体が淡いおもちゃのような色になる。大規模戦では色を uAlb.x 乗して実物の反射率の幅へ広げ、
+  //  中くらいの明るさ（0.55）はそのままになるよう uAlb.y 倍する（明るさの平均は変えずに、黒っぽい物は黒く・白っぽい物は白く）
+  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 alb = tx.rgb * vc * uTint;
   // 大規模戦の地面: 大きな模様を重ねて、くり返しを目立たせない
   if (uWar > 0.5 && abs(vLayer - 8.0) < 0.5) alb *= 0.72 + 0.4 * texture(uTex, vec3(vUV * 0.11 + 0.37, 9.0)).r;
+#ifndef GLASS
+  // 使い込んだつやのない面（12-04 21:26「ツヤツヤした素人の作った 3D モデル感…もっとマットな質感で戦場感」）: 人の手で作った物の面
+  //  （壁・車・木・布・銃など。地面・草・葉・肌は除く）に、土ぼこり・雨だれ・手あかのような大きなむら（約 1.4m）と細かいむら
+  //  （約 0.3m）を重ね、塗った色を少し褪せさせ、白すぎる面（実物の反射率より明るい下地）を抑える。座標は面の UV（動く物でもずれない）。
+  //  画質「低」は省く（uGrime 0）
+  if (uGrime > 0.0 && vEmit > -0.5 && vLayer < 22.5 && abs(vLayer - 8.0) > 0.5 && abs(vLayer - 9.0) > 0.5 && abs(vLayer - 14.0) > 0.5 && abs(vLayer - 21.0) > 0.5) {
+    float g1 = texture(uTex, vec3(vUV * 0.37 + 0.13, 9.0)).r, g2 = texture(uTex, vec3(vUV * 1.7 + 0.71, 1.0)).r;
+    float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
+    alb *= mix(1.0, gm, 0.42 * uGrime);
+    float l = dot(alb, vec3(0.2126, 0.7152, 0.0722));
+    alb = mix(vec3(l), alb, 1.0 - 0.16 * uGrime);
+    alb *= 1.0 - 0.2 * uGrime * smoothstep(0.42, 0.9, l);
+  }
+#endif
   float yl = vPos.y - floor((vPos.y + 0.05) / uMapD.w) * uMapD.w;
   // 巾木（塗装の内壁の足元）と回り縁（天井ぎわの細い帯）
   // （大規模戦の建物では描かない: 高さが世界の 3m ごとに固定で、外の壁に白い帯が出ていた）
@@ -278,9 +299,11 @@ void main(){
     vec3 kf = normalize(vec3(-0.8, 0.3, -0.2));
     float ndl = max(dot(n, kd), 0.0), ndf = max(dot(n, kf), 0.0);
     vec3 h = normalize(kd + v);
-    float sp = pow(max(dot(n, h), 0.0), 36.0);
+    // つやは金属（削り出しの角・ボルト）にだけ、広く弱く。樹脂・塗装・布・肌はつやなし（12-04 21:26 マットに）。ふちの明るさも弱く
+    float isMetal = 1.0 - step(0.5, abs(vLayer - 10.0));
+    float sp = pow(max(dot(n, h), 0.0), 18.0) * (0.012 + 0.045 * isMetal);
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.5);
-    col += (alb * (0.5 * ndl + 0.16 * ndf + 0.2) + vec3(0.11 * sp) + alb * rim * 0.45) * E * uVM;
+    col += (alb * (0.5 * ndl + 0.16 * ndf + 0.2) + vec3(sp) + alb * rim * 0.16) * E * uVM;
   }
   oCol = vec4(fog(col, vPos, outdoor), 1.0);
 #endif
@@ -300,18 +323,19 @@ void main(){
   gl_Position = uVP * wp;
 }`;
 export const SKIN_FS = `
-uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash;
+uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash; uniform vec2 uAlb;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO;
 layout(location=0) out vec4 oCol;
 void main(){
   vec3 n = normalize(vNrm);
-  vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vCol;
+  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vc;
   float outdoor;
   vec3 col = shade(vPos, n, alb, uRoom, vAO, outdoor);
   // ふちの明るさ（ローポリでも形が分かるように、弱いリムライト）
   vec3 v = normalize(uCam - vPos);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  col += alb * rim * 0.12 * (0.3 + outdoor) + uFlash * alb;
+  col += alb * rim * 0.05 * (0.3 + outdoor) + uFlash * alb;
   oCol = vec4(fog(col, vPos, outdoor), 1.0);
 }`;
 

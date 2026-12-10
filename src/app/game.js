@@ -34,7 +34,7 @@ import { LINES } from '../audio/lines.js';
 import { vfovOf } from './settings.js';
 import { gfxOf, WAR_SKY, WAR_GRADE } from '../render/renderer.js';
 import { sunVisAt } from '../war/render.js';
-import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole, burnCar } from '../war/destruct.js';
+import { carve, breakPane, collapseBld, knockBox, knockCyl, crushCar, fellPole, burnCar, addBuilt, removeBuilt } from '../war/destruct.js';
 import { los as warLos, camClear, heightAt, raycast as warRay } from '../war/world.js';
 // 目と壁の間（m）。近くを切る面（0.08m 先・画面の隅まで約 0.13m）が壁に入らないように
 const CAM_CLR = 0.16;
@@ -43,6 +43,7 @@ import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout }
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
+import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
 import { profOf } from '../ui/hudlayout.js';
@@ -500,6 +501,7 @@ export class Match {
         // 要請（11-27 16:51）: タップで円を開いて選ぶ（画面のまん中）・ずらすか長押しでその指で選ぶ（投げ物の円と同じ）
         case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._commMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
+        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._callMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
         // 席の一覧の札（本家の F1〜F8）: その席へ
@@ -1063,7 +1065,8 @@ export class Match {
           break;
         }
         // 近接武器が人に当たった（12-04 16:38）: 肉の音・血・当てた側の手応え（後ろからの一撃は重く）
-        case 'meleehit': if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
+        case 'meleehit': if (e.k === 'parry' && e.x != null) { au.sfx('impMetal', e.id === me || e.tgt === me ? null : [e.x, e.y, e.z], { vol: 1, rate: 1.3 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 1, 0, 6); if (e.id === me || e.tgt === me) { this.shake = Math.min(1, this.shake + 0.35); hud.feed('弾き合った', 'warn'); } break; }
+        if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
         if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
         case 'whiz': if (e.id === me) { this._heatUp(0.35); this.suppK = Math.min(1, this.suppK + e.k * 0.5); au.sfx('whiz', null, { vol: 0.4 + e.k * 0.5, rate: 0.9 + Math.random() * 0.2 }); } break;
         case 'kill': {
@@ -1284,6 +1287,22 @@ export class Match {
         // 止めてある車が燃え始めた・焼け終わった（12-04。war/destruct.js）
         case 'carfire': { const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && !c.st) { c.st = 1; c.t = S.t; } au.sfx('explosion', [e.x, e.y, e.z], { vol: 0.7, rate: 1.35 }); fx.flame(e.x, e.y, e.z, 1.4); fx.smoke(e.x, e.y + 0.8, e.z, 1.6, [0.15, 0.13, 0.12], 0.55, 6); break; }
         case 'carburnt': { let ks = e.ks || []; const c = this.w && this.w.cars && this.w.cars[e.id]; if (c && c.st !== 2) ks = burnCar(this.w, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); break; }
+        // 分隊長の要請（war/callin.js）
+        case 'callin': {
+          const W = this.w, me2 = e.by === me, mate = e.team === p.team, nm2 = CALLIN[e.what] ? CALLIN[e.what].name : '';
+          if (e.k === 'no') { if (me2) hud.feed({ pts: '分隊ポイントが足りない', place: 'ここには建てられない（平らで空いた所）', aim: '照準の先が遠すぎる', cool: '砲撃は少し待つ', who: '分隊長だけ', mode: 'このモードでは使えない' }[e.why] || 'できない', 'warn'); break; }
+          if (e.k === 'build') { let ks = e.ks || []; if (W && (!W.boxes[e.spec.id] || W.boxes[e.spec.id].built !== e.spec.built)) ks = addBuilt(W, { ...e.spec }); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); au.sfx('boxDown', [e.spec.x0, e.spec.y1, e.spec.z0], { vol: 0.9, rate: 0.7 }); if (me2) hud.feed(`${nm2}を建てた`, 'ok'); break; }
+          if (e.k === 'gone') { let ks = e.ks || []; if (W && W.boxes[e.id] && W.boxes[e.id].alive) ks = removeBuilt(W, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); fx.debris(e.x, e.y, e.z, [0.55, 0.48, 0.36]); break; }
+          if (e.k === 'call') {
+            // 目印の色煙（味方には見える。敵にも見える＝本物の目印と同じ）・無線
+            fx.smoke(e.x, e.y + 0.4, e.z, 1.1, e.what === 'arty' ? [0.75, 0.25, 0.2] : e.what === 'supply' ? [0.3, 0.65, 0.3] : [0.75, 0.75, 0.75], 0.6, Math.max(6, e.delay + 4));
+            if (mate) { hud.feed(`${me2 ? '' : (S.byId[e.by] ? S.byId[e.by].name + ': ' : '')}${nm2}を要請（${e.delay} 秒後）`, 'ok'); au.ui('radio'); }
+            // 砲撃: 落ちる 1.2 秒前から空を切る音（敵にも聞こえる）
+            if (e.what === 'arty') { const n = CALLIN.arty.n; for (let i = 0; i < n; i++) setTimeout(() => { if (this.au) this.au.sfx('whiz', [e.x, e.y + 30, e.z], { vol: 1, rate: 0.45 }); }, Math.max(0, (e.delay - 1.2 + i * CALLIN.arty.every) * 1000)); }
+            break;
+          }
+          break;
+        }
         case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
         case 'ammoBox': if (e.k === 'gone' && e.broke) { fx.debris(e.x, e.y + 0.2, e.z, [0.3, 0.36, 0.2]); au.sfx('impMetal', [e.x, e.y + 0.2, e.z], { vol: 1, rate: 0.8 }); if (e.by === me) hud.feed('敵の弾薬箱を壊した', 'ok'); break; }
           if (e.k === 'place') { au.sfx('boxDown', [e.x, e.y + 0.2, e.z], { vol: 0.75 }); if (e.by === me) (S.war ? () => {} : hud.feed.bind(hud))(`${e.big ? '大きい' : '小さい'}弾薬箱を置いた（近くに立つと弾倉を補給）`, 'ok'); } break;
@@ -2097,7 +2116,7 @@ export class Match {
       giveup: S.war && S.m.mode !== 'range' && p.alive && p.down ? (this.time - (this._guT ?? -99) < 2.5 ? 2 : 1) : 0,
       rangeM: this._rangeM(),
       downInfo: S.war && S.m.mode !== 'range' && p.alive && p.down ? this._downInfo() : null,
-      optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), rl: this._rlProg(p),
+      optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), call: this._callBtn(), rl: this._rlProg(p),
       ctxLabel: c && !tooFar(c) ? (c.def.far ? '回り込む' : (OP_NAME[c.def.op] || c.def.op)) : '',
       cmdLabel: '命令', mmZoom: this.mmZoom,
       droneOK: S.pvp && S.m.kind !== 'tdm' && p.team === S.m.att && (S.m.phase === 'prep' ? !!p.staged : S.m.phase === 'action' && p.alive && !p.down) && ((p.dronesLeft ?? 2) > 0 || S.actors.some(d => d.isDrone && d.owner === p.id && d.alive)),
@@ -2337,6 +2356,22 @@ export class Match {
     this.hud.deploy(this._warDeployData());
   }
   // 集合地点のボタン: 分隊長（コンクエスト・ドミネーション）だけ。ポイントが足りない・待ち の間は薄く
+  // 分隊長の要請のボタン（war/callin.js）: 分隊長で、要請のあるモードの時だけ。札は分隊ポイント
+  _callBtn() {
+    const S = this.S, p = this.p, m = S.m;
+    if (!S.war || !m || p.sqIdx !== 0 || !p.alive || p.down || p.veh || !CALLIN_ORDER.some(k => callinOK(S, k))) return null;
+    return { lb: String((m.sqp || {})[p.team + ':' + p.squad] || 0) };
+  }
+  _callMenu(e) {
+    const S = this.S, p = this.p, m = S.m, pts = (m.sqp || {})[p.team + ':' + p.squad] || 0, cd = m.artyCd && m.artyCd[p.team] > S.t ? Math.ceil((m.artyCd[p.team] - S.t) * S.dt) : 0;
+    const items = CALLIN_ORDER.filter(k => callinOK(S, k)).map(k => ({
+      label: CALLIN[k].name, sub: k === 'arty' && cd ? cd + '秒' : CALLIN[k].cost + ' pt',
+      disabled: pts < CALLIN[k].cost || (k === 'arty' && cd > 0),
+      go: () => { this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
+    }));
+    this.app.input.openRadial('call', items, e.pid, e.x, e.y);
+    if (this.app.input.radial) this.app.input.radial.title = CALLIN.arty && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
+  }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;
     if (!S.war || !m || m.mode === 'range' || m.mode === 'tdm' || p.sqIdx !== 0 || !p.alive || p.down) return null;

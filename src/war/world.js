@@ -90,7 +90,30 @@ function fitRocks(ww) {
   }
 }
 // 置き終わったら引き出しを作る
+// 出入り口の前と中を空ける（12-04 12:29「建物入口にオブジェクトが置いてあってドアと重なってたりする。見栄え悪いし入りにくい」）:
+//  扉の外へ 1.6m・中へ 1.0m、扉の幅より左右 0.25m 広い所（床から 2m まで）にかかる置き物（木箱・家具・車・岩・土のう・柵・植え込み・ドラム缶・木 など）をどける。
+//  車は 1 台ごとまるごと。建物の壁・床・枠・階段はどけない
+const DOOR_CLEAR = new Set(['crate', 'furn', 'car', 'cover', 'barrier', 'container', 'fence', 'hedge', 'sandbag', 'hesco', 'trap', 'rock', 'vine', 'pole']);
+function clearDoorways(ww) {
+  if (!ww.war || !ww.doorways || ww._doorsClear) return;
+  ww._doorsClear = true;
+  const gone = new Set();
+  for (const d of ww.doorways) {
+    const tx = -d.nz, tz = d.nx, hw = d.w / 2 + 0.25;
+    // 外 1.6m・中 1.0m の帯（向きのある四角を、軸にそった箱に直して調べる）
+    const pts = [[-hw, -1.0], [hw, -1.0], [-hw, 1.6], [hw, 1.6]].map(([u, o]) => [d.x + tx * u + d.nx * o, d.z + tz * u + d.nz * o]);
+    const x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0])), z0 = Math.min(...pts.map(q => q[1])), z1 = Math.max(...pts.map(q => q[1]));
+    for (const b of ww.boxes) {
+      if (!b.alive || !DOOR_CLEAR.has(b.kind) || b.x1 <= x0 || b.x0 >= x1 || b.z1 <= z0 || b.z0 >= z1 || b.y0 > d.y + 2 || b.y1 < d.y + 0.15) continue;
+      if (b.car != null && ww.cars && ww.cars[b.car]) { const c = ww.cars[b.car]; for (const i of c.ids) gone.add(i); c.st = 3; c.hp = 0; continue; }
+      gone.add(b.id);
+    }
+    for (const c of ww.cyls) if (c.alive && c.x > x0 - c.r && c.x < x1 + c.r && c.z > z0 - c.r && c.z < z1 + c.r && c.y0 < d.y + 2 && c.y1 > d.y + 0.15) c.alive = false;
+  }
+  for (const i of gone) ww.boxes[i].alive = false;
+}
 export function finishWorld(ww) {
+  clearDoorways(ww);
   fitRocks(ww);
   const n = ww.GW * ww.GD;
   const cb = Array.from({ length: n }, () => []), cr = Array.from({ length: n }, () => []), cc = Array.from({ length: n }, () => []);

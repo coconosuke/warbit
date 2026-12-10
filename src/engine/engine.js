@@ -18,6 +18,7 @@ import { bakeLight, HS } from './light.js';
 import { initBars, barGlass, linkBars } from './barricade.js';
 import { WAR_MAPS, warWorld } from '../war/maps/index.js';
 import { restoreWorld, stepCars } from '../war/destruct.js';
+import { stepCallins } from '../war/callin.js';
 import { stepDrag } from './drag.js';
 import { stepVehicles, vehBlocks, seatOf, stepMount, stepCmg, vehById } from '../war/vehicles.js';
 
@@ -148,6 +149,8 @@ export function step(G, inputs = {}) {
   stepBullets(S, w, dt, ev);
   stepNades(S, w, dt, ev);
   stepBlasts(S, w, dt, ev);
+  // 分隊長の要請（war/callin.js）: 補給の箱・煙・砲弾
+  if (w.war && S.callins && S.callins.length) stepCallins(S, w, dt, ev);
   // 止めてある車が燃えている（war/destruct.js）: 火のそばの人は傷む
   if (w.war && w.cars) {
     stepCars(S, w, dt, ev);

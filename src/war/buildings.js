@@ -71,6 +71,8 @@ function frameDeco(B, P, n, nu, a, b, y0, p) {
   strip(a - w, a, ya - (p.y0 > 0.05 ? 0.08 : 0), yb + 0.02, o);
   strip(b, b + w, ya - (p.y0 > 0.05 ? 0.08 : 0), yb + 0.02, o);
   if (p.y0 <= 0.05 && p.w <= 1.3) {
+    // 出入り口を覚える（world.js の clearDoorways: 前と中の物をどける。12-04 12:29「建物入口にオブジェクトが置いてあってドアと重なってたりする」）
+    { const C = P((a + b) / 2, ya, 0); (B.ww.doorways || (B.ww.doorways = [])).push({ x: C[0], y: C[1], z: C[2], nx: n[0], nz: n[2], w: b - a, bld: B.id }); }
     // 扉: 内へ開いた扉の板（片側の柱から壁に直角。描くだけ）と取っ手
     const dc = B.doorCol || (B.doorCol = ['#6e553a', '#5b4a3a', '#7d6a55', '#4c5a63', '#8a3f30', '#d9d6cf'][(B.id * 7) % 6]);
     const w0 = -(T + 0.03), w1 = -(T + 1.08);

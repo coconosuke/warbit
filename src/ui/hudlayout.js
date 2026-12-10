@@ -32,6 +32,8 @@ export const BTN = {
   // 要請（11-27 16:51）: タップ・ずらす・長押しで円を開き、弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとうを選ぶ
   comm: { name: '要請（弾薬・衛生兵など。円で選ぶ）', ax: 'l', ay: 't', x: 170, y: 90, s: 40, icon: 'comm', warOnly: true },
   rally: { name: 'ビーコンを置く（分隊長・分隊ポイント 200）', ax: 'l', ay: 't', x: 218, y: 40, s: 40, icon: 'rally', warOnly: true },
+  // 分隊長の要請（12-04 16:22）: 土のう・HESCO・補給の投下・煙幕・砲撃（分隊ポイント。war/callin.js）
+  call: { name: '要請（分隊長・分隊ポイント）', ax: 'l', ay: 't', x: 266, y: 40, s: 40, icon: 'call', warOnly: true },
   // 乗り物（12-04）: 近くに乗れる車がある間「乗る」、乗っている間「降りる」と「席」（空いた次の席へ）
   veh: { name: '乗る・降りる（近くに味方の車がある間）', ax: 'r', ay: 'b', x: 300, y: 200, s: 52, icon: 'veh', warOnly: true },
   // 見え方（車の外から・自分の目）。運転・車の中の席の間
@@ -59,7 +61,8 @@ export const INFO = {
   squad: { name: '隊員', ax: 'l', ay: 't', x: 206, y: 58, s: 124, w: 124 },
   compass: { name: '方位', ax: 'c', ay: 't', x: 0, y: 16, s: 22, w: 260 },
   obj: { name: '目的', ax: 'c', ay: 't', x: 0, y: 46, s: 30, w: 300 },
-  feed: { name: 'キルログ・出来事', ax: 'r', ay: 't', x: 128, y: 150, s: 80, w: 240 },
+  // 12-04: 右上の空いた帯（方位・得点の右、メニューの左）。前の場所（右 128・上 150）は大規模戦の投げ物・道具のボタンと名前に重なっていた
+  feed: { name: 'キルログ・出来事', ax: 'r', ay: 't', x: 166, y: 36, s: 64, w: 228 },
   vitals: { name: '体力', ax: 'c', ay: 'b', x: -230, y: 22, s: 30, w: 150 },
   ammo: { name: '弾', ax: 'c', ay: 'b', x: 210, y: 26, s: 38, w: 110 },
   subs: { name: '字幕', ax: 'c', ay: 'b', x: 0, y: 78, s: 30, w: 340 },
@@ -165,6 +168,7 @@ export const ICONS = {
   arU: '<path d="M4.5 15.5L12 7l7.5 8.5z" fill="currentColor"/>',
   arD: '<path d="M4.5 8.5L12 17l7.5-8.5z" fill="currentColor"/>',
   seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  call: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね

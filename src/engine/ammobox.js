@@ -57,7 +57,7 @@ export function stepAmmo(S, ev, award) {
   const life = Math.round(AMMOBOX.life / S.dt), every = Math.max(1, Math.round(AMMOBOX.every / S.dt));
   for (let i = L.length - 1; i >= 0; i--) {
     const b = L[i];
-    if (b.left <= 0 || S.t - b.t > life) { L.splice(i, 1); if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id }); continue; }
+    if (b.left <= 0 || S.t - b.t > (b.life ? Math.round(b.life / S.dt) : life)) { L.splice(i, 1); if (ev) ev.push({ e: 'ammoBox', k: 'gone', id: b.id }); continue; }
     for (const a of S.actors) {
       // 人もボットも（ボットの弾も 11-27 から減る）
       // 乗り物に乗っている間は補給しない（12-04 03:47。本家は箱に近づいて、歩いている人が箱から取る）

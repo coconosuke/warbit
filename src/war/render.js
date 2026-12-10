@@ -320,11 +320,18 @@ function pavedMesh(B, ww, rect, x0, z0, x1, z1) {
   if (a1 <= a0 || b1 <= b0) return;
   B.room = 1;
   const lift = 0.05, st = 2, col = kind === 'yard' ? C.yard : C.paved, layer = kind === 'yard' ? LAYER.concrete : LAYER.sidewalk;
+  // 工場の構内（yard）: 打ちっぱなしのコンクリートの版（4m 角）ごとに少しずつ色が違い（打った日・汚れ・補修）、版の継ぎ目は黒い目地
+  //  （12-04 21:27「根本的なグラフィックの作りはリアルに」。前は同じ色の 2m の四角が並び、白いタイルの広場のようだった）
+  const yard = kind === 'yard', SL = 4, slabCol = (x, z) => { const i = Math.floor((x - px0) / SL), j = Math.floor((z - pz0) / SL), h = Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 269.5 + j * 183.3) * 43758.5453) % 1; return mulc(col, 0.9 + h * 0.13 - (h2 > 0.86 ? 0.1 : 0)); };
   for (let z = b0; z < b1 - 1e-6; z += st) for (let x = a0; x < a1 - 1e-6; x += st) {
     const xa = x, xb = Math.min(a1, x + st), za = z, zb = Math.min(b1, z + st);
     const P = [[xa, za], [xb, za], [xb, zb], [xa, zb]].map(([px, pz]) => [px, heightAt(ww, px, pz) + lift, pz]);
-    B.poly(P, [0, 1, 0], layer, col);
+    B.poly(P, [0, 1, 0], layer, yard ? slabCol((xa + xb) / 2, (za + zb) / 2) : col);
   }
+  if (!yard) return;
+  const jc = mulc(col, 0.42), jw = 0.025, L2 = lift + 0.004;
+  for (let x = px0 + SL; x < px1 - 0.1; x += SL) if (x >= a0 && x < a1) for (let z = b0; z < b1 - 1e-6; z += st) { const zb = Math.min(b1, z + st); B.poly([[x - jw, heightAt(ww, x, z) + L2, z], [x + jw, heightAt(ww, x, z) + L2, z], [x + jw, heightAt(ww, x, zb) + L2, zb], [x - jw, heightAt(ww, x, zb) + L2, zb]], [0, 1, 0], LAYER.asphalt, jc); }
+  for (let z = pz0 + SL; z < pz1 - 0.1; z += SL) if (z >= b0 && z < b1) for (let x = a0; x < a1 - 1e-6; x += st) { const xb = Math.min(a1, x + st); B.poly([[x, heightAt(ww, x, z) + L2, z - jw], [xb, heightAt(ww, xb, z) + L2, z - jw], [xb, heightAt(ww, xb, z) + L2, z + jw], [x, heightAt(ww, x, z) + L2, z + jw]], [0, 1, 0], LAYER.asphalt, jc); }
 }
 
 // 面ごとに平らな光の円すい台（木の葉・幹）。r1=0 で円すい
@@ -516,6 +523,9 @@ function boxMesh(B, ww, b, tops, near) {
   if (b.shape === 'wheelX' || b.shape === 'wheelZ') { wheelMesh(B, b, col, near); return; }
   // コンテナ（近く）: 側面の波板の筋・扉の縦の棒・上下の枠
   if (b.kind === 'container' && near) { containerMesh(B, b, col, r, onGround); return; }
+  // 土のう・HESCO（近く）: 角を落とした箱より先に（建てた物も地図の物も同じ形）
+  if (b.kind === 'sandbag' && near) { sandbagMesh(B, b, r, col, near !== 1); return; }
+  if (b.kind === 'hesco' && near) { hescoMesh(B, b, r, col); return; }
   if (b.bev && b.bld < 0) {
     // 小物（車・防護柵・木箱など）: 角を落とした箱。面ごとの色（cols）も使える
     const cols = b.cols ? b.cols.map(c => c && jitter(hex(c), r, 0.03)) : null;
@@ -531,7 +541,6 @@ function boxMesh(B, ww, b, tops, near) {
     return;
   }
   if (b.kind === 'rock') { rockMesh(B, b, col, onGround, ww); return; }
-  if (b.kind === 'sandbag' && near) { sandbagMesh(B, b, r, col); return; }
   const layer = b.layer ?? (b.kind === 'container' ? LAYER.metal : (MATLAYER[b.mat] ?? LAYER.concrete));
   const q = b.bld >= 0 ? tops.get(b.bld) : null;
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2, e = 0.15;
@@ -609,21 +618,49 @@ function containerMesh(B, b, col, r, onGround) {
   }
   B.box(b.x0 - 0.02, b.y1 - 0.1, b.z0 - 0.02, b.x1 + 0.02, b.y1, b.z1 + 0.02, L, mulc(col, 0.9), { faces: 63 & ~8 });
 }
-// 土のう: 袋を互い違いに積む（近い形だけ。遠くは1つの箱）
-function sandbagMesh(B, b, r, col) {
+// 土のう（近い形だけ。遠くは1つの箱）: 実物の積み方（12-04 20:15「素材ごとの…質感…細かく」）。満たした袋は長さ約 0.6m・幅 0.33m・厚さ 0.15〜0.2m。
+//  段ごとに、袋を壁にそわせて並べる段（長手）と、壁を横切る向きに並べる段（小口）を交互に積み、上の段ほど少し内側へ（崩れにくい形）。
+//  縦の継ぎ目は段ごとにずらす。full: 画質「中」以上（5〜6 段）・画質「低」は 3 段
+function sandbagMesh(B, b, r, col, full = true) {
   const alongX = b.x1 - b.x0 >= b.z1 - b.z0, L = alongX ? b.x1 - b.x0 : b.z1 - b.z0, th = alongX ? b.z1 - b.z0 : b.x1 - b.x0;
-  const layers = 3, lh = (b.y1 - b.y0) / layers, bl = 0.62;
+  const H = b.y1 - b.y0, layers = full ? Math.max(3, Math.round(H / 0.19)) : 3, lh = H / layers;
   B.room = 1;
   for (let k = 0; k < layers; k++) {
-    const off = (k % 2) * bl / 2, y0 = b.y0 + k * lh, y1 = y0 + lh, ins = k * 0.04;
+    // 小口の段（壁を横切る袋）は壁の厚さが袋の長さほどある時だけ（細い列は長手だけ）
+    const header = full && k % 2 === 1 && th > 0.45, bl = header ? 0.34 : 0.6;
+    const off = header ? 0.17 * ((k >> 1) % 2) : (k % 4 === 2 ? bl / 2 : 0), y0 = b.y0 + k * lh, y1 = y0 + lh, ins = k * (full ? 0.022 : 0.04);
     for (let s = -off; s < L - 1e-3; s += bl) {
-      const a = Math.max(0, s) + 0.015, e = Math.min(L, s + bl) - 0.015;
-      if (e - a < 0.12) continue;
-      const c = mulc(col, 0.88 + r() * 0.2), dy = (r() - 0.5) * 0.03;
-      if (alongX) B.bbox(b.x0 + a, y0, b.z0 + ins, b.x0 + e, y1 + dy, b.z1 - ins, 0.07, LAYER.fabric, c, { faces: k ? 63 : 63 & ~8 });
-      else B.bbox(b.x0 + ins, y0, b.z0 + a, b.x1 - ins, y1 + dy, b.z0 + e, 0.07, LAYER.fabric, c, { faces: k ? 63 : 63 & ~8 });
+      const a = Math.max(0, s) + 0.012, e = Math.min(L, s + bl) - 0.012;
+      if (e - a < 0.1) continue;
+      const c = mulc(col, 0.86 + r() * 0.22), dy = (r() - 0.5) * 0.025, sq = header ? 0 : (r() - 0.5) * 0.03;
+      const faces = k ? 63 : 63 & ~8, bev = Math.min(0.06, lh * 0.36);
+      if (alongX) B.bbox(b.x0 + a, y0, b.z0 + ins + sq, b.x0 + e, y1 + dy, b.z1 - ins + sq, bev, LAYER.fabric, c, { faces });
+      else B.bbox(b.x0 + ins + sq, y0, b.z0 + a, b.x1 - ins + sq, y1 + dy, b.z0 + e, bev, LAYER.fabric, c, { faces });
     }
   }
+}
+// HESCO（近い形だけ）: 溶接した鉄線の網の籠に、ベージュの不織布の袋を入れて土を詰めた物。網の目は実物 7.6cm だが、ローポリでは
+//  縦の線を 4 本・横の線を 5 本（籠の角は太い継ぎ目の芯）だけ面の外へ浮かせて描き、上は詰めた土と、袋の縁の折り返し
+function hescoMesh(B, b, r, col) {
+  const { x0, y0, z0, x1, y1, z1 } = b, wire = [0.36, 0.37, 0.36], dirt = mulc(hex('#5d5243'), 0.9 + r() * 0.15), liner = mulc(col, 0.92 + r() * 0.12), e = 0.012, w = 0.015;
+  B.room = 1;
+  // 袋（横の面）と、詰めた土（上の面）
+  B.box(x0, y0, z0, x1, y1 - 0.03, z1, LAYER.fabric, liner, { faces: 63 & ~4 & ~8, uv: 0.5, aoBottom: 0.82 });
+  B.box(x0 + 0.03, y0, z0 + 0.03, x1 - 0.03, y1 - 0.06, z1 - 0.03, LAYER.dirt, dirt, { faces: 4, uv: 0.5 });
+  // 縁の折り返し（袋の上の端が網の上の線にかぶる）
+  const t = 0.03, top = y1, bot = y1 - 0.07, lc = mulc(liner, 0.95);
+  B.box(x0, bot, z0, x1, top, z0 + t, LAYER.fabric, lc, { faces: 63 & ~8 }); B.box(x0, bot, z1 - t, x1, top, z1, LAYER.fabric, lc, { faces: 63 & ~8 });
+  B.box(x0, bot, z0 + t, x0 + t, top, z1 - t, LAYER.fabric, lc, { faces: 63 & ~8 & ~16 & ~32 }); B.box(x1 - t, bot, z0 + t, x1, top, z1 - t, LAYER.fabric, lc, { faces: 63 & ~8 & ~16 & ~32 });
+  // 網: 面ごとに縦 3 本・横 5 本（外へ e だけ浮かせた細い板）
+  const H = y1 - 0.03 - y0;
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const fx = nx > 0 ? x1 + e : nx < 0 ? x0 - e : 0, fz = nz > 0 ? z1 + e : nz < 0 ? z0 - e : 0, n = [nx, 0, nz];
+    const along = nx ? [z0, z1] : [x0, x1], P = (u, y) => nx ? [fx, y, u] : [u, y, fz];
+    for (let q = 1; q <= 3; q++) { const u = along[0] + (along[1] - along[0]) * q / 4; B.poly([P(u - w, y0 + 0.04), P(u + w, y0 + 0.04), P(u + w, y1 - 0.02), P(u - w, y1 - 0.02)], n, LAYER.metal, wire); }
+    for (let q = 1; q <= 5; q++) { const y = y0 + 0.04 + (H - 0.04) * q / 5.2; B.poly([P(along[0], y - w), P(along[1], y - w), P(along[1], y + w), P(along[0], y + w)], n, LAYER.metal, mulc(wire, 0.95)); }
+  }
+  // 角の継ぎ目（コイルの芯）
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) B.box(cx - 0.018, y0 + 0.02, cz - 0.018, cx + 0.018, y1 - 0.01, cz + 0.018, LAYER.metal, mulc(wire, 0.85), { faces: 63 & ~8 & ~4 });
 }
 function rampMesh(B, rp, r, tops) {
   const col = jitter(hex(rp.col || '#8d8a84'), r, 0.04);
@@ -857,7 +894,8 @@ export function* buildWarNearBoxesJob(ww, k, o = {}) {
 function* nearBoxesJob(ww, k, o, BX) {
   const tops = bldTops(ww), { it } = sortIn(ww);
   let c = 0;
-  for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, true); if (++c % 32 === 0) yield; }
+  // near: 2 は画質「中」以上、1 は画質「低」（土のうの段の数など、細かさを少し落とす）
+  for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, o.lite ? 1 : 2); if (++c % 32 === 0) yield; }
   const rr = mulberry(8000 + k);
   for (const rp of it[k].ramps) rampMesh(BX, rp, rr, tops);
   for (const cy of it[k].cyls) cylMesh(BX, cy);

@@ -91,3 +91,17 @@ test('近接の壁: 戦斧は板・石膏の壁を 2 回で、トマホークと
   }
   ok(GEAR.hammer.soft === 2, '大ハンマーと同じ回数の基準');
 });
+
+// 12-04 21:11（BF1 から）: 正面から同時に振り合うと弾き合う。テイクダウンの広さは武器ごと（ナイフは広く、戦斧は狭い）
+test('受け流し: 向かい合ってほぼ同時に振ると弾き合う（どちらも傷なし）。テイクダウンの広さはナイフが広く戦斧が狭い', () => {
+  { const { G, S, me, foe } = setup('machete'); place(G, foe, me, 1.0, -Math.PI / 2); foe.inv.mel = 'machete';
+    const ev = []; ev.push(...step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }), [foe.id]: idle(foe, { act: [{ a: 'melee' }] }) }));
+    for (let i = 0; i < 50; i++) ev.push(...step(G, { [me.id]: idle(me), [foe.id]: idle(foe) }));
+    ok(ev.some(e => e.e === 'meleehit' && e.k === 'parry'), '弾き合った'); ok(me.hp === 100 && foe.hp === 100, 'どちらも傷なし'); }
+  // 斜め後ろ（相手の向きから 120°）: ナイフはテイクダウン、戦斧は普通の一撃（どちらも倒れるので、出来事で見る）
+  for (const [mel, want] of [['knife', 'take'], ['axe', 'body']]) {
+    const { G, S, me, foe } = setup(mel); place(G, foe, me, 1.0, -Math.PI / 2 + 2.1);
+    const ev = swing(G, me, 1, { act: [{ a: 'melee' }] }).concat(swing(G, me, 70));
+    ok(ev.some(e => e.e === 'meleehit' && e.k === want), `${MELEE_W[mel].name}: 斜め後ろは ${want}`);
+  }
+});

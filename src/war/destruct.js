@@ -260,6 +260,22 @@ export function blastCyls(ww, x, y, z, kind, ev) {
     breakCyl(ww, c, dx || 0.01, dz, ev, 0.9 + (1 - d / B[0]) * 0.8);
   }
 }
+// 建てた物（war/callin.js の土のう・HESCO）: 世界の箱に足す（次の試合で消える。restoreWorld が base より後ろの箱を消す）。描く塊の番号を返す
+export function addBuilt(ww, spec) {
+  mods(ww);
+  const b = addBox(ww, spec);
+  reindexBox(ww, b);
+  spec.id = b.id; b.built = spec.built;
+  const C = ww._chunkItems, k = chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
+  if (C) C.it[k].boxes.push(b);
+  return [k];
+}
+export function removeBuilt(ww, id) {
+  const b = ww.boxes[id]; if (!b || !b.alive) return [];
+  b.alive = false; mods(ww).dead.push(b);
+  fixItems(ww, [b], [], []);
+  return [chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
+}
 // 止めてある車の傷み（12-04 15:36「マップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「現実の物理に忠実に」）:
 //  体力（乗用車 700・小型トラック 900・大型トラック 1400）。弾は薄い鉄板を抜けるだけで 4 分の 1、爆発は近さで大きく。
 //  なくなると燃え始める（st 1。燃料が燃え上がる小さな爆発 3.5m・45。ハリウッドのような大爆発はしない）。40 秒燃えると焼けた車（st 2。

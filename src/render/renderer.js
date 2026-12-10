@@ -15,6 +15,8 @@ export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun
 // 11-19 23:27: 空が白っぽく霞んでいる → 地平線の白い帯を細く、空と遠くのもやを青く薄く（色はこの作品で決めた値）
 // 大規模戦の色の調整（11-19。BattleBit の落ち着いた色。research/WARBIT.md の 17）: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
 //  白っぽく持ち上げるのはやめ（12:28: フェード感と白っぽさで見えにくい）、コントラストは少し締めて見やすく
+// 大規模戦の下地の色の幅（シェーダーの uAlb。1 で元のまま）
+export const WAR_ALB = 1.45;
 export const WAR_GRADE = { contrast: 1.05, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.2, gain: [1.0, 1.0, 0.98], sat: 0.88 };
 
 // 画質: まとめて選ぶ（低・中・高）か、細かく選ぶ（カスタム）
@@ -485,6 +487,8 @@ export class Renderer {
     if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, sky.sky);
     if (u.uAmbMin) gl.uniform1f(u.uAmbMin, opts.ambMin || 0);
     if (u.uWar) gl.uniform1f(u.uWar, this.war ? 1 : 0);
+    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 ? 1 : 0);
+    if (u.uAlb) { const g = this.war ? (this.albG ?? WAR_ALB) : 1; gl.uniform2f(u.uAlb, g, Math.pow(0.55, 1 - g)); }
     if (u.uOuter) gl.uniform1f(u.uOuter, this.war ? 1 : 0);
     if (u.uFogFar) gl.uniform1f(u.uFogFar, this.war ? this.viewDist : 0);
     if (u.uGrassD) gl.uniform1f(u.uGrassD, this.war ? this.grassD || 1 : 1);
@@ -910,7 +914,7 @@ export class Renderer {
         gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h);
         gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, src);
         gl.uniform2f(P.down.u.uTexel, 0.5 / sw, 0.5 / sh);
-        gl.uniform1f(P.down.u.uThresh, i === 0 ? (p.nvg ? 0.15 : 1.1) : 0);
+        gl.uniform1f(P.down.u.uThresh, i === 0 ? (p.nvg ? 0.15 : this.war ? 1.7 : 1.1) : 0); // 大規模戦: 日の当たった明るい面はにじませない（つやのある見た目になる。12-04 21:26）。火・閃光・太陽だけ
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         src = b.t; sw = b.w; sh = b.h;
       }

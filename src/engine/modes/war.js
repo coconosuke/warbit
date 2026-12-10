@@ -6,6 +6,7 @@
 // - TEAM DEATHMATCH: 乗り物なし。町の中。倒した数が先に 50（8対8）・100（16対16）か、10 分で多い方の勝ち
 // 共通: 拠点は範囲に立つと奪える（味方が多いほど速く 4 人分まで、同数なら止まる。敵の拠点はまず中立に戻す）。
 // 範囲の外に 10 秒いると死ぬ。倒されたら数秒で出撃し直す（人は出撃の画面で兵科と場所を選ぶ）
+import { callIn, aimPoint, CALLIN } from '../../war/callin.js';
 import { createActor, makeInventory, makeArmor } from '../actor.js';
 import { killActor, eyeOf } from '../combat.js';
 import { los as warLos } from '../../war/world.js';
@@ -487,6 +488,8 @@ export default {
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
+    // 分隊長の要請（war/callin.js）: 照準の先はホストが目から決める
+    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; callIn(S, w, a, ac.k, T, ev); return true; }
     // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }

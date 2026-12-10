@@ -12,6 +12,7 @@
 import { baseInput, pushAct, steerToward, turnToward, trigger, SKILL, angDiff, yawTo } from '../engine/ai/common.js';
 import { eyeAI } from '../engine/combat.js';
 import { curW, curWeapon, ammoCount } from '../engine/actor.js';
+import { CALLIN, callinOK } from './callin.js';
 import { los as wLos, heightAt, ceilAt, groundAt, pushOut } from './world.js';
 import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
@@ -229,6 +230,27 @@ export function warThink(S, w, dt) {
   return out;
 }
 
+// ボットの分隊長の要請（12-04 16:22）: 分隊ポイントがたまっていれば
+//  砲撃: 攻める敵の拠点（60〜250m）に敵が 3 人以上いて、味方が 30m 以内にいない / 土のう: 自分の拠点を守っていて、まだ建てていない /
+//  補給の投下: 分隊の 2 人以上の弾が 3 割より少ない（90 秒に 1 回）
+function leaderCalls(S, w, a, inp, ctx) {
+  const m = S.m, ai = a.ai, P = (m.sqp || {})[a.team + ':' + a.squad] || 0, foes = ctx.live[1 - a.team], mates = ctx.live[a.team];
+  if (P < 100 || ai.tgt != null) return;
+  const g = goalOf(S, a);
+  if (callinOK(S, 'arty') && P >= CALLIN.arty.cost && !((m.artyCd || [0, 0])[a.team] > S.t) && g && g.owner === 1 - a.team) {
+    const dG = Math.hypot(g.x - a.x, g.z - a.z);
+    const nE = foes.filter(b => Math.hypot(b.x - g.x, b.z - g.z) < 25).length, nF = mates.some(b => Math.hypot(b.x - g.x, b.z - g.z) < 30);
+    if (dG > 60 && dG < 250 && nE >= 3 && !nF) { pushAct(inp, { a: 'callin', k: 'arty', tgt: [g.x, g.y || 0, g.z] }); return; }
+  }
+  if (callinOK(S, 'supply') && P >= 600 && S.t > (ai.supT || 0)) {
+    const low = mates.filter(b => b.squad === a.squad && Math.hypot(b.x - a.x, b.z - a.z) < 40 && (() => { const wi = curWeapon(b); if (!wi) return false; const [inMag, res] = ammoCount(wi); const cap = wi.cap || (curW(b) || {}).mag || 30; return inMag + res < cap * 3 * 0.3; })()).length;
+    if (low >= 2) { ai.supT = S.t + SEC(S, 90); pushAct(inp, { a: 'callin', k: 'supply', tgt: [a.x + Math.sin(a.yaw) * 4, a.y, a.z + Math.cos(a.yaw) * 4] }); return; }
+  }
+  if (callinOK(S, 'sandbag') && ai.hold && g && g.owner === a.team && ai.builtFor !== ai.hold.until && Math.hypot(ai.hold.x - a.x, ai.hold.z - a.z) < 1.5 && ai.hold.y == null) {
+    ai.builtFor = ai.hold.until; pushAct(inp, { a: 'callin', k: P >= 400 && hrand(a.id, S.t, 61) < 0.3 ? 'hesco' : 'sandbag' });
+  }
+}
+
 // 分隊で分け合う敵の場所（見えた・撃ってきた。8秒で古くなる）
 function tellSquad(S, a, b) {
   const I = S.m.intel[a.team];
@@ -259,6 +281,8 @@ function think(S, w, a, dt, ctx) {
   if (a.ws.slot === 3 && !(ai.rpgUntil && S.t < ai.rpgUntil) && a.ws.st !== 'holster' && a.ws.st !== 'draw' && (!ai.selT || S.t - ai.selT > SEC(S, 1))) { ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); }
   // 見回す（交代で）
   if ((S.t + a.id) % SCAN_EVERY === 0) scan(S, w, a, ctx, sk);
+  // 分隊長の要請（8 秒ごと。war/callin.js）
+  if (a.sqIdx === 0 && (S.t + a.id * 7) % SEC(S, 8) === 0) leaderCalls(S, w, a, inp, ctx);
   let tgt = ai.tgt != null ? S.byId[ai.tgt] : null;
   if (tgt && (!tgt.alive || tgt.down || S.t - (ai.seenT ?? -1e9) >= SEC(S, 6))) { if (!tgt.alive || tgt.down) { ai.tgtPos = null; ai.tgtId = null; ai.flank = null; } ai.tgt = null; tgt = null; }
   const [, rEff, rMax] = rangeOf(a);

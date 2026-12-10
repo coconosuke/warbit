@@ -291,8 +291,8 @@ export function foxhole(ww, cx, cz, open = 's', o = {}) {
 }
 function addSand(ww, x0, z0, x1, z1, y) {
   const th = 0.7, h = 1.0, alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
-  if (alongX) addBox(ww, { x0: Math.min(x0, x1), z0: z0 - th / 2, x1: Math.max(x0, x1), z1: z0 + th / 2, y0: y, y1: y + h, mat: M.FABRIC, kind: 'sandbag', col: '#a28f68' });
-  else addBox(ww, { x0: x0 - th / 2, z0: Math.min(z0, z1), x1: x0 + th / 2, z1: Math.max(z0, z1), y0: y, y1: y + h, mat: M.FABRIC, kind: 'sandbag', col: '#a28f68' });
+  if (alongX) addBox(ww, { x0: Math.min(x0, x1), z0: z0 - th / 2, x1: Math.max(x0, x1), z1: z0 + th / 2, y0: y, y1: y + h, mat: M.EARTH, kind: 'sandbag', col: '#a28f68' });
+  else addBox(ww, { x0: x0 - th / 2, z0: Math.min(z0, z1), x1: x0 + th / 2, z1: Math.max(z0, z1), y0: y, y1: y + h, mat: M.EARTH, kind: 'sandbag', col: '#a28f68' });
 }
 
 // サイロ（円柱＋円すいの屋根＋外の梯子）

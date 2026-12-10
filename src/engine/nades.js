@@ -12,6 +12,7 @@ import { blastAmmo } from './ammobox.js';
 const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
+import { blastBuilt } from '../war/callin.js';
 import { blastMines, MINE, TRIG } from './mines.js';
 import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
@@ -330,6 +331,8 @@ export function stepBlasts(S, w, dt, ev) {
     if (w.war) blastCyls(w, b.x, b.y, b.z, b.kind, ev);
     // 大規模戦: 止めてある車（燃え、焼けた車になる）
     if (w.war) blastCars(S, w, b.x, b.y, b.z, b.kind, b.by ?? -1, ev);
+    // 大規模戦: 建てた土のう・HESCO（war/callin.js）
+    if (w.war && S.built && S.built.length) blastBuilt(S, w, b.x, b.y, b.z, b.kind, ev);
     // 壁（石膏・木）を壊す
     if (!w.war && (b.kind === 'c2' || b.kind === 'frame' || b.kind === 'frag')) {
       const R = b.kind === 'frame' ? 1.4 : b.kind === 'c2' ? 0.9 : 0.6;

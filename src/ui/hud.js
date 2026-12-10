@@ -584,6 +584,7 @@ export class Hud {
           if (this.cache.seatsT !== sk) { this.cache.seatsT = sk; this.seatsEl.innerHTML = seatMapHTML(V); }
         }
       }
+      if (this.btn.call) { const ck = (v.call ? 1 : 0) + '|' + (v.call ? v.call.lb : ''); if (this.cache.call !== ck) { this.cache.call = ck; this.btn.call.classList.toggle('na', !v.call); this.btn.call.querySelector('.lb').textContent = v.call ? v.call.lb : ''; } }
       if (this.btn.rally) { const rk = (v.rally ? 1 : 0) + '|' + (v.rally && v.rally.ok ? 1 : 0) + '|' + (v.rally ? v.rally.lb : ''); if (this.cache.rally !== rk) { this.cache.rally = rk; this.btn.rally.classList.toggle('na', !v.rally); this.btn.rally.classList.toggle('dis', !!v.rally && !v.rally.ok); this.btn.rally.querySelector('.lb').textContent = v.rally ? v.rally.lb : ''; } }
       // 乗り越えのボタンは文字を出さない（11-12 の要望）。大規模戦は越える物がなくても跳ぶ。
       //  ジャンプを分けた時（11-26）: 乗り越えのボタンは乗り越えの絵で、越える物がない間は薄く

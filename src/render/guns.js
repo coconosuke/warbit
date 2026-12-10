@@ -65,12 +65,21 @@ function peep(B, y, z, col = K.blk, base) {
   if (base != null) bx(B, -0.006, base, z - d, 0.006, y - h, z + d, col);
 }
 // 照門（切り欠き）: 2本の柱のすき間から見る（拳銃など）
+// 拳銃の夜光の点（12-04 12:15「ハンドガンのサイトにドットが表示されないものがある」）: 照星に 1 つ・照門に 2 つ（3 点の照準。
+//  夜は薄く光るトリチウムの点。拳銃の素の照準のときだけ。PDOT）
+let PDOT = false;
+const DOTC = [0.86, 0.95, 0.82];
+function dot(B, x, y, z) { B.emit = 1.25; B.box(x - 0.0013, y - 0.0013, z - 0.0006, x + 0.0013, y + 0.0013, z, LAYER.plain, DOTC); B.emit = 0; }
 function notch(B, y, z, col = K.blk, base) {
   const g = 0.0032, w = 0.0085, d = 0.005;
   bx(B, g, base ?? y - 0.007, z - d, w, y + 0.0015, z + d, col); bx(B, -g, base ?? y - 0.007, z - d, -w, y + 0.0015, z + d, col);
+  if (PDOT) { dot(B, (g + w) / 2, y - 0.0025, z - d); dot(B, -(g + w) / 2, y - 0.0025, z - d); }
 }
 // 照星（細い柱）: 先が照準の線
-function post(B, y, z, col = K.blk, base) { bx(B, -0.0016, base ?? y - 0.014, z - 0.003, 0.0016, y + 0.0004, z + 0.003, col); }
+function post(B, y, z, col = K.blk, base) {
+  bx(B, -0.0016, base ?? y - 0.014, z - 0.003, 0.0016, y + 0.0004, z + 0.003, col);
+  if (PDOT) { bx(B, -0.0021, y - 0.0045, z - 0.0032, 0.0021, y - 0.0005, z - 0.0026, col); dot(B, 0, y - 0.0025, z - 0.0032); }
+}
 
 // 曲がった弾倉（上 z0..z1、y0 から下へ、段ごとに前へ）
 function curvedMag(B, z0, z1, y0, len, curve, hx, col, segs = 3) {
@@ -1212,8 +1221,9 @@ export function gunModel(wid, att = {}) {
   const fc = FINC[att.finish] || null;
   if (fc) { K.blk = fc[0]; K.dg = fc[1]; K.fde = fc[1]; FINACT = fc; }
   OPTIC = !!att.sight && !['iron', 'rmr', 'sro'].includes(att.sight);
+  PDOT = W.cat === 'pistol' && (!att.sight || att.sight === 'iron');
   try { fn(B, P, { mdl: W.mdl || {}, fde: W.mdl && W.mdl.fde, stock: att.stock || 'std' }); }
-  finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; }
+  finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; PDOT = false; }
   if ((att.sight === 'rmr' || att.sight === 'sro') && P.pistol) addPistolDot(B, P, att.sight);
   else if (att.sight && att.sight !== 'iron' && att.sight !== 'rmr' && att.sight !== 'sro' && (P.railZ || P.pistol === undefined)) {
     // ブースター（11-27 16:22）: ドット・ホロを前へずらし、後ろに拡大鏡（横へ倒せる別の部品）
