@@ -15,6 +15,7 @@ import { meleeDeps } from './deploy.js';
 import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter, carDamage } from '../war/destruct.js';
 import { waterRay } from '../war/world.js';
+import { rayAir, rayDrops, damageAir, damageDrop, AIR_BULLET, DROP_BULLET } from '../war/air.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
 import { AMMOBOX, hitAmmo, ammoHitR } from './ammobox.js';
@@ -211,6 +212,9 @@ function stepBullet(S, w, b, dt, ev) {
   }
   // 乗り物（大規模戦）: 車体と防弾ガラスで止まる（車の中の人には当たらない。荷台の人は外）
   if (S.veh && S.veh.length) { const sh = S.byId[b.owner], hv = rayVeh(S, b.x, b.y, b.z, dx, dy, dz, segL, sh && sh.veh ? sh.veh.id : -1, b.penV ?? -1); if (hv) hits.push({ t0: hv.t, t1: hv.t + 0.05, kind: 'veh', v: hv.v, nx: hv.nx, ny: hv.ny, nz: hv.nz, glass: hv.glass }); }
+  // 航空機と、降りてくる物資の箱（war/air.js）
+  if (S.air && S.air.length) { const ha = rayAir(S, b.x, b.y, b.z, dx, dy, dz, segL); if (ha) hits.push({ t0: ha.t, t1: ha.t + 0.05, kind: 'air', p: ha.p, part: ha.part }); }
+  if (S.drops && S.drops.length) { const hd = rayDrops(S, b.x, b.y, b.z, dx, dy, dz, segL); if (hd) hits.push({ t0: hd.t, t1: hd.t + 0.05, kind: 'drop', q: hd.q }); }
   hits.sort((p, q) => p.t0 - q.t0);
   // 機関砲の榴弾（装甲車）: 最初に当たった物で爆発して止まる（撃った人の体は抜ける）
   if (b.shell) {
@@ -236,6 +240,8 @@ function stepBullet(S, w, b, dt, ev) {
       if (b.cal === '50bmg' && b.penV == null && !VD.apc && !VD.tank && !b.less) { b.penV = h.v.id; b.k = (b.k || 1) * 0.6; continue; }
       return false;
     }
+    if (h.kind === 'air') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'air', pen: false, o: b.owner, w: b.wid }); if (!b.less) damageAir(S, h.p, (AIR_BULLET[b.cal] ?? 2.5) * (b.k || 1), h.part, b.owner, ev, hx, hy, hz); return false; }
+    if (h.kind === 'drop') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.WOOD, k: 'drop', pen: false, o: b.owner, w: b.wid }); if (!b.less) damageDrop(S, w, h.q, (DROP_BULLET[b.cal] ?? 3) * (b.k || 1), b.owner, ev); return false; }
     // 撃たれた C4: 次のステップで爆発。爆発は撃った人の物（敵の C4 を撃てば、そばの敵が傷つく。推測）
     if (h.kind === 'abox') { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'rally', pen: false, o: b.owner, w: b.wid }); if (!b.less) hitAmmo(S, h.q, AMMOBOX.bullet, b.owner, ev, hx, hy, hz); return false; }
     if (h.kind === 'c4') { if (!b.less) { h.n.t = h.n.fuse; h.n.by = b.owner; h.n.team = b.team; } ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: -dx, ny: -dy, nz: -dz, m: M.METAL, k: 'mine', pen: false, o: b.owner, w: b.wid }); return false; }

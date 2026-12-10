@@ -41,6 +41,7 @@ const CAM_CLR = 0.16;
 import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel, canSpawnOn, vehSpawnOK, VEH_SPAWN_HQ } from '../engine/modes/war.js';
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
+import { AirRender } from '../render/air.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
@@ -142,11 +143,14 @@ export class Match {
       this.wf = new WarFlags(this.r); this.wf.set(this.S.m.flags, this.w, this.p.team); this.wf.S = this.S;
       if (this.wv) this.wv.dispose();
       this.wv = this.S.veh ? new WarVehicles(this.r) : null;
+      // 要請の航空機・物資の箱・残骸（render/air.js）
+      if (this.wair) this.wair.dispose();
+      this.wair = new AirRender(this.r); this.wair.setState(this.S);
       if (this.wfall) this.wfall.dispose();
       this.wfall = new WarFallen(this.r); this.wfall.lite = !!this.r.warLite;
     } else this.r.setMap(this.w, this.def, this.S);
   }
-  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
+  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wair) { this.wair.dispose(); this.wair = null; } if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
   rebind(r) {
     if (r) { if (this.av) { this.av.dispose(); this.fx.dispose(); this.vm.dispose(); } this.r = r; this.av = new ActorView(r); this.fx = new FX(r); this.vm = new ViewModel(r, this.av); this.fx.blood = this.app.settings.blood !== false; { const g = gfxOf(this.app.settings); this.fx.amount = { low: 0.5, normal: 1, high: 1.5 }[g.fx] || 1; this.fx.shells = g.shells !== false; } this.av.hidden.add(this.p.id); this.vm.setColors(this.av.look(this.p).pal.slice(3, 6), [0.02, 0.02, 0.025]); this.fx.onClink = (x, y, z) => this.au.sfx('shell', [x, y, z], { vol: 0.35 }); }
     this._setWorld();
@@ -1326,17 +1330,38 @@ export class Match {
         // 分隊長の要請（war/callin.js）
         case 'callin': {
           const W = this.w, me2 = e.by === me, mate = e.team === p.team, nm2 = CALLIN[e.what] ? CALLIN[e.what].name : '';
-          if (e.k === 'no') { if (me2) hud.feed({ pts: '分隊ポイントが足りない', place: 'ここには建てられない（平らで空いた所）', aim: '照準の先が遠すぎる', cool: '砲撃は少し待つ', who: '分隊長だけ', mode: 'このモードでは使えない' }[e.why] || 'できない', 'warn'); break; }
+          if (e.k === 'no') { if (me2) hud.feed({ pts: '分隊ポイントが足りない', place: 'ここには建てられない（平らで空いた所）', aim: '照準の先が遠すぎる', cool: e.what === 'bomb' ? '爆撃は少し待つ（チームで 150 秒に 1 回）' : '補給の投下は少し待つ（分隊で 60 秒に 1 回）', who: '分隊長だけ', mode: 'このモードでは使えない' }[e.why] || 'できない', 'warn'); break; }
           if (e.k === 'build') { let ks = e.ks || []; if (W && (!W.boxes[e.spec.id] || W.boxes[e.spec.id].built !== e.spec.built)) ks = addBuilt(W, { ...e.spec }); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); au.sfx('boxDown', [e.spec.x0, e.spec.y1, e.spec.z0], { vol: 0.9, rate: 0.7 }); if (me2) hud.feed(`${nm2}を建てた`, 'ok'); break; }
           if (e.k === 'gone') { let ks = e.ks || []; if (W && W.boxes[e.id] && W.boxes[e.id].alive) ks = removeBuilt(W, e.id); this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks); fx.debris(e.x, e.y, e.z, [0.55, 0.48, 0.36]); break; }
           if (e.k === 'call') {
-            // 目印の色煙（味方には見える。敵にも見える＝本物の目印と同じ）・無線
-            fx.smoke(e.x, e.y + 0.4, e.z, 1.1, e.what === 'arty' ? [0.75, 0.25, 0.2] : e.what === 'supply' ? [0.3, 0.65, 0.3] : [0.75, 0.75, 0.75], 0.6, Math.max(6, e.delay + 4));
-            if (mate) { hud.feed(`${me2 ? '' : (S.byId[e.by] ? S.byId[e.by].name + ': ' : '')}${nm2}を要請（${e.delay} 秒後）`, 'ok'); au.ui('radio'); }
-            // 砲撃: 落ちる 1.2 秒前から空を切る音（敵にも聞こえる）
-            if (e.what === 'arty') { const n = CALLIN.arty.n; for (let i = 0; i < n; i++) setTimeout(() => { if (this.au) this.au.sfx('whiz', [e.x, e.y + 30, e.z], { vol: 1, rate: 0.45 }); }, Math.max(0, (e.delay - 1.2 + i * CALLIN.arty.every) * 1000)); }
+            // 補給の投下: 降りる所に緑の発煙（本物の降下地点の目印と同じで、敵にも見える）。爆撃は煙を出さない（味方の画面にだけ印）
+            if (e.what === 'supply') (this._sig || (this._sig = [])).push({ x: e.x, y: e.y, z: e.z, t: this.time, life: 40 });
+            if (e.what === 'smoke') fx.smoke(e.x, e.y + 0.4, e.z, 1.1, [0.75, 0.75, 0.75], 0.6, Math.max(6, e.delay + 4));
+            if (mate) { hud.feed(`${me2 ? '' : (S.byId[e.by] ? S.byId[e.by].name + ': ' : '')}${nm2}を要請（${e.what === 'supply' ? '輸送機が約 30 秒で落とす' : e.what === 'bomb' ? '攻撃機が約 17 秒で来る' : e.delay + ' 秒後'}）`, 'ok'); au.ui('radio'); }
             break;
           }
+          break;
+        }
+        // 要請の航空機（war/air.js）
+        case 'air': {
+          const W = this.w, mate = e.team === p.team;
+          if (e.k === 'spawn' && mate) hud.feed(e.what === 'cargo' ? '輸送機が向かっている' : '攻撃機が向かっている', 'ok');
+          if (e.k === 'bomb') {
+            // 落ちる爆弾の風切り音（地面に着く 2 秒ほど前から。落ちる所の上で）
+            const P = (S.air || []).find(q => q.id === e.id), H = P ? P.y - (P.ty || 0) : 150, tf = Math.sqrt(2 * Math.max(20, H) / 9.81), ax = e.x + (P ? P.dx * P.v * tf : 0), az = e.z + (P ? P.dz * P.v * tf : 0);
+            setTimeout(() => { if (this.au) this.au.sfx('bombFall', [ax, (P ? P.ty : e.y - 150) + 40, az], { vol: 1, ref: 40, maxD: 900 }); }, Math.max(0, (tf - 2.2) * 1000));
+          }
+          if (e.k === 'down') { fx.explosion(e.x, e.y, e.z, 4, 'rpg'); au.boom([e.x, e.y, e.z], { size: 1.3 }); hud.feed(`${e.what === 'cargo' ? '輸送機' : '攻撃機'}（${e.team === p.team ? '味方' : '敵'}）が撃ち落とされた`, e.team === p.team ? 'warn' : 'ok'); }
+          if (e.k === 'crash') { fx.explosion(e.x, e.y, e.z, 6, 'crash'); au.boom([e.x, e.y, e.z], { size: 2 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / 90)); this.r.rebuildWarChunks && this.r.rebuildWarChunks(e.ks || []); }
+          if (e.k === 'wreckGone') this.r.rebuildWarChunks && this.r.rebuildWarChunks(e.ks || []);
+          break;
+        }
+        // 物資の箱
+        case 'drop': {
+          if (e.k === 'out') au.sfx('boxDown', [e.x, e.y, e.z], { vol: 0.6, rate: 0.6, maxD: 600 });
+          if (e.k === 'land') { au.sfx('boxDown', [e.x, e.y + 0.3, e.z], { vol: 1, rate: 0.55 }); fx.debris(e.x, e.y + 0.1, e.z, [0.45, 0.4, 0.32]); for (let i = 0; i < 6; i++) fx.smoke(e.x, e.y + 0.2, e.z, 1, [0.55, 0.5, 0.42], 0.35, 2.5); this.r.rebuildWarChunks && this.r.rebuildWarChunks(e.ks || []); if (e.team === p.team && Math.hypot(e.x - p.x, e.z - p.z) < 300) hud.feed('補給の箱が降りた', 'ok'); }
+          if (e.k === 'gone') { fx.explosion(e.x, e.y, e.z, 2.5, 'frag'); fx.splinter && fx.splinter(e.x, e.y, e.z, true); fx.debris(e.x, e.y, e.z, [0.42, 0.38, 0.28]); au.sfx('impWood', [e.x, e.y, e.z], { vol: 1, rate: 0.7 }); this.r.rebuildWarChunks && this.r.rebuildWarChunks(e.ks || []); if (e.by === me) hud.feed('補給の箱を壊した', 'ok'); else if (e.team === p.team && !e.expire) hud.feed('補給の箱が壊された', 'warn'); }
+          if (e.k === 'crush' && e.tgt === me) hud.feed('補給の箱の下敷きになった', 'warn');
           break;
         }
         case 'depPick': if (e.id === me) au.ui('pickup'); else if (S.byId[e.id] && this._nearCam(S.byId[e.id], 15)) au.sfx('draw', [e.x, e.y, e.z], { vol: 0.4 }); break;
@@ -1603,6 +1628,19 @@ export class Match {
     return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 60 * DEG * vk.f };
   }
   // 乗り物の音（エンジン・タイヤ）と、壊れた車の火と煙
+  // 航空機の音（遠くから聞こえ、近づくと高く・離れると低く。プロペラのうなり・ジェットの轟き）
+  _airSnd(dt) {
+    const S = this.S, A = S.air; if (!A || !A.length || !this.au.veh) return;
+    const c = this.cam;
+    for (const p of A) {
+      const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d = Math.hypot(dx, dy, dz) || 1;
+      if (d > 2600) continue;
+      // 近づく速さ（音の高さのずれ）
+      const vr = -((p.dx * p.v) * dx + (p.vy || 0) * dy + (p.dz * p.v) * dz) / d, dop = 343 / Math.max(120, 343 - vr);
+      const vol = Math.min(1.4, 2.2 * Math.pow(Math.max(0, 1 - d / 2600), 1.6) + 140 / (d + 60)) * (p.st === 'fall' ? 0.8 : 1);
+      this.au.veh('air' + p.id, p.k === 'cargo' ? 'airProp' : 'airJet', [p.x, p.y, p.z], dop * (p.st === 'fall' ? 0.85 : 1), vol, { ref: 60, maxD: 3000 });
+    }
+  }
   _vehFx(dt) {
     const S = this.S, R = this._rpm || (this._rpm = new Map()); this._tYawPrev = this._tYawPrev || new Map();
     this._vfxT = (this._vfxT || 0) - dt;
@@ -1924,7 +1962,9 @@ export class Match {
       this.av.hidden.delete(p.id);
     }
     // 確かめ用の外からの視点（テストで動作の姿を横から撮る）
-    if (this.debugCam) { cam = Object.assign({ roll: 0, fov: 60 * DEG }, this.debugCam); this.av.hidden.delete(p.id); this.av.self = null; }
+    // 試しの視点（関数なら毎こま計算する: 動く物を追う時）
+    const dbc = typeof this.debugCam === 'function' ? this.debugCam(S) : this.debugCam;
+    if (dbc) { cam = Object.assign({ roll: 0, fov: 60 * DEG }, dbc); this.av.hidden.delete(p.id); this.av.self = null; }
     this.cam = cam;
     // 音は体の位置で聞く（のぞいているときも）
     if (p.peek && p.alive) { const e = eyeOf(S, p); this.au.listen(e[0], e[1], e[2], p.yaw, p.pitch); } else this.au.listen(cam.x, cam.y, cam.z, cam.yaw, cam.pitch);
@@ -1944,6 +1984,9 @@ export class Match {
     // 燃えている止めてある車: 炎と黒い煙（近くの車だけ）
     if (S.war && this.w && this.w.cars) { this._carFxT = (this._carFxT || 0) - dt; if (this._carFxT <= 0) { this._carFxT = 0.12; for (const c of this.w.cars) if (c.st === 1 && Math.hypot(c.x - this.cam.x, c.z - this.cam.z) < 350) { const k = 1 - Math.min(1, (S.t - c.t) * S.dt / 40) * 0.6; for (let q = 0; q < 2; q++) this.fx.flame(c.x + (Math.random() - 0.5) * c.L, c.y + 0.9 + q * 0.3, c.z + (Math.random() - 0.5) * c.W, 1.05 * k); if (Math.random() < 0.6) this.fx.smoke(c.x, c.y + 1.8, c.z, 1.4, [0.1, 0.09, 0.09], 0.5 * k, 7); } } }
     if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
+    if (this.wair) { this.wair.setState(S); this.wair.fx(this.fx, dt, [this.cam.x, this.cam.y, this.cam.z]); this._airSnd(dt); }
+    // 補給の降下地点の緑の発煙筒（40 秒。近く 600m まで）
+    if (this._sig && this._sig.length) { this._sigT = (this._sigT || 0) + dt; if (this._sigT > 0.09) { this._sigT = 0; for (let i = this._sig.length - 1; i >= 0; i--) { const g = this._sig[i], age = this.time - g.t; if (age > g.life) { this._sig.splice(i, 1); continue; } if (Math.hypot(g.x - this.cam.x, g.z - this.cam.z) < 600) this.fx.signal(g.x, g.y, g.z); } } }
     if (this.S.war) this._farTick(dt);
     if (this.wfall && this.w && this.w.war) { this.wfall.update(this.w, dt); if (this.wfall.thud) { const f = this.wfall.thud; this.wfall.thud = null; const tx = f.x + f.dx * f.h * 0.8, tz = f.z + f.dz * f.h * 0.8; this.au.sfx('barricade', [tx, f.top + 0.3, tz], { vol: 1, rate: 0.55 }); if (this.fx.debris) for (let i = 0; i < 5; i++) this.fx.debris(tx + (Math.random() - 0.5) * 2, f.top + 0.2, tz + (Math.random() - 0.5) * 2, [0.42, 0.36, 0.28]); } } // 倒れた電柱が地面に着いた音と土
     // 大規模戦: 遠すぎる人・画面の横より後ろの人は描かない（構えた倍率の分だけ遠くまで描く）
@@ -2471,6 +2514,19 @@ export class Match {
         }
       }
     }
+    // 要請の印（味方だけ。war/air.js）: 補給は緑の札「補給 ◯秒」、爆撃は危険の輪「爆撃 ◯秒」。着いた味方の補給の箱は緑の札（200m まで）
+    if (S.war && S.marks && S.marks.length) for (const mk of S.marks) {
+      if (mk.team !== p.team) continue;
+      const left = Math.max(0, Math.ceil((mk.until - S.t) * S.dt)), pr = proj(mk.x, mk.y + 1.5, mk.z);
+      if (!pr || pr[0] < -40 || pr[0] > W + 40 || pr[1] < -40 || pr[1] > H + 40) continue;
+      list.push({ k: 'callm', x: pr[0], y: pr[1], t: (mk.k === 'bomb' ? '爆撃' : '補給') + (left > 0 ? ' ' + left + '秒' : ''), bomb: mk.k === 'bomb', d: Math.hypot(mk.x - cam.x, mk.z - cam.z) });
+    }
+    if (S.war && S.drops && S.drops.length) for (const q of S.drops) {
+      if (q.team !== p.team || q.st !== 'land') continue;
+      const d = Math.hypot(q.x - cam.x, q.z - cam.z); if (d > 200) continue;
+      const pr = proj(q.x, q.y + 1.9, q.z); if (!pr || pr[0] < -20 || pr[0] > W + 20 || pr[1] < -20 || pr[1] > H + 20) continue;
+      list.push({ k: 'callm', x: pr[0], y: pr[1], t: '補給', d });
+    }
     this.hud.warMarks(list);
   }
   // 大規模戦: 兵科と銃の好み（プロフィールに残す）
@@ -2525,14 +2581,15 @@ export class Match {
     return { lb: String((m.sqp || {})[p.team + ':' + p.squad] || 0) };
   }
   _callMenu(e) {
-    const S = this.S, p = this.p, m = S.m, pts = (m.sqp || {})[p.team + ':' + p.squad] || 0, cd = m.artyCd && m.artyCd[p.team] > S.t ? Math.ceil((m.artyCd[p.team] - S.t) * S.dt) : 0;
+    const S = this.S, p = this.p, m = S.m, pts = (m.sqp || {})[p.team + ':' + p.squad] || 0, cd = m.bombCd && m.bombCd[p.team] > S.t ? Math.ceil((m.bombCd[p.team] - S.t) * S.dt) : 0;
+    const sct = (m.sqCd || {})[p.team + ':' + p.squad + 'supply'] || 0, sc = sct > S.t ? Math.ceil((sct - S.t) * S.dt) : 0;
     const items = CALLIN_ORDER.filter(k => callinOK(S, k)).map(k => ({
-      label: CALLIN[k].name, sub: k === 'arty' && cd ? cd + '秒' : CALLIN[k].cost + ' pt',
-      disabled: pts < CALLIN[k].cost || (k === 'arty' && cd > 0),
+      label: CALLIN[k].name, sub: (k === 'bomb' && cd) ? cd + '秒' : (k === 'supply' && sc) ? sc + '秒' : CALLIN[k].cost + ' pt',
+      disabled: pts < CALLIN[k].cost || (k === 'bomb' && cd > 0) || (k === 'supply' && sc > 0),
       go: () => { this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
     }));
     this.app.input.openRadial('call', items, e.pid, e.x, e.y);
-    if (this.app.input.radial) this.app.input.radial.title = CALLIN.arty && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
+    if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
   }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;

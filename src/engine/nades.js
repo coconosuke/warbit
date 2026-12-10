@@ -9,10 +9,12 @@ import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
 import { blastAmmo } from './ammobox.js';
 // 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
-const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4] };
+const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4], bomb: [3.2, 3], crash: [2.6, 2] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
 import { blastBuilt } from '../war/callin.js';
+import { heightAt as warH } from '../war/world.js';
+import { rayAir, rayDrops, damageAir, damageDrop, blastAir, AIR_ROCKET, BOMB } from '../war/air.js';
 import { blastMines, MINE, TRIG } from './mines.js';
 import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, vehRot } from '../war/vehicles.js';
 
@@ -101,6 +103,11 @@ export function stepNades(S, w, dt, ev) {
       if (tA >= 0 && (tHit < 0 || tA < tHit)) tHit = tA;
       // 乗り物の車体（撃った人の乗っている車は 0.3 秒まで素通り）
       if (S.veh && S.veh.length) { const sh = S.byId[n.by], hv = rayVeh(S, n.x, n.y, n.z, dx, dy, dz, L + 0.06, sh && sh.veh && n.t < ROCKET.arm ? sh.veh.id : -1); if (hv && (tHit < 0 || hv.t < tHit)) tHit = hv.t; }
+      // 航空機・降りてくる物資の箱（war/air.js）: 当たればそこで爆発（機体には弾頭の傷を直接）
+      if (S.air && S.air.length) { const ha = rayAir(S, n.x, n.y, n.z, dx, dy, dz, L + 0.06); if (ha && (tHit < 0 || ha.t < tHit)) { tHit = ha.t; n._air = ha; } else n._air = null; }
+      if (S.drops && S.drops.length) { const hd = rayDrops(S, n.x, n.y, n.z, dx, dy, dz, L + 0.06); if (hd && (tHit < 0 || hd.t < tHit)) { tHit = hd.t; n._air = null; n._drop = hd.q; } }
+      if (n._air && tHit >= 0 && tHit <= L + 0.06 && n._air.t === tHit) damageAir(S, n._air.p, AIR_ROCKET, n._air.part, n.by, ev, n.x + dx * tHit, n.y + dy * tHit, n.z + dz * tHit);
+      if (n._drop && tHit >= 0 && tHit <= L + 0.06) { damageDrop(S, w, n._drop, 650, n.by, ev); n._drop = null; }
       if (tHit >= 0 && tHit <= L + 0.06) { const t = Math.max(0, tHit - 0.05); n.x += dx * t; n.y += dy * t; n.z += dz * t; n.t = n.fuse; }
       else { n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; }
       if (n.t >= n.fuse) { detonate(S, w, n, ev); S.nades.splice(i, 1); }
@@ -114,8 +121,12 @@ export function stepNades(S, w, dt, ev) {
     }
     if (!n.rest) {
       n.vy -= 9.81 * dt;
+      // 爆弾: 空気で少しだけ遅れる
+      if (n.drag) { const k = Math.exp(-n.drag * dt); n.vx *= k; n.vz *= k; }
       const sp = Math.hypot(n.vx, n.vy, n.vz);
-      if (sp > 0.05) {
+      // 爆弾: 地図の外・高い所では何にも当たらない（落とすのは目標の 900m ほど手前で、地図の外のことが多い）
+      if (n.type === 'bomb' && (n.x < 0 || n.z < 0 || n.x > w.sx || n.z > w.sz || n.y - warH(w, n.x, n.z) > 40)) { n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; if (n.y < -200) n.t = n.fuse + 1e9; }
+      else if (sp > 0.05) {
         const L = sp * dt, dx = n.vx / sp, dy = n.vy / sp, dz = n.vz / sp;
         const hits = raycast(w, n.x, n.y, n.z, dx, dy, dz, L + 0.06, S.doors, _rc);
         let h = null;
@@ -145,7 +156,7 @@ export function stepNades(S, w, dt, ev) {
         } else { n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; }
       }
     }
-    if (n.t >= n.fuse) { detonate(S, w, n, ev); S.nades.splice(i, 1); }
+    if (n.t >= n.fuse) { if (!(n.type === 'bomb' && n.t > 1e8)) detonate(S, w, n, ev); S.nades.splice(i, 1); }
   }
 }
 
@@ -202,6 +213,9 @@ function detonate(S, w, n, ev) {
     // 大規模戦: wiki の値（人へ 120・半径 6m）。弱まり方は破片手榴弾と同じ（推測。致命は約 1.4m まで）
     if (S.war) S.blasts.push({ x: n.x, y: n.y + 0.2, z: n.z, r: 6, dmg: 120, fall: 0.7, kind: 'frag', by: n.by, t: 0 });
     else S.blasts.push({ x: n.x, y: n.y + 0.2, z: n.z, r: 8, dmg: 170, fall: 1.9, kind: 'frag', by: n.by, t: 0 });
+  } else if (n.type === 'bomb') {
+    // 250kg 爆弾（攻撃機の爆撃）: 人へ 330・半径 17m（近いほど強い）。爆風は 48m まで押さえつける。地面と建物に大きな穴
+    S.blasts.push({ x: n.x, y: n.y + 0.3, z: n.z, r: BOMB.r, dmg: BOMB.dmg, fall: BOMB.fall, kind: 'bomb', by: n.by, t: 0, vr: BOMB.vr, shock: BOMB.shock });
   } else if (n.type === 'rpg') {
     S.blasts.push({ x: n.x, y: n.y + 0.1, z: n.z, r: ROCKET.r, dmg: ROCKET.dmg, fall: ROCKET.fall, kind: 'rpg', by: n.by, t: 0 });
   } else if (n.type === 'c4') {
@@ -333,6 +347,8 @@ export function stepBlasts(S, w, dt, ev) {
     if (w.war) blastCars(S, w, b.x, b.y, b.z, b.kind, b.by ?? -1, ev);
     // 大規模戦: 建てた土のう・HESCO（war/callin.js）
     if (w.war && S.built && S.built.length) blastBuilt(S, w, b.x, b.y, b.z, b.kind, ev);
+    // 物資の箱・低く飛ぶ機体（war/air.js）
+    if (w.war && ((S.drops && S.drops.length) || (S.air && S.air.length))) blastAir(S, w, b, ev);
     // 壁（石膏・木）を壊す
     if (!w.war && (b.kind === 'c2' || b.kind === 'frame' || b.kind === 'frag')) {
       const R = b.kind === 'frame' ? 1.4 : b.kind === 'c2' ? 0.9 : 0.6;

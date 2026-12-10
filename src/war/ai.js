@@ -237,14 +237,16 @@ function leaderCalls(S, w, a, inp, ctx) {
   const m = S.m, ai = a.ai, P = (m.sqp || {})[a.team + ':' + a.squad] || 0, foes = ctx.live[1 - a.team], mates = ctx.live[a.team];
   if (P < 100 || ai.tgt != null) return;
   const g = goalOf(S, a);
-  if (callinOK(S, 'arty') && P >= CALLIN.arty.cost && !((m.artyCd || [0, 0])[a.team] > S.t) && g && g.owner === 1 - a.team) {
+  // 爆撃（攻撃機が約 90m の列で落とす）: 敵の拠点に敵が多く、味方が 70m 以内にいない時
+  if (callinOK(S, 'bomb') && P >= CALLIN.bomb.cost && !((m.bombCd || [0, 0])[a.team] > S.t) && g && g.owner === 1 - a.team) {
     const dG = Math.hypot(g.x - a.x, g.z - a.z);
-    const nE = foes.filter(b => Math.hypot(b.x - g.x, b.z - g.z) < 25).length, nF = mates.some(b => Math.hypot(b.x - g.x, b.z - g.z) < 30);
-    if (dG > 60 && dG < 250 && nE >= 3 && !nF) { pushAct(inp, { a: 'callin', k: 'arty', tgt: [g.x, g.y || 0, g.z] }); return; }
+    const nE = foes.filter(b => Math.hypot(b.x - g.x, b.z - g.z) < 30).length, nF = mates.some(b => Math.hypot(b.x - g.x, b.z - g.z) < 70);
+    if (dG > 90 && dG < 250 && nE >= 3 && !nF) { pushAct(inp, { a: 'callin', k: 'bomb', tgt: [g.x, g.y || 0, g.z] }); return; }
   }
-  if (callinOK(S, 'supply') && P >= 600 && S.t > (ai.supT || 0)) {
+  if (callinOK(S, 'supply') && P >= 600 && S.t > (ai.supT || 0) && !(((m.sqCd || {})[a.team + ':' + a.squad + 'supply'] || 0) > S.t)) {
     const low = mates.filter(b => b.squad === a.squad && Math.hypot(b.x - a.x, b.z - a.z) < 40 && (() => { const wi = curWeapon(b); if (!wi) return false; const [inMag, res] = ammoCount(wi); const cap = wi.cap || (curW(b) || {}).mag || 30; return inMag + res < cap * 3 * 0.3; })()).length;
-    if (low >= 2) { ai.supT = S.t + SEC(S, 90); pushAct(inp, { a: 'callin', k: 'supply', tgt: [a.x + Math.sin(a.yaw) * 4, a.y, a.z + Math.cos(a.yaw) * 4] }); return; }
+    // 箱は 30 秒ほどで降りる。自分の 15m ほど後ろ（敵から離れた側）へ
+    if (low >= 2) { ai.supT = S.t + SEC(S, 90); pushAct(inp, { a: 'callin', k: 'supply', tgt: [a.x - Math.sin(a.yaw) * 15, a.y, a.z - Math.cos(a.yaw) * 15] }); return; }
   }
   if (callinOK(S, 'sandbag') && ai.hold && g && g.owner === a.team && ai.builtFor !== ai.hold.until && Math.hypot(ai.hold.x - a.x, ai.hold.z - a.z) < 1.5 && ai.hold.y == null) {
     ai.builtFor = ai.hold.until; pushAct(inp, { a: 'callin', k: P >= 400 && hrand(a.id, S.t, 61) < 0.3 ? 'hesco' : 'sandbag' });
@@ -891,6 +893,8 @@ function smokeOK(S, a, x, z) {
   if (S.t < (ai.smokeT || 0) || !a.inv.gear.some(g => g.id === 'smoke' && g.n > 0)) return false;
   const Q = matchMem(S).sqSmoke || (matchMem(S).sqSmoke = new Map());
   if (S.t < (Q.get(a.team + ':' + a.squad) || 0)) return false;
+  // 同じ分隊の誰かがもう投げようとしている（同じこまで 2 人が決めて、続けて投げないように）
+  for (const b of S.actors) if (b !== a && b.team === a.team && b.squad === a.squad && b.ai && b.ai.smokePlan && S.t <= b.ai.smokePlan.until) return false;
   for (const c of S.clouds || []) if (c.type === 'smoke' && Math.hypot(c.x - x, c.z - z) < 14) return false;
   for (const n of S.nades || []) if (n.type === 'smoke' && n.team === a.team && Math.hypot(n.x - x, n.z - z) < 20) return false;
   return true;

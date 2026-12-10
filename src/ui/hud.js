@@ -778,6 +778,16 @@ export class Hud {
         c.beginPath(); c.moveTo(m.x - 4, m.y + 7.5); c.lineTo(m.x + 4, m.y + 7.5); c.lineTo(m.x, m.y + 12); c.closePath(); c.fill();
         c.fillStyle = '#ffe9a0'; c.fillText(m.t, m.x, m.y - 1);
         if (m.d != null) { c.font = '700 9px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.85)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y - 16); }
+      } else if (m.k === 'callm') {
+        // 要請の印（味方だけ）: 爆撃は危険の輪（点線）と札、補給は緑の札と下向きの三角
+        c.globalAlpha = 0.95; c.font = '800 10px "Noto Sans JP", sans-serif';
+        const col = m.bomb ? '#ff7a45' : '#86e07a', tw = c.measureText(m.t).width + 10;
+        if (m.bomb) { c.setLineDash([4, 3]); c.lineWidth = 2; c.strokeStyle = col; c.beginPath(); c.arc(m.x, m.y + 16, 12, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(m.x - 5, m.y + 16); c.lineTo(m.x + 5, m.y + 16); c.moveTo(m.x, m.y + 11); c.lineTo(m.x, m.y + 21); c.stroke(); }
+        c.fillStyle = 'rgba(8,12,18,0.74)'; c.fillRect(m.x - tw / 2, m.y - 9, tw, 15);
+        c.fillStyle = col; c.fillRect(m.x - tw / 2, m.y + 6, tw, 1.5);
+        if (!m.bomb) { c.beginPath(); c.moveTo(m.x - 4, m.y + 7.5); c.lineTo(m.x + 4, m.y + 7.5); c.lineTo(m.x, m.y + 12); c.closePath(); c.fill(); }
+        c.fillText(m.t, m.x, m.y - 1);
+        if (m.d != null) { c.font = '700 9px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.85)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y - 16); }
       } else if (m.k === 'ping') {
         // 「敵発見」の場所（分隊）: 赤いひし形と距離
         c.globalAlpha = 0.95; c.strokeStyle = '#ff3b2f'; c.lineWidth = 2;

@@ -6,8 +6,8 @@ import { CALLIN, callinOK } from '../../src/war/callin.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
-function setup(mode = 'conquest') {
-  const G = createGame({ map: 'riverbend', mode: 'war', wmode: mode, size: 'small', seed: 3, bots: true, per: 2 }); step(G, {});
+function setup(mode = 'conquest', size = 'small') {
+  const G = createGame({ map: 'riverbend', mode: 'war', wmode: mode, size, seed: 3, bots: true, per: 2 }); step(G, {});
   const S = G.S, me = S.actors[0];
   S.actors.forEach((b, i) => { if (b !== me) { b.ai = null; b.alive = false; b.dead = true; b.x = -500; if (b.pid == null) b.pid = 100 + i; } });
   me.sqIdx = 0;
@@ -26,10 +26,10 @@ function setup(mode = 'conquest') {
 }
 const act = (G, me, a) => step(G, { [me.id]: idle(me, { act: [a] }) });
 
-test('要請: モードごと（コンクエストは全部・ドミネーションは砲撃なし・チームデスマッチはなし）', () => {
+test('要請: モードごと（コンクエストは全部・ドミネーションは爆撃なし・チームデスマッチはなし）', () => {
   const S0 = { war: true, m: { mode: 'conquest' } }, S1 = { war: true, m: { mode: 'domination' } }, S2 = { war: true, m: { mode: 'tdm' } };
   ok(Object.keys(CALLIN).every(k => callinOK(S0, k)), 'コンクエスト');
-  ok(callinOK(S1, 'sandbag') && callinOK(S1, 'supply') && !callinOK(S1, 'arty'), 'ドミネーション');
+  ok(callinOK(S1, 'sandbag') && callinOK(S1, 'supply') && !callinOK(S1, 'bomb'), 'ドミネーション');
   ok(Object.keys(CALLIN).every(k => !callinOK(S2, k)), 'チームデスマッチ');
 });
 
@@ -56,21 +56,87 @@ test('土のう: 分隊長が目の前に建てる（分隊ポイント 100）�
   ok(!w.boxes.some(q => q.built), '次の試合で消える');
 });
 
-test('砲撃: 照準の先へ 7 秒で 105mm の榴弾 8 発（半径 22m）。チームで 2 分に 1 回。補給の投下は 8 秒で大きい弾薬箱', () => {
+// 12-10 20:25・20:27・20:30: 爆撃は攻撃機が来て落とす。補給は輸送機が箱を落とし、落下傘で降りる。機体も箱も壊せる
+test('爆撃: 攻撃機が来て 250kg 爆弾 4 発を目標のまわりの列に落とす。チームで 150 秒に 1 回。離れていれば当たらない', () => {
   const { G, S, w, me } = setup();
-  me.pitch = -0.35; // 前の地面
-  let ev = act(G, me, { a: 'callin', k: 'arty' });
+  me.pitch = -0.35;
+  let ev = act(G, me, { a: 'callin', k: 'bomb' });
   const c = ev.find(e => e.e === 'callin' && e.k === 'call');
-  ok(c && Math.hypot(c.x - me.x, c.z - me.z) > 3, '照準の先 ' + (c ? Math.hypot(c.x - me.x, c.z - me.z).toFixed(1) : '-'));
-  me.z -= 45; // 後ろへ離れる
-  let booms = [], kills = []; for (let i = 0; i < 60 * 17; i++) for (const e of step(G, {})) { if (e.e === 'boom' && e.kind === 'he105') booms.push(e); if (e.e === 'kill' && e.id === me.id) kills.push(e.kind + '@' + i); }
-  ok(!kills.length, '離れていれば当たらない ' + kills.join(',') + ' rect ' + S.m.rect.map(v => v.toFixed(0)).join(',') + ' me ' + me.x.toFixed(0) + ',' + me.z.toFixed(0));
-  eq(booms.length, 8, '8 発');
-  ok(booms.every(b => Math.hypot(b.x - c.x, b.z - c.z) <= 22.5), '半径 22m');
-  ev = act(G, me, { a: 'callin', k: 'arty' }); ok(ev.some(e => e.e === 'callin' && e.why === 'cool'), '2 分に 1 回 ' + JSON.stringify(ev.filter(e => e.e === 'callin')) + ' alive ' + me.alive);
-  // 補給
-  const n0 = (S.ammo || []).length;
+  ok(c && Math.hypot(c.x - me.x, c.z - me.z) > 3, '照準の先');
+  ok(ev.some(e => e.e === 'air' && e.k === 'spawn' && e.what === 'attack'), '攻撃機が出る');
+  ok(S.marks && S.marks.some(m => m.k === 'bomb' && m.team === me.team), '味方の画面の印');
+  const P = S.air.find(q => q.k === 'attack'); ok(P && Math.hypot(P.x - c.x, P.z - c.z) > 1200 && P.y - c.y > 150, '遠く・高い所から ' + (P ? Math.hypot(P.x - c.x, P.z - c.z).toFixed(0) + 'm・' + (P.y - c.y).toFixed(0) + 'm' : '-'));
+  me.x -= P.dz * 160; me.z += P.dx * 160; me.y = heightAt(w, me.x, me.z); // 横へ離れる
+  let booms = [], dead = false, firstT = -1;
+  for (let i = 0; i < 60 * 30; i++) for (const e of step(G, {})) { if (e.e === 'boom' && e.kind === 'bomb') { booms.push(e); if (firstT < 0) firstT = i / 60; } if (e.e === 'kill' && e.id === me.id) dead = true; }
+  eq(booms.length, 4, '4 発');
+  ok(firstT > 10 && firstT < 22, '来るまで ' + firstT.toFixed(1) + ' 秒');
+  ok(booms.every(b => Math.hypot(b.x - c.x, b.z - c.z) < 70), '目標のまわり ' + booms.map(b => Math.hypot(b.x - c.x, b.z - c.z).toFixed(0)).join(','));
+  ok(!dead, '離れていれば当たらない');
+  ev = act(G, me, { a: 'callin', k: 'bomb' }); ok(ev.some(e => e.e === 'callin' && e.why === 'cool'), '150 秒に 1 回');
+});
+
+test('補給: 輸送機が箱を落とし、落下傘で降りて補給の箱になる（世界の箱として当たる）。RPG で壊せる', async () => {
+  const { G, S, w, me } = setup();
+  me.pitch = -0.3;
+  const ev = act(G, me, { a: 'callin', k: 'supply' });
+  const c = ev.find(e => e.e === 'callin' && e.k === 'call');
+  ok(ev.some(e => e.e === 'air' && e.k === 'spawn' && e.what === 'cargo'), '輸送機');
+  let out = -1, land = null, chute = false;
+  for (let i = 0; i < 60 * 45 && !land; i++) { for (const e of step(G, {})) { if (e.e === 'drop' && e.k === 'out') out = i / 60; if (e.e === 'drop' && e.k === 'land') land = e; } if (S.drops && S.drops.some(q => q.st === 'fall' && q.vy > -8 && q.t > 4)) chute = true; }
+  ok(out > 10 && out < 20, '落とすまで ' + out.toFixed(1) + ' 秒');
+  ok(land, '着いた'); ok(chute, '落下傘でゆっくり（秒速 8m より遅い）');
+  const q = S.drops.find(d => d.st === 'land');
+  ok(q && Math.hypot(q.x - c.x, q.z - c.z) < 30, '目標の近く ' + (q ? Math.hypot(q.x - c.x, q.z - c.z).toFixed(1) + 'm' : '-'));
+  const b = w.boxes[q.box]; ok(b && b.alive && b.kind === 'supply', '世界の箱（弾と人を止める）');
+  ok(S.ammo.some(a => a.drop && a.big && Math.hypot(a.x - q.x, a.z - q.z) < 0.1), '補給の箱');
+  // RPG（爆発 2m）
+  S.blasts.push({ x: q.x + 1.5, y: q.y + 0.6, z: q.z, r: 7, dmg: 420, fall: 1.8, kind: 'rpg', by: me.id, t: 0 });
+  const e2 = []; for (let i = 0; i < 3; i++) e2.push(...step(G, {}));
+  ok(e2.some(e => e.e === 'drop' && e.k === 'gone'), '壊れた'); ok(!b.alive, '世界の箱も消える'); ok(!S.ammo.some(a => a.drop && Math.hypot(a.x - q.x, a.z - q.z) < 0.1), '補給もなくなる');
+  ok(!(await import('../../src/war/air.js')).rayDrops(S, q.x, q.y + 5, q.z, 0, -1, 0, 10), '残っていない');
+});
+
+test('撃ち落とす: 輸送機は RPG 2 発で火を噴いて落ち、地面で爆発して残骸（弾と人を止める）になる。箱を落とす前なら補給は来ない。残骸は 5 分で片づく', async () => {
+  const { G, S, w, me } = setup();
+  const { damageAir, AIR_ROCKET, WRECK, rayAir } = await import('../../src/war/air.js');
+  me.pitch = -0.3;
   act(G, me, { a: 'callin', k: 'supply' });
-  for (let i = 0; i < 60 * 9; i++) step(G, {});
-  ok((S.ammo || []).length === n0 + 1 && S.ammo[S.ammo.length - 1].drop && S.ammo[S.ammo.length - 1].big, '補給の箱が降りた');
+  for (let i = 0; i < 60 * 4; i++) step(G, {});
+  const P = S.air.find(q => q.k === 'cargo');
+  // 弾の線が機体に当たる（真上から）
+  const h = rayAir(S, P.x, P.y + 20, P.z, 0, -1, 0, 40); ok(h && h.p === P, '弾が機体に当たる');
+  const ev = [];
+  damageAir(S, P, AIR_ROCKET, 'eng', me.id, ev, P.x, P.y, P.z); ok(P.st !== 'fall' && P.fire > 0, '1 発目: エンジンが火を噴く');
+  damageAir(S, P, AIR_ROCKET, 'body', me.id, ev, P.x, P.y, P.z); ok(P.st === 'fall' && ev.some(e => e.e === 'air' && e.k === 'down'), '2 発目で落ちる');
+  let crash = null; for (let i = 0; i < 60 * 30 && !crash; i++) for (const e of step(G, {})) if (e.e === 'air' && e.k === 'crash') crash = e;
+  ok(crash, '地面で爆発');
+  const Wr = S.wrecks && S.wrecks[0]; ok(Wr && Wr.pieces.length >= 6 && Wr.pieces.every(q => w.boxes[q.id].alive), '残骸 ' + (Wr ? Wr.pieces.length : 0) + ' 個');
+  ok(!(S.drops || []).length, '補給は来ない');
+  for (let i = 0; i < 60 * (WRECK.life + 2); i += 30) { for (let k = 0; k < 30; k++) step(G, {}); if (!S.wrecks.length) break; }
+  ok(!S.wrecks.length && Wr.pieces.every(q => !w.boxes[q.id].alive), '5 分で片づく');
+});
+
+test('補給の箱: 降りる途中でも爆発で壊れる・着いた箱は戦車でつぶれる', () => {
+  const { G, S, w, me } = setup();
+  me.pitch = -0.3;
+  act(G, me, { a: 'callin', k: 'supply' });
+  let q = null; for (let i = 0; i < 60 * 25 && !q; i++) { step(G, {}); q = (S.drops || []).find(d => d.st === 'fall' && d.t > 3); }
+  ok(q, '降りている');
+  S.blasts.push({ x: q.x, y: q.y + 0.6, z: q.z, r: 7, dmg: 420, fall: 1.8, kind: 'rpg', by: me.id, t: 0 });
+  const e1 = []; for (let i = 0; i < 2; i++) e1.push(...step(G, {}));
+  ok(e1.some(e => e.e === 'drop' && e.k === 'gone' && e.fall), '降りる途中で壊れた');
+  // 着いた箱に戦車（戦車のある 32 vs 32 の地図で。戦車・装甲車は止まっていてもつぶす）
+  const B = setup('conquest', 'medium'), G2 = B.G, S2 = B.S, me2 = B.me;
+  me2.pitch = -0.3;
+  act(G2, me2, { a: 'callin', k: 'supply' });
+  let L = null; for (let i = 0; i < 60 * 45 && !L; i++) { step(G2, {}); L = (S2.drops || []).find(d => d.st === 'land'); }
+  ok(L, '着いた');
+  const tk = S2.veh.find(v => v.type === 'm1' || v.type === 't90');
+  // 箱の 12m 手前から、箱へ向けて運転して突っ込む
+  tk.yaw = Math.atan2(L.x - me2.x, L.z - me2.z); tk.x = L.x - Math.sin(tk.yaw) * 12; tk.z = L.z - Math.cos(tk.yaw) * 12; tk.y = heightAt(B.w, tk.x, tk.z); tk.spd = 0;
+  me2.x = tk.x + Math.cos(tk.yaw) * 2.6; me2.z = tk.z - Math.sin(tk.yaw) * 2.6; me2.y = heightAt(B.w, me2.x, me2.z);
+  step(G2, { [me2.id]: idle(me2, { act: [{ a: 'vehIn' }] }) });
+  const e2 = []; for (let i = 0; i < 60 * 6 && !e2.some(e => e.e === 'drop' && e.k === 'gone'); i++) e2.push(...step(G2, { [me2.id]: idle(me2, { mz: 1 }) }));
+  ok(e2.some(e => e.e === 'drop' && e.k === 'gone'), '戦車でつぶれた (' + tk.type + ') tk ' + [tk.x, tk.y, tk.z, tk.dead, tk.spd].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(',') + ' L ' + [L.x, L.y, L.z, L.st].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(',') + ' ev ' + e2.filter(e => e.e === 'drop' || e.e === 'veh').map(e => e.k).join(','));
 });

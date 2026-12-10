@@ -183,7 +183,7 @@ export const MOUNTS = {
   kord: { name: 'コルド', rpm: 650, vel: 860, cal: '50bmg', spread: 0.34, heat: 0.0213, cool: 0.12 },
 };
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。HUMVEE は RPG 2 発・C4 2 個（推測。本家の wiki に値はない）
-export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360 };
+export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360, bomb: 1400, crash: 700 };
 // 機関砲・主砲の弾が当たった時（人へ）: 爆発の半径・中心の強さ・直撃。kinetic: 徹甲（爆発しない。車へ vdmg）
 //  戦車の榴弾（12-04 16:08「戦車の砲弾の攻撃範囲や爆破、爆風をより作り込んで。現状弱いし当たってるのにダメージ判定なしの時がある」）:
 //   実物の 105・125mm の榴弾は破片で 20m 以上まで人を傷つける。遊びやすさのため、倒れる範囲を 5m ほど（立っていて 105mm 5m で 107）・傷つく範囲を
@@ -773,6 +773,8 @@ function breakByVeh(S, w, v, b, P, ev, x, y, z) {
       return knock(hard ? 250 : metal && b.kind === 'rail' ? 25 : 10);
     case 'cover': case 'barrier': return knock(hard ? 300 : metal ? 60 : 10);
     case 'sandbag': return knock(220);
+    // 要請の物資の箱（war/air.js）: 戦車・装甲車、速く走る車がぶつかるとつぶれる（運動量 30 から。Humvee なら時速 25km ほど）
+    case 'supply': if (P >= 30) v._crush = b.id; return P >= 30 ? 0.1 : 0;
     case 'pole': return knock(metal ? 60 : 40);
     case 'pillar': return hard ? 0 : knock(60);
     case 'pump': return knock(30);

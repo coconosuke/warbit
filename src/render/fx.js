@@ -110,10 +110,14 @@ export class FX {
   smokeWall(x, y, z, r, col, a, life) {
     this.add({ x: x + this.rs(r * 0.3), y: y + this.rs(r * 0.15), z: z + this.rs(r * 0.3), vx: this.rs(0.08), vy: 0.03 + this.rnd() * 0.05, vz: this.rs(0.08), life: life * (0.75 + this.rnd() * 0.5), s0: r * 0.7, s1: r * 1.05, c: [col[0], col[1], col[2], a], sh: SH.soft, g: 0, lit: true, drag: 0.8, cull: true });
   }
+  // 目印の色煙（発煙筒。補給の降下地点）: 根もとは濃く細く、昇りながら風下へ流れて広がる（1 回に 1 粒。呼ぶ側が間をあけて続ける）
+  signal(x, y, z, col = [0.34, 0.62, 0.32]) {
+    this.add({ x: x + this.rs(0.08), y: y + 0.15, z: z + this.rs(0.08), vx: 0.35 + this.rs(0.15), vy: 1.1 + this.rnd() * 0.7, vz: 0.15 + this.rs(0.15), life: 6 + this.rnd() * 3, s0: 0.25, s1: 2.8 + this.rnd(), c: [col[0], col[1], col[2], 0.55], sh: SH.soft, g: -0.05, lit: true, drag: 0.35 });
+  }
   // 燃える火（壊れた車など）: 上へ昇る明るい粒
   flame(x, y, z, r) { this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
   explosion(x, y, z, r, kind) {
-    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4';
+    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash';
     this.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: r * 0.35, s1: r * 0.6, c: [20, 14, 8, 1], add: true, sh: SH.soft });
     if (big) for (let i = 0; i < 8; i++) this.add({ x, y, z, vx: this.rs(3), vy: this.rnd() * 3, vz: this.rs(3), life: 0.35, s0: 0.3, s1: 0.6, c: [6, 2.5, 0.8, 0.8], add: true, sh: SH.soft, drag: 4 });
     for (let i = 0; i < (big ? 12 : 5); i++) this.add({ x, y, z, vx: this.rs(4), vy: this.rnd() * 4, vz: this.rs(4), life: 0.8, s0: 0.03, s1: 0.02, c: [0.25, 0.22, 0.2, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
@@ -134,6 +138,36 @@ export class FX {
       for (let i = 0; i < 6; i++) this.smoke(x + this.rs(1), y + 3 + this.rnd() * 3, z + this.rs(1), 2.6, [0.28, 0.26, 0.24], 0.45, 10 + this.rnd() * 4);
       this.flashes.push({ x, y: y + 0.6, z, r: 24 * R, col: [46, 24, 8], t: 0.2 });
       this.decal(x, Math.floor((y + 0.2) / 3) * 3 + 0.012, z, 0, 1, 0, 1.9 * R, [0.04, 0.035, 0.03, 0.9], SH.soft, this.rnd() * 6);
+    }
+    // 250kg 爆弾（12-10 20:30「爆撃のエフェクト、表現もリアルな描写で細部まで細かく描いて。ただ描写がチープにならない範囲で軽さも維持」）:
+    //  一瞬の白い閃光 → 地面に押しつぶされた火の玉（横に広く、すぐ黒くなる）→ 地面を這って 30m 広がる土ぼこりの輪（衝撃波。空気の
+    //  ゆがみの代わりに薄い白い輪が一瞬走る）→ 土と石を円すい形に 30m 吹き上げ、崩れ落ちる → 黒茶の煙の柱（ゆっくり昇り 25 秒残る）・
+    //  大きな焦げ跡。粒は全部で 150 ほど（重ならない大きな粒で量を見せる）
+    if (kind === 'bomb') {
+      this.flashes.push({ x, y: y + 2, z, r: 60, col: [70, 46, 20], t: 0.28 });
+      this.add({ x, y: y + 1, z, vx: 0, vy: 0, vz: 0, life: 0.08, s0: 6, s1: 9, c: [40, 34, 26, 1], add: true, sh: SH.soft });
+      this.add({ x, y: y + 1.5, z, vx: 0, vy: 1, vz: 0, life: 0.45, s0: 5, s1: 9.5, c: [16, 6.5, 1.6, 1], add: true, sh: SH.soft });
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; this.add({ x: x + Math.cos(a) * 2, y: y + 1 + this.rnd() * 2, z: z + Math.sin(a) * 2, vx: Math.cos(a) * 9, vy: 1.5 + this.rnd() * 3, vz: Math.sin(a) * 9, life: 0.55 + this.rnd() * 0.2, s0: 2.6, s1: 3.6, c: [9, 3.4, 0.8, 0.95], add: true, sh: SH.soft, drag: 4 }); }
+      // 衝撃波の輪（白く薄い・速い）と、地面を這う土ぼこりの輪
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; this.add({ x, y: y + 0.6, z, vx: Math.cos(a) * 40, vy: 0, vz: Math.sin(a) * 40, life: 0.32, s0: 1.2, s1: 3.2, c: [0.95, 0.93, 0.9, 0.22], sh: SH.soft, lit: true, drag: 3 }); }
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + this.rs(0.1), v = 12 + this.rnd() * 6; this.add({ x, y: y + 0.4, z, vx: Math.cos(a) * v, vy: 0.4 + this.rnd() * 0.8, vz: Math.sin(a) * v, life: 2.8 + this.rnd(), s0: 2, s1: 8.5, c: [0.52, 0.47, 0.4, 0.55], sh: SH.soft, lit: true, drag: 1.6 }); }
+      // 土の噴き上げ（大きな塊が円すいに上がって崩れる）と石・土くれ
+      for (let i = 0; i < 20; i++) { const a = this.rnd() * Math.PI * 2, sp = 1 + this.rnd() * 5; this.add({ x: x + Math.cos(a) * 1.5, y: y + 0.6, z: z + Math.sin(a) * 1.5, vx: Math.cos(a) * sp, vy: 18 + this.rnd() * 16, vz: Math.sin(a) * sp, life: 3.4 + this.rnd(), s0: 3.5, s1: 10, c: [0.34, 0.29, 0.23, 0.85], sh: SH.soft, lit: true, g: 7, drag: 0.5 }); }
+      for (let i = 0; i < 36; i++) this.add({ x, y: y + 0.4, z, vx: this.rs(14), vy: 6 + this.rnd() * 18, vz: this.rs(14), life: 2.5 + this.rnd(), s0: 0.08 + this.rnd() * 0.16, s1: 0.07, c: [0.2, 0.17, 0.14, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+      // 煙の柱（下は黒く濃く、上は茶色がかって広がる。長く残る）
+      for (let i = 0; i < 16; i++) this.smoke(x + this.rs(4), y + 1 + this.rnd() * 8, z + this.rs(4), 5.5 + this.rnd() * 2.5, [0.17, 0.16, 0.15], 0.7, 12 + this.rnd() * 6);
+      for (let i = 0; i < 12; i++) { const h = 8 + this.rnd() * 22; this.add({ x: x + this.rs(4), y: y + h, z: z + this.rs(4), vx: this.rs(0.4), vy: 0.6 + this.rnd() * 0.6, vz: this.rs(0.4), life: 18 + this.rnd() * 8, s0: 6, s1: 16, c: [0.3, 0.27, 0.23, 0.5], sh: SH.soft, g: 0, lit: true, drag: 0.4 }); }
+      this.decal(x, Math.floor((y + 0.2) / 3) * 3 + 0.014, z, 0, 1, 0, 4.2, [0.035, 0.03, 0.025, 0.92], SH.soft, this.rnd() * 6);
+      return;
+    }
+    // 航空機の墜落: 燃料の火の玉（オレンジで長く）・黒い油煙・金属の破片
+    if (kind === 'crash') {
+      this.flashes.push({ x, y: y + 2, z, r: 45, col: [60, 30, 8], t: 0.4 });
+      for (let i = 0; i < 12; i++) this.add({ x: x + this.rs(5), y: y + 1 + this.rnd() * 3, z: z + this.rs(5), vx: this.rs(4), vy: 3 + this.rnd() * 5, vz: this.rs(4), life: 0.9 + this.rnd() * 0.5, s0: 3, s1: 5, c: [10, 4, 0.9, 0.95], add: true, sh: SH.soft, drag: 1.5 });
+      for (let i = 0; i < 30; i++) this.add({ x, y: y + 1, z, vx: this.rs(16), vy: 4 + this.rnd() * 12, vz: this.rs(16), life: 2.5, s0: 0.12 + this.rnd() * 0.25, s1: 0.1, c: [0.32, 0.33, 0.34, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
+      for (let i = 0; i < 14; i++) this.smoke(x + this.rs(6), y + 1 + this.rnd() * 5, z + this.rs(6), 3.2 + this.rnd() * 1.5, [0.08, 0.075, 0.07], 0.75, 10 + this.rnd() * 6);
+      this.decal(x, Math.floor((y + 0.2) / 3) * 3 + 0.014, z, 0, 1, 0, 6, [0.03, 0.028, 0.026, 0.9], SH.soft, this.rnd() * 6);
+      return;
     }
     // RPG（HEAT）: 大きい火の玉と、巻き上がる土ぼこりの柱
     if (kind === 'rpg' || kind === 'c4') {

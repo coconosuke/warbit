@@ -342,6 +342,39 @@ function vehEngine(sr, seed) {
   for (let i = 0; i < n; i++) out[i] = P3[n + i];
   return loopTidy(normalize(out, 0.8));
 }
+// 航空機（12-10 20:25 要請の航空機）。どちらも 2 秒でちょうど回る輪（音の高さはどれも 2 秒で整数回まわる）
+//  輸送機: 4 発のプロペラ（羽根 4 枚・毎分 1020 回転 → 約 68Hz のうなり。4 つが少しずつずれて、うなりがゆっくり揺れる）とタービンの高い音・低い風の音
+function airProp(sr, seed) {
+  const r = rng(seed), n = S(sr, 2), out = new Float32Array(n);
+  // 1 周の形（倍音 9 本）を表にして、4 つのプロペラの速さで読む（軽く作る）
+  const TN = 2048;
+  for (const f0 of [68, 68.5, 67.5, 69]) {
+    const ph = r() * TAU, tab = new Float32Array(TN + 1);
+    for (let j = 0; j <= TN; j++) { let v = 0; for (let h = 1; h <= 9; h++) v += Math.sin(TAU * h * j / TN + ph * h) / Math.pow(h, 1.15) * (h % 2 ? 1 : 0.6); tab[j] = v; }
+    for (let i = 0; i < n; i++) { const u = ((f0 * i / sr) % 1) * TN, k = u | 0, f = u - k; out[i] += (tab[k] * (1 - f) + tab[k + 1] * f) * 0.2; }
+  }
+  for (let i = 0; i < n; i++) { const t = i / sr; out[i] += 0.03 * Math.sin(TAU * 3150 * t) + 0.018 * Math.sin(TAU * 4720.5 * t); }
+  const z = noise(n, r), tri = (a) => { const t = new Float32Array(n * 3); t.set(a, 0); t.set(a, n); t.set(a, n * 2); return t; };
+  const lo = tri(z), mid = tri(z); lp(lo, 260, sr); lp(lo, 260, sr); bp(mid, 1300, 0.8, sr);
+  for (let i = 0; i < n; i++) out[i] += lo[n + i] * 1.6 + mid[n + i] * 0.12;
+  return loopTidy(normalize(out, 0.8));
+}
+//  攻撃機: 2 発のジェット（広い帯の轟き・噴射のざらつき・ファンの高い音）
+function airJet(sr, seed) {
+  const r = rng(seed), n = S(sr, 2), out = new Float32Array(n);
+  const z = noise(n, r), tri = (a) => { const t = new Float32Array(n * 3); t.set(a, 0); t.set(a, n); t.set(a, n * 2); return t; };
+  const lo = tri(z), mid = tri(z), hi = tri(z); lp(lo, 650, sr); lp(lo, 900, sr); bp(mid, 2300, 0.7, sr); hp(hi, 5600, sr);
+  for (let i = 0; i < n; i++) { const t = i / sr; out[i] = lo[n + i] * 1.5 + mid[n + i] * 0.35 + hi[n + i] * 0.08 + 0.028 * Math.sin(TAU * 5200 * t) + 0.014 * Math.sin(TAU * 7800.5 * t); }
+  return loopTidy(normalize(out, 0.8));
+}
+// 落ちてくる爆弾の風を切る音（高い音から低い音へ下がる口笛・2.2 秒）
+function bombFall(sr, seed) {
+  const r = rng(seed), n = S(sr, 2.2), out = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) { const t = i / n, f = 1500 * Math.pow(0.42, t); ph += TAU * f / sr; out[i] = Math.sin(ph) * (0.2 + 0.8 * t) * 0.5; }
+  const z = noise(n, r); bp(z, 1100, 0.9, sr); for (let i = 0; i < n; i++) out[i] += z[i] * (0.15 + 0.5 * i / n);
+  return fadeEdges(normalize(out, 0.75), sr);
+}
 // 乗り物ごとの機関（12-04 03:46「乗り物関連の音も乗り物ごとに細かくこだわって」）。どれも 1.2 秒でちょうど回る輪。
 //  o: { nc 筒の数, N 1.2 秒の爆発の数（アイドリングの回転から）, lpK 爆発の雑音の明るさ, knock 噴射のカタカタ, ex 排気の管の鳴り（Hz）,
 //       rum 低いうなり, whine [Hz, 強さ] 過給機・送風機の鳴り, two 2 サイクル（爆発が鋭く、間が短い）, rasp 単気筒のバリバリ }
@@ -763,6 +796,7 @@ export const SFX = {
   ui_go: [(sr) => tones(sr, [[660, 0, 0.12], [990, 0.12, 0.2]], 0.45), 1], ui_win: [(sr) => tones(sr, [[523, 0, 0.18], [659, 0.15, 0.18], [784, 0.3, 0.4]], 0.5), 1], ui_lose: [(sr) => tones(sr, [[392, 0, 0.25], [330, 0.22, 0.25], [262, 0.44, 0.5]], 0.5), 1],
   ui_pickup: [(sr) => tones(sr, [[1000, 0, 0.05], [1500, 0.05, 0.07]], 0.35), 1], ui_tick: [(sr) => tones(sr, [[1250, 0, 0.06]], 0.35), 1],
   amb_out: [(sr) => ambOut(sr, 1), 1], amb_in: [(sr) => ambIn(sr, 2), 1],
+  airProp: [(sr) => airProp(sr, 801), 1], airJet: [(sr) => airJet(sr, 802), 1], bombFall: [(sr, i) => bombFall(sr, 803 + i), 2],
   vehEng: [(sr) => vehEngine(sr, 11), 1], vehRoad: [(sr) => vehRoad(sr, 12), 1],
   // 乗り物ごとの機関: Gas Tiger（Cummins の直列 6 気筒ターボ・アイドリング 750 回転 → 1 秒 37.5 回）、四輪バギー（単気筒 1400 回転 → 11.7 回）、
   //  LAV-25（Detroit Diesel 6V53T の 2 サイクル V6・600 回転 → 60 回と送風機のうなり）、BTR-82（KamAZ-740 の V8・600 回転 → 40 回）、
