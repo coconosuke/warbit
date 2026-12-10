@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-10T09:24:45.983Z）
+HARD ENTRY ソース一式（2026-12-10T09:37:53.053Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 278573
+@@@@ FILE DESIGN.md text 279298
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -685,6 +685,10 @@ HARD ENTRY ソース一式（2026-12-10T09:24:45.983Z）
   - 布の作り: 襟（首とのすき間をふさぐ）・上着のすそ（腰の帯の上に重なる）・肩の下のたるみとひじの上のしわ・折り返した袖口と手袋・腿の物入れ・ブーツへ入れ込んだ裾のふくらみ・ひざ当ての帯。輪の角を増やして丸く（胴 14・手足 10・頭 14・鉢 16）
   - 重さ: 近くの形は 1 人 4 千頂点ほど（前の約 2.5 倍）なので、22m より先と影は遠くの形（角を半分ほど・小さな物を省く。2.4 千）で描く
   - 重なった面の検査（diag の zfpeople）で、人の形にも面の重なりがないことを見た
+- 12-10 WAR BIT 0.1.101（一人称の歩きの揺れ: 18:15「一人称の画面の揺れは多少はあったほうがいい。メジャーな fps と同じ程度には揺らして」）:
+  - 歩く・走る時、1 歩ごとに画面が少し沈み（歩き 1.2cm・全力 2.6cm）、立っている足の側へ寄り（±0.8〜1.6cm）、わずかに傾く（±0.35〜0.8°）。足の運び（歩きの周期）にそろえる
+  - 向き（照準）は揺らさない（弾の向きと照準の真ん中はそのまま）。構えるほど小さく（のぞききると 2 割）。乗り物・伏せ・宙・乗り越えの間は揺らさない
+  - 設定の「歩きの揺れ」（0〜150%）で強さを変えられる
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -839,7 +843,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 261565
+@@@@ FILE src/app/game.js text 262883
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
@@ -2722,6 +2726,17 @@ export class Match {
         fov: 2 * Math.atan(Math.tan(fov0 / 2) / z),
       };
       this._aimFx(p, wi, cam, kc, swx, swy, cyaw, cpitch, dt);
+      // 歩く・走る時の画面の揺れ（12-10 18:15「一人称の画面の揺れは多少はあったほうがいい。メジャーな fps と同じ程度には揺らして」）:
+      //  1 歩ごとに少し沈み（歩き 1.2cm・全力 2.6cm）、立っている足の側へ寄り（±0.8〜1.6cm）、わずかに傾く（±0.35〜0.8°）。
+      //  向き（照準）は揺らさない: 弾の向きと照準の真ん中はそのまま。構えるほど小さく（のぞききると 2 割）。乗り物・伏せ・宙では揺らさない
+      if (!p.veh && p.ground && !p.air && p.st < 1.5 && !p.vault) {
+        const sp = Math.hypot(p.mvx || 0, p.mvz || 0), wk = Math.min(1, sp / 1.6), rk = Math.max(0, Math.min(1, (sp - 3) / 3)), ak = 1 - 0.8 * Math.min(1, p.ads || 0);
+        this._bobK = (this._bobK || 0) + ((wk * ak) - (this._bobK || 0)) * Math.min(1, dt * 8);
+        const bk = this._bobK * (st.bobK ?? 1), ph = p.phase || 0, lx = Math.cos(cyaw), lz = -Math.sin(cyaw);
+        const dn = (0.012 + 0.014 * rk) * (1 - Math.cos(2 * ph)) / 2, lat = (0.008 + 0.008 * rk) * Math.sin(ph);
+        cam.y -= dn * bk; cam.x += lx * lat * bk; cam.z += lz * lat * bk;
+        cam.roll += (0.006 + 0.008 * rk) * Math.sin(ph) * bk;
+      } else this._bobK = Math.max(0, (this._bobK || 0) - dt * 6);
       // 大規模戦: 目を壁・天井から離す（壁にくっつく・リーン・伏せで、近くを切る面が壁に入り、中や向こう側が見えていた。11-26）。
       //  起点は体のまん中（壁の外）の目の高さ。伏せは頭が体の前に出るので、腰の上から
       if (S.war && this.w && this.w.war) {
@@ -4594,7 +4609,7 @@ export class TitleScene {
   }
 }
 
-@@@@ FILE src/app/settings.js text 8413
+@@@@ FILE src/app/settings.js text 8422
 // 設定の既定値と保存。sv: 設定の形の版（形を変えたら上げて、古い値を直す）
 import { load, save } from './save.js';
 import { LOADOUTS, PVP_LOADOUTS } from '../engine/data/npc.js';
@@ -4619,7 +4634,7 @@ export const DEFAULTS = {
   crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#4aa8ff', enemyCol: '#ff4b3e', flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
   // 11-20 続き（BattleBit の Friendly Name Tag Size・Show Pings・Screen Shake・2回押しのリロードの間）: 味方の名前の大きさ（文字の px）、
   //  敵の印を出す、画面の揺れ（0〜1。前の「画面の揺れ」標準／弱 は効いていなかった）、リロードの2回押しとみなす間（秒）
-  nameSize: 10, showPings: true, shakeK: 1, rlDbl: 0.4,
+  nameSize: 10, showPings: true, shakeK: 1, bobK: 1, rlDbl: 0.4,
   // 味方の印・名前の濃さ（0.3〜1。11-20。照準の近くにいる味方の印は、さらに薄くして狙う相手を隠さない）
   markAlpha: 0.8,
   // 大規模戦の 投げ物・道具 のボタンの円の並び（上・右・下・左。'' は空き）。数が変わっても場所は変わらない（11-20）
@@ -9736,7 +9751,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 208
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.100';
+export const VERSION = '0.1.101';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -31816,7 +31831,7 @@ export class LookResampler {
   pending() { return [this.cx - this.ox, this.cy - this.oy]; }
 }
 
-@@@@ FILE src/ui/screens.js text 63219
+@@@@ FILE src/ui/screens.js text 63388
 // 画面: 読み込み・タイトル（WAR BIT）・PLAY（モードと人数）・一時停止・地図（タブレット）・結果・設定。
 // メニューの形と表記は BattleBit に合わせる（英語の大文字に日本語を小さく添える。research/WARBIT.md の 10）。
 // 旧 HARD ENTRY の画面（作戦・対戦・訓練・ロビー・資料室）はメニューから外した（11-13 03:10・03:15 の要望）。中身は後で消す
@@ -32445,6 +32460,7 @@ export class Screens {
       row('周辺減光', '画面のふちを暗く', 'vignette'); ch('vignette', [[true, 'オン'], [false, 'オフ']]);
       row('流血表現', '', 'blood'); ch('blood', [[true, 'オン'], [false, 'オフ']]);
       row('画面の揺れ', '被弾・爆発・着地で画面が揺れる強さ', 'shakeK'); sl('shakeK', 0, 1, 0.05, pct);
+      row('歩きの揺れ', '歩く・走る時に画面が上下左右に揺れる強さ（照準の向きは揺れない）', 'bobK'); sl('bobK', 0, 1.5, 0.05, pct);
       row('FPS表示', '', 'showFps'); ch('showFps', [[false, 'オフ'], [true, 'オン']]);
     } else if (tab === 'snd') {
       row('全体', '', 'vm'); sl('vm', 0, 1, 0.05, pct, 'vol.master');
