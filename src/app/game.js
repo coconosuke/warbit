@@ -1880,6 +1880,17 @@ export class Match {
         fov: 2 * Math.atan(Math.tan(fov0 / 2) / z),
       };
       this._aimFx(p, wi, cam, kc, swx, swy, cyaw, cpitch, dt);
+      // 歩く・走る時の画面の揺れ（12-10 18:15「一人称の画面の揺れは多少はあったほうがいい。メジャーな fps と同じ程度には揺らして」）:
+      //  1 歩ごとに少し沈み（歩き 1.2cm・全力 2.6cm）、立っている足の側へ寄り（±0.8〜1.6cm）、わずかに傾く（±0.35〜0.8°）。
+      //  向き（照準）は揺らさない: 弾の向きと照準の真ん中はそのまま。構えるほど小さく（のぞききると 2 割）。乗り物・伏せ・宙では揺らさない
+      if (!p.veh && p.ground && !p.air && p.st < 1.5 && !p.vault) {
+        const sp = Math.hypot(p.mvx || 0, p.mvz || 0), wk = Math.min(1, sp / 1.6), rk = Math.max(0, Math.min(1, (sp - 3) / 3)), ak = 1 - 0.8 * Math.min(1, p.ads || 0);
+        this._bobK = (this._bobK || 0) + ((wk * ak) - (this._bobK || 0)) * Math.min(1, dt * 8);
+        const bk = this._bobK * (st.bobK ?? 1), ph = p.phase || 0, lx = Math.cos(cyaw), lz = -Math.sin(cyaw);
+        const dn = (0.012 + 0.014 * rk) * (1 - Math.cos(2 * ph)) / 2, lat = (0.008 + 0.008 * rk) * Math.sin(ph);
+        cam.y -= dn * bk; cam.x += lx * lat * bk; cam.z += lz * lat * bk;
+        cam.roll += (0.006 + 0.008 * rk) * Math.sin(ph) * bk;
+      } else this._bobK = Math.max(0, (this._bobK || 0) - dt * 6);
       // 大規模戦: 目を壁・天井から離す（壁にくっつく・リーン・伏せで、近くを切る面が壁に入り、中や向こう側が見えていた。11-26）。
       //  起点は体のまん中（壁の外）の目の高さ。伏せは頭が体の前に出るので、腰の上から
       if (S.war && this.w && this.w.war) {
