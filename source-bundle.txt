@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-10T14:34:06.263Z）
+HARD ENTRY ソース一式（2026-12-10T15:06:01.607Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 287125
+@@@@ FILE DESIGN.md text 290821
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -713,6 +713,14 @@ HARD ENTRY ソース一式（2026-12-10T14:34:06.263Z）
   - 物資の箱（降りる途中・着いた後）は爆発・戦車と装甲車・速く走る車で壊れる。弾は少しずつ。下敷きは助からない
   - 要請の印は味方の画面にだけ（補給は緑の札と残り秒、爆撃は点線の危険の輪と残り秒）。着いた補給の箱に緑の札（200m まで）
   - ボットの分隊長も爆撃（敵の拠点に敵が多く、味方が 70m 以内にいない時）・補給（自分の 15m 後ろ）を呼ぶ。同じ分隊の 2 人が同じこまで発煙弾を決めて続けて投げることがあったのを直した
+- 12-10 WAR BIT 0.1.104（18:53・18:55・18:58・19:02・19:06・20:51・22:14 の要望）:
+  - 味方・敵の色（20:51「真っ赤と真っ青ではなくオレンジと水色…同一の色が適用されてるuiは全て統一」）: 味方 #5ec8ff（水色）・敵 #ff8a24（橙）を既定に。地図・印・拠点・スコア・スコアボードの帯・出撃の地図・敵の印（ping・発見）を同じ色から取る（ui/teamcol.js・CSS の --ally・--enemy）。前の既定の赤・青を使っていた設定は新しい既定へ移す。設定で変えられる（味方: 水色・青・緑・白／敵: 橙・赤・桃・黄）
+  - リロードの音（19:06「リロード音が曖昧で音によるリロード完了の判別がつかない」）: 差し込みの「カチャッ」を差しきる時（73%）へ、空からのボルトを戻す音を 88% へ移し、最後に構え直す音（手のひらで握りを叩く鈍い音と金具の小さな音。97%）で終わりが分かる。チューブの散弾銃は込め終わり・回転式と中折れは閉じた後にも同じ音。音量は実物どおり控えめ
+  - 外に出ている席の人の衝突（18:53「理にかなっているがあまり極端にすると快適性が落ちる」）: 40km/h まで体を打たない。60km/h の正面衝突で 15・80km/h で 50・100km/h で助からない（前は 32km/h から・80km/h で 85）。跳んだ後の着地は 5m の高さから（前は 3.3m）、傷も 7 割に
+  - 指示・要請の円（18:58「タップで全画面になるのなくていい」）: タップでは開かない（はじめの 3 回は「ずらすか長押しで選ぶ」と出す）。要請のボタンも、ずらすとすぐ円が出る
+  - 建てる物（土のう・HESCO）の置き方（19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く」）: 選ぶと照準の先（0.9〜5m）の地面に半透明の形。緑は置ける・赤は置けない（理由: 遠い・傾き・重なる）。土のうは袋の段、HESCO は金網の升目がうっすら見える。回す（リロードのボタン・R）で見る向きに横 ↔ 縦、置く（撃つボタン・「置く」）、やめる。分隊ポイントは置いた時に払う。向きは 90° ごと（当たりの箱が軸にそろった形のため）
+  - 色（18:55「やや高コントラスト、高彩度に寄りすぎて黒つぶれ気味…程よく暗所での視認性低下は設けたい」）: 下地の色の幅は明るさだけに掛ける（前は色ごとで彩度まで強まった。1.45 → 1.35）・コントラスト 1.05 → 1.0・ACES の暗い所のつま先を 7 割ゆるめる（影の中の形が見える。真っ暗は真っ暗のまま）・明るい所の色抜き 0.24
+  - 光と目（22:14「太陽、日光、その他光源と光の発光と仕方、反射、視界の移り方、視界への影響もリアルに」）: 大規模戦にも目の慣れ（前はなかった）。目のまわりと見ている先 5 本の線の明るさから、建物の中では 1 秒ほどで 1.42 倍まで明るく見える（外の窓は白く飛ぶ）、外へ出ると 0.4 秒ほどで戻る（出た直後はまぶしい）。太陽: 太陽への線が通っていて視野にある時、目の中で散る光（まわりのにじみ・弱い光の筋）と、向いているほど画面全体の白いもや（逆光の人影が見分けにくい）・瞳が縮んで少し暗くなる。燃えている火（残骸・車）はまわりを揺らぐ橙の光で照らす
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -867,7 +875,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 269489
+@@@@ FILE src/app/game.js text 278687
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
@@ -912,9 +920,10 @@ import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { AirRender } from '../render/air.js';
+import { GhostRender } from '../render/ghost.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
-import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
+import { CALLIN, CALLIN_ORDER, callinOK, buildSpec, buildDim, BUILD_R, aimPoint } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS, addCrack } from '../war/vehicles.js';
 import { TK } from '../engine/takedown.js';
@@ -969,7 +978,7 @@ export class Match {
     // 大規模戦: 投げ物・道具のボタンで選んでいる物（円の並びの順で最初に持っている物）
     this.nadeSel = null; this.gadSel = null; this._fixSlots();
     // 投げ物・道具のボタンを指でずらしたら、その場で選ぶ円を出す（input.js）
-    this.app.input.onDragMenu = (btn, pid, x, y) => { if (!this.p.alive) return; if (btn === 'comm') this._commMenu({ pid, x, y }); else if (btn === 'gear') this._gearMenu({ pid, x, y }); else this._slotMenu(btn === 'nade' ? 'nade' : 'gad', pid, x, y); };
+    this.app.input.onDragMenu = (btn, pid, x, y) => { if (!this.p.alive) return; if (btn === 'comm') this._commMenu({ pid, x, y }); else if (btn === 'call') { if (this.S.war && !this.p.down && this._callBtn()) this._callMenu({ pid, x, y }); } else if (btn === 'gear') this._gearMenu({ pid, x, y }); else this._slotMenu(btn === 'nade' ? 'nade' : 'gad', pid, x, y); };
     this.acts = [];
     this.shake = 0; this.flashW = 0; this.dmgK = 0; this.suppK = 0; this.exposure = 1; this.blurK = 0;
     this.ctx = null; this.ctxT = 0;
@@ -1016,11 +1025,13 @@ export class Match {
       // 要請の航空機・物資の箱・残骸（render/air.js）
       if (this.wair) this.wair.dispose();
       this.wair = new AirRender(this.r); this.wair.setState(this.S);
+      if (this.wghost) this.wghost.dispose();
+      this.wghost = new GhostRender(this.r); this.place = null;
       if (this.wfall) this.wfall.dispose();
       this.wfall = new WarFallen(this.r); this.wfall.lite = !!this.r.warLite;
     } else this.r.setMap(this.w, this.def, this.S);
   }
-  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wair) { this.wair.dispose(); this.wair = null; } if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
+  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wair) { this.wair.dispose(); this.wair = null; } if (this.wghost) { this.wghost.dispose(); this.wghost = null; } this.place = null; if (this.hud.placeUI) this.hud.placeUI(null); if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
   rebind(r) {
     if (r) { if (this.av) { this.av.dispose(); this.fx.dispose(); this.vm.dispose(); } this.r = r; this.av = new ActorView(r); this.fx = new FX(r); this.vm = new ViewModel(r, this.av); this.fx.blood = this.app.settings.blood !== false; { const g = gfxOf(this.app.settings); this.fx.amount = { low: 0.5, normal: 1, high: 1.5 }[g.fx] || 1; this.fx.shells = g.shells !== false; } this.av.hidden.add(this.p.id); this.vm.setColors(this.av.look(this.p).pal.slice(3, 6), [0.02, 0.02, 0.025]); this.fx.onClink = (x, y, z) => this.au.sfx('shell', [x, y, z], { vol: 0.35 }); }
     this._setWorld();
@@ -1308,6 +1319,7 @@ export class Match {
         // リロード（BattleBit に合わせる）: 1回押すと弾倉を残す（ポーチへ）、すばやく2回押すと弾倉を落として速く。長押しも速い。
         //  設定で「1回押しで落とす」にもできる
         case 'reload': {
+          if (this.place) { if (k === 'down') this._placeRot(); break; }
           if (k === 'down') {
             // 2 回目: 1 回目を押してから、またはリロードが始まってから 0.4 秒以内（こまが遅い端末で、1 回目がリロードになるまでに窓が過ぎないように）
             const win = st.rlDbl ?? 0.4, dbl = p.ws.st === 'reload' && p.ws.rk === 'tac' && (this.time - (this._rlT ?? -9) < win || (p.ws.rd != null && p.ws.t != null && p.ws.rd - p.ws.t < win + 0.25));
@@ -1363,6 +1375,9 @@ export class Match {
         case 'cmd': if (this.S.pvp) break; if (k === 'tap') this._cmdDefault(); else if (k === 'long') this._cmdMenu(e); break;
         case 'team': if (k === 'down') { if (this.S.pvp || this.S.war) this.boardOn = !this.boardOn; else this.team = TEAMS[(TEAMS.indexOf(this.team) + 1) % 3]; } break;
         case 'board': if (k === 'down') this.boardOn = !this.boardOn; break;
+        case 'plRot': if (k === 'down') this._placeRot(); break;
+        case 'plOk': if (k === 'down') this._placeGo(); break;
+        case 'plNo': if (k === 'down') { this._placeEnd(); this.au.ui('tap'); } break;
         // 大規模戦: 投げ物（G）・包帯（3）・道具（4・5）のボタン（BattleBit のキーに合わせて分ける。11-20）
         case 'nade': if (k === 'tap') this._slotUse('nade'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('nade', e.pid, e.x, e.y); break;
         case 'gad': if (k === 'tap') this._slotUse('gad'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('gad', e.pid, e.x, e.y); break;
@@ -1382,10 +1397,11 @@ export class Match {
         case 'zoom': if (k === 'down') this.acts.push({ a: 'zoom' }); break;
         // 敵に印をつける（大規模戦。PC は中ボタン）
         case 'spot': if (k === 'down' && this.S.war && p.alive && !p.down) this.acts.push({ a: 'spot' }); break;
-        // 要請（11-27 16:51）: タップで円を開いて選ぶ（画面のまん中）・ずらすか長押しでその指で選ぶ（投げ物の円と同じ）
-        case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._commMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
+        // 指示・要請（土のう など）: ずらすか長押しで、その指で選ぶ（投げ物の円と同じ）。12-10 18:58「タップで全画面になるのなくていい」:
+        //  前はタップで画面のまん中に大きな円が開いた。今はタップでは開かず、使い方を下に短く出す
+        case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._radialTip(); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
-        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._callMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
+        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._radialTip(); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
         // 席の一覧の札（本家の F1〜F8）: その席へ
@@ -1502,6 +1518,9 @@ export class Match {
     if (this.S.war && p.veh && seatView(this.S, p) === 'arms' && !this._fpOn(p)) { cmd.fire = false; cmd.ads = false; }
     // のぞいている間: 撃つ・動くとやめる
     if (p.peek) { if (cmd.fire || Math.hypot(cmd.mx, cmd.mz) > 0.3) this._peekQuit(); cmd.fire = false; cmd.ads = false; }
+    // 建てる物の置き場所を決めている間: 撃つボタンで置く（撃たない）。置いた・選んだ時に押していた指は、離すまで撃たない
+    if (this._plHoldFire) { if (!inp.fire) this._plHoldFire = false; cmd.fire = false; }
+    if (this.place) { if (cmd.fire) this._placeGo(); cmd.fire = false; cmd.ads = false; }
     // しゃがみの状態を体に合わせる（伏せられないなど）
     return cmd;
   }
@@ -1703,6 +1722,8 @@ export class Match {
   }
   // 要請の円（11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで選ぶ。ai もそれに反応するように」）
   //  弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう（requests.js）。倒れている間は衛生兵とありがとうだけ
+  // 円のボタンをタップした: 開き方を短く出す（はじめの 3 回だけ）
+  _radialTip() { this._rtipN = (this._rtipN || 0) + 1; if (this._rtipN <= 3) this.hud.showBanner('<small>ずらすか長押しで選ぶ</small>', 1100, 'tip'); this.au.ui('tap'); }
   _commMenu(e) {
     const p = this.p; if (!this.S.war || !p.alive) return;
     const fol = this._follow && this._follow > this.time;
@@ -2120,14 +2141,19 @@ export class Match {
           const mine = e.id === me; if (!mine && !(a && this._nearCam(a, 20))) break;
           const pos = mine ? null : [a.x, a.y + 1.2, a.z], vk = mine ? 1 : 0.65;
           if (!seqOK) { au.sfx(e.k === 'shell' ? 'shellStart' : 'magOut', pos, { vol: 0.7 * vk }); break; }
-          const T = e.dur, seq = [['rlOut', 0.1, 0.75], ['rlPouch', 0.36, 0.5], ['rlIn', 0.6, 0.8]];
-          if (e.empty) seq.push(['rlBolt', 0.84, 0.8]);
+          // 手の動き（抜く 12〜35%・新しい弾倉 35〜58%・差す 58〜75%）に合わせる。12-10 19:06「リロード音が曖昧で音によるリロード完了の
+          //  判別がつかない」: 差し込みの「カチャッ」を差しきる時（73%）へ移し、空からはボルトを戻す音（88%）、最後に構え直す音（97%）で終わりが分かる
+          const T = e.dur, seq = [['rlOut', 0.1, 0.75], ['rlPouch', 0.36, 0.5], ['rlIn', Math.max(0.5, 0.73 - 0.085 / T), 0.95]];
+          if (e.empty) seq.push(['rlBolt', Math.max(0.78, 0.88 - 0.06 / T), 0.9]);
+          seq.push(['rlReady', 0.97, 0.6]);
           const hs = []; for (const [nm, f, v] of seq) { const h = au.sfx(nm, pos, { vol: v * vk, delay: T * f, verb: mine ? 0.15 : 0.35 }); if (h) hs.push(h); }
           if (a) { if (a._rlSnd) for (const h of a._rlSnd) try { h.stop(0.02); } catch (er) { /* 済み */ } a._rlSnd = hs; a._rlSeq = true; }
           break;
         }
         // ほかの人のリロード・持ち替え・ライトの音も近くなら聞こえる（11-20: 前は抜く音だけで、差す音・弾を込める音・持ち替えは自分だけ）
-        case 'reloaded': { const a = S.byId[e.id]; if (a && a._rlSeq) { a._rlSeq = false; a._rlSnd = null; break; } /* 分けて鳴らした */ if (e.id === me) au.sfx('magIn', null, { vol: 0.75 }); else if (a && this._nearCam(a, 18)) au.sfx('magIn', [a.x, a.y + 1.2, a.z], { vol: 0.45 }); break; }
+        case 'reloaded': { const a = S.byId[e.id]; if (a && a._rlSeq) { a._rlSeq = false; a._rlSnd = null; break; } /* 分けて鳴らした */ if (e.id === me) { au.sfx('magIn', null, { vol: 0.75 }); au.sfx('rlReady', null, { vol: 0.5, delay: 0.14 }); } else if (a && this._nearCam(a, 18)) au.sfx('magIn', [a.x, a.y + 1.2, a.z], { vol: 0.45 }); break; }
+        // 込め終わり（チューブの散弾銃）: 構え直す音で終わりが分かる（12-10 19:06）
+        case 'shellDone': if (e.id === me) au.sfx('rlReady', null, { vol: 0.5, delay: 0.08 }); else { const a = S.byId[e.id]; if (a && this._nearCam(a, 14)) au.sfx('rlReady', [a.x, a.y + 1.2, a.z], { vol: 0.3, delay: 0.08 }); } break;
         case 'shell': if (e.id === me) au.sfx('shellIn', null, { vol: 0.7 }); else { const a = S.byId[e.id]; if (a && this._nearCam(a, 14)) au.sfx('shellIn', [a.x, a.y + 1.2, a.z], { vol: 0.4 }); } break;
         case 'pumped': { const a = S.byId[e.id], wb = a && curWeapon(a); if (wb && WEAPONS[wb.id] && WEAPONS[wb.id].bolt) break; /* ボルトの音は 'bolt' で鳴らした */ if (e.id === me) au.sfx('pump', null, { vol: 0.75 }); else if (a) au.sfx('pump', [a.x, a.y + 1.2, a.z], { vol: 0.5 }); break; }
         // ボルトの操作の音（起こす・引く・押す・倒す。音の中の間合いは見た目の動きと同じ）
@@ -2855,6 +2881,7 @@ export class Match {
     if (S.war && this.w && this.w.cars) { this._carFxT = (this._carFxT || 0) - dt; if (this._carFxT <= 0) { this._carFxT = 0.12; for (const c of this.w.cars) if (c.st === 1 && Math.hypot(c.x - this.cam.x, c.z - this.cam.z) < 350) { const k = 1 - Math.min(1, (S.t - c.t) * S.dt / 40) * 0.6; for (let q = 0; q < 2; q++) this.fx.flame(c.x + (Math.random() - 0.5) * c.L, c.y + 0.9 + q * 0.3, c.z + (Math.random() - 0.5) * c.W, 1.05 * k); if (Math.random() < 0.6) this.fx.smoke(c.x, c.y + 1.8, c.z, 1.4, [0.1, 0.09, 0.09], 0.5 * k, 7); } } }
     if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
     if (this.wair) { this.wair.setState(S); this.wair.fx(this.fx, dt, [this.cam.x, this.cam.y, this.cam.z]); this._airSnd(dt); }
+    if (this.place) this._placeStep();
     // 補給の降下地点の緑の発煙筒（40 秒。近く 600m まで）
     if (this._sig && this._sig.length) { this._sigT = (this._sigT || 0) + dt; if (this._sigT > 0.09) { this._sigT = 0; for (let i = this._sig.length - 1; i >= 0; i--) { const g = this._sig[i], age = this.time - g.t; if (age > g.life) { this._sig.splice(i, 1); continue; } if (Math.hypot(g.x - this.cam.x, g.z - this.cam.z) < 600) this.fx.signal(g.x, g.y, g.z); } } }
     if (this.S.war) this._farTick(dt);
@@ -2952,8 +2979,17 @@ export class Match {
     const sky = r.sky;
     // 目の慣れ（自動露出）: まわりの明るさに合わせて、暗い部屋では明るく、外では抑える（ゆっくり追う）
     const lb = this._localBright(cam);
-    const tgtE = (sky ? sky.exposure : 1) * (lb == null ? 1 : Math.max(0.8, Math.min(1.9, Math.pow(0.45 / (lb + 0.05), 0.45))));
-    this.exposure += (tgtE - this.exposure) * (1 - Math.exp(-dt * (tgtE > this.exposure ? 1.2 : 2.2)));
+    let tgtE = (sky ? sky.exposure : 1) * (lb == null ? 1 : Math.max(0.8, Math.min(1.9, Math.pow(0.45 / (lb + 0.05), 0.45))));
+    // 大規模戦（12-10 22:14「太陽、日光、その他光源と光の発光と仕方、反射、視界の移り方、視界への影響もリアルに」）: 目の慣れと太陽のまぶしさ
+    let glare = null;
+    if (S.war && sky) {
+      const wb = this._warEye(cam, dt, sky);
+      tgtE = sky.exposure * wb.e;
+      glare = wb.g;
+    }
+    // 明るい所へ出ると速く（瞳が縮む。0.4 秒ほど）、暗い所へ入るとゆっくり（1 秒ほどで大きく、そのあと少しずつ）慣れる
+    const adaptUp = S.war ? 0.9 : 1.2, adaptDn = S.war ? 2.6 : 2.2;
+    this.exposure += (tgtE - this.exposure) * (1 - Math.exp(-dt * (tgtE > this.exposure ? adaptUp : adaptDn)));
     this.flashW = Math.max(0, this.flashW - dt * 0.35);
     this.dmgK = Math.max(0, this.dmgK - dt * 1.2);
     this.suppK = Math.max(0, this.suppK - dt * 0.8);
@@ -2971,7 +3007,7 @@ export class Match {
     const room = roomOf(this.w, cam.x, cam.y - 1, cam.z);
     r.render({
       cam, doors: S.doors, lights, dt,
-      post: { smoke: smk, exposure: this.exposure * (st.bright || 1) * (S.war ? 1 : 1), nvg: nvg && !p.peek, thermal: (fp && p.alive && p.ads > 0.7 && !binocZoom(p) && !!opticOf(curWeapon(p)).thermal) || (!!this.cmdrTh && S.war && p.alive && !!p.veh && seatView(S, p) === 'cmdr'), flash, damage: Math.max(this.dmgK * 0.8, lowHp), supp: Math.max(this.suppK * 0.8, oobK * 0.7), gas, blur: Math.max(this.blurK, gas * 0.5, p.stun > 0 ? 0.4 : 0, flash * 0.6), vig: (p.peek ? 0.15 : (st.vignette === false ? 0.08 : 0.32)) + 0.22 * (this.hpK || 0), grade: S.war ? this._grade(st) : null, sat: (st.sat ?? 1.08) * (S.war ? WAR_GRADE.sat : 1) * (1 - 0.85 * oobK) * (1 - 0.45 * (this.hpK || 0)) * (1 - 0.7 * (this.deathK || 0)), peek: p.peek ? (p.peek.k === 'mirror' ? 2 : 1) : 0 },
+      post: { smoke: smk, exposure: this.exposure * (st.bright || 1) * (S.war ? 1 : 1), nvg: nvg && !p.peek, thermal: (fp && p.alive && p.ads > 0.7 && !binocZoom(p) && !!opticOf(curWeapon(p)).thermal) || (!!this.cmdrTh && S.war && p.alive && !!p.veh && seatView(S, p) === 'cmdr'), flash, damage: Math.max(this.dmgK * 0.8, lowHp), supp: Math.max(this.suppK * 0.8, oobK * 0.7), gas, blur: Math.max(this.blurK, gas * 0.5, p.stun > 0 ? 0.4 : 0, flash * 0.6), vig: (p.peek ? 0.15 : (st.vignette === false ? 0.08 : 0.32)) + 0.22 * (this.hpK || 0), grade: S.war ? this._grade(st) : null, glare, sat: (st.sat ?? 1.08) * (S.war ? WAR_GRADE.sat : 1) * (1 - 0.85 * oobK) * (1 - 0.45 * (this.hpK || 0)) * (1 - 0.7 * (this.deathK || 0)), peek: p.peek ? (p.peek.k === 'mirror' ? 2 : 1) : 0 },
       vm: fp ? { fov: (st.vmFov || 54) * DEG, room } : null, pip: this._pip, shadows: st.shadows !== 'off' && st.quality !== 'low',
       ambMin: nvg ? 0.02 : 0,
     });
@@ -3103,6 +3139,40 @@ export class Match {
     cand.length = 0;
   }
   // カメラのまわり（5×5マス、床のマスだけ）の焼いた明るさの平均
+  // 大規模戦の目の慣れ（0.1 秒ごと）: 目のまわり（建物の中か）と、見ている先の 5 本の線（中か外か・空か）の明るさから。
+  //  外で日なた 1・建物の中で 1.42 倍まで（暗い所の見えにくさは少し残す: 12-10 18:55「程よく暗所での視認性低下は設けたい」）。
+  //  太陽: 太陽への線（3 本）が通るか（建物・木・地形）で見え方、向いている度合いでまぶしさ。太陽が視野にある間は瞳が縮んで少し暗くなる
+  _warEye(cam, dt, sky) {
+    const E = this._eye || (this._eye = { t: 0, lb: 0.58, sunV: 0, sunS: 0, rc: { out: [], seenProp: new Set(), seenDoor: new Set() } });
+    E.t -= dt;
+    const fwd = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+    const sd = sky.sunDir;
+    if (E.t <= 0) {
+      E.t = 0.1;
+      const w = this.w, ray = (dx, dy, dz, L) => { const hs = warRay(w, cam.x, cam.y, cam.z, dx, dy, dz, L, E.rc); return hs.find(q => q.kind !== 'prop' || (w.cyls[q.cyl] && w.cyls[q.cyl].opaque !== false)); };
+      const ind = sunVisAt(w, cam.x, cam.y - 1.6, cam.z) < 0.5;
+      let sum = 0;
+      for (const [oy, op] of [[0, 0], [0.22, 0.06], [-0.22, 0.06], [0, 0.2], [0, -0.16]]) {
+        const yw = cam.yaw + oy, pt = cam.pitch + op, dx = Math.sin(yw) * Math.cos(pt), dy = Math.sin(pt), dz = Math.cos(yw) * Math.cos(pt);
+        const h = ray(dx, dy, dz, 30);
+        if (!h) sum += dy > 0.05 ? 0.9 : 0.6;
+        else { const x = cam.x + dx * h.t0, y = cam.y + dy * h.t0, z = cam.z + dz * h.t0; sum += sunVisAt(w, x, y - 1.0, z) < 0.5 ? 0.11 : 0.56; }
+      }
+      E.lbT = 0.45 * (ind ? 0.11 : 0.56) + 0.55 * (sum / 5);
+      // 太陽の見え方（太陽の円盤のあたり 3 本）
+      let vis = 0;
+      for (const [a, b] of [[0, 0], [0.006, 0.004], [-0.005, -0.004]]) { const h = ray(sd[0] + a, sd[1] + b, sd[2] - a, 400); if (!h) vis++; }
+      E.sunT = vis / 3;
+    }
+    E.lb += ((E.lbT ?? E.lb) - E.lb) * Math.min(1, dt * 8);
+    E.sunV += ((E.sunT ?? 0) - E.sunV) * Math.min(1, dt * 7);
+    const cs = fwd[0] * sd[0] + fwd[1] * sd[1] + fwd[2] * sd[2];
+    // 視野の中の太陽（画面の端の外 10° ほどまで弱く残る）・向いている度合い（真後ろは 0）
+    const asp = this.r.canvas ? this.r.canvas.width / Math.max(1, this.r.canvas.height) : 1.8, half = Math.atan(Math.tan((cam.fov || 1.1) / 2) * asp), inView = Math.max(0, Math.min(1, (cs - Math.cos(half + 0.17)) / Math.max(0.02, 1 - Math.cos(half + 0.17))));
+    const k = E.sunV * Math.pow(inView, 1.5), veil = E.sunV * Math.pow(Math.max(0, cs), 6);
+    const e = Math.max(0.86, Math.min(1.42, Math.pow(0.61 / (E.lb + 0.05), 0.5))) * (1 - 0.18 * veil);
+    return { e, g: k > 0.001 || veil > 0.001 ? { k, veil } : null };
+  }
   _localBright(cam) {
     if (this.S.war) return null;
     const w = this.w, b = w._bright; if (!b) return null;
@@ -3244,7 +3314,7 @@ export class Match {
       // 見えている・印のついた相手
       const seenRecently = a.spot > 0 && (!S.pvp || a.spotTeam === p.team);
       // 大規模戦（BF の仕様）: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
-      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: '#ff3b2f', r: 3.4, dia: true }); continue; }
+      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: TC.enemy, r: 3.4, dia: true }); continue; }
       const vis = this._visCache(a);
       if (seenRecently || vis) marks.push({ x: a.x, z: a.z, col: a.kind === 'civ' ? '#7be07b' : a.cuffed || a.comply ? '#ffd24a' : '#ff4a3a', r: 3 });
     }
@@ -3366,7 +3436,7 @@ export class Match {
       const d = Math.hypot(a.x - cam.x, a.z - cam.z), hy = a.y + bodyH(a) * 0.85;
       if (!this._spotSeen(a, cam, hy)) continue;
       const pr = proj(a.x, a.y + bodyH(a) + 0.55, a.z); if (!pr || pr[0] < -20 || pr[0] > W + 20 || pr[1] < -20 || pr[1] > H + 20) continue;
-      list.push({ k: 'spot', x: pr[0], y: pr[1], col: '#ff3b2f', d });
+      list.push({ k: 'spot', x: pr[0], y: pr[1], col: TC.enemy, d });
     }
     // 要請（11-27 16:51）: 味方の頭の上に「弾薬」「衛生兵」など（8 秒）。「敵発見」は照準の先の場所に赤い印（分隊・8 秒）
     if (this._reqMarks && this._reqMarks.length) {
@@ -3456,10 +3526,50 @@ export class Match {
     const items = CALLIN_ORDER.filter(k => callinOK(S, k)).map(k => ({
       label: CALLIN[k].name, sub: (k === 'bomb' && cd) ? cd + '秒' : (k === 'supply' && sc) ? sc + '秒' : CALLIN[k].cost + ' pt',
       disabled: pts < CALLIN[k].cost || (k === 'bomb' && cd > 0) || (k === 'supply' && sc > 0),
-      go: () => { this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
+      go: () => { if (CALLIN[k].build) { this._placeStart(k); return; } this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
     }));
     this.app.input.openRadial('call', items, e.pid, e.x, e.y);
-    if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
+    if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は置く所を決める）' : '要請';
+  }
+  // 建てる物を置く（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く」）:
+  //  選ぶと半透明の形が照準の先（足もとから 0.9〜5m）の地面に出る。緑なら置ける・赤なら置けない（理由を下に）。
+  //  回す（リロードのボタン・R）: 見ている向きに横 ↔ 縦（90°。見回しても見る向きに対して同じ置き方のまま）。置く: 撃つボタン か「置く」。やめる:「やめる」
+  //  分隊ポイントはここでは減らない（置いた時に払う）
+  _placeStart(k) {
+    const p = this.p; if (!p || !p.alive || p.down || p.veh) return;
+    this.place = { k, rel: 0, x: p.x, z: p.z, ok: false, why: '', spec: null };
+    this._plHoldFire = !!this.app.input.hold.has('fire');
+    this.au.ui('tap');
+  }
+  _placeEnd(msg) { this.place = null; if (this.wghost) this.wghost.set(null); this.hud.placeUI(null); if (msg) this.hud.feed(msg, 'warn'); }
+  _placeRot() { if (this.place) { this.place.rel ^= 1; this.au.ui('tap'); } }
+  _placeGo() {
+    const P = this.place; if (!P) return;
+    if (!P.spec) { this.hud.showBanner(`<small>${P.why || 'ここには置けない'}</small>`, 1000, 'bad'); this.au.ui('deny'); return; }
+    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, o: P.o } }); this.au.ui('radio');
+    this._plHoldFire = true; this._placeEnd();
+  }
+  _placeStep() {
+    const P = this.place, p = this.p, S = this.S, m = S.m; if (!P) return;
+    const pts = m && m.sqp ? m.sqp[p.team + ':' + p.squad] || 0 : 0;
+    if (!p.alive || p.down || p.veh || p.sqIdx !== 0) { this._placeEnd(); return; }
+    if (pts < CALLIN[P.k].cost) { this._placeEnd('分隊ポイントが足りない'); return; }
+    // 照準の先の地面（遠すぎ・空を見ている時は 5m 先、近すぎる時は 0.9m 先）
+    const yaw = this.yaw, pitch = this.pitch, eye = eyeOf(S, p), R0 = BUILD_R[0] + 0.05, R1 = BUILD_R[1] - 0.05;
+    const hp = aimPoint(S, this.w, { yaw, pitch }, eye, R1 + 2.5);
+    let d = hp ? Math.hypot(hp[0] - p.x, hp[2] - p.z) : R1;
+    d = Math.max(R0, Math.min(R1, d));
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    P.x = Math.round((p.x + fx * d) * 20) / 20; P.z = Math.round((p.z + fz * d) * 20) / 20;
+    // 長い辺の向き: 見ている向きに横（rel 0）か縦（rel 1）
+    const across = Math.abs(fz) >= Math.abs(fx) ? 0 : 1; P.o = across ^ P.rel;
+    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, o: P.o }, out);
+    P.why = P.spec ? '' : { far: '遠すぎる・近すぎる', slope: '地面が傾いている・段がある', block: '物・人・車と重なる' }[out.why] || 'ここには置けない';
+    // 置けない時も形は出す（どこに出ようとしているか分かるように）
+    let box = P.spec;
+    if (!box) { const D = buildDim(P.k), hx = P.o ? D.T / 2 : D.L / 2, hz = P.o ? D.L / 2 : D.T / 2, g = heightAt(this.w, P.x, P.z); box = { x0: P.x - hx, x1: P.x + hx, z0: P.z - hz, z1: P.z + hz, y0: g - 0.15, y1: g + D.H }; }
+    if (this.wghost) this.wghost.set({ k: P.k, box, alongZ: P.o === 1, ok: !!P.spec });
+    this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec, why: P.why });
   }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;
@@ -4422,7 +4532,7 @@ export function netMixin(App) {
   };
 }
 
-@@@@ FILE src/app/netgame.js text 9800
+@@@@ FILE src/app/netgame.js text 9813
 // オンラインの試合の動かし方（Match に混ぜる）。
 //  ホスト: エンジンを動かし、ゲストの入力と動作をエンジンへ渡し、写しを配る。ゲストが切れたら止めて待つ。
 //  ゲスト: エンジンは動かさず、ホストの写しを補間して表示する。自分の移動と銃（反動・弾の見た目）だけは手元で先に動かし、ホストの位置へなめらかに寄せる。
@@ -4435,7 +4545,7 @@ import { setSalt } from '../engine/rng.js';
 // 手元でも先に行う動作（ホストにも送る）
 const LOCAL_ACTS = new Set(['switch', 'reload', 'mode', 'light', 'melee', 'sprint']);
 // ゲストが手元で出す出来事（ホストから来た同じものは捨てる）
-const LOCAL_EV = new Set(['shot', 'reload', 'reloaded', 'shell', 'pumped', 'bolt', 'zoom', 'dry', 'draw', 'fmode', 'lightsw', 'step', 'holster', 'melee']);
+const LOCAL_EV = new Set(['shot', 'reload', 'reloaded', 'shell', 'shellDone', 'pumped', 'bolt', 'zoom', 'dry', 'draw', 'fmode', 'lightsw', 'step', 'holster', 'melee']);
 
 export function netMixin(Match) {
   const P = Match.prototype;
@@ -4694,7 +4804,7 @@ export class TitleScene {
   }
 }
 
-@@@@ FILE src/app/settings.js text 8422
+@@@@ FILE src/app/settings.js text 8439
 // 設定の既定値と保存。sv: 設定の形の版（形を変えたら上げて、古い値を直す）
 import { load, save } from './save.js';
 import { LOADOUTS, PVP_LOADOUTS } from '../engine/data/npc.js';
@@ -4716,7 +4826,7 @@ export const DEFAULTS = {
   fpBody: true, // 一人称で自分の体（胸・足、運転中の手）を見る
   hud: {}, hudVeh: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, mmRot: 'rot', subtitles: true, subBg: 0.42, hitMarker: true,
   // BattleBit のゲームの設定に合わせて足した物（11-20）: 照準の大きさ・濃さ、ヒットマーカーの色（体・頭・防具・倒した）、倒れたら自動で出撃、描画距離
-  crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#4aa8ff', enemyCol: '#ff4b3e', flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
+  crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#5ec8ff', enemyCol: '#ff8a24', teamColV2: true, flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
   // 11-20 続き（BattleBit の Friendly Name Tag Size・Show Pings・Screen Shake・2回押しのリロードの間）: 味方の名前の大きさ（文字の px）、
   //  敵の印を出す、画面の揺れ（0〜1。前の「画面の揺れ」標準／弱 は効いていなかった）、リロードの2回押しとみなす間（秒）
   nameSize: 10, showPings: true, shakeK: 1, bobK: 1, rlDbl: 0.4,
@@ -5262,7 +5372,7 @@ export const SPEAKERS = {
   s0: { who: 'sus' }, s1: { who: 'sus' }, s2: { who: 'sus' }, c0: { who: 'civ' }, c1: { who: 'civ' }, c2: { who: 'civ' }, toc: { who: 'toc' },
 };
 
-@@@@ FILE src/audio/synth.js text 85547
+@@@@ FILE src/audio/synth.js text 86534
 // 効果音を手続きで作る（外部の音素材は使わない）。DOMを使わないので Node でも書き出して検査できる。
 // 銃声は「銃口の爆風（広い帯域の破裂）」「胴の響き（低い山）」「超音速の弾のクラック（小銃）」「機関部の金属音」の重ね合わせ。
 // 残響（屋内・屋外）は再生側（audio.js）で付ける。
@@ -5949,6 +6059,17 @@ function rlBolt(sr, seed) {
   lp(out, 6000, sr);
   return fadeEdges(normalize(sat(out, 1.2), 0.68), sr);
 }
+// 構え直す（リロードの終わり。12-10 19:06「リロード音が曖昧で音によるリロード完了の判別がつかない」）: 左手が前の握りへ戻る
+//  手のひらの「パン」（樹脂の筒の鈍い響き）と、スリングの金具・銃の胴の小さな「チッ」。短く、はっきり、でも大きすぎない
+function rlReady(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.3);
+  { const m = S(sr, 0.025), z = noise(m, r); bp(z, 900 + r() * 200, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.006)); mixInto(out, z, 0, 0.8); }
+  mixInto(out, thud(sr, r, 260, 170, 0.05, 0.75), 0, 1);
+  mixInto(out, clack(sr, r, 3100 + r() * 300, 0.025, 0.5), S(sr, 0.045), 1);
+  for (const [f, a] of [[2650, 0.05], [4100, 0.025]]) mixInto(out, dsin(S(sr, 0.06), sr, f * (0.97 + r() * 0.06), 0.008, r() * TAU), S(sr, 0.045), a);
+  lp(out, 6500, sr);
+  return fadeEdges(normalize(sat(out, 1.1), 0.6), sr);
+}
 // バイポッド（11-27 16:35「バイポッドの音と展開描写」）: 立てる＝ばねで脚が開いて 2 本がカチッと止まり、銃の重さが脚に乗る鈍い音。
 //  たたむ＝脚を戻す擦れと 2 つの小さな止まり
 function bipodS(sr, seed, on) {
@@ -6032,7 +6153,7 @@ export const SFX = {
   land: [(sr, i) => landS(sr, 270 + i), 1],
   stProne: [(sr, i) => stanceS(sr, 1240 + i, 'prone'), 2], stRise: [(sr, i) => stanceS(sr, 1245 + i, 'rise'), 2], stCrouch: [(sr, i) => stanceS(sr, 1250 + i, 'crouch'), 2], stStand: [(sr, i) => stanceS(sr, 1255 + i, 'stand'), 2], vaultS: [(sr, i) => vaultS(sr, 1260 + i), 2],
   gearRun: [(sr, i) => gearRun(sr, 1270 + i), 4], bipOn: [(sr, i) => bipodS(sr, 1300 + i, true), 2], bipOff: [(sr, i) => bipodS(sr, 1305 + i, false), 2],
-  rlOut: [(sr, i) => rlOut(sr, 1280 + i), 2], rlPouch: [(sr, i) => rlPouch(sr, 1285 + i), 2], rlIn: [(sr, i) => rlIn(sr, 1290 + i), 2], rlBolt: [(sr, i) => rlBolt(sr, 1295 + i), 2],
+  rlOut: [(sr, i) => rlOut(sr, 1280 + i), 2], rlPouch: [(sr, i) => rlPouch(sr, 1285 + i), 2], rlIn: [(sr, i) => rlIn(sr, 1290 + i), 2], rlBolt: [(sr, i) => rlBolt(sr, 1295 + i), 2], rlReady: [(sr, i) => rlReady(sr, 1300 + i), 2],
   jumpUp: [(sr, i) => jumpUp(sr, 1200 + i), 3], jumpLand: [(sr, i) => jumpLand(sr, 1210 + i, false), 3], fallLand: [(sr, i) => jumpLand(sr, 1220 + i, true), 2], boxDown: [(sr, i) => boxDown(sr, 1230 + i), 2],
   // 当たる
   impHard: [(sr, i) => impact(sr, 300 + i, 'hard'), 3], impWood: [(sr, i) => impact(sr, 310 + i, 'wood'), 3], impMetal: [(sr, i) => impact(sr, 320 + i, 'metal'), 3], impGlass: [(sr, i) => impact(sr, 330 + i, 'glass'), 2], impSoft: [(sr, i) => impact(sr, 340 + i, 'soft'), 2],
@@ -9916,7 +10037,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 208
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.103';
+export const VERSION = '0.1.104';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -15506,7 +15627,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 45516
+@@@@ FILE src/engine/modes/war.js text 45631
 // 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -16000,7 +16121,7 @@ export default {
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
     // 分隊長の要請（war/callin.js）: 照準の先はホストが目から決める
-    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; callIn(S, w, a, ac.k, T, ev); return true; }
+    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; const pl = ac.pl && typeof ac.pl === 'object' ? { x: +ac.pl.x, z: +ac.pl.z, o: ac.pl.o === 1 ? 1 : 0 } : null; callIn(S, w, a, ac.k, T, ev, pl); return true; }
     // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }
@@ -18343,7 +18464,7 @@ export function tkPlan(tk, s, state, D) {
   return P;
 }
 
-@@@@ FILE src/engine/weapon.js text 34927
+@@@@ FILE src/engine/weapon.js text 34974
 // 銃の動き: 撃つ・弾倉（1本ずつ残弾）・通常/速いリロード・1発ずつ込める・ポンプ・持ち替え・反動（BattleBit式）・散らばり
 import { WEAPONS, AMMO, ATTACH, zoomsOf, zoomOf, swayOf, isSupp } from './data/weapons.js';
 import { LONG, HAND_LONG, GEAR } from './data/equipment.js';
@@ -18598,7 +18719,7 @@ function finishState(S, a, ev) {
     if (wi.res > 0 && wi.mag < magCap(wi)) { wi.mag++; wi.res--; if (infAmmo(S, a)) wi.res = Math.max(wi.res, wi.spare0 || W.spare || 0); if (ev) ev.push({ e: 'shell', id: a.id }); }
     if (!wi.ch && wi.mag > 0 && W.chamber) { wi.mag--; wi.ch = 1; ws.st = 'pump'; ws.t = (W.pump || 0.35); return; }
     if (wi.mag < magCap(wi) && wi.res > 0 && !ws.stopShell) { ws.t = W.rl.shell; }
-    else { ws.st = 'ready'; ws.t = 0; ws.stopShell = false; }
+    else { ws.st = 'ready'; ws.t = 0; ws.stopShell = false; if (ev) ev.push({ e: 'shellDone', id: a.id }); }
   } else if (st === 'pump' && wi && W) {
     if (!wi.ch && wi.mag > 0) { wi.mag--; wi.ch = 1; }
     ws.st = 'ready'; ws.t = 0;
@@ -20697,7 +20818,7 @@ export class GuestSession {
   }
 }
 
-@@@@ FILE src/net/snap.js text 24640
+@@@@ FILE src/net/snap.js text 24653
 // 通信の中身: ホストのエンジンの状態 → 小さな写し（数を丸めた配列）。ゲストは写しから「見せるための状態」を作る。
 // 静かな情報（名前・見た目・装備の種類・目的の一覧）は st、動く情報（位置・姿勢・扉・物・出来事）は g。
 import { createActor, makeWeapon } from '../engine/actor.js';
@@ -20716,7 +20837,7 @@ const r2 = (v) => Math.round(v * 100);
 const r3 = (v) => Math.round(v * 1000);
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 // 送る出来事（見た目・音・HUDに要るもの）
-export const NET_EV = new Set(['shot', 'imp', 'blood', 'hit', 'whiz', 'kill', 'down', 'cuffed', 'report', 'evidence', 'bombdone', 'soft', 'glass', 'block', 'reinf', 'door', 'deny', 'nade', 'boom', 'c2', 'flashed', 'stung', 'tase', 'spray', 'reload', 'reloaded', 'shell', 'pumped', 'bolt', 'dry', 'draw', 'fmode', 'lightsw', 'step', 'shout', 'cmd', 'mirror', 'act', 'trap', 'trapset', 'barset', 'c2set', 'barhit', 'barbreak', 'plant', 'disable', 'defpick', 'defdrop', 'spotted', 'drone', 'dronedead', 'phase', 'round', 'roundstart', 'swap', 'respawn', 'deployCancel', 'req', 'reqDone', 'jump', 'stance', 'vault', 'bipod', 'matchend', 'end', 'revive', 'bandaged', 'fall', 'throw', 'bounce', 'allbombs', 'trapoff', 'peek', 'peekend', 'launch', 'shieldhit', 'longsel', 'm320sel', 'gearhint', 'gearsel', 'melee', 'meleehit', 'outside', 'zone', 'camdead', 'depset', 'depbreak', 'dephit', 'wire']);
+export const NET_EV = new Set(['shot', 'imp', 'blood', 'hit', 'whiz', 'kill', 'down', 'cuffed', 'report', 'evidence', 'bombdone', 'soft', 'glass', 'block', 'reinf', 'door', 'deny', 'nade', 'boom', 'c2', 'flashed', 'stung', 'tase', 'spray', 'reload', 'reloaded', 'shell', 'shellDone', 'pumped', 'bolt', 'dry', 'draw', 'fmode', 'lightsw', 'step', 'shout', 'cmd', 'mirror', 'act', 'trap', 'trapset', 'barset', 'c2set', 'barhit', 'barbreak', 'plant', 'disable', 'defpick', 'defdrop', 'spotted', 'drone', 'dronedead', 'phase', 'round', 'roundstart', 'swap', 'respawn', 'deployCancel', 'req', 'reqDone', 'jump', 'stance', 'vault', 'bipod', 'matchend', 'end', 'revive', 'bandaged', 'fall', 'throw', 'bounce', 'allbombs', 'trapoff', 'peek', 'peekend', 'launch', 'shieldhit', 'longsel', 'm320sel', 'gearhint', 'gearsel', 'melee', 'meleehit', 'outside', 'zone', 'camdead', 'depset', 'depbreak', 'dephit', 'wire']);
 // 出来事の数を丸める（小数2けた）
 export function packEvent(e) {
   const o = {};
@@ -22273,7 +22394,7 @@ export class WarFallen {
   }
 }
 
-@@@@ FILE src/render/fx.js text 29040
+@@@@ FILE src/render/fx.js text 29890
 // 効果: 着弾の粉じん・火花・木くず・ガラス・血、曳光弾、銃口の炎、薬莢、煙とガス、爆発、弾痕と血の跡
 import { groundAt } from '../engine/world.js';
 import { M } from '../engine/data/materials.js';
@@ -22391,7 +22512,13 @@ export class FX {
     this.add({ x: x + this.rs(0.08), y: y + 0.15, z: z + this.rs(0.08), vx: 0.35 + this.rs(0.15), vy: 1.1 + this.rnd() * 0.7, vz: 0.15 + this.rs(0.15), life: 6 + this.rnd() * 3, s0: 0.25, s1: 2.8 + this.rnd(), c: [col[0], col[1], col[2], 0.55], sh: SH.soft, g: -0.05, lit: true, drag: 0.35 });
   }
   // 燃える火（壊れた車など）: 上へ昇る明るい粒
-  flame(x, y, z, r) { this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
+  // 燃えている火（残骸・燃える車など。毎こま呼ばれる）は、まわりを照らす揺らぐ光にもなる（12-10 22:14「その他光源と光の発光と仕方」）。
+  //  近い火（3m 以内）はひとつの光にまとめる（動く光の数を食わない）。橙の色・強さは 0.06 秒ごとにちらつく
+  flame(x, y, z, r) {
+    let lit = null; for (const f of this.flashes) if (f.fire && Math.abs(f.x - x) < 3 && Math.abs(f.z - z) < 3 && Math.abs(f.y - y) < 3) { lit = f; break; }
+    if (!lit) { const k = 0.75 + 0.5 * this.rnd(); this.flashes.push({ x, y: y + 0.8, z, r: 7 + r * 5, col: [3.4 * k, 1.55 * k, 0.45 * k], t: 0.06, fire: true }); }
+    else { lit.t = Math.max(lit.t, 0.04); if (this.rnd() < 0.2) { const k = 0.75 + 0.5 * this.rnd(); lit.col[0] = 3.4 * k; lit.col[1] = 1.55 * k; lit.col[2] = 0.45 * k; } }
+    this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
   explosion(x, y, z, r, kind) {
     const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash';
     this.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: r * 0.35, s1: r * 0.6, c: [20, 14, 8, 1], add: true, sh: SH.soft });
@@ -22595,6 +22722,66 @@ export class FX {
     }
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
+}
+
+@@@@ FILE src/render/ghost.js text 3675
+// 建てる物を置く前の半透明の形（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く仕様がいい」）
+//  ガラスの描き方の中で描く（shaders.js の vEmit 4.5〜: 5 土のうの面・6 HESCO の面・7 縁）。色は uTint（置ける＝緑・置けない＝赤）。
+//  形は長い辺を x に向けた決まった大きさで作り、置く所・向き（90° 回す）・高さ（地面の段で少し変わる）は行列で合わせる
+import { MeshBuilder } from './build.js';
+import { LAYER } from './textures.js';
+import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
+import { buildDim } from '../war/callin.js';
+
+// 面（uv は m。段・升目の線を面の上の長さで引く）と縁（太さ 2.5cm の角材）
+function ghostMesh(B, L, T, H) {
+  const x0 = -L / 2, x1 = L / 2, z0 = -T / 2, z1 = T / 2, y0 = 0, y1 = H, ly = LAYER.plain ?? 0, c = [1, 1, 1];
+  const q = (p0, p1, p2, p3, n, w, h) => B.quad(p0, p1, p2, p3, n, [0, 0, w, 0, w, h, 0, h], ly, c);
+  q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], L, H);
+  q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], L, H);
+  q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], T, H);
+  q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], T, H);
+  q([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], L, T);
+  const e = 0.0125, sv = B.emit; B.emit = 7;
+  for (const x of [x0, x1]) for (const z of [z0, z1]) B.box(x - e, y0, z - e, x + e, y1 + e, z + e, ly, c);
+  for (const y of [y1]) { for (const z of [z0, z1]) B.box(x0 - e, y - e, z - e, x1 + e, y + e, z + e, ly, c); for (const x of [x0, x1]) B.box(x - e, y - e, z0 - e, x + e, y + e, z1 + e, ly, c); }
+  // 足もとの線（地面に埋まる所の目安）
+  for (const z of [z0, z1]) B.box(x0 - e, 0.13, z - e, x1 + e, 0.17, z + e, ly, c);
+  B.emit = sv;
+}
+
+export class GhostRender {
+  constructor(r) {
+    this.r = r; this.gl = r.gl; this.mesh = {}; this.cur = null; this.M = new Float32Array(16);
+    this._off = [r.hook('transparent', (rr, f) => this.draw(f))];
+  }
+  _mesh(k) {
+    if (this.mesh[k]) return this.mesh[k];
+    const { L, T, H } = buildDim(k), B = new MeshBuilder(); B.room = 1; B.emit = k === 'hesco' ? 6 : 5;
+    ghostMesh(B, L, T, H + 0.15);
+    return (this.mesh[k] = makeWorldMesh(this.gl, B));
+  }
+  // o: { k, box: {x0..z1, y0, y1}, alongZ, ok } か null
+  set(o) { this.cur = o; }
+  draw(f) {
+    const o = this.cur; if (!o || !o.box) return;
+    const r = this.r, gl = this.gl, P = r.P.glass, b = o.box, { H } = buildDim(o.k);
+    r._bindLight(P, f);
+    gl.uniformMatrix4fv(P.u.uVP, false, r.vp);
+    if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, sy = (b.y1 - b.y0) / (H + 0.15), M = this.M;
+    M.fill(0); M[15] = 1;
+    // 長い辺を z へ: y 軸まわりに 90° 回す（x → -z, z → x）
+    if (o.alongZ) { M[2] = -1; M[8] = 1; } else { M[0] = 1; M[10] = 1; }
+    M[5] = sy; M[12] = cx; M[13] = b.y0; M[14] = cz;
+    gl.uniformMatrix4fv(P.u.uModel, false, M);
+    const t = o.ok ? [0.55, 1.0, 0.62] : [1.0, 0.38, 0.3];
+    if (P.u.uTint) gl.uniform3f(P.u.uTint, t[0], t[1], t[2]);
+    drawMesh(gl, this._mesh(o.k));
+    if (P.u.uTint) gl.uniform3f(P.u.uTint, 1, 1, 1);
+    M.fill(0); M[0] = M[5] = M[10] = M[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, M);
+  }
+  dispose() { for (const f of this._off) f(); this._off = []; for (const k in this.mesh) delMesh(this.gl, this.mesh[k]); this.mesh = {}; }
 }
 
 @@@@ FILE src/render/gl.js text 6918
@@ -26650,7 +26837,7 @@ function car(B, G, col, van) {
   }
 }
 
-@@@@ FILE src/render/renderer.js text 61719
+@@@@ FILE src/render/renderer.js text 63104
 // 描画の司令塔: 太陽の影 → 本描画(HDR: 空・世界・扉・人・銃・粒子・ガラス) → 一人称 → 光のにじみ → 仕上げ（トーンマップ・暗視・閃光） → FXAA
 import { createGL, tex2D, fbo, depthTex } from './gl.js';
 import { m4, m4mul, m4persp, m4lookAt, m4invert, frustumPlanes, aabbVisible } from './math.js';
@@ -26669,8 +26856,10 @@ export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun
 // 大規模戦の色の調整（11-19。BattleBit の落ち着いた色。research/WARBIT.md の 17）: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
 //  白っぽく持ち上げるのはやめ（12:28: フェード感と白っぽさで見えにくい）、コントラストは少し締めて見やすく
 // 大規模戦の下地の色の幅（シェーダーの uAlb。1 で元のまま）
-export const WAR_ALB = 1.45;
-export const WAR_GRADE = { contrast: 1.05, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.2, gain: [1.0, 1.0, 0.98], sat: 0.88 };
+//  12-10 18:55「やや高コントラスト、高彩度に寄りすぎて黒つぶれ気味」: 1.45 → 1.35（明るさだけに掛ける。shaders.js）
+export const WAR_ALB = 1.35;
+//  12-10 18:55: コントラスト 1.05 → 1.0・彩度 0.88 → 0.9（色ごとの累乗をやめた分、全体の彩度は下がる）・明るい所の色抜き 0.2 → 0.24。toe: 暗い所の黒つぶれ（ACES のつま先）を 7 割ゆるめる
+export const WAR_GRADE = { contrast: 1.0, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.24, gain: [1.0, 1.0, 0.98], sat: 0.9, toe: 0.7 };
 
 // 画質: まとめて選ぶ（低・中・高）か、細かく選ぶ（カスタム）
 export const QUALITY = { low: { name: '低' }, medium: { name: '中' }, high: { name: '高' }, custom: { name: 'カスタム' } };
@@ -27609,11 +27798,21 @@ export class Renderer {
     gl.uniform1f(C.u.uGas, p.gas || 0);
     gl.uniform1f(C.u.uTime2, this.time);
     gl.uniform1f(C.u.uSat, p.sat ?? 1.08);
-    { const g = p.grade; if (C.u.uGrade) { gl.uniform4f(C.u.uGrade, g ? g.contrast : 0, g ? g.lift : 0, g ? g.hiDesat : 0, 0); gl.uniform3fv(C.u.uLift, g ? g.liftCol : [0, 0, 0]); gl.uniform3fv(C.u.uGain, g ? g.gain : [1, 1, 1]); } }
+    { const g = p.grade; if (C.u.uGrade) { gl.uniform4f(C.u.uGrade, g ? g.contrast : 0, g ? g.lift : 0, g ? g.hiDesat : 0, g ? g.toe || 0 : 0); gl.uniform3fv(C.u.uLift, g ? g.liftCol : [0, 0, 0]); gl.uniform3fv(C.u.uGain, g ? g.gain : [1, 1, 1]); } }
     if (C.u.uPeek) gl.uniform1f(C.u.uPeek, p.peek || 0);
     if (C.u.uSmoke) gl.uniform1f(C.u.uSmoke, p.smoke || 0);
     gl.uniform1f(C.u.uBlur, p.blur || 0);
     gl.uniform2f(C.u.uTexel2, 1 / W, 1 / H);
+    // 太陽のまぶしさ（12-10 22:14。p.glare = { k: 視野の中の太陽の見え方 0..1, veil: 太陽の方を向いている度合い 0..1 }）: 太陽の画面の位置
+    if (C.u.uSunG) {
+      const g = p.glare, sd = this.sky && this.sky.sunDir;
+      let sx = -9, sy = -9;
+      if (g && sd && g.k > 0.001) { const V = this.vp, X = sd[0] * 1e3, Y = sd[1] * 1e3, Z = sd[2] * 1e3, cp = this.camPos || [0, 0, 0];
+        const px = cp[0] + X, py = cp[1] + Y, pz = cp[2] + Z, cw = V[3] * px + V[7] * py + V[11] * pz + V[15];
+        if (cw > 0) { sx = ((V[0] * px + V[4] * py + V[8] * pz + V[12]) / cw) * 0.5 + 0.5; sy = ((V[1] * px + V[5] * py + V[9] * pz + V[13]) / cw) * 0.5 + 0.5; } }
+      gl.uniform4f(C.u.uSunG, sx, sy, g ? g.k : 0, g ? g.veil : 0);
+      if (C.u.uSunGC) { const c = this.sky && this.sky.sun || [1, 1, 1], m = Math.max(c[0], c[1], c[2], 1e-3); gl.uniform3f(C.u.uSunGC, c[0] / m, c[1] / m, c[2] / m); }
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (toLdr) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -27669,7 +27868,7 @@ function wireMesh() {
   return B;
 }
 
-@@@@ FILE src/render/shaders.js text 39515
+@@@@ FILE src/render/shaders.js text 42674
 // シェーダー。照らし方は全部同じ関数（光の格子＋太陽の影＋動く光＋もや）で、壁・人・銃・扉が同じ明るさになる。
 export const MAX_DL = 8;
 
@@ -27891,7 +28090,8 @@ void main(){
   // 下地の色の幅（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 色は画面の色（sRGB）で決めてあり、そのまま光をかけると
   //  暗い物と明るい物の差が実物より小さく、全体が淡いおもちゃのような色になる。大規模戦では色を uAlb.x 乗して実物の反射率の幅へ広げ、
   //  中くらいの明るさ（0.55）はそのままになるよう uAlb.y 倍する（明るさの平均は変えずに、黒っぽい物は黒く・白っぽい物は白く）
-  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  //  12-10 18:55「高彩度に寄りすぎ」: 前は色ごとに累乗していたので、色の濃さまで強まった。明るさだけに掛け、色の比（彩度）は元のまま
+  vec3 vc = vCol; if (uAlb.x != 1.0) { float aL = max(dot(vCol, vec3(0.2126, 0.7152, 0.0722)), 1e-4); vc = vCol * (pow(aL, uAlb.x) * uAlb.y / aL); }
   vec3 alb = tx.rgb * vc * uTint;
   // 大規模戦の地面: 大きな模様を重ねて、くり返しを目立たせない
   if (uWar > 0.5 && abs(vLayer - 8.0) < 0.5) alb *= 0.72 + 0.4 * texture(uTex, vec3(vUV * 0.11 + 0.37, 9.0)).r;
@@ -27929,6 +28129,21 @@ void main(){
   float outdoor;
   vec3 col = shade(vPos, n, alb, vRoom, vAO, outdoor);
 #ifdef GLASS
+  if (vEmit > 4.5) {
+    // 建てる物を置く前の半透明の形（12-10 19:02。render/ghost.js）: 色は uTint（置ける＝緑・置けない＝赤）。縁（7）は濃く、
+    //  面は薄く、土のう（5）は袋の段と継ぎ目・HESCO（6）は金網の升目をうっすら。ゆっくり明るさが脈打つ（置く前の物と分かる）
+    float lit = 0.62 + 0.38 * max(dot(n, uSunDir), 0.0), pul = 0.88 + 0.12 * sin(uTime * 4.2);
+    if (vEmit > 6.5) { oCol = vec4(uTint * lit * 1.05, 0.82 * pul); return; }
+    float ln = 0.0;
+    if (vEmit > 5.5) { vec2 g = vUV / 0.27, f = 0.5 - abs(fract(g) - 0.5), w = max(fwidth(g), vec2(1e-4)); ln = 1.0 - smoothstep(0.6, 1.6, min(f.x / w.x, f.y / w.y)); }
+    else {
+      float row = floor(vUV.y / 0.19), gy = vUV.y / 0.19, fy = 0.5 - abs(fract(gy) - 0.5), wy = max(fwidth(gy), 1e-4);
+      float gx = vUV.x / 0.46 + 0.5 * mod(row, 2.0), fx = 0.5 - abs(fract(gx) - 0.5), wx = max(fwidth(gx), 1e-4);
+      ln = max(1.0 - smoothstep(0.6, 1.6, fy / wy), (1.0 - smoothstep(0.6, 1.6, fx / wx)) * 0.7);
+    }
+    oCol = vec4(uTint * lit * (0.85 + 0.25 * ln), (0.2 + 0.32 * ln) * pul);
+    return;
+  }
   if (vEmit > 2.5) {
     // 川の水面（12-10 12:10「リバーサイドなのに水がない」）: 下流（南 +z）へ流れる細かい波（向き・長さの違う 5 つを重ね、
     //  遠いほど弱く＝ちらつかない）で面の向きを揺らし、空と向こう岸の映り込み（フレネル: 真上から見ると 2%、低い角度ほど鏡）・
@@ -28085,7 +28300,7 @@ in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in 
 layout(location=0) out vec4 oCol;
 void main(){
   vec3 n = normalize(vNrm);
-  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 vc = vCol; if (uAlb.x != 1.0) { float aL = max(dot(vCol, vec3(0.2126, 0.7152, 0.0722)), 1e-4); vc = vCol * (pow(aL, uAlb.x) * uAlb.y / aL); }
   vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vc;
   float outdoor;
   vec3 col = shade(vPos, n, alb, uRoom, vAO, outdoor);
@@ -28194,7 +28409,7 @@ void main(){
 export const COMP_FS = `
 uniform sampler2D uSrc; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExposure; uniform float uVig;
 uniform float uNVG; uniform float uFlashW; uniform float uDamage; uniform float uSupp; uniform float uGas; uniform float uTime2; uniform float uSat; uniform vec4 uGrade; uniform vec3 uLift; uniform vec3 uGain; uniform float uBlur; uniform vec2 uTexel2; uniform float uPeek; uniform float uSmoke;
-uniform sampler2D uPip; uniform vec4 uPipC; uniform float uThermal;
+uniform sampler2D uPip; uniform vec4 uPipC; uniform float uThermal; uniform vec4 uSunG; uniform vec3 uSunGC;
 in vec2 vUV; layout(location=0) out vec4 oCol;
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
@@ -28229,6 +28444,16 @@ void main(){
     c = vec3(mix(env, 0.98, hot) + n * 0.035) / max(uExposure, 0.01);
   }
   c *= uExposure;
+  // 太陽のまぶしさ（12-10 22:14「太陽、日光…視界の移り方、視界への影響もリアルに」）: 目の中で散る光（ベーリンググレア）。
+  //  太陽のまわりの明るいにじみ（角度の 2 乗に反比例に近い）・まつ毛と瞳のふちの細い光の筋（毛様体コロナ。弱く）・
+  //  太陽の方を向いているほど画面全体に白っぽいもや（暗い所が持ち上がり、逆光の人影の見分けがつきにくくなる）。uSunG = (画面の x, y, 見え方, 向き)
+  if (uSunG.z > 0.0 || uSunG.w > 0.0) {
+    vec2 sdv = (vUV - uSunG.xy) * vec2(uTexel2.y / uTexel2.x, 1.0);
+    float sr = length(sdv), sa = atan(sdv.y, sdv.x);
+    float halo = uSunG.z * (0.6 / (1.0 + sr * sr * 300.0) + 0.1 * exp(-sr * 4.0));
+    float rays = uSunG.z * pow(abs(sin(sa * 9.0 + 0.6) * sin(sa * 5.0 + 1.7)), 8.0) * exp(-sr * 6.0) * 0.3;
+    c += uSunGC * (halo + rays + uSunG.w * 0.055);
+  }
   vec2 q = vUV - 0.5;
   float r2 = dot(q * vec2(1.6, 1.0), q * vec2(1.6, 1.0));
   if (uNVG > 0.5) {
@@ -28240,12 +28465,16 @@ void main(){
     c *= smoothstep(0.62, 0.42, r2);
   }
   vec3 m = aces(c);
+  // 暗い所のつま先（12-10 18:55「全体的にやや高コントラスト、高彩度に寄りすぎて黒つぶれ気味…程よく暗所での視認性低下は設けたい」）:
+  //  ACES は 0.1 より暗い所を急に黒へ落とし（0.02 → 0.01）、色の比も広げる（影ほど濃い色）。uGrade.w の分だけ、暗い所を直線（×1.15）に戻す。
+  //  0.12 より明るい所は ACES のまま。真っ暗は真っ暗のまま（持ち上げない）で、暗い部屋は暗いが、影の中の物の形は見える
+  if (uGrade.w > 0.0) m = mix(m, mix(c * 1.15, m, smoothstep(0.0, 0.12, c)), uGrade.w);
   // 色味: 少し締めて、BattleBit のような澄んだ色
   float lum = dot(m, vec3(0.2126, 0.7152, 0.0722));
   m = mix(vec3(lum), m, uSat);
   m = pow(m, vec3(1.0 / 2.2));
   // 色の調整（大規模戦。BattleBit の落ち着いた色: 彩度を抑え、明るい所の鮮やかさをさらに抜き、コントラストを少しゆるめ、
-  //  暗い所を青灰色に少し持ち上げる（もやのかかった空気）。uGrade = (コントラスト, 持ち上げ, 明るい所の色抜き, -)）
+  //  暗い所を青灰色に少し持ち上げる（もやのかかった空気）。uGrade = (コントラスト, 持ち上げ, 明るい所の色抜き, 暗い所のつま先)）
   if (uGrade.x > 0.0) {
     float l2 = dot(m, vec3(0.2126, 0.7152, 0.0722));
     // 明るい所の色抜きは、日の当たった草や葉（緑・黄み）に効かせる。空の青はそのまま
@@ -29826,7 +30055,7 @@ export class ViewModel {
 function lerpV(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 function norm3(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 
-@@@@ FILE src/render/warflags.js text 12498
+@@@@ FILE src/render/warflags.js text 12350
 // 大規模戦の拠点の旗: 竿と、持ち主の色の布（奪い合いの進み具合で上下する。Battlefield の旗と同じ見せ方）。地面に範囲の輪
 // 色は見る人から見て 味方 青・敵 赤・中立 白（BattleBit の Ally / Enemy / Neutral Objective。research/WARBIT.md の 10）
 import { MeshBuilder, hex } from './build.js';
@@ -29835,14 +30064,10 @@ import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
 import { TC } from '../ui/teamcol.js';
 
 const POLE_H = 9;
-export const FLAG_COL = { [-1]: [0.85, 0.85, 0.82], 0: [0.18, 0.42, 0.95], 1: [0.92, 0.22, 0.16] };
-// 味方・敵の色の設定（teamcol.js）が既定と違えば、旗の布の色もそれに（画面の色 → 布の色: だいたい 2.2 乗）
-const FLAG_DEF = { 0: FLAG_COL[0].slice(), 1: FLAG_COL[1].slice() };
-function syncFlagCols() {
-  const c = (h) => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2) * 0.95);
-  FLAG_COL[0] = TC.ally === '#4aa8ff' ? FLAG_DEF[0] : c(TC.ally);
-  FLAG_COL[1] = TC.enemy === '#ff4b3e' ? FLAG_DEF[1] : c(TC.enemy);
-}
+// 旗の布の色は味方・敵の色の設定（teamcol.js）から（画面の色 → 布の色: だいたい 2.2 乗）。12-10: 既定は水色と橙
+const fcol = (h) => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2) * 0.95);
+export const FLAG_COL = { [-1]: [0.85, 0.85, 0.82], 0: fcol(TC.ally), 1: fcol(TC.enemy) };
+function syncFlagCols() { FLAG_COL[0] = fcol(TC.ally); FLAG_COL[1] = fcol(TC.enemy); }
 const rel = (o, my) => o < 0 ? -1 : o === my ? 0 : 1;
 
 export class WarFlags {
@@ -30133,12 +30358,13 @@ export class Book {
 // 爆弾の制限時間（マップで違う）: 「10〜15分」
 function bombMin(M) { const ts = MAP_LIST.filter(id => MAPS[id].missions && MAPS[id].missions.bomb).map(id => MAPS[id].missions.bomb.time || M.time); if (!ts.length) ts.push(M.time); const a = Math.floor(Math.min(...ts) / 60), b = Math.floor(Math.max(...ts) / 60); return a === b ? `${a}分` : `${a}〜${b}分・マップによる`; }
 
-@@@@ FILE src/ui/deployscreen.js text 24199
+@@@@ FILE src/ui/deployscreen.js text 24234
 // 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
 // ボタンは HUD と同じ data-btn（押した瞬間に game.js へ届く）: dsel（場所）・dcls（兵科）・dlo（装備の板）・dgun・dsec・dgo・pause
 import { drawWarMarks, WAR_PX } from './warplan.js';
+import { TC, tcA } from './teamcol.js';
 import { esc } from './widgets.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -30333,7 +30559,7 @@ export class DeployScreen {
       for (const q of d.dots) {
         const [x, y] = toXY(q.x, q.z);
         if (q.me) { c.strokeStyle = '#ffd34a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke(); continue; }
-        c.fillStyle = q.sq ? '#6ee07a' : 'rgba(74,168,255,0.85)';
+        c.fillStyle = q.sq ? '#6ee07a' : tcA(TC.ally, 0.85);
         c.beginPath(); if (q.sq) c.rect(x - 3.5, y - 3.5, 7, 7); else c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill();
       }
     }
@@ -30372,7 +30598,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 96402
+@@@@ FILE src/ui/hud.js text 97414
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -30387,7 +30613,7 @@ import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
-import { setTeamCols } from './teamcol.js';
+import { setTeamCols, TC, tcA } from './teamcol.js';
 
 // 移動スティックの既定の場所（左下から。左利きは左右が入れ替わる）
 const STICK_DEF = { name: '移動スティック', ax: 'l', ay: 'b', x: 118, y: 96 };
@@ -30661,6 +30887,18 @@ export class Hud {
     e.classList.add('on');
   }
 
+  // 建てる物の置き場所（12-10 19:02）: 画面の下のまん中に名前・置けるか（理由）と「回す・置く・やめる」。o: null で隠す
+  placeUI(o) {
+    if (!this.placeEl) { const d = el('div', 'hud-place', '<div class="pl-h"><b></b><span></span></div><div class="pl-s"></div><div class="pl-b"><i data-btn="plRot">回す<small>R</small></i><i data-btn="plOk" class="ok">置く<small>撃つ</small></i><i data-btn="plNo">やめる</i></div>'); this.root.appendChild(d); this.placeEl = d; this._plK = ''; }
+    const e = this.placeEl;
+    if (!o) { if (this._plK) { e.classList.remove('on'); this._plK = ''; } return; }
+    const key = o.name + '|' + o.ok + '|' + o.why;
+    if (key === this._plK) return;
+    this._plK = key;
+    e.querySelector('.pl-h b').textContent = o.name; e.querySelector('.pl-h span').textContent = o.cost + ' pt';
+    e.querySelector('.pl-s').textContent = o.ok ? '置ける' : o.why;
+    e.classList.add('on'); e.classList.toggle('bad', !o.ok);
+  }
   // ---- 円形メニュー
   // 下投げの境目（11-26 22:29）: 投げ物を持って射撃を押している間、指を置いた所に点線の輪。輪の外へ出すと
   //  輪が橙の線になり「離すと下投げ」。輪の中で離すと上投げ。o: null で隠す
@@ -31165,10 +31403,10 @@ export class Hud {
         if (m.d != null) { c.font = '700 9px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.85)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y - 16); }
       } else if (m.k === 'ping') {
         // 「敵発見」の場所（分隊）: 赤いひし形と距離
-        c.globalAlpha = 0.95; c.strokeStyle = '#ff3b2f'; c.lineWidth = 2;
+        c.globalAlpha = 0.95; c.strokeStyle = TC.enemy; c.lineWidth = 2;
         c.beginPath(); c.moveTo(m.x, m.y - 9); c.lineTo(m.x + 7, m.y); c.lineTo(m.x, m.y + 9); c.lineTo(m.x - 7, m.y); c.closePath();
-        c.fillStyle = 'rgba(255,59,47,0.25)'; c.fill(); c.stroke();
-        c.font = '800 9px "Noto Sans JP", sans-serif'; c.fillStyle = '#ff6a5c'; c.fillText('敵', m.x, m.y + 0.5);
+        c.fillStyle = tcA(TC.enemy, 0.25); c.fill(); c.stroke();
+        c.font = '800 9px "Noto Sans JP", sans-serif'; c.fillStyle = TC.enemy; c.fillText('敵', m.x, m.y + 0.5);
         if (m.d != null) { c.font = '700 10px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.9)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y + 19); }
       } else if (m.k === 'sign') {
         // 射撃場の距離の札
@@ -31742,7 +31980,7 @@ export const ICONS = {
   wpn: '',
 };
 
-@@@@ FILE src/ui/input.js text 37097
+@@@@ FILE src/ui/input.js text 37105
 // 入力: タッチ（スティック・視点・ボタン、2本指以上の同時操作）、長押し、円形メニュー、ジャイロ、キーボードとマウス
 // タップは pointerup で判定し、続く click は捨てる（iPhoneは2本目の指に click が来ない）
 import { sprintZone } from './stick.js';
@@ -31776,7 +32014,7 @@ export function onRepeat(el, fn) {
   el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('pointerleave', stop);
 }
 
-const DRAG_MENU = new Set(['nade', 'gad', 'gear', 'comm']); // ずらすと選ぶ円が出るボタン
+const DRAG_MENU = new Set(['nade', 'gad', 'gear', 'comm', 'call']); // ずらすと選ぶ円が出るボタン
 // 指をボタンの外へずらした時（12-04 15:41「ボタンを押したままボタンの外にスワイプした時にボタンの押してる判定が残り続けるのを修正」）:
 //  外へ出たら押すのをやめる（射撃は指で見回すので除く・ずらすと円が出るボタンも除く）。SLIDE_TO のボタンへ入ったら、指を離さずにそのボタンを押す
 //  （乗り物の矢印: 左から右へずらして切り替え）
@@ -33050,8 +33288,8 @@ export class Screens {
       row('ヒットマーカー', '', 'hitMarker'); ch('hitMarker', [[true, '表示'], [false, '非表示']]);
       const HC = [['#ffffff', '白'], ['#ffe600', '黄'], ['#3d7dff', '青'], ['#ff2a1f', '赤'], ['#7dff7a', '緑'], ['#ff5ad2', '桃'], ['#4ae8ff', '水色']];
       for (const [k, lb] of [['body', '体'], ['head', '頭'], ['armor', '防具'], ['kill', '倒した']]) { row('ヒットマーカーの色（' + lb + '）', '', 'hc_' + k); binds.push(() => chips(body.querySelector(`[data-k="hc_${k}"]`), HC, (S.hitCol || {})[k], (v) => { S.hitCol = { ...(S.hitCol || {}), [k]: v }; save(); })); }
-      row('味方の色', '地図・印・拠点', 'allyCol'); ch('allyCol', [['#4aa8ff', '青'], ['#4ae8ff', '水色'], ['#6ee07a', '緑'], ['#ffffff', '白']]);
-      row('敵の色', '地図・印・拠点', 'enemyCol'); ch('enemyCol', [['#ff4b3e', '赤'], ['#ff8a1e', '橙'], ['#ff5ad2', '桃'], ['#ffe14a', '黄']]);
+      row('味方の色', '地図・印・拠点', 'allyCol'); ch('allyCol', [['#5ec8ff', '水色'], ['#4aa8ff', '青'], ['#6ee07a', '緑'], ['#ffffff', '白']]);
+      row('敵の色', '地図・印・拠点', 'enemyCol'); ch('enemyCol', [['#ff8a24', '橙'], ['#ff4b3e', '赤'], ['#ff5ad2', '桃'], ['#ffe14a', '黄']]);
       row('分隊の欄', '分隊の仲間の兵科・名前・体力・状態（位置は「配置を編集」で動かす）', 'squadList'); ch('squadList', [[false, '非表示'], [true, '表示']]);
       row('拠点の印の大きさ', '画面の上の A・B・C などの丸', 'flagMarkSize'); sl('flagMarkSize', 0.7, 1.6, 0.05, pct);
       row('印の大きさ', '仲間・分隊・敵の印・ビーコン・距離の札', 'markSize'); sl('markSize', 0.7, 1.6, 0.05, pct);
@@ -33224,12 +33462,12 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 96266
+@@@@ FILE src/ui/style.css text 97761
 /* HARD ENTRY — 見た目の決まり（色・枠・書体）。雰囲気より読みやすさを優先。自分の側はいつも青、相手は赤 */
 :root {
   --bg: #07090c; --panel: rgba(12, 16, 22, 0.9); --panel2: rgba(22, 28, 36, 0.92); --line: rgba(255, 255, 255, 0.13); --line2: rgba(255, 255, 255, 0.28);
   --text: #eef2f5; --sub: #9ba8b5; --dim: #6b7682; --accent: #f2b33d; --accent2: #ffcf6a;
-  --ally: #4aa8ff; --enemy: #ff4b3e; --ok: #5fd38a; --warn: #ffb347; --bad: #ff5a4a; --gold: #e8b830; --red: #e5483f; --blue: #3d8cf0;
+  --ally: #5ec8ff; --enemy: #ff8a24; --ok: #5fd38a; --warn: #ffb347; --bad: #ff5a4a; --gold: #e8b830; --red: #e5483f; --blue: #3d8cf0;
   --f-head: 'Inter', 'Noto Sans JP', system-ui, -apple-system, 'Hiragino Sans', sans-serif;
   --f-body: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', system-ui, -apple-system, sans-serif;
   color-scheme: dark;
@@ -33418,7 +33656,7 @@ ul, ol { margin: 4px 0; padding-left: 1.3em; line-height: 1.55; }
 .pl { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 3px 0; border-radius: 6px; background: rgba(255,255,255,.05); }
 .pl b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pl em { font-style: normal; font-size: .72em; padding: 1px 6px; border-radius: 3px; background: rgba(255,255,255,.12); }
-.pl em.me { background: rgba(74,168,255,.3); } .pl em.bad { background: rgba(255,90,74,.3); }
+.pl em.me { background: color-mix(in srgb, var(--ally) 30%, transparent); } .pl em.bad { background: rgba(255,90,74,.3); }
 .pl.off { opacity: .55; }
 
 /* 一時停止 */
@@ -33446,7 +33684,7 @@ table.board th, table.board td { padding: 5px 8px; text-align: right; font-varia
 table.board thead th { color: var(--sub); font-size: max(11px, .8em); font-weight: 600; }
 table.board tbody th { text-align: left; font-weight: 700; }
 table.board tr.ally th { color: var(--ally); } table.board tr.enemy th { color: var(--enemy); }
-table.board tr.me { background: rgba(74,168,255,.12); }
+table.board tr.me { background: color-mix(in srgb, var(--ally) 12%, transparent); }
 table.board em { font-style: normal; font-size: max(11px, .7em); background: var(--accent); color: #111; padding: 1px 5px; border-radius: 3px; margin-right: 6px; }
 table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left: 6px; font-weight: 400; }
 
@@ -33784,7 +34022,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-board .bt { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .hud-board .tm { min-width: 260px; flex: 1; }
 .hud-board .tn { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
-.hud-board .tm.mine .tn { background: rgba(70,140,255,.28); } .hud-board .tm.foe .tn { background: rgba(255,80,70,.26); }
+.hud-board .tm.mine .tn { background: color-mix(in srgb, var(--ally) 28%, transparent); } .hud-board .tm.foe .tn { background: color-mix(in srgb, var(--enemy) 26%, transparent); }
 .hud-board .tn em { font-style: normal; font-weight: 900; font-size: 16px; font-family: var(--f-head); }
 .hud-board table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .hud-board td.sc { color: #ffd84a; font-weight: 700; }
@@ -33796,6 +34034,19 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-board tr.out td { opacity: .45; }
 /* 長押しの円形メニューは、ほかのボタン・情報より上に出す */
 /* 下投げの境目の輪（投げ物を持って射撃を押している間。指を置いた所が中心） */
+/* 建てる物の置き場所（12-10 19:02） */
+.hud-place { position: absolute; left: 50%; bottom: calc(60px + var(--safe-b, 0px)); transform: translateX(-50%); z-index: 31; display: none; min-width: 236px; padding: 7px 8px 8px; background: rgba(14,17,15,.78); border: 1px solid rgba(190,205,190,.28); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.35); font-family: var(--f-body); color: #e6ebe4; text-align: center; }
+.hud-place.on { display: block; }
+.hud-place .pl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; letter-spacing: .06em; }
+.hud-place .pl-h span { font-size: 11px; opacity: .7; }
+.hud-place .pl-s { font-size: 11px; margin: 3px 0 6px; color: #9fe0a8; }
+.hud-place.bad .pl-s { color: #ff9a86; }
+.hud-place .pl-b { display: flex; gap: 6px; }
+.hud-place .pl-b i { flex: 1; font-style: normal; font-size: 13px; font-weight: 700; padding: 8px 0 6px; border: 1px solid rgba(220,230,220,.3); border-radius: 3px; background: rgba(255,255,255,.06); pointer-events: auto; line-height: 1.1; }
+.hud-place .pl-b i small { display: block; font-size: 9px; font-weight: 500; opacity: .6; margin-top: 2px; }
+.hud-place .pl-b i.ok { background: rgba(120,200,130,.22); border-color: rgba(150,220,160,.55); }
+.hud-place.bad .pl-b i.ok { opacity: .45; }
+.hud-place .pl-b i.down { background: rgba(255,255,255,.22); }
 .hud-under { position: absolute; display: none; pointer-events: none; z-index: 29; transform: translate(-50%, -50%); }
 .hud-under.on { display: block; }
 .hud-under i { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.25); }
@@ -34033,20 +34284,27 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-peri .pv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,8,4,.28) 100%), linear-gradient(rgba(40,70,50,.06), rgba(40,70,50,.06)); }
 .hud-peri.three .p1, .hud-peri.one .p3 { display: none; }
 
-@@@@ FILE src/ui/teamcol.js text 531
+@@@@ FILE src/ui/teamcol.js text 1337
 // 味方と敵の色（設定。BattleBit の Friendly Colour・Enemy Colour に合わせて選べる。11-20）
 // 地図・印・HUD の色はここから取る。CSS は --ally・--enemy
-export const TC = { ally: '#4aa8ff', enemy: '#ff4b3e' };
+// 12-10 20:51「味方、敵の ui は真っ赤と真っ青ではなくオレンジと水色がいい。同一の色が適用されてる ui は全て統一して」:
+//  既定を水色（味方）と橙（敵）に。前の既定（青・赤）のままの人も新しい既定に移す（自分で選び直せば戻せる）
+export const ALLY_DEF = '#5ec8ff', ENEMY_DEF = '#ff8a24';
+const OLD = { ally: ['#4aa8ff', '#4ae8ff'], enemy: ['#ff4b3e'] };
+export const TC = { ally: ALLY_DEF, enemy: ENEMY_DEF };
 export function setTeamCols(st) {
-  TC.ally = (st && st.allyCol) || '#4aa8ff';
-  TC.enemy = (st && st.enemyCol) || '#ff4b3e';
+  let a = (st && st.allyCol) || ALLY_DEF, e = (st && st.enemyCol) || ENEMY_DEF;
+  if (st && !st.teamColV2) { if (OLD.ally.includes(a)) a = ALLY_DEF; if (OLD.enemy.includes(e)) e = ENEMY_DEF; st.allyCol = a; st.enemyCol = e; st.teamColV2 = true; }
+  TC.ally = a; TC.enemy = e;
   if (typeof document !== 'undefined') { const R = document.documentElement.style; R.setProperty('--ally', TC.ally); R.setProperty('--enemy', TC.enemy); }
 }
+// 半透明で使う時（rgba）
+export function tcA(c, a) { const n = parseInt(c.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
-@@@@ FILE src/ui/warplan.js text 3498
+@@@@ FILE src/ui/warplan.js text 3485
 // 大規模戦の地図（ミニマップと地図の画面）: 地面の色＋起伏の陰・道・建物・範囲の外（暗く）・拠点・本陣
 import { prepGround } from '../war/render.js';
-import { TC } from './teamcol.js';
+import { TC, tcA } from './teamcol.js';
 
 const toS = (v) => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2));
 const PX = 2; // 1画素 = 2m
@@ -34086,7 +34344,7 @@ export function drawWarMarks(ctx, m, myTeam, toXY, scale = 1) {
   for (let t = 0; t < (m.hq || []).length; t++) {
     if (m.mode === 'range' && t !== myTeam) continue; // 射撃場の奥の本陣（人形の向きにだけ使う）は描かない
     const [x, y] = toXY(m.hq[t][0], m.hq[t][1]);
-    ctx.fillStyle = t === myTeam ? 'rgba(74,168,255,0.9)' : 'rgba(255,74,58,0.9)';
+    ctx.fillStyle = tcA(t === myTeam ? TC.ally : TC.enemy, 0.9);
     ctx.fillRect(x - 5 * scale, y - 5 * scale, 10 * scale, 10 * scale);
     ctx.fillStyle = '#fff'; ctx.font = `bold ${7 * scale}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('HQ', x, y + 0.5);
   }
@@ -36557,7 +36815,7 @@ export function container(ww, x, z, rot = 0, y = 0, col = '#3f6f8f') {
   return addBox(ww, { x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y0: y, y1: y + 2.6, mat: M.METAL, kind: 'container', col });
 }
 
-@@@@ FILE src/war/callin.js text 8991
+@@@@ FILE src/war/callin.js text 10009
 // 分隊長の要請（12-04 16:16「支援物資とか爆撃要請とかって本家ある？…建築（土嚢みたいなのとか）…取り入れたい」・16:22「大規模モードに実装しよう。
 //  チームデスマッチには確実にいらない。ドミネーションは乗り物ないから爆撃はいらないが他はゲームバランスみて任せる」。research/WARBIT.md の 99）
 //  本家: 分隊ポイントで、分隊長が防御物（壁・土のう）を建て、補給の箱を落とす。爆撃・砲撃の要請は本家にない（BF V の増援を参考にした）。
@@ -36598,8 +36856,8 @@ export function aimPoint(S, w, a, eye, max = 250) {
   return [x, heightAt(w, x, z), z];
 }
 
-// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。戻り値: 理由（できなかった時）か null
-export function callIn(S, w, a, k, tgt, ev) {
+// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。pl: 建てる物の置き場所と向き（下の buildSpec）。戻り値: 理由（できなかった時）か null
+export function callIn(S, w, a, k, tgt, ev, pl) {
   const m = S.m, C = CALLIN[k], key = a.team + ':' + a.squad, P = m.sqp || (m.sqp = {});
   const no = (why) => { ev.push({ e: 'callin', k: 'no', what: k, why, by: a.id, team: a.team }); return why; };
   if (!C || !callinOK(S, k)) return no('mode');
@@ -36608,7 +36866,7 @@ export function callIn(S, w, a, k, tgt, ev) {
   if (k === 'bomb') { const cd = m.bombCd || (m.bombCd = [0, 0]); if (cd[a.team] > S.t) return no('cool'); }
   if (C.sqCool) { const sc = m.sqCd || (m.sqCd = {}); if ((sc[key + k] || 0) > S.t) return no('cool'); }
   if (C.build) {
-    const spec = buildSpec(S, w, a, k);
+    const spec = buildSpec(S, w, a, k, pl);
     if (!spec) return no('place');
     const ks = addBuilt(w, spec);
     (S.built || (S.built = [])).push({ id: spec.id, team: a.team, k, hp: k === 'hesco' ? 3 : 1 });
@@ -36632,20 +36890,31 @@ export function callIn(S, w, a, k, tgt, ev) {
   return null;
 }
 
-// 建てる物の形（目の前。向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）
-export function buildSpec(S, w, a, k) {
-  const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
-  const cx = a.x + fx * 1.6, cz = a.z + fz * 1.6;
-  const L = k === 'hesco' ? 1.1 : 2.4, T = k === 'hesco' ? 1.1 : 0.6, H = k === 'hesco' ? 1.35 : 1.0;
-  const hx = fx ? T / 2 : L / 2, hz = fx ? L / 2 : T / 2;
+// 建てる物の形（向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）。
+//  pl なし（ボット）: 目の前 1.6m に、見ている向きと直角に。pl = { x, z, o }（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）
+//  置き場所を確認して調整してから決定したら置く」）: 置く人が半透明の形で確かめて決めた所。足もとから 0.9〜5m・o は長い辺の向き（0: 東西・1: 南北）。
+//  out: 置けない理由（'far' 遠い・近い / 'slope' 傾き・段 / 'block' 物・人・車と重なる）
+export const BUILD_R = [0.9, 5];
+export const buildDim = (k) => k === 'hesco' ? { L: 1.1, T: 1.1, H: 1.35 } : { L: 2.4, T: 0.6, H: 1.0 };
+export function buildSpec(S, w, a, k, pl, out) {
+  const { L, T, H } = buildDim(k), why = (r) => { if (out) out.why = r; return null; };
+  let cx, cz, alongZ;
+  if (pl && Number.isFinite(pl.x) && Number.isFinite(pl.z)) {
+    cx = pl.x; cz = pl.z; alongZ = pl.o === 1;
+    const d = Math.hypot(cx - a.x, cz - a.z); if (d < BUILD_R[0] || d > BUILD_R[1]) return why('far');
+  } else {
+    const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
+    cx = a.x + fx * 1.6; cz = a.z + fz * 1.6; alongZ = !!fx;
+  }
+  const hx = alongZ ? T / 2 : L / 2, hz = alongZ ? L / 2 : T / 2;
   let lo = 1e9, hi = -1e9;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const g = heightAt(w, cx + sx * hx, cz + sz * hz); lo = Math.min(lo, g); hi = Math.max(hi, g); }
-  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return null;
+  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return why('slope');
   const box = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0: lo - 0.15, y1: hi + H };
   // 物・人・車と重ならない
-  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return null;
-  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return null;
-  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return null;
+  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return why('block');
+  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return why('block');
+  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return why('block');
   return { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true };
 }
 
@@ -40352,7 +40621,7 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 88808
+@@@@ FILE src/war/vehicles.js text 89464
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。BattleBit の地上の乗り物（research/WARBIT.md の 89）
 //  第 1 段: 武器のない四輪の車。US は HUMVEE・RU はガスタイガー（本家の wiki: どちらも 6 席・後ろの 2 席は荷台で後ろ向き）
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
@@ -41060,7 +41329,7 @@ function stepOne(S, w, v, dt, ev) {
   if (v.y > ty + 0.12 || v.vy > 0) {
     // 宙に浮いた（段差・丘の頂）: 落ちる
     v.vy -= G * dt; v.y += v.vy * dt;
-    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'land'); if (imp > 8) riderHit(S, v, (imp - 8) * (imp - 8) * 2, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
+    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'land'); if (imp > RIDER.land) riderHit(S, v, (imp - RIDER.land) * (imp - RIDER.land) * RIDER.landK, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
   } else {
     // 坂を登る: 0.5m までの段差は 0.1 秒ほどで（一気に上がって見えないように）。下りは地面に沿う
     v.y = ty > v.y ? v.y + (ty - v.y) * Math.min(1, dt * 16) : ty;
@@ -41081,14 +41350,18 @@ function hitWall(S, v, imp, ev) {
 }
 // ぶつかった時の傷み（壁・車どうし）: 6m/s（22km/h）より速く速さが変わると傷む。どの車も 22m/s の正面衝突で体力の 4 割ほど
 //  （12-04 12:10「バギーとか…結構ダメージありすぎる」: 前は体力によらず同じ量で、体力 320 のバギーは 19m/s ほどで壊れ、乗っていた人も助からなかった）。
-//  外に出ている席（バギー・荷台・銃座）の人は体も打つ: 9m/s（32km/h）から。22m/s の正面衝突で 85 ほど（推測）
+//  外に出ている席（バギー・荷台・銃座）の人は体も打つ: 11m/s（40km/h）から。60km/h の正面衝突で 15・80km/h で 50・100km/h で死ぬ（推測。
+//  12-10 18:53「露出した乗り物だと衝突のダメージがでかいの理にかなっているがあまり極端にすると快適性が落ちる」: 前は 9m/s から・22m/s で 85）
 //  車体の丈夫さ（12-04 16:00「自損の耐久の減り方は問題ない？」）: 前は体力に比例させていたので、どの車も同じ速さで同じ割合だけ傷んだ。
 //  装甲の厚い車ほど同じ衝撃で傷まない（戦車 0.3・装甲車 0.5・ほかは 1）。60km/h の壁で Humvee・バギー 2 割・装甲車 1 割・戦車 6%
 export const CRASH_K = (D) => D.tank ? 0.3 : D.apc ? 0.5 : 1;
+// 外の席の人が打つ傷（壁・車どうし crash、跳んで着いた時 land）: 速さ（m/s）がこれを越えた分の 2 乗 × K。
+//  着地はサスペンションと座面が受ける: 10m/s（5m の高さから落ちた速さ）から（前は 8m/s・×2）
+export const RIDER = { crash: 11, crashK: 0.42, land: 10, landK: 1.4 };
 export function crash(S, v, imp, ev) {
   if (v.dead || imp <= 6) return;
   damageVeh(S, v, (imp - 6) * (imp - 6) * 1.6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'crash');
-  if (imp > 9) riderHit(S, v, (imp - 9) * (imp - 9) * 0.5, ev, 'crash');
+  if (imp > RIDER.crash) riderHit(S, v, (imp - RIDER.crash) * (imp - RIDER.crash) * RIDER.crashK, ev, 'crash');
 }
 function riderHit(S, v, d, ev, why) {
   const D = VEH[v.type];
@@ -42258,7 +42531,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 128309
+@@@@ FILE tests/run_all.mjs text 128813
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（WAR BIT: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -43308,15 +43581,21 @@ try {
     // 11-26 22:33: メニューを開いても試合は止まらない（オンラインと同じ）
     rec('画面', '大規模戦: メニューを開いても試合は進む（止まらない）', t1 > t0 + 5, `${t0} → ${t1}`);
   }
-  // 11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで」: 要請のボタンをタップすると円が開く・選ぶと出来事の欄に出る
+  // 11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで」: 要請のボタンから指をずらすと円が開く・選ぶと出来事の欄に出る。
+  //  12-10 18:58「タップで全画面になるのなくていい」: タップでは開かない
   {
-    await tapAt(await center('#hud [data-btn="comm"]'), 140);
+    const cb = await center('#hud [data-btn="comm"]');
+    await tapAt(cb, 140);
+    const tapOpen = await page.evaluate(() => !!window.__app.input.radial);
+    await touch('touchStart', [{ x: cb.x, y: cb.y, id: 141 }]);
+    for (let k = 1; k <= 6; k++) { await touch('touchMove', [{ x: cb.x - k * 6, y: cb.y - k * 6, id: 141 }]); await page.waitForTimeout(20); }
     await page.waitForFunction(() => !!window.__app.input.radial, null, { timeout: 20000 }).catch(() => {});
     const rr = await page.evaluate(() => { const R = window.__app.input.radial; if (!R) return null; window.__cm = R.items; return { t: R.title, items: R.items.map(i => i.label) }; });
     await page.evaluate(() => { window.__app.input.closeRadial(); if (window.__cm) window.__cm[5].go(); });
+    await touch('touchEnd', []);
     await page.waitForFunction(() => [...document.querySelectorAll('#hud .hud-feed > *')].some(e => /ありがとう/.test(e.textContent)), null, { timeout: 15000 }).catch(() => {});
     const fd = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-feed > *')].some(e => /ありがとう/.test(e.textContent)));
-    rec('WAR BIT', '要請の円: タップで開く（弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）・選ぶと出来事の欄に出る', !!rr && rr.t === '要請' && rr.items.length === 6 && rr.items[0] === '弾薬をくれ' && fd, `${JSON.stringify(rr)}・欄 ${fd}`);
+    rec('WAR BIT', '要請の円: タップでは開かず、ずらすと開く（弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）・選ぶと出来事の欄に出る', !tapOpen && !!rr && rr.t === '要請' && rr.items.length === 6 && rr.items[0] === '弾薬をくれ' && fd, `タップ ${tapOpen}・${JSON.stringify(rr)}・欄 ${fd}`);
   }
   // 11-27 20:22「階段でグラフィックの乱れ」: 遠くの建物の階段へ移ると、自分のいる塊の近い形（中の階段・壁）を急いで作る
   //  （前は 1こま 8ms ずつで、撃ち合いで壁が削れると作りかけを捨てて最初からになり、外の殻だけの遠い形が見え続けた）
@@ -46522,12 +46801,12 @@ test('死ぬと自分の C4 は消える（クレイモアは残る。倒れて�
   ok(!m || S.mines.includes(m), 'クレイモアは残る');
 });
 
-@@@@ FILE tests/unit/war_callin.test.mjs text 11541
+@@@@ FILE tests/unit/war_callin.test.mjs text 13232
 // 分隊長の要請（12-04 16:16・16:22。war/callin.js・research/WARBIT.md の 99）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
-import { CALLIN, callinOK } from '../../src/war/callin.js';
+import { CALLIN, callinOK, buildSpec } from '../../src/war/callin.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
@@ -46582,6 +46861,25 @@ test('土のう: 分隊長が目の前に建てる（分隊ポイント 100）�
 });
 
 // 12-10 20:25・20:27・20:30: 爆撃は攻撃機が来て落とす。補給は輸送機が箱を落とし、落下傘で降りる。機体も箱も壊せる
+// 12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く仕様がいい」
+test('建てる物の置き場所: 決めた所・向き（長い辺が東西／南北）に建つ。遠すぎ・近すぎ・重なる所は理由を返して建たない', () => {
+  const { G, S, w, me } = setup();
+  const out = {};
+  ok(!buildSpec(S, w, me, 'sandbag', { x: me.x, z: me.z + 6, o: 0 }, out) && out.why === 'far', '6m 先は遠すぎ ' + out.why);
+  ok(!buildSpec(S, w, me, 'sandbag', { x: me.x, z: me.z + 0.5, o: 0 }, out) && out.why === 'far', '0.5m は近すぎ');
+  const n0 = w.boxes.length;
+  act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x + 1.5, z: me.z + 3, o: 1 } });
+  const b = w.boxes.slice(n0).find(q => q.alive && q.built === 'sandbag');
+  ok(b && Math.abs((b.x0 + b.x1) / 2 - (me.x + 1.5)) < 0.01 && Math.abs((b.z0 + b.z1) / 2 - (me.z + 3)) < 0.01, '決めた所に建つ');
+  ok(b && b.z1 - b.z0 > 2 && b.x1 - b.x0 < 1, '長い辺が南北（o: 1）');
+  ok(!buildSpec(S, w, me, 'hesco', { x: me.x + 1.5, z: me.z + 3, o: 0 }, out) && out.why === 'block', '建てた物と重なる所には建たない ' + out.why);
+  act(G, me, { a: 'callin', k: 'hesco', pl: { x: me.x - 1.5, z: me.z + 2.5, o: 0 } });
+  ok(w.boxes.slice(n0).some(q => q.alive && q.built === 'hesco' && Math.abs((q.x0 + q.x1) / 2 - (me.x - 1.5)) < 0.01), 'HESCO も決めた所に');
+  const e2 = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x, z: me.z + 9, o: 0 } });
+  ok(e2.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'place'), '遠い所は建たない');
+  restoreWorld(w);
+});
+
 test('爆撃: 攻撃機が来て 250kg 爆弾 4 発を目標のまわりの列に落とす。チームで 150 秒に 1 回。離れていれば当たらない', () => {
   const { G, S, w, me } = setup();
   me.pitch = -0.35;
@@ -49814,7 +50112,7 @@ test('テイクダウンできる相手: 後ろからなら返し、前からや
   ok(meleeTakeable(S, w, me) === null, '味方は返さない');
 });
 
-@@@@ FILE tests/unit/war_vehicles.test.mjs text 77556
+@@@@ FILE tests/unit/war_vehicles.test.mjs text 77917
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）第 1 段: HUMVEE・ガスタイガー（BattleBit と同じ 6 席・後ろ 2 席は荷台で後ろ向き）
 //  置き場・乗る・運転（加速・曲がる・ブレーキ・壁）・席・降りる・弾と爆発・壊れて出直し・はねる・座った体
 import { test, ok, eq } from '../lib/t.mjs';
@@ -49823,7 +50121,7 @@ import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
 import { M } from '../../src/engine/data/materials.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit, glassDmgOf, winUV } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit, glassDmgOf, winUV, RIDER } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { restoreWorld } from '../../src/war/destruct.js';
@@ -50548,7 +50846,7 @@ test('戦車の乗員: 人が運転して止まっている戦車に、近くの
 });
 
 // 12-04 12:10・12:30: ぶつかった時の傷みは車の体力に合わせる（どの車も 22m/s の正面衝突で 4 割ほど）。外の席の人は体も打つ。走っている車から降りると体を打つ
-test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）・乗っている人は 85 ほど。装甲の厚い車ほど傷まない。走っている車から降りると速さで傷む', () => {
+test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）・乗っている人は 50 ほど（12-10 18:53 極端にしない）・28m/s なら助からない。装甲の厚い車ほど傷まない。走っている車から降りると速さで傷む', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
   const S = G.S, me = S.actors[0];
   const q = S.veh.find(v => v.type === 'quad');
@@ -50558,9 +50856,13 @@ test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）�
   const ev = []; crash(S, q, 22, ev);
   const k = 1 - q.hp / q.hp0;
   ok(!q.dead && k > 0.3 && k < 0.5, 'バギーの傷み ' + k.toFixed(2));
-  ok(me.alive && me.hp > 5 && me.hp < 25, '乗っている人 ' + me.hp);
-  me.hp = 100; crash(S, q, 11, []);
-  ok(me.hp >= 97, 'ゆっくりならほとんど傷まない ' + me.hp);
+  ok(me.alive && me.hp > 40 && me.hp < 60, '乗っている人 ' + me.hp);
+  q.hp = q.hp0; me.hp = 100; crash(S, q, 11, []);
+  ok(me.hp >= 99, '40km/h までは体を打たない ' + me.hp);
+  q.hp = q.hp0; me.hp = 100; crash(S, q, 16.7, []);
+  ok(me.hp >= 80 && me.hp <= 90, '60km/h の正面衝突は軽い傷 ' + me.hp);
+  { const d = (28.5 - RIDER.crash) ** 2 * RIDER.crashK; ok(d > 110, '100km/h の正面衝突は助からない ' + d.toFixed(0)); }
+  q.hp = q.hp0;
   // 装甲の厚い車ほど同じ衝撃で傷まない（12-04 16:00）: 戦車は Humvee の 3 割・装甲車は半分
   { const fr = (t) => { const v = S.veh.find(x => x.type === t); if (!v) return null; const h0 = v.hp; crash(S, v, 17, []); const f = (h0 - v.hp) / v.hp0; v.hp = h0; return f; };
     const fh = fr(me.team === 0 ? 'humvee' : 'tigr'), fa = fr(me.team === 0 ? 'lav25' : 'btr82'), ft = fr(me.team === 0 ? 'm1' : 't90');
