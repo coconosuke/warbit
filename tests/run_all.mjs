@@ -961,6 +961,9 @@ try {
         const b = S.actors.find(q => q !== p && q.team === p.team && q.alive && !q.down && q.ai);
         if (!b) return null;
         b.ai = null; window.__dragMate = b.id;
+        // 間に物がない向きを選ぶ（本陣のまわりには分隊長の要請の土のう・HESCO が立つことがある。間にあると手が届かず引きずれない）
+        const clear = (yaw) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (const q of g.w.boxes) { if (!q.alive || q.y1 < p.y + 0.1 || q.y0 > p.y + 1.6) continue; for (let t = 0.2; t <= 1.8; t += 0.1) { const x = p.x + fx * t, z = p.z + fz * t; if (x > q.x0 - 0.35 && x < q.x1 + 0.35 && z > q.z0 - 0.35 && z < q.z1 + 0.35) return false; } } return true; };
+        for (let k = 0; k < 16; k++) { const yw = p.yaw + k * Math.PI / 8; if (clear(yw)) { p.yaw = yw; g.yaw = yw; break; } }
         const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
         Object.assign(b, { x: p.x + fx * 1.3, z: p.z + fz * 1.3, y: p.y, vx: 0, vz: 0, hp: 0, down: true, dbno: 20, dbnoCount: 1, downT: 0, stateT: 0, fallYaw: p.yaw });
         return b.id;

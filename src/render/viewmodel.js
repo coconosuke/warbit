@@ -646,12 +646,10 @@ export class ViewModel {
     const hbox = (c, r, u, f, hx, hy, hz, col, rad) => { B.xf = [r[0], r[1], r[2], u[0], u[1], u[2], f[0], f[1], f[2], c[0], c[1], c[2]]; B.bbox(-hx, -hy, -hz, hx, hy, hz, rad, LAYER.rubber, col); B.xf = null; };
     let side = 1;
     for (const [sh, el, hd, hu] of [[shR, eR, hR, handUp && handUp[0]], [shL, eL, hL, handUp && handUp[1]]]) {
-      B.tube(sh, el, 0.052, 0.046, 9, LAYER.cloth, this.sleeve);
-      // 肘のしわ（少し太い輪）
-      B.tube(lerpV(sh, el, 0.9), lerpV(el, hd, 0.06), 0.05, 0.049, 9, LAYER.cloth, sleeveD);
-      // 手首の少し手前までが袖、先は手袋（袖口は濃い色）
-      const wr = lerpV(el, hd, 0.84);
-      B.tube(el, wr, 0.046, 0.038, 9, LAYER.cloth, this.sleeve);
+      // 袖は肩からひじを回って手首まで 1 本に続く布（12-10 15:25「装備も浮いて隙間ができている。自分の視点から見てもわかる」:
+      //  前は上腕と前腕の 2 本の筒で、ひじの外に段と隙間が見えた）。ひじの所で少しふくらむ（しわ）
+      const wr = lerpV(el, hd, 0.84), ea = lerpV(sh, el, 0.9), eb = lerpV(el, hd, 0.1), em = lerpV(lerpV(ea, eb, 0.5), el, 0.6);
+      B.sweep([sh, lerpV(sh, el, 0.4), lerpV(sh, el, 0.75), ea, em, eb, lerpV(el, hd, 0.3), lerpV(el, hd, 0.6), wr], [0.052, 0.051, 0.048, 0.048, 0.05, 0.047, 0.044, 0.041, 0.038], 10, LAYER.cloth, this.sleeve);
       B.tube(lerpV(el, hd, 0.8), wr, 0.041, 0.04, 9, LAYER.cloth, sleeveD, { caps: true });
       B.tube(wr, hd, 0.032, 0.03, 8, LAYER.rubber, this.glove);
       // 手: 手のひら（平たい箱）・握った指（下へ巻く）・親指（銃の横へ）。手袋の縫い目の濃い帯

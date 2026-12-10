@@ -62,7 +62,10 @@ export class ActorView {
     const lk = lookFor(o);
     const { key, d } = personMeshData(lk);
     if (!this.people.has(key)) this.people.set(key, vaoSkin(this.gl, d.v, d.i));
-    L = { v: a._lookV, cls: a.warCls, key, pal: lk.pal, s: (a.h || 1.8) / 1.8 };
+    // 遠くの形（22m より先と影。people.js の lod）
+    const far = personMeshData(lk, 1);
+    if (!this.people.has(far.key)) this.people.set(far.key, vaoSkin(this.gl, far.d.v, far.d.i));
+    L = { v: a._lookV, cls: a.warCls, key, keyF: far.key, pal: lk.pal, s: (a.h || 1.8) / 1.8 };
     this.looks.set(a.id, L);
     return L;
   }
@@ -243,7 +246,8 @@ export class ActorView {
     for (const e of this.list) {
       if (e.drone) continue;
       if (!aabbVisible(r.planes, e.x - 1.2, e.y - 0.3, e.z - 1.2, e.x + 1.2, e.y + 2.1, e.z + 1.2)) continue;
-      const m = this.people.get(e.L.key);
+      const cp = r.camPos, farK = cp && e.L.keyF && (e.x - cp[0]) * (e.x - cp[0]) + (e.z - cp[2]) * (e.z - cp[2]) > 22 * 22 * (r.zoomK || 1);
+      const m = this.people.get(farK ? e.L.keyF : e.L.key);
       gl.uniformMatrix4fv(P.u.uBones, false, e.matsV || e.mats);
       gl.uniform3fv(P.u.uPal, e.L.pal);
       gl.uniform1f(P.u.uRoom, Math.max(0, e.room));
@@ -423,7 +427,7 @@ export class ActorView {
     for (const e of this.list) {
       if (e.drone) continue;
       if (!aabbVisible(pl, e.x - 1, e.y, e.z - 1, e.x + 1, e.y + 2, e.z + 1)) continue;
-      const m = this.people.get(e.L.key);
+      const m = this.people.get(e.L.keyF || e.L.key); // 影は遠くの形で足りる
       gl.uniformMatrix4fv(P.u.uBones, false, e.mats);
       gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);
     }
