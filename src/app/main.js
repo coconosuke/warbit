@@ -256,7 +256,7 @@ class App {
     const rules = { botLevel: cfg.botLevel, wins: cfg.wins, time: (cfg.time || 8) * 60, aimAssist: cfg.aimAssist, ff: cfg.ff };
     return this._start({ mode: cfg.mode, map: cfg.map, teams, roster, rules, seed: this._seed() }, '準備中…');
   }
-  // WAR BIT: モード（コンクエスト・ドミネーション・TDM・射撃場）と人数を選んで始める。足りない人数はボット。
+  // 大規模戦: モード（コンクエスト・ドミネーション・TDM・射撃場）と人数を選んで始める。足りない人数はボット。
   // 兵科と銃は前に選んだもの（プロフィール）。試合の始めは出撃の画面から（射撃場はすぐ立つ）
   startWar(cfg) {
     if (!cfg) return;
@@ -264,7 +264,7 @@ class App {
     const W = (this.profile.war && typeof this.profile.war === 'object') ? this.profile.war : {};
     const cls = W.cls || 'assault';
     const range = cfg.wmode === 'range';
-    // 入るチーム（陣地）は試合ごとにくじ（12-05 00:11「本家や bf みたいにランダムで入ったチームによって自陣がどちらになるか決まるように」）。
+    // 入るチーム（陣地）は試合ごとにくじ。
     //  チームで陣地・乗り物・隊の名前が決まる。射撃場は 0（標的が 1）。cfg.team で決められる（テスト）
     const team = range ? 0 : cfg.team === 0 || cfg.team === 1 ? cfg.team : (Math.random() < 0.5 ? 0 : 1);
     const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];

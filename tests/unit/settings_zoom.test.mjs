@@ -1,4 +1,4 @@
-// 倍率ごとの感度（BattleBit のように倍率ごとに選べる）
+// 倍率ごとの感度
 import { test, ok, eq } from '../lib/t.mjs';
 import { DEFAULTS, sensForZoom } from '../../src/app/settings.js';
 

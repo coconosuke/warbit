@@ -861,7 +861,7 @@ export function doorLeafMesh(ctx, d, li) {
 }
 
 // バリケード（板を打ちつけた扉）: 扉の開口の幅で、扉の手前に
-// バリケードの板（シージ式）: かけらごとの箱。h はかけらの残り（'0' なし・'1' 傷んだ・'2' そのまま）。世界の座標で作る
+// バリケードの板: かけらごとの箱。h はかけらの残り（'0' なし・'1' 傷んだ・'2' そのまま）。世界の座標で作る
 export function barPanelMesh(s, h) {
   const B = new MeshBuilder();
   const wood = hex('#9a7550');

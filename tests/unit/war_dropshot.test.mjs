@@ -1,4 +1,4 @@
-// 11-27: 伏せ撃ち（ドロップショット）は反動が強い（BattleBit 3.0 の予定。研究メモ 70）。伏せ終わってからは伏せの小さい反動
+// 11-27: 伏せ撃ち（ドロップショット）は反動が強い。伏せ終わってからは伏せの小さい反動
 import { test, ok } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';

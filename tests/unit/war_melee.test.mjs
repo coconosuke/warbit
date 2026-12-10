@@ -1,5 +1,5 @@
 // 近接武器（12-04 16:38「ナイフをはじめとした近接武器を実装したいね。ここは bf からとりたい…単押しで近接を繰り出して元の武器を構える。
-//  長押ししたら…近接武器に切り替わる」。research/WARBIT.md の 100）
+//  長押ししたら…近接武器に切り替わる」。
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
@@ -94,7 +94,7 @@ test('近接の壁: 戦斧は板・石膏の壁を 2 回で、トマホークと
   ok(GEAR.hammer.soft === 2, '大ハンマーと同じ回数の基準');
 });
 
-// 12-04 21:11（BF1 から）: 正面から同時に振り合うと弾き合う。テイクダウンの広さは武器ごと（ナイフは広く、戦斧は狭い）
+// 12-04 21:11: 正面から同時に振り合うと弾き合う。テイクダウンの広さは武器ごと（ナイフは広く、戦斧は狭い）
 test('受け流し: 向かい合ってほぼ同時に振ると弾き合う（どちらも傷なし）。テイクダウンの広さはナイフが広く戦斧が狭い', () => {
   { const { G, S, me, foe } = setup('machete'); place(G, foe, me, 1.0, -Math.PI / 2); foe.inv.mel = 'machete';
     const ev = []; ev.push(...step(G, { [me.id]: idle(me, { act: [{ a: 'melee' }] }), [foe.id]: idle(foe, { act: [{ a: 'melee' }] }) }));

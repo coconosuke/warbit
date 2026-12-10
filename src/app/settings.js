@@ -6,7 +6,7 @@ export const DEFAULTS = {
   sv: 2,
   // 視点と照準
   sens: 1.0, sensAds: 0.75, sensScope: 0.45, sensFire: 1.0, invertY: false, fireLook: true,
-  // 倍率ごとの感度（BattleBit の 1x・2x・4x・8x… の感度に合わせ、倍率ごとに選べる。11-20）。間の倍率は近い下の値を倍率で割って同じ画面の速さに
+  // 倍率ごとの感度。間の倍率は近い下の値を倍率で割って同じ画面の速さに
   // 倍率ごとの感度。15・20・40 倍（11-27 に足したスコープ）は、それまでの「8 倍以上」を倍率で割った値と同じにしてある
   sensZ: { 2: 0.72, 3: 0.6, 4: 0.45, 6: 0.3, 8: 0.225, 15: 0.12, 20: 0.09, 40: 0.045 },
   aimAssist: 'mid', // off | weak | mid | strong | max（大規模戦。タッチだけ。11-19 23:27）
@@ -18,9 +18,8 @@ export const DEFAULTS = {
   // HUD
   fpBody: true, // 一人称で自分の体（胸・足、運転中の手）を見る
   hud: {}, hudVeh: {}, hudOpacity: 0.85, hudScale: 1.0, crosshair: 'cross', crossColor: '#ffffff', minimap: true, mmRot: 'rot', subtitles: true, subBg: 0.42, hitMarker: true,
-  // BattleBit のゲームの設定に合わせて足した物（11-20）: 照準の大きさ・濃さ、ヒットマーカーの色（体・頭・防具・倒した）、倒れたら自動で出撃、描画距離
   crossSize: 1, crossOpacity: 1, hitCol: { body: '#ffffff', head: '#ffe600', armor: '#3d7dff', kill: '#ff2a1f' }, autoDeploy: false, viewDistSel: 'auto', allyCol: '#5ec8ff', enemyCol: '#ff8a24', teamColV2: true, flagMarkSize: 1, markSize: 1, squadList: false, contrast: 1,
-  // 11-20 続き（BattleBit の Friendly Name Tag Size・Show Pings・Screen Shake・2回押しのリロードの間）: 味方の名前の大きさ（文字の px）、
+  // 11-20 続き: 味方の名前の大きさ（文字の px）、
   //  敵の印を出す、画面の揺れ（0〜1。前の「画面の揺れ」標準／弱 は効いていなかった）、リロードの2回押しとみなす間（秒）
   nameSize: 10, showPings: true, shakeK: 1, bobK: 1, rlDbl: 0.4,
   // 味方の印・名前の濃さ（0.3〜1。11-20。照準の近くにいる味方の印は、さらに薄くして狙う相手を隠さない）

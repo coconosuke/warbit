@@ -1,4 +1,4 @@
-// 大規模戦のリロード（BattleBit に合わせる）: 普通は弾倉を残す・速いのは落とす（上を歩くと拾える）・弾倉をまとめる
+// 大規模戦のリロード: 普通は弾倉を残す・速いのは落とす（上を歩くと拾える）・弾倉をまとめる
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { curWeapon, magCap } from '../../src/engine/actor.js';

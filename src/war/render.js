@@ -1,7 +1,7 @@
-// WAR BIT の世界の形（描く物）。64m の塊ごとに:
+// 大規模戦 の世界の形（描く物）。64m の塊ごとに:
 //   遠い形（いつも持つ）: 地形 8m ごと＋すそ（つなぎ目のすき間を隠す）・簡単な木・箱（建物・塀・岩）
 //   近い形（近づいたときだけ作る）: 地形 2m ごと・道の帯（アスファルトと中央線）・細かい木・箱・階段
-// 見た目（research/WARBIT.md の 4）: 地形はなめらかな面に頂点の色（草のむら・乾いた所・土・岩・川床・道）、
+// 見た目: 地形はなめらかな面に頂点の色（草のむら・乾いた所・土・岩・川床・道）、
 // 物は角ばった低ポリ（木の葉は面ごとの平らな光）。建物の中の面は日が当たらない（頂点の room＝日の当たり方）。
 import { MeshBuilder, hex, mixc, mulc } from '../render/build.js';
 import { LAYER } from '../render/textures.js';
@@ -13,7 +13,6 @@ export const CH = 64;
 
 // 色（独自）
 const C = {
-  // 11-19: BattleBit の落ち着いた色に（草と葉の緑を黄みのオリーブへ寄せ、鮮やかさを抜く）
   lush: hex('#56653a'), dry: hex('#6f6e47'), dark: hex('#47563a'), dirt: hex('#6c5c45'), rock: hex('#6e6a63'), mount: hex('#5a6145'),
   sand: hex('#8e7d5e'), road: hex('#3f3e3b'), edge: hex('#69645a'), pad: hex('#6f6653'), mud: hex('#5e4f3b'),
   wheat: hex('#a69a55'), wheat2: hex('#968a49'), plow: hex('#5d4a35'), plow2: hex('#6e5940'), pasture: hex('#526238'), paved: hex('#a39d90'), yard: hex('#8c8a83'),
@@ -110,7 +109,7 @@ export function prepGround(ww) {
     const p = fbm(x, z, 95, 3, 41), p2 = fbm(x, z, 33, 2, 77);
     let c = mixc(C.lush, C.dry, sstep(-0.15, 0.55, p));
     c = mixc(c, C.dark, sstep(0.25, 0.7, p2) * 0.6);
-    // 細かいむら（BattleBit の地面は土の出た所と濃い草がまだら。research の 20）
+    // 細かいむら
     const p3 = fbm(x, z, 11, 2, 113), dp = sstep(0.1, 0.42, p3);
     c = mixc(mulc(c, (0.92 + 0.12 * (r() - 0.5)) * (1 - 0.22 * sstep(-0.05, -0.4, p3))), mixc(C.dirt, C.mud, 0.35), dp * 0.72);
     let g = (1 - sstep(0.14, 0.3, slope)) * (1 - dp * 0.6), dirt = false;
@@ -365,7 +364,7 @@ function facetCyl(B, x, z, y0, y1, r0, r1, seg, layer, col, o = {}) {
   if (o.capB && r0 > 0) { const pts = []; for (let k = seg - 1; k >= 0; k--) { const a = rot + (k / seg) * Math.PI * 2; pts.push([x + Math.cos(a) * r0, y0, z + Math.sin(a) * r0]); } B.poly(pts, [0, -1, 0], layer, mulc(col, 0.7)); }
   if (o.capT && r1 > 0) { const pts = []; for (let k = 0; k < seg; k++) { const a = rot + (k / seg) * Math.PI * 2; pts.push([x + Math.cos(a) * r1, y1, z + Math.sin(a) * r1]); } B.poly(pts, [0, 1, 0], layer, mulc(col, 1.08)); }
 }
-// ---- 植物の部品（11-19: BattleBit の木と茂みに寄せて作り込む。research/WARBIT.md の 18）
+// ---- 植物の部品
 // 正二十面体を少しゆがめた葉のかたまり（面ごとに平らな光。下の面ほど暗い＝葉の陰）。rx・ry・rz は半径
 const ICO_V = (() => { const t = (1 + Math.sqrt(5)) / 2, v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]; return v.map(p => { const l = Math.hypot(...p); return p.map(q => q / l); }); })();
 const ICO_F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
@@ -430,7 +429,7 @@ function leafClump(B, x, y, z, rr, col, r, k, ctr) {
   }
 }
 function treeMesh(B, t, far) {
-  // 色と形は木ごとに決まる（近い形と遠い形で同じ）。BattleBit のように葉は「葉の絵の板」を重ねた房（research の 20）
+  // 色と形は木ごとに決まる（近い形と遠い形で同じ）。
   const r = mulberry(5000 + (t.cyl ?? Math.round(t.x * 31 + t.z * 17)) * 7);
   const s = t.s, x = t.x, z = t.z, y = t.y, rot = r() * 6.28;
   B.room = 1;
@@ -968,13 +967,13 @@ export function buildWarGrass(ww, k, dens = 1) {
     const y = heightAt(ww, x, z) - 0.04, wheat = gk[q] === 1;
     const H = wheat ? 0.78 + r() * 0.32 : 0.28 + r() * 0.5;
     const base = [col[q * 3], col[q * 3 + 1], col[q * 3 + 2]];
-    // 株の色: 地面より少し暗い緑が多く、ときどき枯れた茶・赤みの雑草（BattleBit の草むらは暗くまだら。research の 20）
+    // 株の色: 地面より少し暗い緑が多く、ときどき枯れた茶・赤みの雑草
     const kk = r(), tip = wheat ? mixc(base, [0.8, 0.74, 0.48], 0.4)
       : kk < 0.16 ? mixc(base, [0.52, 0.42, 0.27], 0.55 + r() * 0.2)
       : kk < 0.22 ? mixc(base, [0.48, 0.27, 0.2], 0.5)
       : mixc(mulc(base, 0.9 + r() * 0.12), [0.45, 0.47, 0.3], 0.1 + r() * 0.12);
     const cB = mulc(base, 0.48), cT = tip;
-    // 草の株の絵の板を2枚十字に（BattleBit の草と同じ作り。research の 20）。下は暗く、先は明るい
+    // 草の株の絵の板を2枚十字に。下は暗く、先は明るい
     const rot = r() * 3.1416, W = H * (wheat ? 0.55 : 0.85), nU = [0, 1, 0];
     for (let b = 0; b < 2; b++) {
       const a = rot + b * 1.5708, dx = Math.cos(a) * W * 0.5, dz = Math.sin(a) * W * 0.5, lean = (r() - 0.5) * 0.25 * H;

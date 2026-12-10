@@ -60,7 +60,7 @@ export function thinkBot(S, w, a, dt, ctx) {
     return inp;
   }
   ai.engId = null;
-  // 攻撃側: 見えた監視カメラを撃つ（シージ）
+  // 攻撃側: 見えた監視カメラを撃つ
   if (m.kind && m.kind !== 'tdm' && a.team === m.att && m.phase === 'action' && S.cams && w._cams && a.ws.st === 'ready') {
     if (ai.camT == null || S.t - ai.camT > 20) {
       ai.camT = S.t; ai.camTgt = -1;
@@ -255,7 +255,7 @@ function pickPrepJob(S, w, a, site) {
   const room = roomAtPos(w, site.x, site.y, site.z);
   if (room < 0) return null;
   const r = w.rooms[room];
-  // 置く物（シージの守りと同じ。準備の初めに）: 部屋の入口の内側に置ける盾（入口を向く）、入口の外に有刺鉄線。入口ごとに1つずつ。
+  // 置く物: 部屋の入口の内側に置ける盾（入口を向く）、入口の外に有刺鉄線。入口ごとに1つずつ。
   // 置ける所（depSpot が通る所）を、入口からの距離と横のずれを変えて探す
   const has = (id) => { const g = a.inv.gear.find(q => q.id === id); return !!(g && g.n > 0); };
   const near = (x, z) => (S.deps || []).some(q => Math.hypot(q.x - x, q.z - z) < 1.3);

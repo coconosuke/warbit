@@ -64,7 +64,7 @@ export function collectNoise(S, ev) {
       case 'shieldhit': H.push({ x: e.x, y: e.y, z: e.z, k: 'shot', loud: 0.5, id: e.id, team: S.byId[e.id] ? S.byId[e.id].team : -1 }); break;
       // 窓を割る音（殴る・乗り越えで割る）。撃って割ったときは銃声のほうが聞こえる
       case 'glass': if (e.by >= 0 && e.px != null) { const a = S.byId[e.by]; H.push({ x: e.px, y: e.py - 1, z: e.pz, k: 'breach', loud: 1.0, id: e.by, team: a ? a.team : -1 }); } break;
-      // バリケードを殴る・崩す音は遠くまで届く（シージと同じく、どこから来るかが分かる）。弾で削る音は小さい
+      // バリケードを殴る・崩す音は遠くまで届く。弾で削る音は小さい
       case 'barhit': if (e.big) { const a = S.byId[e.by ?? -1]; H.push({ x: e.x, y: e.y - 1, z: e.z, k: 'breach', loud: 1.1, id: e.by ?? -1, team: a ? a.team : -1 }); } break;
       case 'barbreak': if (!e.pry) { const a = S.byId[e.id]; H.push({ x: e.x, y: e.y - 1, z: e.z, k: 'breach', loud: 1.3, id: e.id, team: a ? a.team : -1 }); } break;
       // 有刺鉄線の中を動く音（ガシャ）・置ける盾を置く音・壊れる音

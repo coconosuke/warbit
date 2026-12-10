@@ -76,7 +76,7 @@ test('ボット: 守る拠点に着くとクレイモアか地雷を置いて、
   ok(holding <= 2, '持ったままのボットは少ない ' + holding);
 });
 
-// 11-27（BattleBit の wiki）: 撃たれると爆発する（作動前でも・どちらの側の弾でも）。1 人 4 つまで。誘爆の距離は爆発物ごと
+// 11-27: 撃たれると爆発する（作動前でも・どちらの側の弾でも）。1 人 4 つまで。誘爆の距離は爆発物ごと
 import { placeMine, MINE } from '../../src/engine/mines.js';
 import { spawnBullet } from '../../src/engine/combat.js';
 import { curW, curWeapon } from '../../src/engine/actor.js';

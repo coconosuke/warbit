@@ -1,4 +1,4 @@
-// HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
+// HUD: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
 import { onTap } from './input.js';
@@ -34,7 +34,7 @@ const SEAT_ICON = {
 const seatIco = (r) => `<svg viewBox="0 0 24 24" aria-hidden="true">${SEAT_ICON[r] || SEAT_ICON.p}</svg>`;
 const SEAT_ROLE = { d: '運転', dg: '運転・砲', g: '射撃', c: '車長', f: '銃が撃てる', p: '守られる' };
 // 席の見取り図（12-04 10:53「1 と 2 の組み合わせ」）: 車を上から見た図（前が上）に席を並べ、役割の印を付ける。いつも出しておく。
-//  並びは実物の左右・前後の順（近い席は同じ列・段）で、席の間は SM_G px あける（実物の比だと Humvee の席が重なって押しにくかった）
+//  並びは実物の左右・前後の順（近い席は同じ列・段）で、席の間は SM_G px あける（実物の比だと LUV の席が重なって押しにくかった）
 const SM_G = 31;
 const smRanks = (vals) => { const u = []; for (const v of [...vals].sort((a, b) => a - b)) if (!u.length || v - u[u.length - 1] > 0.3) u.push(v); return (v) => { let k = 0; for (let i = 0; i < u.length; i++) if (u[i] <= v + 1e-6) k = i; return k; }; };
 function seatMapHTML(V) {
@@ -79,7 +79,7 @@ export class Hud {
     this.info.subs = el('div', 'hud-subs'); this.subs = this.info.subs;
     // 乗り物の様子（12-04）: 車の名前・席・速さ（銃座は銃の熱）・車の傷み。乗り物の HUD で動かせる
     this.info.vehp = el('div', 'hud-veh', '<div class="nm"><b></b><span></span></div><div class="row"><span class="sp"></span><div class="bar"><i></i></div></div>'); this.vehEl = this.info.vehp;
-    // 席の一覧（12-04 02:37。本家は右下に席の一覧・F1〜F8 でその席へ）: 押せる札（data-btn="seat0"〜）
+    // 席の一覧: 押せる札（data-btn="seat0"〜）
     this.info.seats = el('div', 'hud-seats'); this.seatsEl = this.info.seats;
     for (const [id, e] of Object.entries(this.info)) { e.dataset.info = id; r.appendChild(e); }
     // 中央の物
@@ -95,7 +95,7 @@ export class Hud {
     this.reticle = el('div', 'hud-reticle'); r.appendChild(this.reticle);
     // 息の残り（息止めの間と、戻るまで。構えているときだけ）
     this.breathEl = el('div', 'hud-breath', '<i></i>'); r.appendChild(this.breathEl);
-    // バイポッドが立っている印（11-27。BattleBit も立つと画面の下に印が出る）
+    // バイポッドが立っている印
     this.rfEl = el('div', 'hud-rf'); r.appendChild(this.rfEl);
     // バイポッドを立てている間だけ、残弾の数字の右に小さな印（11-27 20:22「『バイポット』の文字は邪魔。残弾の横に展開時のみ小さいアイコン」）
     this.bipEl = el('i', 'bipi', '<svg viewBox="0 0 24 24"><path d="M2 7.5h20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="12" y="6" width="5" height="4" rx="1" fill="currentColor"/><path d="M14.5 10l-4.5 10M14.5 10l4.5 10M8.5 20h3M18 20h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
@@ -107,7 +107,7 @@ export class Hud {
     this.giveup = el('div', 'hud-giveup', '<b>GIVE UP</b><span>出撃の画面へ</span>'); this.giveup.dataset.btn = 'giveup'; this.giveup.setAttribute('role', 'button'); r.appendChild(this.giveup);
     // 倒れている間の表示（大規模戦）: 「倒れた」・残りの帯と秒・起こしている人／近い味方と衛生
     this.downP = el('div', 'hud-downp', '<b class="t">倒れた</b><div class="bar"><i></i></div><div class="s"><span class="sec"></span><span class="sub"></span></div>'); r.appendChild(this.downP);
-    // 倒された武器（本家は左下に出す）
+    // 倒された武器
     this.downW = el('div', 'hud-downw'); r.appendChild(this.downW);
     this.dmg = el('div', 'hud-dmg'); r.appendChild(this.dmg);
     this.prog = el('div', 'hud-prog', '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" class="fg"/></svg><div class="lb"></div>'); r.appendChild(this.prog);
@@ -334,7 +334,7 @@ export class Hud {
   update(v) {
     if (!this.on) return;
     const p = v.p;
-    // 大規模戦で倒れている間（11-27 03:54「本家のダウンに近い形で」）: 撃つ・動かす類のボタン・照準・弾の数を隠し、
+    // 大規模戦で倒れている間: 撃つ・動かす類のボタン・照準・弾の数を隠し、
     //  見回し・GIVE UP・メニュー・地図・スコアだけにする（倒れている間は撃てない）
     { const dn = !!(this.mode.war && p && p.alive && p.down && !this.editing); if (this.cache.downed !== dn) { this.cache.downed = dn; this.root.classList.toggle('downed', dn); } }
     if (this.stickEl && this.cache.sprWait !== !!v.sprWait) { this.cache.sprWait = !!v.sprWait; this.stickEl.classList.toggle('spr-wait', !!v.sprWait); }
@@ -508,10 +508,10 @@ export class Hud {
             ? (W.bolt ? 'BOLT' : W.modes[wi.mode] === 'auto' ? 'AUTO' : W.modes[wi.mode] === 'burst' ? 'BURST' : 'SEMI') + (zoomsOf(wi.att) ? ' · ' + zlab(wi, true) : '') + (p.ws.st === 'consol' ? ' · 弾倉をまとめる' : p.ws.st === 'reload' ? ' · RELOAD' : p.ws.st === 'shell' ? ' · LOAD' : '')
             : (W.bolt ? 'ボルト' : W.modes[wi.mode] === 'auto' ? '連射' : W.modes[wi.mode] === 'burst' ? '3点' : '単発') + (zoomsOf(wi.att) ? '・' + zlab(wi, false) : '') + (p.ws.st === 'reload' ? '・リロード中' : p.ws.st === 'shell' ? '・装填中' : '');
           // 対戦は予備が減らない（∞）
-          // 大規模戦は弾倉の数（BattleBit も残りを弾倉で見せる）
+          // 大規模戦は弾倉の数
           const inf = v.pvp && !v.war;
           am.querySelector('.cnt').innerHTML = `<b class="${m === 0 ? 'empty' : m <= (wi.cap || W.mag) * 0.25 ? 'lowa' : ''}">${m}</b><span>/${inf ? '∞' : wi.mags ? (v.war ? '×' + wi.mags.length : wi.mags.length + '本') : r}</span>`;
-          // 弾倉ごとの残り（RoN の弾倉の確認のように）
+          // 弾倉ごとの残り
           am.querySelector('.mags').innerHTML = wi.mags && !inf ? wi.mags.slice().sort((a, b) => b - a).map(n => `<i style="--f:${n / (wi.cap || W.mag)}"></i>`).join('') : '';
         } else { am.querySelector('.mode').textContent = ''; am.querySelector('.cnt').innerHTML = '<b>-</b>'; am.querySelector('.mags').innerHTML = ''; }
       }
@@ -741,7 +741,7 @@ export class Hud {
     this._ovEmpty = !list || !list.length;
     if (this._ovEmpty) return;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    // 印の大きさ（設定。BattleBit の旗・印・名前の大きさ）: 拠点の印と、ほかの印（仲間・敵・集合など）を別に
+    // 印の大きさ: 拠点の印と、ほかの印（仲間・敵・集合など）を別に
     const fS = this.S.flagMarkSize ?? 1, mS = this.S.markSize ?? 1;
     // 味方の名前の文字（px。印の大きさで縮めない）
     this._nameF = `700 ${Math.round((this.S.nameSize ?? 10) / mS * 10) / 10}px "Noto Sans JP", sans-serif`;
@@ -827,14 +827,14 @@ export class Hud {
         c.beginPath(); c.moveTo(m.x, m.y - s); c.lineTo(m.x + s * 0.8, m.y); c.lineTo(m.x, m.y + s); c.lineTo(m.x - s * 0.8, m.y); c.closePath(); c.fill(); c.stroke();
         c.font = '700 10px Inter, sans-serif'; c.fillStyle = 'rgba(255,215,210,0.95)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y - s - 7);
       } else {
-        // 味方: 頭の上の小さな山形（分隊は緑・ほかは青）。近いほど大きく（BattleBit の小さな印に合わせて 11-20 に小さく: 前は最大 14px 幅）
+        // 味方: 頭の上の小さな山形（分隊は緑・ほかは青）。近いほど大きく
         //  黒い細い縁で、明るい空や壁の前でも見える。照準の近く（まん中から 70px）の味方は薄く（その先の相手を隠さない）
         const s = Math.max(3, Math.min(5.5, 5.5 - (m.d || 0) / 50));
         let al = m.k === 'enemy' ? 0.95 : (this._mA ?? 0.8);
         if (m.k !== 'enemy' && this._cx != null) { const r = Math.hypot(m.x - this._cx, m.y - this._cy); if (r < 70) al *= 0.35 + 0.65 * (r / 70); }
         c.globalAlpha = al;
         c.fillStyle = m.col; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1;
-        // 分隊でない味方は小さな点（BattleBit の青い点。大人数でも画面がうるさくない）。分隊は山形と名前
+        // 分隊でない味方は小さな点。分隊は山形と名前
         if (m.k === 'ally') { c.beginPath(); c.arc(m.x, m.y - s * 0.3, Math.max(2, s * 0.5), 0, Math.PI * 2); c.fill(); c.stroke(); }
         else { c.beginPath(); c.moveTo(m.x - s, m.y - s * 0.9); c.lineTo(m.x + s, m.y - s * 0.9); c.lineTo(m.x, m.y + s * 0.5); c.closePath(); c.fill(); c.stroke(); }
         if (m.t && (m.d || 0) < 30) { c.font = this._nameF || '700 11px "Noto Sans JP", sans-serif'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.strokeText(m.t, m.x, m.y - s - 6); c.fillStyle = m.col; c.fillText(m.t, m.x, m.y - s - 6); }
@@ -906,7 +906,7 @@ export class Hud {
     ctx.drawImage(this.plan.levels[L], -px, -pz);
     ctx.globalAlpha = 1;
     // 印
-    // 印の形: 丸・四角（sq）・菱形（dia: スポットした敵・撃って見えた敵。BF のミニマップの赤い菱形）
+    // 印の形: 丸・四角（sq）・菱形
     const dot = (x, z, col, r = 3.2, sq = false, dia = false) => { ctx.fillStyle = col; const X = x / CS * s - px, Z = z / CS * s - pz; ctx.beginPath(); if (dia) { ctx.moveTo(X, Z - r * 1.3); ctx.lineTo(X + r, Z); ctx.lineTo(X, Z + r * 1.3); ctx.lineTo(X - r, Z); ctx.closePath(); } else if (sq) ctx.rect(X - r, Z - r, r * 2, r * 2); else ctx.arc(X, Z, r, 0, Math.PI * 2); ctx.fill(); if (dia) { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.stroke(); } };
     for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq, m.dia);
     ctx.restore();
@@ -951,7 +951,7 @@ export class Hud {
       bar.querySelector('[data-a="syncAll"]').hidden = !veh;
       if (veh) {
         const drive = !!q.drive;
-        this.vehEl.querySelector('.nm b').textContent = q.cat === 'air' ? 'HELICOPTER' : 'HUMVEE'; this.vehEl.querySelector('.nm span').textContent = drive ? '運転' : '助手';
+        this.vehEl.querySelector('.nm b').textContent = q.cat === 'air' ? 'HELICOPTER' : VEH.humvee.name; this.vehEl.querySelector('.nm span').textContent = drive ? '運転' : '助手';
         this.vehEl.querySelector('.sp').textContent = '42 km/h'; this.vehEl.querySelector('.bar i').style.width = '80%';
         const D = VEH.humvee; this.seatsEl.innerHTML = seatMapHTML({ open: false, L: D.L, W: D.W, seats: D.seats.map((q, i) => ({ n: q.nm, mine: drive ? i === 0 : i === 1, taken: i === 2, x: q.x, z: q.z, role: q.drive ? 'd' : q.fire ? 'f' : 'p', who: '' })) }); this.cache.seatsT = null;
       }

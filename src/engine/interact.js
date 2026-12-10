@@ -17,7 +17,7 @@ import { curW } from './actor.js';
 import { startReload, switchTo, m320Next, cancelReload } from './weapon.js';
 import { ACT_POSE, REACH_D, STAND_D, ALIGN_T } from './data/acts.js';
 import { depSpot, placeDep, removeDep, DEP_WHY } from './deploy.js';
-// 起きた時の体力（最大の割合）。衛生が起こすと多い（BattleBit 3.0 の予定。研究メモ 70）
+// 起きた時の体力（最大の割合）。衛生が起こすと多い
 export const REVIVE_HP = { base: 0.5, medic: 0.75 };
 
 const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
@@ -467,10 +467,10 @@ function useGear(a, id) { const g = a.inv.gear.find(x => x.id === id); if (g && 
 export function personOps(S, a, b) {
   const ops = [];
   if (S.pvp) {
-    // 起こす: 大規模戦は包帯が要る（BattleBit と同じく包帯で起こす。誰でも）
-    //  衛生は包帯を 2 倍の速さで使う（公式 wiki。research/WARBIT.md の 57）
+    // 起こす: 大規模戦は包帯が要る
+    //  衛生は包帯を 2 倍の速さで使う
     if (b.alive && b.down && b.team === a.team && (!S.war || (a.inv && a.inv.gear.some(g => g.id === 'bandage' && g.n > 0)))) ops.push({ op: 'revive', t: ACT_T.revive * (S.war && a.warCls === 'medic' ? 0.5 : 1) });
-    // 引きずる（大規模戦。BattleBit の F）: すぐ始まる。引きずっている人には「離す」
+    // 引きずる: すぐ始まる。引きずっている人には「離す」
     if (S.war && b.alive && b.down && b.team === a.team) ops.push({ op: 'drag', t: 0 });
     return ops;
   }
@@ -618,7 +618,7 @@ function startOp(S, w, a, ctx, op, ev) {
   if (op.op === 'drag' && a.drag === id) { stopDrag(S, a, ev); return; }
   // 手が届かない（離れている・間に物がある）
   if (op.far ?? !reachOK(S, w, a, ctx.k, id, op.op)) {
-    // 間に立っているのが AI の味方なら、脇へよけてもらう（RoN の隊員と同じ）。理由はこの動作で調べ直す
+    // 間に立っているのが AI の味方なら、脇へよけてもらう。理由はこの動作で調べ直す
     if (op.far != null) reachOK(S, w, a, ctx.k, id, op.op);
     if (REACH_WHY === 'block' && BLOCKER && BLOCKER.ai && BLOCKER.pid == null && !BLOCKER.act && (BLOCKER.team === a.team || (BLOCKER.kind === 'swat' && a.kind === 'swat'))) {
       const tg = actTarget(S, w, a, ctx.k, id, op.op);
@@ -931,7 +931,7 @@ function gearInHand(S, w, a, dt, ev) {
   }
 }
 
-// C4（11-26 から本家と同じ操作）: 引き金（左）で投げて貼る（続けて投げるのは 0.6 秒あける）。起爆は構えのボタン（右）＝ 'c4det' の操作
+// C4: 引き金（左）で投げて貼る（続けて投げるのは 0.6 秒あける）。起爆は構えのボタン（右）＝ 'c4det' の操作
 //  （weapon.js）。いくつも貼ってから まとめて起爆できる。残りが無く、貼った物も無ければ前の銃へ
 export function myC4(S, a) { return (S.nades || []).filter(n => n.type === 'c4' && n.by === a.id); }
 function c4Tick(S, a, g, press, ev) {

@@ -123,7 +123,7 @@ const MODELS = {
     tz(B, 0.12 + bl, 0.12 + bl + 0.045, 0.012, 0.006, K.blk, 6);    // 消炎器
     sbx(B, 0.005, 0.052, hz + hg - 0.025, 0.056, hz + hg - 0.012, K.blk); post(B, 0.064, hz + hg - 0.018, K.blk, 0.056); // 照星
     peep(B, 0.064, -0.1, K.blk, 0.052);                              // 照門
-    // 銃床（MCX は折りたたみの骨組み。たたむと機関部の横に）
+    // 銃床（VR-9 は折りたたみの骨組み。たたむと機関部の横に）
     if (mdl.stock === 'mcx') stk(B, o, () => { sbx(B, 0.006, -0.01, -0.33, 0.026, -0.13, K.blk); sbx(B, 0.018, -0.07, -0.345, 0.032, -0.325, K.dg); }, () => { bx(B, -0.016, -0.01, -0.12, -0.022, 0.026, 0.06, K.blk); });
     else {
       tz(B, -0.13, -0.3, 0.015, 0.012, K.blk);                        // バッファーチューブ
@@ -208,7 +208,7 @@ const MODELS = {
   mp5(B, P, o) {
     const sd = o.mdl && o.mdl.sd, kk = o.mdl && o.mdl.k;
     if (kk) {
-      // MP5K-PDW: 短い機関部、前の縦の握り、折りたたみの銃床
+      // RS-9K PDW: 短い機関部、前の縦の握り、折りたたみの銃床
       sbx(B, 0.018, -0.02, -0.12, 0.04, 0.08, K.blk, LAYER.metal);
       tz(B, 0.06, 0.15, 0.012, 0.036, K.blk);
       sbx(B, 0.016, -0.065, -0.07, -0.02, 0.02, K.blk, LAYER.rubber);
@@ -298,7 +298,7 @@ const MODELS = {
     tz(B, 0.12, 0.43 + L, 0.011, 0.018, K.dg);
     sbx(B, 0.004, 0.03, 0.4 + L, 0.045, 0.415 + L, K.blk);
     if (m.spas) {
-      // SPAS-12: 穴の開いた放熱の覆いと、金属の折りたたみ銃床（上へたたむ）
+      // DS-12: 穴の開いた放熱の覆いと、金属の折りたたみ銃床（上へたたむ）
       B.tube([0, 0.018, 0.13], [0, 0.018, 0.4], 0.018, 0.018, 8, LAYER.metal, K.dg, { caps: false });
       grip(B, -0.035, -0.06, -0.14, -0.1, 0.016, 0.02, K.blk);
       stk(B, o, () => { bx(B, 0.012, -0.02, -0.38, 0.016, 0.02, -0.12, K.dg); bx(B, -0.012, -0.02, -0.38, -0.016, 0.02, -0.12, K.dg); sbx(B, 0.016, -0.08, -0.39, 0.03, -0.37, K.dg); });
@@ -687,14 +687,14 @@ const MODELS = {
 };
 
 // ピストル用ドットサイト（スライドの後ろの上）。rmr: 四角い小窓、sro: 丸い大きな窓
-function addPistolDot(B, P, kind = 'rmr') {
+function addPistolDot(B, P, kind = 'pdot') {
   const top = P.sightY - 0.005, z = -0.045;
-  if (kind === 'sro') {
+  if (kind === 'pdotw') {
     sbx(B, 0.012, top, z - 0.024, top + 0.007, z + 0.022, K.blk);
     // 丸い窓の胴: 中の面と縁もある筒（12-03「デルタサイトの縁が透明で赤点が浮いているだけ」）
     B.tube([0, top + 0.021, z - 0.006], [0, top + 0.021, z + 0.01], 0.0148, 0.0148, 14, LAYER.metal, K.blk, { caps: false, inner: 0.0022 });
     sbx(B, 0.006, top + 0.004, z - 0.02, top + 0.009, z - 0.006, K.dg);
-    P.sightY = top + 0.021; P.optic = { kind: 'sro', z, r: 0.012, y: top + 0.021 };
+    P.sightY = top + 0.021; P.optic = { kind: 'pdotw', z, r: 0.012, y: top + 0.021 };
     return;
   }
   sbx(B, 0.011, top, z - 0.022, top + 0.006, z + 0.02, K.blk);
@@ -714,23 +714,21 @@ export function bipodMatrix(M, out, k, pv) {
   for (let i = 0; i < 3; i++) out[12 + i] = M[12 + i] + M[4 + i] * ty + M[8 + i] * tz;
   return out;
 }
-// 本家の照準器（11-27）の形: 近い物を使うか（独自の形）、プリズム（短い箱と太い目当て）・FLIR（四角い胴と前の丸いレンズ、後ろの画面）を足す
-const SIGHT_SHAPE = { slip: 'acog2', p78: 'acog2', echo: 'lpvo', m125: 'acog', tri4: 'acog' };
+const SIGHT_SHAPE = { slip: 'prism2', p78: 'prism2', echo: 'lpvo', m125: 'prism4', tri4: 'prism4' };
 function addSight(B, P, kind) {
   const ry = P.railY ?? 0.052, z0 = P.railZ ? P.railZ[0] : -0.05, z1 = P.railZ ? P.railZ[1] : 0.05;
-  if (kind === 'prisma' || kind === 'burris') {
+  if (kind === 'prism3') {
     // プリズム: 短く角ばった胴（2 段）、前に太い対物、上に小さなドットの台
-    const z = (z0 + z1) / 2, y = ry + 0.034, zb = z - 0.06, zf = z + 0.055, big = kind === 'burris' ? 1.12 : 1;
+    const z = (z0 + z1) / 2, y = ry + 0.034, zb = z - 0.06, zf = z + 0.055, big = 1;
     sbx(B, 0.0125, ry, z - 0.04, ry + 0.016, z + 0.03, K.blk);
     sbx(B, 0.017 * big, y - 0.017, zb + 0.012, y + 0.017, z + 0.01, K.blk);
     B.tube([0, y, z + 0.01], [0, y, zf], 0.0175 * big, 0.0195 * big, 12, LAYER.metal, K.blk, { caps: true });
     B.tube([0, y, zb], [0, y, zb + 0.012], 0.0175, 0.0165, 12, LAYER.metal, K.blk, { caps: true });
-    if (kind === 'burris') sbx(B, 0.009, y + 0.017, z - 0.03, y + 0.03, z + 0.0, K.dg);
     bx(B, -0.017 * big, y - 0.005, z - 0.02, -0.024, y + 0.005, z - 0.004, K.dg);
     P.sightY = y; P.eyeZ = zb - 0.06; P.optic = { kind, z, r: 0.014, y, scope: true, zb, rr: 0.016, zf, rf: 0.0195 * big };
     return;
   }
-  if (kind === 'flir') {
+  if (kind === 'thermal') {
     // 熱の照準器: 四角い胴、前に丸いレンズ、後ろに目当て、上につまみ
     const z = (z0 + z1) / 2, y = ry + 0.04, zb = z - 0.085, zf = z + 0.07;
     sbx(B, 0.013, ry, z - 0.045, ry + 0.014, z + 0.04, K.blk);
@@ -761,8 +759,8 @@ function addSight(B, P, kind) {
     const z = (z0 + z1) / 2;
     holoBody(B, ry, z);
     P.sightY = ry + 0.04; P.eyeZ = z - 0.2; P.optic = { kind, z, r: 0.017, y: ry + 0.04 };
-  } else if (kind === 'acog2') {
-    // トリジコン ACOG TA47 2x20（全長135mm）: 細い胴と一体の台、上に赤い光ファイバー、左にねじ
+  } else if (kind === 'prism2') {
+    // 2倍のプリズムサイト（全長135mm）: 細い胴と一体の台、上に赤い光ファイバー、左にねじ
     const z = (z0 + z1) / 2, y = ry + 0.028, zb = z - 0.07, zf = z + 0.065;
     sbx(B, 0.0115, ry, z - 0.045, ry + 0.013, z + 0.035, K.blk);
     B.tube([0.0115, ry + 0.0065, z - 0.01], [0.0175, ry + 0.0065, z - 0.01], 0.0042, 0.0042, 8, LAYER.metal, K.dg, { caps: true });
@@ -772,10 +770,10 @@ function addSight(B, P, kind) {
     sbx(B, 0.0042, y + 0.0118, z - 0.04, y + 0.0165, z + 0.03, hex('#a8382a'));
     P.sightY = y; P.eyeZ = zb - 0.053; P.optic = { kind, z, r: 0.011, y, scope: true, zb, rr: 0.0118, zf, rf: 0.0146 };
   } else if (kind === 'mag3') {
-    // EOTech EXPS3（前）＋ G33 3倍ブースター（後ろ）。ブースターは STS の台の左の蝶番で横へ倒れる（別の部品 P.flip）
+    // ホロサイト（前）＋ 3倍ブースター（後ろ）。ブースターは 台の左の蝶番で横へ倒れる（別の部品 P.flip）
     const z = (z0 + z1) / 2, zh = z + 0.045, zm = z - 0.07, y = ry + 0.04;
     holoBody(B, ry, zh);
-    sbx(B, 0.0145, ry, zm - 0.026, ry + 0.012, zm + 0.026, K.blk);                  // STS の台
+    sbx(B, 0.0145, ry, zm - 0.026, ry + 0.012, zm + 0.026, K.blk);                  // 台
     bx(B, 0.0145, ry + 0.004, zm - 0.02, 0.0215, ry + 0.015, zm + 0.02, K.blk);      // 蝶番（左）
     P.flip = (M) => {
       M.tube([0, y, zm - 0.05], [0, y, zm + 0.046], 0.0152, 0.0152, 12, LAYER.metal, K.blk, { caps: false });
@@ -786,8 +784,8 @@ function addSight(B, P, kind) {
     };
     P.flipPivot = [0.0185, ry + 0.012];
     P.sightY = y; P.eyeZ = zh - 0.2; P.optic = { kind, z: zh, r: 0.017, y, scope: true, zb: zm - 0.062, rr: 0.0145 };
-  } else if (kind === 'acog') {
-    // トリジコン ACOG TA31 4x32（全長150mm）: 角ばった後ろと太い対物レンズ、上に緑の光ファイバー、TA51 の台（左に2つのねじ）
+  } else if (kind === 'prism4') {
+    // 4倍のプリズムサイト（全長150mm）: 角ばった後ろと太い対物レンズ、上に緑の光ファイバー、台（左に2つのねじ）
     const z = (z0 + z1) / 2, y = ry + 0.034, zb = z - 0.08, zf = z + 0.07;
     sbx(B, 0.0125, ry, z - 0.045, ry + 0.018, z + 0.035, K.blk);
     for (const dz of [-0.03, 0.02]) B.tube([0.0125, ry + 0.009, z + dz], [0.019, ry + 0.009, z + dz], 0.0045, 0.0045, 8, LAYER.metal, K.dg, { caps: true });
@@ -798,9 +796,9 @@ function addSight(B, P, kind) {
     sbx(B, 0.0042, y + 0.0165, z - 0.05, y + 0.022, z + 0.035, hex('#3e7a3a'));
     sbx(B, 0.006, y + 0.016, z - 0.012, y + 0.026, z + 0.004, K.dg);                // 上のつまみ
     bx(B, -0.0158, y - 0.006, z - 0.012, -0.025, y + 0.006, z + 0.004, K.dg);        // 右のつまみ
-    P.sightY = y; P.eyeZ = zb - 0.038 - 0.04; P.optic = { kind: 'acog', z, r: 0.014, y, scope: true, zb, rr: 0.0155, zf, rf: 0.0215 };
+    P.sightY = y; P.eyeZ = zb - 0.038 - 0.04; P.optic = { kind: 'prism4', z, r: 0.014, y, scope: true, zb, rr: 0.0155, zf, rf: 0.0215 };
   } else if (kind === 'scope6') {
-    // トリジコン ACOG TA648 6x48（全長229mm・1.1kg）: 太い48mmの対物レンズ、長い光ファイバー、TA75 の大きな台（左にレバー2本）
+    // 6倍のプリズムサイト（全長229mm・1.1kg）: 太い48mmの対物レンズ、長い光ファイバー、大きな台（左にレバー2本）
     const z = (z0 + z1) / 2, y = ry + 0.043, zb = z - 0.105, zf = z + 0.124;
     sbx(B, 0.016, ry, z - 0.075, ry + 0.02, z + 0.045, K.blk);
     for (const dz of [-0.055, 0.02]) bx(B, 0.016, ry + 0.004, z + dz, 0.025, ry + 0.012, z + dz + 0.03, K.dg);
@@ -813,7 +811,7 @@ function addSight(B, P, kind) {
     bx(B, -0.0185, y - 0.008, z - 0.02, -0.028, y + 0.006, z - 0.002, K.dg);
     P.sightY = y; P.eyeZ = zb - 0.069; P.optic = { kind: 'scope6', z, r: 0.016, y, scope: true, zb, rr: 0.0175, zf, rf: 0.0285 };
   } else if (kind === 'lpvo') {
-    // ELCAN SpecterDR 1-4x: 箱形の胴、丸い対物レンズ、上の倍率のレバー、一体の台（左にレバー）
+    // 1〜4倍の切り替えスコープ: 箱形の胴、丸い対物レンズ、上の倍率のレバー、一体の台（左にレバー）
     const z = (z0 + z1) / 2, y = ry + 0.04;
     sbx(B, 0.0135, ry, z - 0.05, ry + 0.014, z + 0.045, K.blk);
     bx(B, 0.0135, ry + 0.004, z - 0.03, 0.022, ry + 0.012, z + 0.005, K.dg);
@@ -825,7 +823,7 @@ function addSight(B, P, kind) {
     B.tube([-0.022, y, z - 0.012], [-0.03, y, z - 0.012], 0.009, 0.009, 10, LAYER.metal, K.dg, { caps: true });
     P.sightY = y; P.eyeZ = z - 0.088 - 0.07; P.optic = { kind, z, r: 0.015, y, scope: true, zb: z - 0.088, rr: 0.0175, zf: z + 0.082, rf: 0.0238 };
   } else if (kind === 'lpvo8') {
-    // ナイトフォース NX8 1-8x24（全長218mm・30mmの胴）: 片持ちの台に2つの輪、小さな対物、倍率の輪とつまみ、ふたつきのつまみ
+    // 1-8 倍の可変スコープ（全長218mm・30mmの胴）: 片持ちの台に2つの輪、小さな対物、倍率の輪とつまみ、ふたつきのつまみ
     const z = (z0 + z1) / 2, y = ry + 0.04, zb = z - 0.108, zf = z + 0.11;
     sbx(B, 0.0125, ry, z - 0.045, ry + 0.012, z + 0.06, K.blk);
     for (const zr of [-0.035, 0.045]) { sbx(B, 0.0125, ry + 0.012, z + zr - 0.009, y - 0.01, z + zr + 0.009, K.blk); B.tube([0, y, z + zr - 0.009], [0, y, z + zr + 0.009], 0.0172, 0.0172, 12, LAYER.metal, K.blk, { caps: false }); }
@@ -839,7 +837,7 @@ function addSight(B, P, kind) {
     B.tube([0.012, y, z + 0.005], [0.024, y, z + 0.005], 0.0118, 0.0118, 10, LAYER.metal, K.dg, { caps: true });
     P.sightY = y; P.eyeZ = zb - 0.09; P.optic = { kind, z, r: 0.013, y, scope: true, zb, rr: 0.0175, zf, rf: 0.0168 };
   } else if (kind === 'sniper' || kind === 'scope15' || kind === 'scope20' || kind === 'scope40') {
-    // シュミット＆ベンダー PM II 3-12x50（34mmの胴・50mmの対物）: 2つの輪、太い対物、高い上のつまみ・右・左（距離）
+    // 3-12 倍の狙撃スコープ（34mmの胴・50mmの対物）: 2つの輪、太い対物、高い上のつまみ・右・左（距離）
     // 15・20・40 倍（11-27）: 同じ形で、倍率が高いほど長く、対物レンズが太い
     const L = { sniper: 1, scope15: 1.1, scope20: 1.18, scope40: 1.3 }[kind], O = { sniper: 1, scope15: 1.12, scope20: 1.22, scope40: 1.38 }[kind];
     const z = (z0 + z1) / 2, y = ry + 0.048 + 0.012 * (O - 1), zb = z - 0.17 * L, zf = z + 0.18 * L;
@@ -855,10 +853,10 @@ function addSight(B, P, kind) {
     P.sightY = y; P.eyeZ = zb - 0.09; P.optic = { kind: 'sniper', z, r: 0.017, y, scope: true, zb, rr: 0.0195, zf, rf: 0.029 * O };
   }
 }
-// ホロサイト（EOTech EXPS3）: 台と窓の枠（左右の柱と屋根）。中は空いている
-// ブースター（拡大鏡）: 左の蝶番で横へ倒れる筒（P.flip）。G33 3倍・6XMag 6倍（長く太い）。軸は前のドット・ホロと同じ高さ
+// ホロサイト: 台と窓の枠（左右の柱と屋根）。中は空いている
+// ブースター（拡大鏡）: 左の蝶番で横へ倒れる筒（P.flip）。3倍・6倍（長く太い）。軸は前のドット・ホロと同じ高さ
 function addBooster(B, P, kind, zm) {
-  const ry = P.railY ?? 0.052, y = P.sightY, big = kind === 'mag6', L = big ? 0.075 : 0.05, R = big ? 0.0175 : 0.0152;
+  const ry = P.railY ?? 0.052, y = P.sightY, big = kind === 'b6x', L = big ? 0.075 : 0.05, R = big ? 0.0175 : 0.0152;
   sbx(B, 0.0145, ry, zm - 0.026, ry + 0.012, zm + 0.026, K.blk);
   bx(B, 0.0145, ry + 0.004, zm - 0.02, 0.0215, ry + 0.015, zm + 0.02, K.blk);
   P.flip = (M) => {
@@ -871,7 +869,7 @@ function addBooster(B, P, kind, zm) {
   P.flipPivot = [0.0185, ry + 0.012];
   P.boost = { zb: zm - L - 0.012, rr: R - 0.002 };
 }
-// 横・上の照準器（11-27 16:22。本家の Canted・Top）: 45° の台（右へ傾けて付ける。銃を左へ傾けると真上に来る）・上のドット。
+// 横・上の照準器: 45° の台（右へ傾けて付ける。銃を左へ傾けると真上に来る）・上のドット。
 //  P.cant.p = のぞく点（銃の座標）、P.cant.eye = 目の前後の位置
 function addCant(B, P, kind) {
   const ry = P.railY ?? 0.052, z0 = P.railZ ? P.railZ[0] : -0.05, z1 = P.railZ ? P.railZ[1] : 0.05;
@@ -921,32 +919,18 @@ function holoBody(B, ry, z) {
   sbx(B, 0.02, ry + 0.056, z - 0.045, ry + 0.062, z + 0.04, K.blk);
   sbx(B, 0.0145, ry + 0.02, z + 0.034, ry + 0.024, z + 0.04, K.dg);
 }
-// 本家の銃口（11-27）は形の近い物で描く（独自の形）: 銃身を足す物（ヘビー・ロングバレル・レンジャー）は太さと長さの違う筒、
 //  口径ごとの物（NT-4・DGN-308・SDN-6・VAMB-762）とタクティカルは穴の数の違う箱や筒、ベーシックは短い筒
 function addMuzzle(B, P, kind, cat) {
   const z = P.muzzle, y = P.boreY ?? 0;
-  if (kind === 'heavy' || kind === 'long' || kind === 'ranger') {
-    const len = kind === 'long' ? 0.11 : kind === 'ranger' ? 0.08 : 0.07, r = kind === 'heavy' ? 0.0125 : kind === 'ranger' ? 0.0115 : 0.0095;
+  if (kind === 'long') {
+    const len = 0.11, r = 0.0095;
     B.tube([0, y, z - 0.01], [0, y, z + len], r, r * 0.95, 10, LAYER.metal, K.dg, { caps: true });
-    if (kind === 'ranger') { sbx(B, 0.014, y - 0.012, z + len - 0.01, y + 0.012, z + len + 0.035, K.blk, LAYER.metal); for (const sx of [1, -1]) bx(B, sx * 0.0141, y - 0.007, z + len + 0.004, sx * 0.0146, y + 0.007, z + len + 0.024, hex('#121316')); P.muzzle = z + len + 0.035; }
-    else P.muzzle = z + len;
+    P.muzzle = z + len;
     return;
   }
-  if (kind === 'basic') { B.tube([0, y, z - 0.012], [0, y, z + 0.02], 0.0105, 0.0105, 8, LAYER.metal, K.blk, { caps: true }); P.muzzle = z + 0.02; return; }
-  if (kind === 'tactical' || kind === 'nt4') {
-    B.tube([0, y, z - 0.02], [0, y, z + 0.04], 0.0118, 0.0118, 8, LAYER.metal, K.blk, { caps: true });
-    for (const dz of kind === 'nt4' ? [0.006, 0.02] : [-0.004, 0.012, 0.026]) for (const sx of [1, -1]) bx(B, sx * 0.0112, y + 0.004, z + dz, sx * 0.0124, y + 0.0118, z + dz + 0.007, hex('#121316'));
-    P.muzzle = z + 0.04; return;
-  }
-  if (kind === 'dgn' || kind === 'sdn6' || kind === 'vamb') {
-    const L = kind === 'vamb' ? 0.06 : 0.045, h = kind === 'sdn6' ? 0.014 : 0.012;
-    sbx(B, 0.0132, y - h, z - 0.012, y + h, z + L, K.blk, LAYER.metal);
-    for (let k = 0; k < (kind === 'dgn' ? 2 : 4); k++) for (const sx of [1, -1]) bx(B, sx * 0.0133, y - 0.006, z + 0.004 + k * 0.012, sx * 0.0139, y + 0.006, z + 0.011 + k * 0.012, hex('#121316'));
-    P.muzzle = z + L; return;
-  }
-  if (kind === 'supp' || kind === 'suppL' || kind === 'osprey') {
+  if (kind === 'supp' || kind === 'suppL' || kind === 'psupp') {
     const ln = kind === 'suppL' ? 1.55 : 1;
-    const len = (cat === 'pistol' ? 0.15 : cat === 'smg' ? 0.16 : 0.17) * ln, r = (cat === 'pistol' ? 0.016 : cat === 'smg' ? 0.018 : 0.02) * (kind === 'osprey' ? 1.15 : 1);
+    const len = (cat === 'pistol' ? 0.15 : cat === 'smg' ? 0.16 : 0.17) * ln, r = (cat === 'pistol' ? 0.016 : cat === 'smg' ? 0.018 : 0.02) * (kind === 'psupp' ? 1.15 : 1);
     B.tube([0, y, z - 0.02], [0, y, z + len], r, r, 10, LAYER.metal, K.dg, { caps: true });
     P.muzzle = z + len;
   } else if (kind === 'comp') {
@@ -970,7 +954,6 @@ function addMuzzle(B, P, kind, cat) {
     P.muzzle = z + 0.045;
   }
 }
-// 本家のグリップ（11-27）は形の近い物で描く: 縦の形・斜めの形・短い形
 const GRIP_SHAPE = { vskel: 'vert', rk6: 'vert', vtac: 'vert', fab: 'vert', hera: 'vert', stabil: 'vert', b25: 'stubby', se5: 'angled', bcm: 'angled', magang: 'angled', shift: 'angled' };
 function addGrip(B, P, kind) {
   kind = GRIP_SHAPE[kind] || kind;
@@ -998,7 +981,6 @@ function addGrip(B, P, kind) {
   else if (kind === 'handstop') { const z2 = P.rail2[1] - 0.008; grip(B, y + 0.002, z2 - 0.004, y - 0.026, z2 + 0.01, 0.011, 0.006, K.blk); P.gripL = [0, y - 0.01, z2 - 0.04]; }
 }
 // ライト・レーザー（横や下のレール）。lightPt: 光の出る所、laserPt: レーザーの出る所
-// 本家の横のレールの物（11-27）は形の近い物で描く: タクティカル・サーチライトはライト、レンジファインダーはレーザーの箱
 const SIDE_SHAPE = { tacl: 'light', search: 'light', range: 'laser' };
 function addSide(B, P, kind) {
   if (!kind || kind === 'none') return;
@@ -1220,12 +1202,12 @@ export function gunModel(wid, att = {}) {
   const fn = MODELS[W.model] || MODELS.ar15;
   const fc = FINC[att.finish] || null;
   if (fc) { K.blk = fc[0]; K.dg = fc[1]; K.fde = fc[1]; FINACT = fc; }
-  OPTIC = !!att.sight && !['iron', 'rmr', 'sro'].includes(att.sight);
+  OPTIC = !!att.sight && !['iron', 'pdot', 'pdotw'].includes(att.sight);
   PDOT = W.cat === 'pistol' && (!att.sight || att.sight === 'iron');
   try { fn(B, P, { mdl: W.mdl || {}, fde: W.mdl && W.mdl.fde, stock: att.stock || 'std' }); }
   finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; PDOT = false; }
-  if ((att.sight === 'rmr' || att.sight === 'sro') && P.pistol) addPistolDot(B, P, att.sight);
-  else if (att.sight && att.sight !== 'iron' && att.sight !== 'rmr' && att.sight !== 'sro' && (P.railZ || P.pistol === undefined)) {
+  if ((att.sight === 'pdot' || att.sight === 'pdotw') && P.pistol) addPistolDot(B, P, att.sight);
+  else if (att.sight && att.sight !== 'iron' && att.sight !== 'pdot' && att.sight !== 'pdotw' && (P.railZ || P.pistol === undefined)) {
     // ブースター（11-27 16:22）: ドット・ホロを前へずらし、後ろに拡大鏡（横へ倒せる別の部品）
     const bst = att.boost && att.boost !== 'none' && P.railZ && ['reddot', 'srs', 'holo'].includes(att.sight), rz0 = P.railZ;
     if (bst) P.railZ = [rz0[0] + 0.09, rz0[1]];

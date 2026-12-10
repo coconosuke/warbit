@@ -1,4 +1,4 @@
-// 11-26: 伏せの向きを変える速さに上限（BattleBit の 2024 の手直し「伏せの回る速さに上限」）。立っていればすぐ向く
+// 11-26: 伏せの向きを変える速さに上限。立っていればすぐ向く
 import { test, ok } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { PRONE_TURN } from '../../src/engine/move.js';

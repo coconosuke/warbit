@@ -1,6 +1,6 @@
 // 人（隊員・容疑者・市民・ボット・プレイヤー）。状態は関数を含まないデータだけ。
 import { MELEE_W, MELEE_SLOT } from './data/melee.js';
-import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK } from './data/weapons.js';
+import { WEAPONS, warW, attachOptions, capOf, ATTACH, BOOST_OK, cantOK, attAlias } from './data/weapons.js';
 import { PLATE, HELMET, GEAR, LONG } from './data/equipment.js';
 
 export const KIND = { SWAT: 'swat', SUS: 'sus', CIV: 'civ', BOT: 'bot' };
@@ -12,7 +12,8 @@ export function makeWeapon(o) {
   const am = o.ammo && W.ammo.includes(o.ammo) ? o.ammo : W.ammo[0];
   // 付けられないアタッチメントは外す（通信で来た装備も同じ）
   const ao = attachOptions(o.id);
-  const okA = (k, v, d) => (v && ao[k] && ao[k].includes(v) ? v : (ao[k] && ao[k].length ? (ao[k].includes(d) ? d : ao[k][0]) : d));
+  // 前の版の名前（保存した装備）は今の名前へ読み替えてから調べる
+  const okA = (k, v0, d) => { const v = attAlias(k, v0); return v && ao[k] && ao[k].includes(v) ? v : (ao[k] && ao[k].length ? (ao[k].includes(d) ? d : ao[k][0]) : d); };
   // ライト・レーザーの枠: 古い装備（light: true/false）からも作る
   const side0 = o.side != null ? o.side : (o.light === false ? 'none' : 'light');
   const att = { boost: okA('boost', o.boost, 'none'), cant: okA('cant', o.cant, 'none'), sight: okA('sight', o.sight, 'iron'), muzzle: W.integral ? W.integral : okA('muzzle', o.muzzle, 'none'), grip: okA('grip', o.grip, 'none'), side: okA('side', side0, 'none'), mag: okA('mag', o.mag, 'std'), stock: okA('stock', o.stock, 'std'), finish: okA('finish', o.finish, 'blk') };
@@ -83,7 +84,6 @@ export function createActor(S, o) {
 }
 
 export function curWeapon(a) { const s = a.ws.slot; return s >= 0 ? a.inv.w[s] : null; }
-// 大規模戦の人（兵科がある）は本家の扱いの数字（weapons.js の warW）
 export function curW(a) { const w = curWeapon(a); return w ? (a.warCls ? warW(w.id) : WEAPONS[w.id]) : null; }
 export function holdOf(a) {
   if (a.cuffed || a.comply || a.down || a.dead) return 'none';

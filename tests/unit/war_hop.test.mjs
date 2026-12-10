@@ -1,4 +1,4 @@
-// 11-26 22:40: ジャンプで上に乗りたいのに乗り越えてしまう → 跳んで届く低い物で上に立てる広さがあれば、越えずに上に乗る（本家も同じボタンで、届く高さは跳ぶ）
+// 11-26 22:40: ジャンプで上に乗りたいのに乗り越えてしまう → 跳んで届く低い物で上に立てる広さがあれば、越えずに上に乗る
 import { test, ok, near } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { addBox, reindexBox, heightAt } from '../../src/war/world.js';

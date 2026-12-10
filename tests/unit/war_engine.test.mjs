@@ -106,17 +106,18 @@ test('war engine: ボットだけの 16対16 が2分動く（撃ち合い・拠�
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 5, roster: [] });
   ok(G.S.actors.length === 32, `32人 ${G.S.actors.length}`);
   const t0 = performance.now();
-  let kills = 0, flags = 0, shots = 0;
-  for (let i = 0; i < 60 * 120; i++) for (const e of step(G, {})) { if (e.e === 'kill') kills++; if (e.e === 'flag') flags++; if (e.e === 'shot') shots++; }
+  let kills = 0, flags = 0, shots = 0, hits = 0;
+  for (let i = 0; i < 60 * 120; i++) for (const e of step(G, {})) { if (e.e === 'kill') kills++; if (e.e === 'flag') flags++; if (e.e === 'shot') shots++; if (e.e === 'hit') hits++; }
   const ms = (performance.now() - t0) / (60 * 120);
   const owned = G.S.m.flags.filter(f => f.owner >= 0).length;
-  ok(shots > 50 && kills > 3, `撃ち合い 射撃${shots}・キル${kills}`);
+  // 倒れた数は救護と蘇生で揺れるので、撃ち合いは当たった数で見る
+  ok(shots > 50 && hits > 25 && kills >= 1, `撃ち合い 射撃${shots}・命中${hits}・キル${kills}`);
   ok(flags >= 2 && owned >= 2, `拠点の持ち主が変わる ${flags}回・持ち主あり${owned}`);
   ok(ms < 4, `1ステップ ${ms.toFixed(2)}ms`);
-  console.log(`  16対16 2分: 射撃${shots} キル${kills} 拠点${flags} チケット${G.S.m.tickets.map(t => t.toFixed(0)).join('/')} ${ms.toFixed(2)}ms/ステップ`);
+  console.log(`  16対16 2分: 射撃${shots} 命中${hits} キル${kills} 拠点${flags} チケット${G.S.m.tickets.map(t => t.toFixed(0)).join('/')} ${ms.toFixed(2)}ms/ステップ`);
 });
 
-test('war engine: 破片手榴弾（BattleBit の wiki: 5秒・人へ 150・半径 8m。致命は約 3.5m）と衝撃手榴弾（当たると爆発）', async () => {
+test('war engine: 破片手榴弾と衝撃手榴弾（当たると爆発）', async () => {
   const { throwNade } = await import('../../src/engine/nades.js');
   const G = game({ bots: true, per: 3 }), S = G.S, me = S.actors[0];
   const foes = S.actors.filter(b => b.team === 1);

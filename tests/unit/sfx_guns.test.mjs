@@ -47,8 +47,8 @@ test('銃ごとの音は実物の傾き: 短い銃身・ブースターは大き
   ok(P('mk18').vol > P('m4a1').vol, `Mk18（10.3 インチ）> M4A1（14.5）${P('mk18').vol.toFixed(2)} / ${P('m4a1').vol.toFixed(2)}`);
   ok(feat('mk18').bright > feat('m4a1').bright, `Mk18 の爆風は M4A1 より明るい ${feat('mk18').bright.toFixed(3)} / ${feat('m4a1').bright.toFixed(3)}`);
   for (const h of ['scarh', 'hk417', 'g3']) ok(feat(h).lo > feat('m4a1').lo, `${h}（7.62×51）は M4A1 より低い帯が強い ${feat(h).lo.toFixed(3)} / ${feat('m4a1').lo.toFixed(3)}`);
-  ok(P('mp5').vol < P('g17').vol, `MP5（8.9 インチ）は拳銃（Glock 17）より静か ${P('mp5').vol.toFixed(2)} / ${P('g17').vol.toFixed(2)}`);
-  ok(P('sa58').vol > P('hk417').vol, `SA58 OSW（11 インチ・ブレーキ）> HK417（16）${P('sa58').vol.toFixed(2)} / ${P('hk417').vol.toFixed(2)}`);
+  ok(P('mp5').vol < P('g17').vol, `RS-9（8.9 インチ）は拳銃（PF-9）より静か ${P('mp5').vol.toFixed(2)} / ${P('g17').vol.toFixed(2)}`);
+  ok(P('sa58').vol > P('hk417').vol, `BR-11（11 インチ・ブレーキ）> PM-16（16）${P('sa58').vol.toFixed(2)} / ${P('hk417').vol.toFixed(2)}`);
   ok(feat('m870' in WEAPONS ? 'm870' : 'r870').lo > feat('m4a1').lo, '散弾銃は小銃より低い帯が強い');
   ok(feat('ump45').mech > 0 && feat('mp5').mech > 0, '短機関銃の機関部の音がある');
   ok(P('at308').act === 'bolt' && P('r870').act === 'pump', 'ボルト・ポンプは撃った瞬間に機関部の音がない');

@@ -1,4 +1,4 @@
-// 大規模戦（WAR BIT）のモード。BattleBit に合わせる（research/WARBIT.md の 1・2・3・7・11）。足りない人数はボット（src/war/ai.js）
+// 大規模戦のモード。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
 // - DOMINATION: 乗り物なし。狭い範囲に拠点3つ。奪うのはコンクエストの倍の速さ。持っている拠点1つにつき 3 秒ごとに1点。
@@ -37,8 +37,7 @@ function settleDrops(S, w) {
     if (g > -50) d.y = g;
   }
 }
-// 点（自分の点。BattleBit に合わせる: 敵を倒すと 200。頭への一発は上乗せ（長距離の狙撃で 400 の例。距離で増える形は推測）。
-// 支援・起こす・拠点は BattleBit の数字が見つからないので仮。research/WARBIT.md §25）
+// 点（自分の点。頭への一発は上乗せ（長距離の狙撃で 400 の例。距離で増える形は推測）。
 export const PTS = { kill: 200, assist: 100, revive: 100, cap: 200, neut: 100 };
 export function hsBonus(d) { return Math.max(100, Math.min(500, Math.round(d / 10) * 10)); }
 function award(S, a, pts, why, ev, extra) {
@@ -154,7 +153,7 @@ export function freeSpot(S, w, cx, cz, r, seed, k) {
   if (q) return { ...q, yaw: hrand(seed, k, 73) * Math.PI * 2 };
   return { x: cx, z: cz, y: groundAt(w, cx, cz, heightAt(w, cx, cz) + 0.3), yaw: 0 };
 }
-// 分隊の仲間の上に出撃（11-26。本家: 分隊の仲間か出撃ビーコンの上に出られる。撃ち合いの最中の仲間には出られない）
+// 分隊の仲間の上に出撃
 //  撃ち合いの最中: 6 秒以内に撃った・撃たれた、または 25m 以内に見える敵がいる
 export const SQ_SPAWN_CALM = 6;
 export function canSpawnOn(S, a, b) {
@@ -200,9 +199,9 @@ function zoneSpot(S, w, a, k) {
 export function inArea(S, x, z) { const r = S.m.rect; return x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]; }
 // 出撃できる拠点（コンクエストだけ。自軍の物で、敵が奪いかけていない）
 export function canSpawnAt(S, f, team) { return S.m.mode === 'conquest' && f.owner === team && !f.contested && !(team === 0 ? f.prog < 0.999 : f.prog > -0.999); }
-// 乗り物に乗って出撃できるか（12-04 03:05「本家って出撃画面で乗り物選択して乗った状態から出撃できるよね？」）:
-//  本家（Steam の掲示板の観察。公式の資料はない）: 出撃できる所の範囲にある味方の乗り物へ、乗った状態で出られる。本陣は安全地帯の全体、
-//  拠点はその拠点の範囲。拠点を奪い合っている（点滅している）間は出られない。WAR BIT: 本陣から 75m・拠点の範囲 +15m。空いた席があること
+// 乗り物に乗って出撃できるか:
+// 公式の資料はない）: 出撃できる所の範囲にある味方の乗り物へ、乗った状態で出られる。本陣は安全地帯の全体、
+//  拠点はその拠点の範囲。拠点を奪い合っている（点滅している）間は出られない。大規模戦: 本陣から 75m・拠点の範囲 +15m。空いた席があること
 export const VEH_SPAWN_HQ = 75;
 export function vehSpawnOK(S, team, v) {
   const m = S.m;
@@ -269,10 +268,9 @@ function redeploy(S, w, a, at, ev) {
   if (onMate && ev) { const b = S.byId[+at.slice(3)]; if (b && b.veh) { const v = vehById(S, b.veh.id); if (v && !v.dead && v.seats.some(q => q == null)) vehEnter(S, w, a, ev, { id: v.id, spawn: true }); } }
 }
 
-// 印: S.m.spots = [{ id, team, sq, by, until }]（7 秒。付け直すと延びる。BF と同じくチーム全員に見える）。チームのボットも場所を知る（ai の intel）
-// 12-03 23:57「スポットの仕様は bf からとる」: BF3 の歩兵の印は 7 秒まで（research の 88）
+// 印: S.m.spots = [{ id, team, sq, by, until }]。チームのボットも場所を知る（ai の intel）
 export const SPOT_T = 7;
-// 分隊長の目標（BattleBit: 分隊長が拠点に印をつけると分隊の目標。research §26）
+// 分隊長の目標
 // 印の向きに敵がいなければ、狙っている向きの拠点（左右 6° か、拠点の範囲が見える角度の内）を分隊の目標にする。分隊長（分隊の1人目）だけ
 // 分隊ポイント: 目標を中立に戻す・奪うと 1000、目標の範囲で敵を倒すと 50（分隊みんなで1つ）
 export const SQP = { obj: 1000, objKill: 50 };
@@ -477,7 +475,7 @@ export default {
     }
     // ボットの目で使う表（木の葉・茂み・道）を最初に作る（11-26: 前は最初に敵を見つけた時に作って、そのステップが 25〜50ms 止まった）
     if (S.m.mode !== 'range') warPrep(S, w);
-    // 乗り物（コンクエストだけ。本家のドミネーション・チームデスマッチは乗り物なし）: 本陣のそばの道に、武器のない車
+    // 乗り物: 本陣のそばの道に、武器のない車
     if (mode === 'conquest' && o.vehicles !== false) spawnVehicles(S, w);
   },
   canDown() { return true; },
@@ -485,7 +483,7 @@ export default {
   // 出撃の画面から（倒れている間）: 兵科・銃を変える、出撃する場所を選ぶ
   act(S, w, a, ac, ev) {
     if (ac.a === 'warClass') { if (!a.alive) setClass(a, ac.cls, ac.gun, ac.sec, ac.att, ac.gad, ac.mel); return true; }
-    // 敵に印をつける（BattleBit の中ボタン。分隊に見える。11-19・research の 24）: 狙っている向きから 5° 以内・450m 以内・見えている敵のうち一番まっすぐの1人
+    // 敵に印をつける: 狙っている向きから 5° 以内・450m 以内・見えている敵のうち一番まっすぐの1人
     if (ac.a === 'spot') { spotEnemy(S, w, a, ev); return true; }
     // 要請（11-27 16:51。弾薬・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }

@@ -7,7 +7,7 @@ import { groundAt as wGroundAt, ceilAt as wCeilAt, pushOut as wPushOut, raycast 
 // 大規模戦の世界（w.war）: 調べる道具はみな src/war/world.js へ回す（体の動き・弾・投げ物・視線をそのまま使う）
 
 export const CS = 0.5, LH = 3.0, CEIL = 2.8, BH = 0.7, NB = 4, SLAB = 0.2, STEP = 0.36;
-// 置ける盾（対戦の守る側。シージの Deployable Shield）: 幅1m・高さ1.4mの鋼の板。のぞき窓（高さ s0〜s1、幅 ±shw）は、かがんだ目の高さ（1.32m）。
+// 置ける盾: 幅1m・高さ1.4mの鋼の板。のぞき窓（高さ s0〜s1、幅 ±shw）は、かがんだ目の高さ（1.32m）。
 // 立つと頭が上に出る。高さ1.4mなので乗り越えられる
 export const DSHIELD = { hw: 0.5, th: 0.07, h: 1.4, s0: 1.2, s1: 1.36, shw: 0.15 };
 // 盾の4つの部分（下・上・のぞき窓の左右）: [u0, u1, y0, y1]（u は幅の向き）
@@ -256,7 +256,7 @@ export function compileMap(def) {
   return w;
 }
 
-// ---- バリケードの枠（シージ式）。板は「列×段」の小さなかけらに分かれる（状態は S.bars、ここは形だけ）
+// ---- バリケードの枠。板は「列×段」の小さなかけらに分かれる（状態は S.bars、ここは形だけ）
 // 扉: 枠いっぱい、床から22cm上（ドローンは下を通れる）〜2.04m。窓: 腰の高さ〜2.1m（3マス＝1.5mまでずつ）。
 // 外に面したガラスの壁: 床〜2.1m（壊れたら歩いて通れる）。部屋どうしの間の窓はガラスのまま。
 function buildBarSlots(w) {

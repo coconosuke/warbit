@@ -52,7 +52,7 @@ test('sway: 走ったあとは息が上がって大きく、止まっている�
 
 test('sway: 視界が受け持つ割合は、等倍の照準器 35%・スコープをのぞききると全部。弾は揺れた向きへ飛ぶ', () => {
   const dot = makeWeapon({ id: 'mk18', ammo: 'ap' }); dot.att.sight = 'reddot';
-  const sc = makeWeapon({ id: 'mk18', ammo: 'ap' }); sc.att.sight = 'acog';
+  const sc = makeWeapon({ id: 'mk18', ammo: 'ap' }); sc.att.sight = 'prism4';
   eq(swayCamK(dot, 1), SWAY_CAM_SIGHT); eq(swayCamK(sc, 0.5), SWAY_CAM_SIGHT);
   ok(Math.abs(swayCamK(sc, 1) - 1) < 1e-9, 'スコープをのぞききると全部');
   ok(swayCamK(sc, 0.8) > SWAY_CAM_SIGHT && swayCamK(sc, 0.8) < 1, '目に寄せる途中は間');

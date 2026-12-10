@@ -1,4 +1,4 @@
-// 銃の動き: 撃つ・弾倉（1本ずつ残弾）・通常/速いリロード・1発ずつ込める・ポンプ・持ち替え・反動（BattleBit式）・散らばり
+// 銃の動き: 撃つ・弾倉（1本ずつ残弾）・通常/速いリロード・1発ずつ込める・ポンプ・持ち替え・反動・散らばり
 import { WEAPONS, AMMO, ATTACH, zoomsOf, zoomOf, swayOf, isSupp } from './data/weapons.js';
 import { LONG, HAND_LONG, GEAR } from './data/equipment.js';
 import { curWeapon, curW, magCap } from './actor.js';
@@ -47,13 +47,13 @@ export function spreadDeg(S, a, W, wi) {
   if (a.flash > 0.2 || (a.gas > 0 && a.armor.head !== 'gasmask')) s *= 1.6;
   if (a.supp > 0) s *= 1 + 0.4 * a.supp;
   if ((!a.ground && (a.airT || 0) > 0.12) || a.vault) s += 4;
-  // 銃口の Accuracy（BattleBit の Barrels）
+  // 銃口の Accuracy
   s *= am.acc;
   return s;
 }
 
 // 二脚が立つか（伏せ: 銃の前 0.8m の地面が体の高さから ±0.3m。立ち・しゃがみ: 止まっていて、銃の 0.6m 先の真下 0.3m 以内に物の面があり、銃の先が壁に入っていない）
-// バイポッド（BattleBit Wiki の Bipod）: 立てた時の反動（推測）・立てていない時の反動・初弾の跳ね・反動の戻り・上下に向けられる角度（rad。推測）
+// バイポッド: 立てた時の反動（推測）・立てていない時の反動・初弾の跳ね・反動の戻り・上下に向けられる角度（rad。推測）
 export const BIPOD = { recoil: 0.6, offRecoil: 1.4, offFirst: 1.6, offCtrl: 0.6, pitch: 0.44 };
 export const DROPSHOT = { recoil: 1.8 };
 // 付属品の Control（倍率。1 より小さいと悪い）→ 構えた時の揺れの倍率
@@ -61,7 +61,7 @@ export function swayK(wi) { const c = wi ? attMods(wi).ctrl : 1; return Math.max
 const _bh = [];
 const minT = (h) => { let t = 1e9; for (const q of h) if (q.t0 < t) t = q.t0; return t; };
 function bipodUp(S, w, a) {
-  // 上や下へ向けすぎると立たない（本家も「上下に向けすぎるとバイポッドの効き目が消える」）
+  // 上や下へ向けすぎると立たない
   if (a.sprint || a.vault || a.air || a.down || (a.spd || 0) > 0.35 || Math.abs(a.lean || 0) > 0.3 || Math.abs(a.pitch || 0) > BIPOD.pitch) return false;
   const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
   if (a.st > 1.5) {
@@ -83,8 +83,8 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   // 指で下へ押さえた分（大規模戦の人の操作 inp.rc 度）は反動の分から引く（戻りで二重に下がらない。game.js _look）
   if (inp.rc > 0 && ws.rp > 0) ws.rp = Math.max(0, ws.rp - Math.min(inp.rc, 30));
   if (W) {
-    // バイポッドを付けていて立っていない: 反動の戻り（コントロール）が 4 割弱い（BattleBit Wiki の Bipod）
-    //  11-27 16:39: 本家の Control は「構えた時の揺れ」の数（Dot Esports の説明。research の 76）。前は反動の戻りに掛けていて、
+    // バイポッドを付けていて立っていない: 反動の戻り（コントロール）が 4 割弱い
+    // 前は反動の戻りに掛けていて、
     //  ロングバレル・ヘビーで戻りが 4 割弱になり、立って撃つと反動が積み上がっていた → 揺れ（下の swayK）に移した
     const ctrl = W.rc.ctrl * (since > 0.12 ? 1 : 0.25);
     const dec = ctrl * dt;
@@ -100,7 +100,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   const busy = ws.st === 'draw' || ws.st === 'holster' || a.sprint || a.vault || (a.act && a.act.noAds);
   a.adsOn = !!inp.ads && !busy && canAim(a);
   a.lowOn = !!inp.low && !a.adsOn;
-  // 突撃は近い照準器（2 倍まで）で構えるのが 20% 速い（BattleBit の Wiki の Classes。research の 41）
+  // 突撃は近い照準器（2 倍まで）で構えるのが 20% 速い
   const adsT = (W ? (W.ads + attMods(wi).ads) * attMods(wi).adsK : 0.25) * (S.war && a.warCls === 'assault' && zoomOf(wi) <= 2 ? CLS.adsK : 1);
   a.ads = Math.max(0, Math.min(1, a.ads + (a.adsOn ? dt / adsT : -dt / (adsT * 0.8))));
   a.low = Math.max(0, Math.min(1, a.low + (a.lowOn ? dt * 5 : -dt * 6)));
@@ -108,7 +108,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   //  ゆっくりした8の字のずれ ＋ 息（約4秒で上下）＋ 手の小さなふるえ。しゃがむと半分、伏せると4分の1、動くと大きい、
   //  腕のけがで大きい、リーンで少し大きい。走ったあとは息が上がって大きく速くなり（数秒で戻る。move.js a.fat）、
   //  止まって構えていると1.5秒で少し落ち着く。時間と体の状態だけで決まる（乱数なし）ので、オンラインのゲストの手元とホストでほぼ同じになる
-  // 息止め（BattleBit の Shift。research/WARBIT.md の 16）: 構えている間、押している間だけ揺れがほとんど止まる（0.25秒で効く）。
+  // 息止め: 構えている間、押している間だけ揺れがほとんど止まる（0.25秒で効く）。
   //  息は約5秒（走った直後は短い）。切れると2.5秒は息が上がって揺れが大きく、その間は止められない。離すと約4秒で戻る
   {
     if (ws.br == null) ws.br = 1;
@@ -128,7 +128,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
     }
   }
   // 二脚（11-27）: 伏せるか、止まって銃を物の上に載せると自動で立つ（4 ステップごとに確かめる）
-  // 立てるのは構えている時だけ（本家: 伏せるか物に載せて、狙っている時に自動で立つ。切り替えのキーはない）
+  // 立てるのは構えている時だけ
   const bip0 = !!a.bip;
   if (W && wi && attMods(wi).bipod && a.ads > 0.3) { if (((S.t + a.id) & 3) === 0 || a.bip == null) a.bip = bipodUp(S, w, a); }
   else a.bip = false;
@@ -143,12 +143,12 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
       * (1 - 0.9 * (ws.hold || 0)) * (1 + 0.9 * Math.min(1, (ws.gasp || 0) / 2.5))
       // 高い倍率では揺れの角度を少し小さく（11-26 22:48: 8倍で揺れが細かい狙いを押し流していた。4倍 0.83・8倍 0.63・12倍 0.5）
       * (S.war ? 1 / (1 + 0.1 * Math.max(0, zoomOf(curWeapon(a)) - 2)) : 1)
-      // 付属品の Control（本家の Barrels・Grips の表。下がると揺れが大きい）。1＋(1−Control の倍率)×0.5（推測でゆるくした）
+      // 付属品の Control。1＋(1−Control の倍率)×0.5（推測でゆるくした）
       * swayK(curWeapon(a));
     const t = S.t * S.dt + a.id * 7.3;
     // 息: ふだんは 1.55 rad/秒（約4秒）。走ったあとは大きく、速い息（2.7 rad/秒）が混ざる
     const br = 0.55 * (1 + 1.2 * fat) * Math.sin(t * 1.55) + 0.75 * fat * Math.sin(t * 2.7 + 0.5);
-    // 二脚が立っている間は揺れない（BattleBit: 伏せて平らな所に置くと二脚が立ち、揺れがなくなる。research の 19）
+    // 二脚が立っている間は揺れない
     const Ab = a.bip ? 0 : A;
     ws.sx = Ab * (0.7 * (Math.sin(t * 0.83) * 0.65 + Math.sin(t * 1.91 + 1.3) * 0.35) + 0.15 * br + 0.05 * Math.sin(t * 10.3 + a.id));
     ws.sy = Ab * (0.5 * (Math.sin(t * 1.17 + 2.1) * 0.6 + Math.sin(t * 0.57 + 0.4) * 0.4) + br + 0.05 * Math.sin(t * 12.1 + 2 * a.id));
@@ -166,15 +166,15 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
     else if (ac.a === 'consol') startConsol(S, a, ev);
     else if (ac.a === 'switch') switchTo(S, a, ac.slot, ev);
     else if (ac.a === 'mode' && ws.slot === 3) m320Next(a, ev);
-    // C4 を持っている: 構えのボタン（右クリック）で、貼った C4 をまとめて起爆（11-26。本家と同じ: 左で投げる・右で起爆。research の 58）
+    // C4 を持っている: 構えのボタン（右クリック）で、貼った C4 をまとめて起爆
     else if (ac.a === 'c4det' && ws.slot === 2 && ws.gear && GEAR[ws.gear] && GEAR[ws.gear].kind === 'c4') {
       let n = 0;
       for (const q of S.nades || []) if (q.type === 'c4' && q.by === a.id) { q.t = q.fuse; n++; }
       ev.push({ e: 'c4', id: a.id, k: n ? 'det' : 'none', n });
     }
-    // 双眼鏡の倍率（BattleBit の双眼鏡は 4〜8 倍を変えられる。research の 39）: 倍率のボタンで 4 → 6 → 8
+    // 双眼鏡の倍率: 倍率のボタンで 4 → 6 → 8
     else if (ac.a === 'zoom' && ws.slot === 2 && ws.gear === 'binoc') { const Z = GEAR.binoc.zooms; ws.bz = ((ws.bz ?? GEAR.binoc.zi) + 1) % Z.length; ev.push({ e: 'zoom', id: a.id, z: Z[ws.bz], binoc: true }); }
-    // 倍率を切り替えられる照準器: 倍率のボタン（'zoom'。11-19 14:03 から射撃モードと別。BattleBit も別のキー）。
+    // 倍率を切り替えられる照準器: 倍率のボタン。
     //  古い手元（'mode' に zoom: true）も受ける
     else if ((ac.a === 'zoom' || (ac.a === 'mode' && ac.zoom === true)) && W && wi && zoomsOf(wi.att)) { const zs = zoomsOf(wi.att); wi.zi = ((wi.zi || 0) + 1) % zs.length; ev.push({ e: 'zoom', id: a.id, z: zs[wi.zi], sight: wi.att.sight }); }
     else if (ac.a === 'mode' && W && wi && W.modes.length > 1 && ws.st === 'ready') { wi.mode = (wi.mode + 1) % W.modes.length; ev.push({ e: 'fmode', id: a.id, m: W.modes[wi.mode] }); }
@@ -214,7 +214,7 @@ export function cancelReload(a, ev) {
   return true;
 }
 
-// 突撃の速さ（BattleBit の Wiki の Classes: リロード 25%・近い照準器の ADS 20%・持ち替え 25% 速い。research の 41）
+// 突撃の速さ
 //  速さ 1.25 倍 → 時間 0.8 倍、1.2 倍 → 0.833 倍
 export const CLS = { reloadK: 0.8, adsK: 1 / 1.2, swapK: 0.8 };
 export const CLS_FAST = CLS.reloadK;
@@ -235,14 +235,14 @@ function finishState(S, a, ev) {
       if (bi >= 0) {
         const nm = wi.mags[bi]; wi.mags.splice(bi, 1);
         if (ws.rk === 'tac' && wi.mag > 0) wi.mags.push(wi.mag);
-        // 速いリロード（大規模戦）: 抜いた弾倉は足もとに落ちる。弾が残っていれば、上を歩くと拾える（BattleBit。research §30）
+        // 速いリロード（大規模戦）: 抜いた弾倉は足もとに落ちる。弾が残っていれば、上を歩くと拾える
         else if (ws.rk === 'fast' && S.war) dropMag(S, a, wi, wi.mag, ev);
         wi.mag = nm;
         if (!wi.ch && W.chamber) { if (wi.mag > 0) { wi.mag--; wi.ch = 1; } }
       }
     }
-    // 対戦: 予備の弾倉は減らない（TDM で弾が尽きると死ぬしかなくなるため。作戦は RoN のとおり減る）
-    // 大規模戦（11-19 23:27）: 人の弾は減る（BattleBit のとおり。抜いた弾倉は残り、まとめられる。補給は出撃し直すと満タン・弾薬箱）。
+    // 対戦: 予備の弾倉は減らない
+    // 大規模戦（11-19 23:27）: 人の弾は減る。
     //  射撃場は減らない。ボットも減る（11-27）
     if (infAmmo(S, a)) { if (wi.mags) wi.mags = new Array(Math.max(1, wi.spare0 || W.spare || 1)).fill(magCap(wi)); else wi.res = Math.max(wi.res, wi.spare0 || W.spare || 0); }
     ws.st = 'ready'; ws.t = 0; ws.rk = null;
@@ -258,7 +258,7 @@ function finishState(S, a, ev) {
     ws.st = 'ready'; ws.t = 0;
     if (ev) ev.push({ e: 'pumped', id: a.id });
   } else if (st === 'consol' && wi && W && wi.mags) {
-    // 弾倉をまとめた（BattleBit の 2024 の手直し: 1回で、いちばん多い途中の弾倉を、いちばん少ない弾倉から順に満タンにする）
+    // 弾倉をまとめた
     const cap = magCap(wi);
     const part = wi.mags.map((n, i) => [n, i]).filter(q => q[0] > 0 && q[0] < cap).sort((a, b) => b[0] - a[0]);
     if (part.length >= 2) {
@@ -272,7 +272,7 @@ function finishState(S, a, ev) {
   } else if (st === 'gear') { /* 投げ物を持っている */ }
 }
 
-// 弾倉をまとめる（BattleBit の P 長押し）: 満タンでない弾倉が2本以上ある時。1回で1本を満タンに（足りなければできるだけ）。0.6秒 + 使う弾倉1本 0.35秒（時間は推測）。撃てない。ダッシュを入れ直すとやめる
+// 弾倉をまとめる: 満タンでない弾倉が2本以上ある時。1回で1本を満タンに（足りなければできるだけ）。0.6秒 + 使う弾倉1本 0.35秒（時間は推測）。撃てない。ダッシュを入れ直すとやめる
 export const CONSOL = { base: 0.6, per: 0.35 };
 export function startConsol(S, a, ev) {
   const ws = a.ws, wi = curWeapon(a), W = curW(a);
@@ -448,7 +448,7 @@ function tryFire(S, w, a, W, wi, inp, ev) {
   if (mode === 'burst') {
     if (!(ws.burstLeft > 0)) { if (inp.fire && (!ws.trigWas || ws.pend)) ws.burstLeft = 3; else return; }
   } else ws.burstLeft = 0;
-  if (W.range && a.ai == null) { /* テーザーの射程は弾で判定 */ }
+  if (W.range && a.ai == null) { /* 電撃銃の射程は弾で判定 */ }
   // 弾があるか
   const hasRound = W.chamber ? wi.ch > 0 : wi.mag > 0;
   if (!hasRound) {
@@ -487,18 +487,17 @@ function tryFire(S, w, a, W, wi, inp, ev) {
   let kh = (hrand(a.id, seed, 77) * 2 - 1) * W.rc.h * m.rch + W.rc.bias * W.rc.h * 0.6;
   let mul = 1 - 0.2 * a.ads;
   // 伏せ撃ち（ドロップショット）: 大規模戦では、伏せていく途中は反動が強く、伏せの小さい反動は伏せ終わってから
-  //  （BattleBit 3.0 の予定「ドロップショットは反動が強くなる」。研究メモ 70。倍率は推測）
   const dropping = S.war && a.stance === 2 && a.st < 1.95;
   if (dropping) mul *= DROPSHOT.recoil;
   else if (a.st > 1.5) mul *= 0.7; else if (a.st > 0.5) mul *= 0.85;
   if (a.inj.arm) mul *= 1.6;
-  // BattleBit 3.0 の予定（研究メモ 70。倍率は推測）: DMR（単発だけの小銃）は速く撃つほど反動が大きい（0.35 秒より短い間隔で最大 1.7 倍）。
+  // 倍率は推測）: DMR（単発だけの小銃）は速く撃つほど反動が大きい（0.35 秒より短い間隔で最大 1.7 倍）。
   //  M249 は撃ち続けるほど反動を抑えやすい（1 発ごとに 1.5% 小さく、0.7 倍まで）
   if (S.war && W.cat === 'rifle' && (W.modes || []).length && !(W.modes || []).includes('auto') && ws.lastShot != null) {
     const gap = (S.t - ws.lastShot) * S.dt; if (gap < 0.35) mul *= 1 + 0.7 * (0.35 - gap) / 0.35;
   }
   if (S.war && wi.id === 'm249') mul *= Math.max(0.7, 1 - 0.015 * sh);
-  // バイポッド: 立っている間は反動が小さい（0.6 倍。推測）。付けていて立っていない時は反動 1.4 倍・初弾の跳ね 1.6 倍（BattleBit Wiki の Bipod:
+  // バイポッド: 立っている間は反動が小さい（0.6 倍。推測）。
   //  「立てると反動がとても良くなり揺れがなくなるが、立てていない時は反動がとても悪くなる」。縦・横 +40%・初弾 +60%）
   if (a.bip) mul *= BIPOD.recoil;
   else if (m.bipod) { kv *= sh === 0 ? BIPOD.offFirst : BIPOD.offRecoil; kh *= BIPOD.offRecoil; }

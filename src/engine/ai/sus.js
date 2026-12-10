@@ -1,4 +1,4 @@
-// 容疑者と市民のAI（Ready Or Not のように）: 士気と呼びかけで投降、偽装投降、隠れる・待ち伏せ・逃げる、人質犯、乱射犯
+// 容疑者と市民のAI: 士気と呼びかけで投降、偽装投降、隠れる・待ち伏せ・逃げる、人質犯、乱射犯
 import { baseInput, pushAct, visibility, detect, lastSeen, seenAgo, goTo, steerToward, aimAt, trigger, hearNearest, randomCellInRoom, roomAtPos, aimingAt, canFight, hasGun, angDiff, yawTo, turnToward, SKILL } from './common.js';
 import { eyeOf, dropWeapon } from '../combat.js';
 import { curWeapon, curW } from '../actor.js';
@@ -45,7 +45,7 @@ export function thinkSuspect(S, w, a, dt, ctx) {
   // 状態の時間
   ai.stT = (ai.stT || 0) + dt;
   if (ai.stagger > 0) ai.stagger -= dt;
-  // 怯み・閃光・テーザー中は何もしない（エンジンが動きを止める）
+  // 怯み・閃光・電撃銃中は何もしない（エンジンが動きを止める）
   if (a.tased > 0 || a.flash > 0.8 || a.stun > 0.6 || ai.stagger > 0) { ai.alert = true; ai.alertT = ai.alertT ?? S.t; inp.low = true; return inp; }
   const police = ctx.police;
   // 見る
@@ -124,7 +124,7 @@ export function thinkSuspect(S, w, a, dt, ctx) {
   }
   // 乱射犯: 市民を探して撃つ
   if (ai.active && !tgt) {
-    // 狙う間をあける（RoN のように少しずつ。始まって数秒で市民が全員倒れて、急ぐ意味がなくならないように）。間は難しさで変わる
+    // 狙う間をあける。間は難しさで変わる
     const sp = (S.m && S.m.spree) || [22, 30];
     if (ai.killAt == null) ai.killAt = S.t + Math.round(sp[0] * (0.7 + 0.6 * hrand(a.id, 2, 77)) / S.dt);
     if (ai.civT != null) { const c0 = S.byId[ai.civT]; if (!c0 || !c0.alive || c0.down) { ai.civT = null; ai.killAt = S.t + Math.round(sp[1] * (0.7 + 0.6 * hrand(a.id, S.t, 78)) / S.dt); } }

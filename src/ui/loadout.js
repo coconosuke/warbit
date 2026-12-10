@@ -1,13 +1,13 @@
 // 装備の画面: 左に枠（主武器・照準・…）、右にその枠の候補と説明。作戦は自分とAI隊員4人、対戦は陣営ごと。
 import { onTap } from './input.js';
 import { Scroller, esc } from './widgets.js';
-import { WEAPONS, ATTACH, CAT_NAME, AMMO, CAL, SLOT_NAME, attachOptions, capOf } from '../engine/data/weapons.js';
+import { WEAPONS, ATTACH, CAT_NAME, AMMO, CAL, SLOT_NAME, attachOptions, capOf, attAlias } from '../engine/data/weapons.js';
 import { GEAR, LONG, VEST, PLATE, HELMET, HEADWEAR } from '../engine/data/equipment.js';
 import { OFFICERS, PVP_LOADOUTS, PVP_ALLOWED } from '../engine/data/npc.js';
 
 const PERSLOT = { flash: 2, stinger: 2, cs: 1, smoke: 2, c2: 1, wedge: 2, lockgun: 1, spray: 1, bandage: 2, frame: 1, claymore: 1, chem: 4, taser: 1, dshield: 1, wire: 2 };
 const PVE_GEAR = ['flash', 'stinger', 'cs', 'smoke', 'c2', 'wedge', 'lockgun', 'spray'];
-const AMMO_NAME = { ap: '徹甲弾（AP）', jhp: 'ホローポイント（JHP）', buck: '散弾（バックショット）', slug: 'スラッグ', bean: 'ビーンバッグ', pepper: 'ペッパーボール', taser: 'カートリッジ' };
+const AMMO_NAME = { ap: '徹甲弾（AP）', jhp: 'ホローポイント（JHP）', buck: '散弾（バックショット）', slug: 'スラッグ', bean: 'ビーンバッグ', pepper: 'OC ボール', taser: 'カートリッジ' };
 // アタッチメントの枠（主武器・副武器）と、何も選んでいないときの物
 const PSLOTS = ['sight', 'muzzle', 'grip', 'side', 'mag', 'stock', 'finish'];
 const SSLOTS = ['sight', 'muzzle', 'side', 'mag', 'finish'];
@@ -15,7 +15,7 @@ const ADEF = { sight: 'iron', muzzle: 'none', grip: 'none', side: 'none', mag: '
 // 今付いている物（makeWeapon と同じ決め方。古い装備の light: true/false からも）
 function curAtt(spec, k) {
   const ao = (spec && spec.id && attachOptions(spec.id)[k]) || [];
-  let v = spec ? spec[k] : null;
+  let v = spec ? attAlias(k, spec[k]) : null;
   if (k === 'side' && v == null) v = spec && spec.light === false ? 'none' : 'light';
   if (v != null && ao.includes(v)) return v;
   return ao.includes(ADEF[k]) ? ADEF[k] : (ao[0] || ADEF[k]);
@@ -147,25 +147,24 @@ export class LoadoutEditor {
     this.host.querySelectorAll('[data-v]').forEach(b => onTap(b, () => { this.app.audio.ui('tap'); this.pick(this.slot, b.dataset.v); }));
   }
 }
+// アタッチメントの数値（12-11 03:35「普通にあらゆる fps で使われてる単語でいいよ。縦反動、横反動、マズルフラッシュみたいな」）:
+//  項目名は FPS で広く使われる言葉。良くなる方を ▲・悪くなる方を ▼（倍率の照準器の ADS 時間は増える分だけ ▼）
 function attSub(k, v, wid) {
   const A = ATTACH[k] && ATTACH[k][v]; if (!A) return '';
-  const t = [];
-  if (k === 'mag' && wid) t.push(`${capOf(wid, v)}発`);
-  if (A.zooms) t.push(`倍率${Math.min(...A.zooms)}〜${Math.max(...A.zooms)}（切り替え）`);
-  else if (A.zoom && A.zoom > 1.01) t.push(`倍率${A.zoom.toFixed(1)}`);
-  if (A.ads) t.push(`構える時間${A.ads > 0 ? '+' : ''}${Math.round(A.ads * 1000)}ms`);
-  if (A.rcv && A.rcv !== 1) t.push(`縦の反動${Math.round((A.rcv - 1) * 100)}%`);
-  if (A.rch && A.rch !== 1) t.push(`横の反動${Math.round((A.rch - 1) * 100)}%`);
-  if (A.rcfirst && A.rcfirst !== 1) t.push(`初弾の跳ね${Math.round((A.rcfirst - 1) * 100)}%`);
-  if (A.noise && A.noise !== 1) t.push(A.noise < 1 ? '銃声が小さい' : '銃声が大きい');
-  if (A.flash != null && A.flash < 0.5) t.push('発射炎が見えにくい');
-  if (A.flash != null && A.flash > 1.1) t.push('発射炎が大きい');
-  if (A.reload && A.reload !== 1) t.push(`弾倉を替える時間${A.reload > 1 ? '+' : ''}${Math.round((A.reload - 1) * 100)}%`);
-  if (A.move && A.move !== 1) t.push(`歩く速さ${A.move > 1 ? '+' : ''}${Math.round((A.move - 1) * 100)}%`);
-  if (A.hip && A.hip !== 1) t.push(`腰だめの散らばり${Math.round((A.hip - 1) * 100)}%${A.laser ? '（点けている間）' : ''}`);
-  if (A.spread && A.spread !== 1) t.push(`散弾の広がり${Math.round((A.spread - 1) * 100)}%`);
-  const s = t.join(' · ');
-  return A.desc ? (s ? s + '。' + A.desc : A.desc) : s;
+  const t = [], pc = (x) => `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)}%`;
+  const add = (label, x, lowGood) => { if (x == null || Math.abs(x - 1) < 0.005) return; const good = lowGood ? x < 1 : x > 1; t.push(`${good ? '▲' : '▼'}${label} ${pc(x)}`); };
+  if (k === 'mag' && wid) t.push(`装弾数 ${capOf(wid, v)}`);
+  if (A.zooms) t.push(`倍率 ${Math.min(...A.zooms)}〜${Math.max(...A.zooms)}x`);
+  else if (A.zoom && A.zoom > 1.01) t.push(`倍率 ${A.zoom.toFixed(1)}x`);
+  add('縦反動', A.rcv, true); add('横反動', A.rch, true); add('初弾反動', A.rcfirst, true);
+  if (A.ads) t.push(`${A.ads < 0 ? '▲' : '▼'}ADS 時間 ${A.ads > 0 ? '+' : '−'}${Math.round(Math.abs(A.ads) * 1000)}ms`);
+  add('ADS 時間', A.adsK, true); add('持ち替え時間', A.drawK, true); add('リロード時間', A.reload, true);
+  add('弾速', A.vel, false); add('威力（遠距離）', A.dmg, false); add('集弾性', A.acc != null ? 1 / A.acc : null, false); add('安定性', A.ctrl, false);
+  add('射撃音', A.noise, true);
+  if (A.flash != null && Math.abs(A.flash - 1) > 0.005) t.push(A.flash === 0 ? '▲マズルフラッシュ なし' : `${A.flash < 1 ? '▲' : '▼'}マズルフラッシュ ${pc(A.flash)}`);
+  add('移動速度', A.move, false); add('腰撃ち精度', A.hip != null ? 1 / A.hip : null, false); add('拡散', A.spread, true);
+  const s = t.join('　');
+  return A.desc ? (s ? s + '\n' + A.desc : A.desc) : s;
 }
 function ammoSub(W, k) { const A = AMMO[W.cal] && AMMO[W.cal][k]; if (!A) return ''; return `胴${Math.round(A.dmg)}${A.pellets ? '×' + A.pellets : ''} · 手足×${A.limb} · 壁の貫通${A.pen} · 防具の貫通${A.apen}`; }
 // 特殊装備の説明と使い方

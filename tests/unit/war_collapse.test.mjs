@@ -1,4 +1,4 @@
-// 11-26: 建物が崩れる（BattleBit: 構造を RPG・C4 で壊すと崩れ、中の人はがれきで死ぬ。大きい建物は崩れない）
+// 11-26: 建物が崩れる
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { groundAt } from '../../src/war/world.js';

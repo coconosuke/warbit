@@ -1,4 +1,4 @@
-// 11-27: 援護の M249（BattleBit Wiki: 100 発・700 発/分・リロード 6.67 秒・走る速さ 0.93）。撃ち続けるほど反動を抑えやすい（3.0 の予定）
+// 11-27: 援護の M249。撃ち続けるほど反動を抑えやすい（3.0 の予定）
 import { test, ok, eq } from '../lib/t.mjs';
 import { WEAPONS, attachOptions } from '../../src/engine/data/weapons.js';
 import { classGuns } from '../../src/war/classes.js';
@@ -8,12 +8,13 @@ import { createGame, step } from '../../src/engine/engine.js';
 import { makeWeapon } from '../../src/engine/actor.js';
 import { heightAt } from '../../src/war/world.js';
 
-test('M249: 援護が選べる・Wiki の数字・箱の弾倉は替えられない・形が作れる', () => {
+test('M249: 援護が選べる・箱の弾倉は替えられない・形が作れる', () => {
   const W = WEAPONS.m249;
   ok(W, '定義がある');
   ok(classGuns('support').includes('m249'), '援護の銃');
   eq(W.mag, 100); eq(W.rpm, 700); eq(W.vel, 690); eq(W.rl.tac, 6.67);
-  eq(warGun('m249').dmg, 31);
+  const d = warGun('m249').dmg;
+  ok(d >= warGun('m4a1').dmg && d < warGun('scarh').dmg, `5.56 の長い銃身: M4A1 以上・7.62 未満 ${d}`);
   eq(attachOptions('m249').mag.join(','), 'std', '弾倉は箱のまま');
   ok(attachOptions('m249').grip.includes('bipod'), '二脚を付けられる');
   const g = gunModel('m249', {});

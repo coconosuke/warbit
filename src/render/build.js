@@ -79,7 +79,7 @@ export class MeshBuilder {
     if (f & 16) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], [x0 * s + ox, y0 * s + oy, x1 * s + ox, y0 * s + oy, x1 * s + ox, y1 * s + oy, x0 * s + ox, y1 * s + oy], layer, c(4), ab);
     if (f & 32) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], [-x1 * s + ox, y0 * s + oy, -x0 * s + ox, y0 * s + oy, -x0 * s + ox, y1 * s + oy, -x1 * s + ox, y1 * s + oy], layer, c(5), ab);
   }
-  // 角を落とした箱（面取り）。r = 面取りの幅。ローポリでも縁に光が乗って形が締まる（BattleBit の家具や銃のように）
+  // 角を落とした箱（面取り）。r = 面取りの幅。ローポリでも縁に光が乗って形が締まる
   // o: box と同じ（faces・uv・cols・aoBottom・aoTop）。faces で省いた面の縁と角は、両側とも省いたときだけ消す
   bbox(x0, y0, z0, x1, y1, z1, r, layer, col, o = {}) {
     if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }

@@ -1,4 +1,4 @@
-// 対戦（PvP）: リスポーンありTDM・殲滅戦（リスポーンなし）・爆弾（シージ式の攻守）
+// 対戦（PvP）: リスポーンありTDM・殲滅戦（リスポーンなし）・爆弾
 // 陣営: チーム0/1。見た目は SWAT（攻撃・チーム0のTDM）と立てこもり犯（防衛）。空きはボット。
 import { createActor, makeInventory, makeArmor } from '../actor.js';
 import { PVP_LOADOUTS } from '../data/npc.js';
@@ -54,7 +54,7 @@ export function makePvpMode(kind) {
       // 段階: 始まり（3秒）→ 準備（攻守のモード）→ 行動
       if (m.phase === 'pre' && el >= 3) {
         m.phase = kind === 'tdm' ? 'action' : 'prep'; m.phaseT = S.t; ev.push({ e: 'phase', p: m.phase });
-        // 攻撃側（人）は準備のあいだドローンで偵察する（体は出現地点の外。シージと同じ）
+        // 攻撃側（人）は準備のあいだドローンで偵察する
         if (m.phase === 'prep') for (const a of S.actors) if (a.staged && a.pid != null) deployDrone(S, w, a, ev);
       } else if (m.phase === 'prep' && el >= m.prepTime) {
         m.phase = 'action'; m.phaseT = S.t; ev.push({ e: 'phase', p: 'action' });
@@ -312,7 +312,7 @@ function pickSpawn(S, w, a) {
   return best;
 }
 
-// ---- 攻撃側の出現地点（シージのように、準備中に選ぶ）: マップの攻撃側の点を、近いものどうしでまとめる
+// ---- 攻撃側の出現地点: マップの攻撃側の点を、近いものどうしでまとめる
 export function attackZones(w, def) {
   if (w._zones) return w._zones;
   const pts = (def.spawn.pvp && def.spawn.pvp.a) || def.spawn.swat.map(s => [s.x, s.z, s.L || 0]);
@@ -360,7 +360,7 @@ function deployAttackers(S, w, ev) {
   }
 }
 // 防衛側と建物の外: 準備中は外へ出られない。行動中に外へ出ると、2.5秒で攻撃側に居場所が知られる（出ている間ずっと）
-export const OUT_GRACE = 2.0; // シージと同じ2秒
+export const OUT_GRACE = 2.0;
 export function isOutside(w, a) {
   const L = levelOfY(a.y + 0.2), i = Math.floor(a.x / CS), j = Math.floor(a.z / CS);
   if (!inMap(w, i, j) || L >= w.NL) return true;
@@ -390,7 +390,7 @@ function outdoorRules(S, w, dt, ev) {
   }
 }
 
-// ---- 監視カメラ（シージ）: 建物の外の壁（攻撃側の出現地点の方）と、目標の部屋の角。防衛側はいつでも見られ、
+// ---- 監視カメラ: 建物の外の壁（攻撃側の出現地点の方）と、目標の部屋の角。防衛側はいつでも見られ、
 // 見つけた相手に印をつけられる。弾1発・近接・爆発で壊れる。使われている間は赤い光が強くなる（攻撃側にも分かる）
 export function mapCams(w, def) {
   if (w._cams) return w._cams;

@@ -54,7 +54,7 @@ export class Book {
       <h3>減点になること</h3><dl class="kv"><dt>不当な殺傷</dt><dd>−15（投降した人・拘束した人・丸腰の人を撃って死なせた）</dd><dt>不当な実力行使</dt><dd>−5（警告せずに非致死の道具を使った、など）</dd><dt>市民の負傷</dt><dd>−5</dd><dt>市民の死亡</dt><dd>−25</dd><dt>味方への発砲</dt><dd>−5</dd></dl>
       <h3>点数（100点）</h3><dl class="kv"><dt>容疑者の制圧</dt><dd>25（逮捕100%・無力化して拘束70%・正当な射殺40%）</dd><dt>市民の救出</dt><dd>25</dd><dt>TOCへの報告</dt><dd>10</dd><dt>証拠の回収</dt><dd>10</dd><dt>作戦の目標</dt><dd>10</dd><dt>隊員の安全</dt><dd>10</dd><dt>交戦規定</dt><dd>10</dd></dl>
       <p>評価: S 95以上（違反なし・死者なし）、A 85、B 70、C 55、D 40、それ未満と失敗はF。</p>
-      <h3>非致死の道具</h3><p>ビーンバッグ・ペッパーボール・テーザー・ペッパースプレー・閃光・スティンガー・CSガスは、従わない相手（警告して従わない）か武器を持つ相手に使えば正当。士気を下げて投降させやすくする。</p>`;
+      <h3>非致死の道具</h3><p>ビーンバッグ・OC ボール・電撃銃・ペッパースプレー・閃光・スティンガー・CSガスは、従わない相手（警告して従わない）か武器を持つ相手に使えば正当。士気を下げて投降させやすくする。</p>`;
   }
   missions() {
     return MISSION_LIST.map(id => { const M = MISSIONS[id]; return `<h3>${esc(M.name)} <small>${esc(M.en)}</small></h3><p>${esc(M.desc)}</p><p class="note">容疑者 ${M.sus[0]}〜${M.sus[1]}人 · 市民 ${M.civ[0]}〜${M.civ[1]}人${M.hostages ? ` · 人質 ${M.hostages[0]}〜${M.hostages[1]}人` : ''}${M.bombs ? ` · 爆弾 ${M.bombs[0]}〜${M.bombs[1]}個（${bombMin(M)}）` : ''}</p>`; }).join('') +

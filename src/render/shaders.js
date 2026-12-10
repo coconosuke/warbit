@@ -150,13 +150,12 @@ vec3 shade(vec3 p, vec3 n, vec3 alb, float room, float ao, out float outdoor){
       vec2 sa = normalize(uSunDir.xz + vec2(1e-4, 0.0));
       float sd = (1.0 - abs(n.y)) * (0.14 * dot(n.xz, sa) + 0.05 * n.x);
       vec3 g1 = uSkyCol * (0.5 + 0.4 * max(n.y, 0.0) + 0.1 * max(-n.y, 0.0) + sd);
-      // 建物の中: 天井（下向きの面）は暗め。窓から入って床・壁に返った日の光を少し足す（BattleBit の屋内のように、暗すぎず形が読める明るさ）
+      // 建物の中: 天井（下向きの面）は暗め。窓から入って床・壁に返った日の光を少し足す
       g1 *= mix(1.0, 1.0 - 0.3 * max(-n.y, 0.0), inr);
       vec3 bounce = uSunCol * (0.085 + 0.03 * n.y) * inr;
       // 地面の照り返し（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 日の当たった地面（土と草）が返す、温かい色の弱い光。
       //  横の面（壁の下の方・人の脚・車の側面）と下を向いた面（ひさし・車の下）に。空の青だけだった影の中が、実際の屋外のように少し温かくなる
       vec3 gb = uSunCol * vec3(0.105, 0.098, 0.074) * (0.55 * (1.0 - abs(n.y)) + 1.0 * max(-n.y, 0.0)) * (1.0 - inr);
-      // 影は BattleBit のように濃く（空の光を 0.84 倍。research の 20）
       return alb * ((g1 * 0.84 + gb + uAmbMin + bounce) * ao +uSunCol * max(nds0, 0.0) * 0.92 * sv + dynLights(p, n, 0.0));
     }
     return alb * ((g0 + uAmbMin) * ao + uSunCol * max(dot(n, uSunDir), 0.0) * 0.92);
@@ -624,11 +623,10 @@ void main(){
   //  ACES は 0.1 より暗い所を急に黒へ落とし（0.02 → 0.01）、色の比も広げる（影ほど濃い色）。uGrade.w の分だけ、暗い所を直線（×1.15）に戻す。
   //  0.12 より明るい所は ACES のまま。真っ暗は真っ暗のまま（持ち上げない）で、暗い部屋は暗いが、影の中の物の形は見える
   if (uGrade.w > 0.0) m = mix(m, mix(c * 1.15, m, smoothstep(0.0, 0.12, c)), uGrade.w);
-  // 色味: 少し締めて、BattleBit のような澄んだ色
   float lum = dot(m, vec3(0.2126, 0.7152, 0.0722));
   m = mix(vec3(lum), m, uSat);
   m = pow(m, vec3(1.0 / 2.2));
-  // 色の調整（大規模戦。BattleBit の落ち着いた色: 彩度を抑え、明るい所の鮮やかさをさらに抜き、コントラストを少しゆるめ、
+  // 色の調整（大規模戦。
   //  暗い所を青灰色に少し持ち上げる（もやのかかった空気）。uGrade = (コントラスト, 持ち上げ, 明るい所の色抜き, 暗い所のつま先)）
   if (uGrade.x > 0.0) {
     float l2 = dot(m, vec3(0.2126, 0.7152, 0.0722));

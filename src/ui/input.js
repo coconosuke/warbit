@@ -219,7 +219,7 @@ export class Input {
       this.ptr.delete(e.pointerId);
       if (!p) return;
       if (p.kind === 'stick') {
-        // ダッシュの所で離した: 「ダッシュの固定」がオンなら走り続ける（PUBGM・CODM のように。スティックか、撃つ・構える・リーン・リロード以外のボタンに触れるとやめる）
+        // ダッシュの所で離した: 「ダッシュの固定」がオンなら走り続ける
         const lock = !cancel && this.sprintArm && this.S.stickLock === true;
         this.stick = null; this.mx = 0; this.mz = 0; this.sprintArm = lock; this.sprintLock = lock;
         if (this.onStick) this.onStick(null, 0, 0, lock, lock); return;
@@ -334,7 +334,7 @@ export class Input {
     const R = 58 * ((home && home.s) || 1), spr = (home && home.spr) || 1.25;
     let dx = (sx - st.ox) / R, dy = (sy - st.oy) / R;
     const l = Math.hypot(dx, dy);
-    // スティックを上へ押し込む（ダッシュの印より上）とダッシュ（CODM・PUBGM）。作戦・対戦とも。少し斜めでもよい（stick.js）
+    // スティックを上へ押し込む（ダッシュの印より上）とダッシュ。作戦・対戦とも。少し斜めでもよい（stick.js）
     // 乗り物に乗っている間（noSprint）は、押し込んでも走らない（アクセルとハンドルのまま）
     const arm = !this.noSprint && this.S.stickSprint !== false && sprintZone(dx, dy, spr, this.sprintArm);
     if (arm && !this.sprintArm) this.sprPress++;

@@ -1,4 +1,3 @@
-// 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
@@ -38,11 +37,9 @@ function floorY(S, w, a, x, z, y) {
 // 撃つのをやめてから、また走れるまで（秒。続けて撃つ間に銃が下がらないように）
 export const SPRINT_HOLD = 0.4;
 export const SPEED = { walk: 2.4, crouch: 1.2, prone: 0.45, low: 1.2, ads: 0.7, sprint: 4.6, back: 0.8, side: 0.9 };
-// 大規模戦（research/WARBIT.md の 5）: Battlefield V の速さ（歩き 3.4・しゃがみ 2.1・伏せ 0.85・走る 6.0、ADS の歩きは半分）に近く、
-// BattleBit のように、まっすぐ走り続けると数秒で少し速くなる（sprintUp 秒で sprint → sprint2）
 export const WAR_SPEED = { walk: 3.3, crouch: 2.0, prone: 0.8, ads: 0.52, sprint: 5.9, sprint2: 6.6, sprintUp: 3.0, back: 0.75, side: 0.9 };
 export const RADIUS = 0.28;
-// 大規模戦の伏せの向きを変える速さの上限（rad/s）。BattleBit の 2024 の手直し「伏せの回る速さに上限」（research の 19・63。数字は推測: 120°/s）
+// 大規模戦の伏せの向きを変える速さの上限（rad/s）。
 export const PRONE_TURN = 2.1;
 const _po = [0, 0, 0], _pb = [0, 0, 0];
 const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
@@ -97,14 +94,14 @@ function warSpeed(S, a, st) {
   let v = st === 0 ? P.walk : st === 1 ? P.crouch : P.prone;
   if (W) v *= W.move * attMods(curWeapon(a)).move;
   if (a.ads > 0.3) v *= 1 - (1 - P.ads) * a.ads;
-  // 走る速さは銃の本家の倍率（小銃 1.00 で前と同じ 0.975 倍。短機関銃・拳銃は速く、機関銃は遅い）
-  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runBB ? W.runBB * 0.975 : Math.min(1, W.move + 0.03)) : 1);
+  // 短機関銃・拳銃は速く、機関銃は遅い）
+  if (a.sprint) v = (P.sprint + (P.sprint2 - P.sprint) * Math.min(1, (a.sprT || 0) / P.sprintUp)) * (W ? (W.runK ? W.runK * 0.975 : Math.min(1, W.move + 0.03)) : 1);
   // 近接武器を構えている: 重さで速さが変わる（ナイフ 1.08・戦斧 0.96 倍。data/melee.js）
   if (a.ws && a.ws.slot === MELEE_SLOT && a.inv.mel && MELEE_W[a.inv.mel]) v *= MELEE_W[a.inv.mel].spr;
   v *= 1 - 0.04 * Math.min(4, a.inj.leg);
   if (a.stun > 0 || a.flash > 0.5) v *= 0.45;
   if (a.down || a.dead) v = a.down && a.dbno && a.dragBy == null ? 0.35 : 0;
-  // 倒れた味方を引きずっている（11-27。BattleBit: 引きずりながら動けるが遅い）
+  // 倒れた味方を引きずっている
   if (a.drag != null) v = Math.min(v, a.warCls === 'medic' ? DRAG.medic : DRAG.speed);
   if (a.act && a.act.still) v = 0;
   return v;
@@ -244,7 +241,6 @@ export function moveActor(S, w, a, inp, dt, ev) {
     let ux = 0, uz = 0; if (mag > 0.01 && tgt > 1e-4) { ux = dvx / tgt; uz = dvz / tgt; }
     const along = a.vx * ux + a.vz * uz;
     let qx = a.vx - ux * along, qz = a.vz - uz * along;
-    // 跳んでいる間（0.08 秒より長く宙にいる）は、向きを急に変えられない（BattleBit 3.0 の予定「空中で急に向きを変えると一瞬止まる」。
     //  研究メモ 70）: 横へずれた分を消す・速さを変えるのが 1/4 ほどになる
     const jmp = a.ground === false && (a.airT || 0) > 0.08 ? 0.25 : 1;
     const ql = Math.hypot(qx, qz), qd = (ux || uz ? 30 : 22) * dt * jmp;
@@ -295,7 +291,7 @@ export function moveActor(S, w, a, inp, dt, ev) {
       if (freeAt(S, w, nx, nz, a.y + STEP, a.y + 0.42, RADIUS - 0.04, 7)) { a.x = nx; a.z = nz; }
     }
   }
-  // 開いている扉の板に体で当たって進もうとしたら、板は押されて回る（RoN と同じく、半開きの扉は体で押し開けられる）
+  // 開いている扉の板に体で当たって進もうとしたら、板は押されて回る
   if (mag > 0.01) pushLeaves(S, w, a, dvx, dvz, dt);
   // 足元（家具の上にも立てる）。大規模戦: 上る段・坂の先で頭が天井（上の階の床・屋根の板）につかえるなら、そこへは進まない
   // （体が板にめり込むと、いちばん近い板の端＝建物の外へ押し出されるので）
@@ -455,7 +451,6 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   }
   const thick = depth >= TOP_THICK, fwd = o.fwd ?? (((a._inp && a._inp.mz) || 0) > 0.3), wantOn = depth >= TOP_MIN && (thick || !fwd);
   // 大規模戦: 跳んで届く低い物（てっぺんが足から VAULT.hop まで）で、上に立てる広さ（奥へ 0.5m 以上続く）があれば、越えずに上に乗る
-  //  （11-26 22:40: ジャンプで上に乗りたい時でも向こうへ越えてしまう。本家も跳んで届く高さは跳んで乗る）
   if (w.war && top <= VAULT.hop && !o.noHop && wantOn) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);

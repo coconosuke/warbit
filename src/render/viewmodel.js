@@ -4,7 +4,7 @@ import { LAYER } from './textures.js';
 import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
 import { bipodMatrix } from './guns.js';
 import { WEAPONS, opticOf, swayCamK, PIP_MAX_ZOOM } from '../engine/data/weapons.js';
-// スコープの中の像のレンズの大きさ（画面の縦の半分に対する半径。BattleBit の 4倍の見え方に合わせて約半分）
+// スコープの中の像のレンズの大きさ
 export const PIP_LENS = 0.5;
 import { GEAR } from '../engine/data/equipment.js';
 import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
@@ -204,7 +204,7 @@ export class ViewModel {
     this.pip = pip;
     this.scoped = !!(os && os.scope && a.ads > 0.9 && !pip);
     // ブースター（ホロ＋3倍）: 等倍のときは横へ倒す（0.25秒）
-    //  ブースター（11-27 16:22。G33・6XMag）も同じ: 等倍のドット・ホロでのぞく間は倒す
+    //  ブースター（11-27 16:22。3倍・6倍）も同じ: 等倍のドット・ホロでのぞく間は倒す
     this.flipK = lerp(this.flipK || 0, os && (P.optic.kind === 'mag3' || P.boost) && !os.scope && !os.cant ? 1 : 0, 1 - Math.exp(-dt * 12));
     // 横・上の照準器（11-27 16:22）でのぞいている: 銃を傾け（オフセット）、その照準器を目の前へ
     this.cantK = lerp(this.cantK || 0, os && os.cant && P.cant ? 1 : 0, 1 - Math.exp(-dt * 10));

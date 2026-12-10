@@ -337,7 +337,7 @@ test('move: ダッシュは作戦でも対戦でもできる（前へ・立っ�
   }
 });
 
-// ---- バリケード（シージ式）と攻守のモード
+// ---- バリケードと攻守のモード
 import { raycast as rcB, los as losB, pushOut as poB } from '../../src/engine/world.js';
 import { hitBar, bashBar, placeBar } from '../../src/engine/barricade.js';
 import { isOutside, OUT_GRACE } from '../../src/engine/modes/pvp.js';

@@ -1,4 +1,4 @@
-// 大規模戦の出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）
+// 大規模戦の出撃の画面
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
 // ボタンは HUD と同じ data-btn（押した瞬間に game.js へ届く）: dsel（場所）・dcls（兵科）・dlo（装備の板）・dgun・dsec・dgo・pause
@@ -53,7 +53,7 @@ export class DeployScreen {
     // 見本を指で回す所（data-btn: 押している指の動きを game.js が読む）
     this.pvt = el('div', 'dps-pvt'); this.pvt.dataset.btn = 'pvdrag'; root.appendChild(this.pvt);
     this.pvcap = el('div', 'dps-pvcap'); root.appendChild(this.pvcap);
-    // 付属品の欄の銃の数字（本家のロードアウトの能力の棒）。見本の上の方に重ねる
+    // 付属品の欄の銃の数字。見本の上の方に重ねる
     this.stats = el('div', 'dps-stats'); root.appendChild(this.stats);
   }
   // 見本を描く所（画面の座標）: 上の帯の下〜下の帯の上、左の端〜LOADOUT の板の左
@@ -147,7 +147,7 @@ export class DeployScreen {
         <div class="dps-go${d.canGo ? '' : ' dis'}${d.queued ? ' queued' : ''}" data-btn="dgo" role="button"><b>${go}</b>${d.msg ? `<small>${esc(d.msg)}</small>` : ''}</div>`;
       fitLabels(this.bot.querySelectorAll('.dps-c span'));
     }
-    // LOADOUT: 地図と分隊の欄を隠し、後ろに描く見本（兵士・銃）を見せる（11-27 15:08「本家みたいにプレビュー」）
+    // LOADOUT: 地図と分隊の欄を隠し、後ろに描く見本（兵士・銃）を見せる
     if (C.lo !== !!d.lo) { C.lo = !!d.lo; this.root.classList.toggle('lo', !!d.lo); if (this.root.parentElement) this.root.parentElement.classList.toggle('dps-lo-on', !!d.lo); }
     { const cap = d.lo ? `<b>${esc(d.loTab === 'sec' ? d.secName : d.loTab === 'gad' ? ((d.classes.find(q => q.id === d.cls) || {}).en || '') : d.gunName)}</b><span>${esc(d.loTab === 'sec' ? 'サブ' : d.loTab === 'gad' ? '道具' : 'メイン')}</span>` : '';
       if (C.cap !== cap) { C.cap = cap; this.pvcap.innerHTML = cap; }

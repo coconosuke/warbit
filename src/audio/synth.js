@@ -130,7 +130,7 @@ function gunSupp(sr, seed, kind) {
 // ---- 銃ごとの銃声（12-03 21:09「音がよくなったけど全ての銃が同じだから実銃に寄せてそれぞれ作って」）
 //  実物の違いを形にする: 弾（口径の装薬の量・弾の速さ）・銃身の長さ（短いほど銃口の爆風が強く高く、尾が長い）・銃口の部品
 //  （マズルブレーキは横へ吹いて鋭く大きい・コンペンセイター・フラッシュハイダー）・作動の仕組み（機関部の音: AR のガス直噴は
-//  ボルトの「カシャ」とバッファーのばねの「キン」、ピストンは重い「ガチャ」、AK は大きくがたつく「ガチャッ」、ローラー遅延（MP5・G3）は
+//  ボルトの「カシャ」とバッファーのばねの「キン」、ピストンは重い「ガチャ」、AK は大きくがたつく「ガチャッ」、ローラー遅延（RS-9・G3）は
 //  鋭い「チャキッ」、ブローバックの短機関銃は重いボルトの「ガン」、拳銃はスライドの「カシャ」、ベルト給弾はリンクの「チャリ」）・
 //  ブルパップ（機関部が顔の横）。同じ組み合わせでも銃ごとに少しずつ違う（銃の名前から決まる揺らぎ）
 const CB = {
@@ -146,7 +146,7 @@ const CB = {
   c918: { b: 0.09, br: 6000, tau: 0.008, boom: [190, 74, 0.11, 0.62], crack: false, tail: 0.2, sat: 1.25, ref: 5, vol: 0.76, far: 'p', sup: 'p' },
   c357: { b: 0.15, br: 7000, tau: 0.016, boom: [120, 45, 0.22, 1.2], crack: true, tail: 0.38, sat: 2.0, ref: 5, vol: 1.0, far: 'p', sup: 'p' },
   c50: { b: 0.18, br: 6400, tau: 0.02, boom: [104, 40, 0.26, 1.35], crack: true, tail: 0.42, sat: 2.1, ref: 6, vol: 1.1, far: 'b', sup: 'b' },
-  // 12.7×99（M2）・12.7×108（コルド）: いちばん低く重い。遠くまで届く
+  // 12.7×99（M2）・12.7×108: いちばん低く重い。遠くまで届く
   c50b: { b: 0.24, br: 6000, tau: 0.026, boom: [78, 30, 0.38, 1.7], crack: true, tail: 0.65, sat: 2.3, ref: 24, vol: 1.3, far: 'b', sup: 'b' },
   // 機関砲（25mm・30mm）: 低い「ドン」が長く、空気を押す
   c25: { b: 0.3, br: 5000, tau: 0.034, boom: [60, 24, 0.5, 2.1], crack: true, tail: 0.85, sat: 2.4, ref: 32, vol: 1.45, far: 'b', sup: 'b' },
@@ -213,7 +213,7 @@ function gunNearW(sr, seed, id) {
 }
 // 銃ごとの近い音の名前（作るのは試合で使う銃だけ。audio.js が必要になってから作る）
 export const GUN_IDS = Object.keys(WP);
-// ビーンバッグ（弱い装薬の散弾）・ペッパーボール（圧縮空気）・テーザー
+// ビーンバッグ（弱い装薬の散弾）・OC ボール（圧縮空気）・電撃銃
 function beanShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.35); mixInto(out, blast(sr, r, 0.1, 3800, 0.012), 0, 1); mixInto(out, boomBody(sr, r, 120, 50, 0.18, 1), 0, 1); mixInto(out, clack(sr, r, 1800, 0.05, 0.3), S(sr, 0.03), 1); return fadeEdges(normalize(sat(out, 1.3), 0.85), sr); }
 // M320（40mm）: 低い「ポン」と、筒の響き
 function launchShot(sr, seed) { const r = rng(seed), out = buf(sr, 0.6); mixInto(out, blast(sr, r, 0.12, 2400, 0.02), 0, 0.8); mixInto(out, boomBody(sr, r, 85, 38, 0.32, 1.4), 0, 1); const n = S(sr, 0.4); const t = noise(n, r); bp(t, 420, 2.5, sr); mulEnv(t, expEnv(n, sr, 0.004, 0.12)); mixInto(out, t, S(sr, 0.01), 0.5); mixInto(out, clack(sr, r, 1500, 0.06, 0.4), S(sr, 0.04), 1); return fadeEdges(normalize(sat(out, 1.4), 0.9), sr); }
@@ -324,7 +324,7 @@ function scrapeLoop(sr, seed) {
   return loopTidy(normalize(sat(out, 1.2), 0.75));
 }
 // ---- 乗り物（12-04）
-// ディーゼルの V8（HUMVEE の 6.5L・ガスタイガーも同じ大きさのディーゼル）のアイドリング 750 回転: 爆発は 1 秒に 50 回。
+// ディーゼルの V8（LUV の 6.5L・AMVも同じ大きさのディーゼル）のアイドリング 750 回転: 爆発は 1 秒に 50 回。
 //  8 つの筒で強さと間が少しずつ違う（V8 の「ドロドロ」）。1 回の爆発は低い雑音の塊と圧の山（正弦の鳴りではない）。
 //  ディーゼルの噴射のカタカタ（高い所の短い音）・低いうなり。1.2 秒で 60 回ちょうど（つなぎ目が分からない輪）
 //  回転が上がると再生の速さを上げる（audio.js の veh）
@@ -820,7 +820,7 @@ export const SFX = {
   amb_out: [(sr) => ambOut(sr, 1), 1], amb_in: [(sr) => ambIn(sr, 2), 1],
   airProp: [(sr) => airProp(sr, 801), 1], airJet: [(sr) => airJet(sr, 802), 1], bombFall: [(sr, i) => bombFall(sr, 803 + i), 2],
   vehEng: [(sr) => vehEngine(sr, 11), 1], vehRoad: [(sr) => vehRoad(sr, 12), 1],
-  // 乗り物ごとの機関: Gas Tiger（Cummins の直列 6 気筒ターボ・アイドリング 750 回転 → 1 秒 37.5 回）、四輪バギー（単気筒 1400 回転 → 11.7 回）、
+  // 乗り物ごとの機関: AMV（直列 6 気筒ターボ・アイドリング 750 回転 → 1 秒 37.5 回）、四輪バギー（単気筒 1400 回転 → 11.7 回）、
   //  LAV-25（Detroit Diesel 6V53T の 2 サイクル V6・600 回転 → 60 回と送風機のうなり）、BTR-82（KamAZ-740 の V8・600 回転 → 40 回）、
   //  T-90A（V-92S2 の V12・800 回転 → 80 回の重いうなり）、M1（ガスタービン）。履帯・砲塔の回る音・重いハッチ
   engTigr: [(sr) => engineLoop(sr, 61, { nc: 6, N: 45, lpK: 560, knock: 0.13, ex: 110, rum: 0.8, whine: [3100, 0.035] }), 1],

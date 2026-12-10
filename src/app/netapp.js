@@ -166,8 +166,8 @@ export function netMixin(App) {
   };
   P.shareRoom = async function () {
     if (!this.net) return;
-    const url = joinLink(this.net.code), text = `HARD ENTRY ルームコード: ${this.net.code}`;
-    try { if (navigator.share) { await navigator.share({ title: 'HARD ENTRY', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const url = joinLink(this.net.code), text = `STRONGPOINT ルームコード: ${this.net.code}`;
+    try { if (navigator.share) { await navigator.share({ title: 'STRONGPOINT', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     let ok = false;
     try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { /* なし */ }
     this.screens.flash(ok ? '招待リンクをコピー' : `コピー失敗。コード: ${this.net.code}`);

@@ -1,8 +1,7 @@
-// 画面: 読み込み・タイトル（WAR BIT）・PLAY（モードと人数）・一時停止・地図（タブレット）・結果・設定。
-// メニューの形と表記は BattleBit に合わせる（英語の大文字に日本語を小さく添える。research/WARBIT.md の 10）。
+// 画面: 読み込み・タイトル・PLAY（モードと人数）・一時停止・地図（タブレット）・結果・設定。
 // 旧 HARD ENTRY の画面（作戦・対戦・訓練・ロビー・資料室）はメニューから外した（11-13 03:10・03:15 の要望）。中身は後で消す
 import { onTap } from './input.js';
-import { warLogo } from './brand.js';
+import { brandLogo as warLogo } from './brand.js';
 import { TC } from './teamcol.js';
 import { Scroller, slider, chips, confirmTap, textModal, copyText, esc } from './widgets.js';
 import { MAPS, MAP_LIST, PVE_MAPS, PVP_MAPS } from '../engine/maps/index.js';
@@ -19,7 +18,7 @@ import { WAR_MAPS } from '../war/maps/index.js';
 import { warPlanImage, drawWarMarks } from './warplan.js';
 import { WAR_MODES, WAR_MODE_LIST, sizeLabel } from '../engine/modes/war.js';
 
-// WAR BIT のロゴ・アイコンの形は brand.js（12-10 18:48 の刷新。前は 5×7 の升目のブロック文字）
+// 大規模戦 のロゴ・アイコンの形は brand.js（12-10 18:48 の刷新。前は 5×7 の升目のブロック文字）
 export { warLogo };
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="currentColor"/><path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5z" fill="currentColor"/></svg>';
 export function fmtTime(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
@@ -79,7 +78,7 @@ export class Screens {
     this.show('loading');
   }
 
-  // ---- タイトル（BattleBit のメインメニューに合わせる: 左に大きな項目、右上に名前、背景は分隊）
+  // ---- タイトル
   _title() {
     const a = this.app;
     const el = this._mk('title', `
@@ -100,7 +99,7 @@ export class Screens {
     this.show('title');
     a.scene('title');
   }
-  // ---- PLAY: モードを選び、人数を押すとすぐ始まる（BattleBit のクイックマッチ。足りない人数はボット）
+  // ---- PLAY: モードを選び、人数を押すとすぐ始まる
   _play() {
     const a = this.app, M = WAR_MAPS.riverbend, last = a.lastWar || {};
     const card = (id) => {
@@ -348,7 +347,7 @@ export class Screens {
     confirmTap(el.querySelector('[data-a="quit"]'), () => a.confirmMode(), () => net ? a.leaveRoom() : a.quitToTitle(), '<span class="mi-l">もう一度押すと出る</span>');
     this.show('pause'); a.scene('pause');
   }
-  // WAR BIT の一時停止（BattleBit のように英語の項目。射撃場は兵科・装備を変えられる）
+  // 大規模戦 の一時停止
   _warPause() {
     const a = this.app, g = a.game, m = g.S.m, range = m.mode === 'range';
     const MD = WAR_MODES[m.mode] || WAR_MODES.conquest;
@@ -454,7 +453,7 @@ export class Screens {
     });
     this.show('result'); a.scene('pause');
   }
-  // WAR BIT の結果（BattleBit の終わりの画面のように: 勝敗・理由・両チームの数字・両チームの表・もう一度）
+  // 大規模戦 の結果
   _warResult(res) {
     const a = this.app, my = res.myTeam, win = res.win === my, draw = res.win < 0;
     const MD = WAR_MODES[res.wmode] || WAR_MODES.conquest;
@@ -513,7 +512,7 @@ export class Screens {
       row('ADS 長押しで息止め', '構えのボタンを長押しすると息を止める（構えはそのまま）', 'adsBreath'); ch('adsBreath', [[true, 'オン'], [false, 'オフ']]);
       row('ADS 長押しの息止め', '長押し: 押している間だけ止める／切替: 長押しで止め、もう一度長押しで戻す', 'adsBreathMode'); ch('adsBreathMode', [['hold', '長押し'], ['toggle', '切替']]);
       row('息止めボタン', 'ADS 長押しだけで使うなら消せる', 'breathBtn'); ch('breathBtn', [[true, '表示'], [false, '非表示']]);
-      row('乗り越えとジャンプ', '本家は1つのボタン（越える物がなければ跳ぶ・跳んで届く低い台には乗る）。分けると乗り越えのボタンは越えるだけ、ジャンプのボタンが別に出る', 'jumpBtn'); ch('jumpBtn', [[false, 'まとめる'], [true, '分ける']]);
+      row('乗り越えとジャンプ', '1つのボタンでは、越える物がなければ跳び、跳んで届く低い台には乗る。分けると乗り越えのボタンは越えるだけになり、ジャンプのボタンが別に出る', 'jumpBtn'); ch('jumpBtn', [[false, 'まとめる'], [true, '分ける']]);
       row('移動スティック', '', 'stickMode'); ch('stickMode', [['float', '可変'], ['fixed', '固定']]);
       // 12-04 03:30: 地上の乗り物（と、あとで船）の運転: スティック か 矢印の 4 つのボタン（左右でハンドル・上でアクセル・下でブレーキと後ろへ）
       row('乗り物の運転（地上・水上）', '矢印: 左右でハンドル、上でアクセル、下でブレーキ・後ろへ', 'vehCtl'); ch('vehCtl', [['stick', 'スティック'], ['arrows', '矢印ボタン']]);
@@ -528,7 +527,7 @@ export class Screens {
     } else if (tab === 'sens') {
       row('視点', '', 'sens'); sl('sens', 0.2, 3, 0.05, (v) => v.toFixed(2));
       row('ADS', '等倍', 'sensAds'); sl('sensAds', 0.2, 1.5, 0.05, pct);
-      // 倍率ごと（BattleBit のように倍率ごとに選べる。間の倍率は下の倍率の値を倍率で割る）
+      // 倍率ごと
       for (const [z, lb] of [[2, '2倍'], [3, '3倍'], [4, '4倍'], [6, '6倍'], [8, '8倍'], [15, '15倍'], [20, '20倍'], [40, '40倍']]) { row('スコープ ' + lb, z === 2 ? '構えている時（倍率ごと）' : '', 'sz' + z); sl('sz' + z, z >= 15 ? 0.01 : 0.05, 1.5, z >= 15 ? 0.005 : 0.01, z >= 15 ? pct1 : pct, 'sensZ.' + z); }
       row('射撃中', '射撃ボタンで視点移動', 'sensFire'); sl('sensFire', 0.3, 1.5, 0.05, pct);
       row('スコープの細かい操作', '3倍以上をのぞいている間、指をゆっくり動かすと細かく動く（速く動かすといつもの感度）', 'fineAim'); ch('fineAim', [['off', 'オフ'], ['weak', '弱'], ['mid', '中'], ['strong', '強']]);

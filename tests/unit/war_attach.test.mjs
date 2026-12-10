@@ -9,9 +9,9 @@ test('付属品: 選んだ物が付く（付けられない物は外れる）', 
   const ao = attachOptions('m4a1');
   const grip = (ao.grip || []).find(v => v !== 'none'), muz = (ao.muzzle || []).find(v => v !== 'none');
   ok(grip && muz, '選べる物がある ' + JSON.stringify(ao));
-  const lo = classLoadout('assault', 'm4a1', null, { m4a1: { grip, muzzle: muz, sight: 'acog' } });
+  const lo = classLoadout('assault', 'm4a1', null, { m4a1: { grip, muzzle: muz, sight: 'prism4' } });
   const w = makeWeapon(lo.primary);
-  eq(w.att.grip, grip, 'グリップ'); eq(w.att.muzzle, muz, '銃口'); eq(w.att.sight, 'acog', '照準器');
+  eq(w.att.grip, grip, 'グリップ'); eq(w.att.muzzle, muz, '銃口'); eq(w.att.sight, 'prism4', '照準器');
   const w2 = makeWeapon(classLoadout('assault', 'm4a1', null, { m4a1: { grip: 'nonexistent' } }).primary);
   ok(ao.grip.includes(w2.att.grip), '付けられない物は外れる');
 });

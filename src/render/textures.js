@@ -1,10 +1,10 @@
-// 手続きのテクスチャ（外部の画像なし）。BattleBit のように低い解像度でやわらかい質感。128×128 のテクスチャ配列の各層
+// 手続きのテクスチャ（外部の画像なし）。128×128 のテクスチャ配列の各層
 export const TEX = 128;
 export const LAYER = {
   plain: 0, concrete: 1, brick: 2, plaster: 3, woodfloor: 4, tile: 5, carpet: 6, asphalt: 7, grass: 8, dirt: 9, metal: 10, wood: 11, fabric: 12, ceiling: 13, skin: 14, cloth: 15, plywood: 16, sidewalk: 17, nylon: 18, paint: 19, rubber: 20, leaves: 21, siding: 22, foliage: 23, needles: 24, tuft: 25,
 };
 export const NLAYER = 26;
-// 23〜25 は抜きのある板（透明 a=0 の所はシェーダーで描かない）: 葉の房・針葉の枝・草の株（BattleBit の植物は葉の絵の板を重ねた作り。research の 20）
+// 23〜25 は抜きのある板（透明 a=0 の所はシェーダーで描かない）: 葉の房・針葉の枝・草の株
 export const CUT_LAYERS = [23, 24, 25];
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }

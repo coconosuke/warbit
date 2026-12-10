@@ -24,7 +24,7 @@ export function buildProp(B, G, p, def) {
   const xf = xfYaw(p.x, p.y, p.z, p.rot * Math.PI / 2, p.sx, p.sy, p.sz);
   B.setXf(xf); G.setXf(xf);
   const seed = p.opt.color != null ? p.opt.color : (p.id * 7 + Math.round(p.x * 3 + p.z * 5));
-  // 家具の箱は角を落とす（BattleBit のように縁に光が乗る）。2.5cmより細い部品はそのまま
+  // 家具の箱は角を落とす。2.5cmより細い部品はそのまま
   const box0 = B.box;
   B.box = function (x0, y0, z0, x1, y1, z1, layer, col, o = {}) {
     const m = Math.min(x1 - x0, y1 - y0, z1 - z0);

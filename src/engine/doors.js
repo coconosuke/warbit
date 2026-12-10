@@ -98,7 +98,7 @@ export function doorOp(S, w, a, did, op, ev, opt = {}) {
   if (op === 'unwedge') { ds.wedge = 0; ev.push({ e: 'door', d: did, k: 'unwedge', id: a.id, loud: 0.1 }); return { ok: true }; }
   if (op === 'disarm') { if (ds.trap) { ds.trap = null; ev.push({ e: 'trapoff', d: did, id: a.id }); } return { ok: true }; }
   if (op === 'c2') { ds.c2 = { owner: a.id, side, t: S.t }; ev.push({ e: 'c2set', d: did, id: a.id }); return { ok: true }; }
-  // バリケード（シージ式）: 扉は置く人の側へ開けきって、枠に板を打つ。外すと枠は空く（扉は開いたまま）
+  // バリケード: 扉は置く人の側へ開けきって、枠に板を打つ。外すと枠は空く（扉は開いたまま）
   if (op === 'bar') {
     if (!ds.broken) for (let li = 0; li < d.leaves.length; li++) { ds.tgt[li] = ds.ang[li] = awayAngle(d, li, -side, OPEN_ANG); }
     ds.wedge = 0; ds.open = true;

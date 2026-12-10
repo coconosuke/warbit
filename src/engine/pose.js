@@ -180,7 +180,7 @@ export function computePose(p, out) {
     tUp = norm(lerp3(tUp, proneUp, sm(prone)));
     P = lerp3(P, v3(0, 0.16 * s, -0.55 * s), sm(prone));
   }
-  // 伏せへ（と伏せから）の途中（12-03。本家 3.0 の試遊「立ちから伏せ・しゃがみから伏せの新しい動き」）: 胴をさらに前へ落として
+  // 伏せへ（と伏せから）の途中: 胴をさらに前へ落として
   //  ひざをつき、左手を前の地面につく（体を支える）。途中の山 pb = sin(π·伏せの進み)。這っている時・倒れている時は使わない
   const pb = state === 'normal' && !ck && prone > 0.02 && prone < 0.98 ? Math.sin(Math.PI * prone) : 0;
   if (pb > 0) { tUp = norm(rotAxis(tUp, left, 0.55 * pb)); P = madd(P, v3(0, 1, 0), -0.18 * s * pb); }

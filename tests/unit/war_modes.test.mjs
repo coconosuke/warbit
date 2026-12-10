@@ -1,4 +1,4 @@
-// WAR BIT のモード（ドミネーション・TDM・射撃場）・兵科・出撃の画面からの出撃
+// 大規模戦 のモード（ドミネーション・TDM・射撃場）・兵科・出撃の画面からの出撃
 import { test, ok, near } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
@@ -16,7 +16,7 @@ test('war modes: 兵科の装備（体力・ヘルメット・包帯・銃は兵
     ok((L.helmet === 'none') === !!C.noHelmet, `${id}: ヘルメット`);
   }
   ok(CLASSES.support.hp === 125 && CLASSES.recon.hp === 90 && CLASSES.assault.hp === 100, '体力 援護125・偵察90・ほか100');
-  ok(classLoadout('medic').gear.find(g => g[0] === 'bandage')[1] === 20, '衛生の包帯20（BattleBit の Wiki）');
+  ok(classLoadout('medic').gear.find(g => g[0] === 'bandage')[1] === 20, '衛生の包帯20');
   ok(classLoadout('assault', 'akm').primary.id === 'akm' && classLoadout('assault', 'at308').primary.id !== 'at308', '兵科にない銃は選べない');
 });
 
@@ -99,5 +99,5 @@ test('war modes: 射撃場（人形13体・弾は減らない・倒した人形�
   ok(!p.alive && p.deployed === false && p.stats.d === 0, '倒されたことにはしない');
   step(G, { [p.id]: { act: [{ a: 'warDeploy', at: 'auto', cls: 'medic', gun: 'mp5' }] } });
   for (let i = 0; i < 3; i++) step(G, {});
-  ok(p.alive && p.warCls === 'medic' && p.inv.w[0].id === 'mp5', `衛生の MP5 で出る ${p.warCls} ${p.inv.w[0] && p.inv.w[0].id}`);
+  ok(p.alive && p.warCls === 'medic' && p.inv.w[0].id === 'mp5', `衛生の RS-9 で出る ${p.warCls} ${p.inv.w[0] && p.inv.w[0].id}`);
 });

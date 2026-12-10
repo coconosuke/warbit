@@ -1,4 +1,3 @@
-// AIの指揮: 人の指揮官がいない（全員AI・プレイヤーが倒れた・自動テスト）とき、隊の先頭のAIが RoN の命令を順に出して建物を制圧する。
 // 部屋のつながり（扉・開口・階段）をたどり、まだ入っていない近い部屋へ: 閉じた扉はスタック→突入（鍵なら蹴る/破城槌/C2、ときどき閃光）、
 // 開いた所は移動。人を見たら隊員が自分で呼びかけ・拘束・報告し、落ちた武器や証拠は「捜索して確保」で回収する。
 import { roomGraph, navCell, buildNav } from './nav.js';
@@ -122,7 +121,7 @@ export function leadThink(S, w, ev) {
     const nade = flashOK && hrand(p.door, S.seed, 5) < 0.35 ? 'flash' : 'none';
     // 罠の疑い: 先にミラー（見つけたら外す）
     if (!L.mirrored) L.mirrored = [];
-    // 乱射犯の作戦・近くで銃声がしたばかり: ミラーで時間を使わない（RoN でも急ぐ場面）
+    // 乱射犯の作戦・近くで銃声がしたばかり: ミラーで時間を使わない
     const hurry = m.mission === 'active' || team.some(a => a.ai.alarmT != null && (S.t - a.ai.alarmT) * S.dt < 10);
     if (!hurry && !L.mirrored.includes(p.door) && hrand(p.door, S.seed, 7) < 0.5) { L.mirrored.push(p.door); issue(S, L, leader, { cmd: 'mirror', door: p.door }); return; }
     if (ds.trapSeen && ds.trap && ds.trap.armed) { issue(S, L, leader, { cmd: 'disarm', door: p.door }); return; }

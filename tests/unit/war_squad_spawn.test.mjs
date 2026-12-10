@@ -1,4 +1,4 @@
-// 11-26 22:35: 本家と同じく、分隊の仲間の上（そば）からも出撃できる。撃ち合いの最中の仲間には出られない。出る所は立てる所（隙間に挟まらない）
+// 撃ち合いの最中の仲間には出られない。出る所は立てる所（隙間に挟まらない）
 import { test, ok } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { canSpawnOn, standOK } from '../../src/engine/modes/war.js';

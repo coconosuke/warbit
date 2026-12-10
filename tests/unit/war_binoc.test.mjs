@@ -25,7 +25,7 @@ test('双眼鏡: 引き金で 600m 先の敵に印（印のボタンの 450m よ
   ok((S.m.spots || []).some(s => s.id === foe.id), '印 ' + JSON.stringify((S.m.spots || []).map(s => s.id)) + ' d=' + Math.round(Math.hypot(foe.x - me.x, foe.z - me.z)));
 });
 
-test('双眼鏡の倍率: 倍率のボタンで 6 → 8 → 4 → 6（BattleBit は 4〜8 倍）', async () => {
+test('双眼鏡の倍率: 倍率のボタンで 6 → 8 → 4 → 6', async () => {
   const { GEAR } = await import('../../src/engine/data/equipment.js');
   const G = createGame({ map: 'range', mode: 'war', wmode: 'range', seed: 3, bots: false }); step(G, {});
   const S = G.S, me = S.actors[0];

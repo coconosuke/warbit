@@ -1,13 +1,13 @@
-/* WAR BIT — 見た目の決まり（色・枠・書体）。12-10 18:48「作風、グラフィックに合わせて…より硬派かつ洗練されたものに。もちろん利便性と視認性は保ちながら」:
+/* STRONGPOINT — 見た目の決まり（色・枠・書体）。12-10 18:48「作風、グラフィックに合わせて…より硬派かつ洗練されたものに。もちろん利便性と視認性は保ちながら」:
    色は戦場の物から: 暗いスレート（つや消しの鋼・野戦の板）・骨の白（文字）・苔の灰（補足）・カーキ（押す所・選んだ物）・オリーブ（線）。
    味方は水色・敵は橙（12-10 20:51）。押す所のカーキは敵の橙と見分けやすい低い彩度。飾りは面取りした角（ロゴの文字と同じ）を大事な所だけに。
    書体: 英字と数字は道路標識・工業規格の細めの書体（iPhone の DIN Condensed。なければ Avenir Next Condensed・Roboto）、日本語はヒラギノ角ゴ／Noto Sans JP */
-@font-face { font-family: 'WB Head'; src: local('DINCondensed-Bold'), local('DIN Condensed Bold'), local('AvenirNextCondensed-DemiBold'), local('Avenir Next Condensed Demi Bold'), local('RobotoCondensed-Bold'), local('Roboto Condensed Bold'), local('ArialNarrow-Bold'); font-weight: 100 900; }
+@font-face { font-family: 'SP Head'; src: local('DINCondensed-Bold'), local('DIN Condensed Bold'), local('AvenirNextCondensed-DemiBold'), local('Avenir Next Condensed Demi Bold'), local('RobotoCondensed-Bold'), local('Roboto Condensed Bold'), local('ArialNarrow-Bold'); font-weight: 100 900; }
 :root {
   --bg: #0e1210; --panel: rgba(20, 25, 22, 0.9); --panel2: rgba(30, 36, 32, 0.92); --line: rgba(226, 228, 218, 0.12); --line2: rgba(226, 228, 218, 0.26);
   --text: #e2e4da; --sub: #a0a697; --dim: #6e7568; --accent: #cbb98b; --accent2: #e3d5ab; --accent-rgb: 203, 185, 139; --on-accent: #16150f; --on-accent2: #3d3826; --olive: #5d6650;
   --ally: #5ec8ff; --enemy: #ff8a24; --ok: #7fcf8f; --warn: #e3b55c; --bad: #ff5a4a; --gold: #e8b830; --red: #e5483f; --blue: #3d8cf0;
-  --f-head: 'WB Head', 'DIN Condensed', 'Avenir Next Condensed', 'Roboto', 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  --f-head: 'SP Head', 'DIN Condensed', 'Avenir Next Condensed', 'Roboto', 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
   --f-body: 'Hiragino Sans', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', system-ui, -apple-system, sans-serif;
   color-scheme: dark;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
@@ -126,7 +126,7 @@ ul, ol { margin: 4px 0; padding-left: 1.3em; line-height: 1.55; }
 .mi.main .mi-d { color: var(--on-accent2); }
 .mi.danger { border-color: rgba(255,90,74,.5); }
 .t-foot { position: absolute; left: calc(var(--sl) + 18px); right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 8px); display: flex; justify-content: space-between; color: var(--dim); font-size: .8em; }
-/* WAR BIT のタイトル・PLAY・一時停止・結果（12-10 18:48 の刷新: つや消しのスレートの板・オリーブの細い線・押す所はカーキ。
+/* タイトル・PLAY・一時停止・結果（12-10 18:48 の刷新: つや消しのスレートの板・オリーブの細い線・押す所はカーキ。
    いちばん大事な PLAY だけ左上の角を面取り（ロゴの文字と同じ削り）。英字は細めの書体で字間を少し空ける） */
 .wt-logo { position: absolute; left: calc(var(--sl) + 22px); top: calc(var(--st) + 20px); }
 .wlogo { display: block; height: 40px; width: auto; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
@@ -357,7 +357,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* レンジファインダーの距離（照準の下） */
 .hud-rf { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; background: rgba(0,0,0,.4); color: #ff6a52; font: 800 12px var(--f-head); letter-spacing: .04em; opacity: 0; pointer-events: none; }
 .hud-rf.on { opacity: 1; }
-/* バイポッドの印: 本家は画面の下に小さく出る（research の 72） */
+/**/
 .hud-ammo .row { display: flex; align-items: center; }
 .hud-ammo .bipi { display: none; width: 17px; height: 17px; margin-left: 6px; vertical-align: -1px; color: #e8edf1; opacity: .9; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
 .hud-ammo .bipi svg { width: 100%; height: 100%; display: block; }
@@ -380,14 +380,14 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-reticle { position: absolute; left: 50%; top: 50%; display: none; }
 .hud-reticle.on { display: block; }
 .hud-reticle.on.reddot::before { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 4px #ff3a2a; }
-.hud-reticle.on.srs::before, .hud-reticle.on.sro::before { content: ''; position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 5px #ff3a2a; }
+.hud-reticle.on.srs::before, .hud-reticle.on.pdotw::before { content: ''; position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 5px #ff3a2a; }
 .hud-reticle.on.holo::before { content: ''; position: absolute; left: -17px; top: -17px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,70,50,.9); box-shadow: 0 0 3px rgba(255,70,50,.8); }
 .hud-reticle.on.holo::after { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,70,50,.95); }
 .hud-reticle.on.iron::before { content: ''; position: absolute; left: -1px; top: -1px; width: 2px; height: 2px; background: rgba(255,255,255,.5); }
 /* スコープの像: 接眼レンズの丸い視界（半径 --sr）。目と筒の軸のずれ（--scx・--scy）で丸がずれ、縁がぼやけて暗くなる（--se。スコープの影）。
    内側の縁ほど少し暗い（筒の中）。ずれても照準の模様は画面の真ん中（弾が飛ぶ所）のまま。値は game.js _aimFx → hud.js */
 .hud-scope { position: absolute; inset: 0; display: none; pointer-events: none; --sr: calc(min(var(--sh), var(--sw)) * 0.43); --scx: 0px; --scy: 0px; --se: 6px;
-  /* 11-19 23:27: 筒の輪だけ黒く、輪の外は少し暗いだけで見える（BattleBit の見え方に合わせる。輪と模様の形はこの作品の物） */
+  /* 11-19 23:27: 筒の輪だけ黒く、輪の外は少し暗いだけで見える */
   background: radial-gradient(circle at calc(50% + var(--scx)) calc(50% + var(--scy)), transparent 0, transparent calc(var(--sr) * 0.8), rgba(0,0,0,.25) calc(var(--sr) - var(--se) * 1.6), rgba(0,0,0,.92) calc(var(--sr) - var(--se) * 0.3), #000 calc(var(--sr) + var(--se) * 0.4), #000 calc(var(--sr) * 1.1), rgba(0,0,0,.55) calc(var(--sr) * 1.1 + var(--se) * 2), rgba(0,0,0,.3) calc(var(--sr) * 1.5), rgba(0,0,0,.24) 100%); }
 .hud-scope.on { display: block; }
 /* 双眼鏡（この作品の形）: 横に並んだ2つの丸の外を暗く、真ん中に細い目盛り */
@@ -402,17 +402,17 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-scope .ret::after { content: ''; position: absolute; left: 50%; top: -120px; width: 1px; height: 240px; background: rgba(0,0,0,.85); }
 .hud-scope .ret::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 4px #ff2a1a; z-index: 1; }
 /* 倍率の照準器の像（11-12。実在の照準器の模様を元に。SVG）: 大きさは画面の短い辺の0.86（スコープの丸い窓） */
-.hud-scope.magdot .ret, .hud-scope.acog2 .ret, .hud-scope.mag3 .ret, .hud-scope.acog .ret, .hud-scope.scope6 .ret, .hud-scope.lpvo .ret, .hud-scope.lpvo8 .ret, .hud-scope.sniper .ret { width: calc(var(--sr) * 2); height: calc(var(--sr) * 2); transform: translate(-50%, -50%); background: center / 100% 100% no-repeat; }
-.hud-scope.acog2 .ret::before, .hud-scope.acog2 .ret::after, .hud-scope.mag3 .ret::before, .hud-scope.mag3 .ret::after, .hud-scope.acog .ret::before, .hud-scope.acog .ret::after, .hud-scope.scope6 .ret::before, .hud-scope.scope6 .ret::after, .hud-scope.lpvo .ret::before, .hud-scope.lpvo .ret::after, .hud-scope.lpvo8 .ret::before, .hud-scope.lpvo8 .ret::after, .hud-scope.sniper .ret::before, .hud-scope.sniper .ret::after { display: none; }
-.hud-scope.acog2 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.9'><path d='M0 100H84M116 100H200M100 116V200M100 0V84' stroke-width='1'/><path d='M0 100H50M150 100H200M100 150V200' stroke-width='3.4'/></g><g fill='none' stroke='%23ff3a2a' stroke-width='1.8' stroke-linecap='round'><path d='M84 100H96M104 100H116M100 84V96M100 104V116'/></g><circle cx='100' cy='100' r='1.1' fill='%23ff3a2a'/></svg>"); }
+.hud-scope.magdot .ret, .hud-scope.prism2 .ret, .hud-scope.mag3 .ret, .hud-scope.prism4 .ret, .hud-scope.scope6 .ret, .hud-scope.lpvo .ret, .hud-scope.lpvo8 .ret, .hud-scope.sniper .ret { width: calc(var(--sr) * 2); height: calc(var(--sr) * 2); transform: translate(-50%, -50%); background: center / 100% 100% no-repeat; }
+.hud-scope.prism2 .ret::before, .hud-scope.prism2 .ret::after, .hud-scope.mag3 .ret::before, .hud-scope.mag3 .ret::after, .hud-scope.prism4 .ret::before, .hud-scope.prism4 .ret::after, .hud-scope.scope6 .ret::before, .hud-scope.scope6 .ret::after, .hud-scope.lpvo .ret::before, .hud-scope.lpvo .ret::after, .hud-scope.lpvo8 .ret::before, .hud-scope.lpvo8 .ret::after, .hud-scope.sniper .ret::before, .hud-scope.sniper .ret::after { display: none; }
+.hud-scope.prism2 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.9'><path d='M0 100H84M116 100H200M100 116V200M100 0V84' stroke-width='1'/><path d='M0 100H50M150 100H200M100 150V200' stroke-width='3.4'/></g><g fill='none' stroke='%23ff3a2a' stroke-width='1.8' stroke-linecap='round'><path d='M84 100H96M104 100H116M100 84V96M100 104V116'/></g><circle cx='100' cy='100' r='1.1' fill='%23ff3a2a'/></svg>"); }
 .hud-scope.magdot .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><circle cx='100' cy='100' r='4.2' fill='%23ff3a2a'/><circle cx='100' cy='100' r='7' fill='%23ff3a2a' opacity='.25'/></svg>"); }
 .hud-scope.mag3 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23ff3a2a' stroke-width='2.2'><circle cx='100' cy='100' r='24'/><path d='M100 72V78M100 122V128M72 100H78M122 100H128'/></g><circle cx='100' cy='100' r='1.9' fill='%23ff3a2a'/></svg>"); }
-.hud-scope.acog .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path d='M91.5 108.5L100 100L108.5 108.5' fill='none' stroke='%23ff3a2a' stroke-width='2.6' stroke-linejoin='miter'/><path d='M100 112V178' stroke='%23000' stroke-width='0.9'/><path d='M90.0 118H110.0' stroke='%23000' stroke-width='1.1'/><path d='M92.5 126H107.5' stroke='%23000' stroke-width='1.1'/><path d='M94.5 134H105.5' stroke='%23000' stroke-width='1.1'/><path d='M96.0 142H104.0' stroke='%23000' stroke-width='1.1'/><path d='M97.0 150H103.0' stroke='%23000' stroke-width='1.1'/><path d='M98.0 158H102.0' stroke='%23000' stroke-width='1.1'/></svg>"); }
+.hud-scope.prism4 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path d='M91.5 108.5L100 100L108.5 108.5' fill='none' stroke='%23ff3a2a' stroke-width='2.6' stroke-linejoin='miter'/><path d='M100 112V178' stroke='%23000' stroke-width='0.9'/><path d='M90.0 118H110.0' stroke='%23000' stroke-width='1.1'/><path d='M92.5 126H107.5' stroke='%23000' stroke-width='1.1'/><path d='M94.5 134H105.5' stroke='%23000' stroke-width='1.1'/><path d='M96.0 142H104.0' stroke='%23000' stroke-width='1.1'/><path d='M97.0 150H103.0' stroke='%23000' stroke-width='1.1'/><path d='M98.0 158H102.0' stroke='%23000' stroke-width='1.1'/></svg>"); }
 .hud-scope.scope6 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path d='M106 110.4A12 12 0 1 0 94 110.4' fill='none' stroke='%23ff3a2a' stroke-width='2'/><circle cx='100' cy='100' r='1.6' fill='%23ff3a2a'/><path d='M100 116V178' stroke='%23000' stroke-width='0.9'/><path d='M92.0 122H108.0' stroke='%23000' stroke-width='1.1'/><path d='M94.0 129H106.0' stroke='%23000' stroke-width='1.1'/><path d='M95.5 136H104.5' stroke='%23000' stroke-width='1.1'/><path d='M96.5 143H103.5' stroke='%23000' stroke-width='1.1'/><path d='M97.25 150H102.75' stroke='%23000' stroke-width='1.1'/><path d='M98.0 157H102.0' stroke='%23000' stroke-width='1.1'/><path d='M98.5 164H101.5' stroke='%23000' stroke-width='1.1'/></svg>"); }
 .hud-scope.lpvo .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.92'><path d='M0 100H200M100 100V200M100 0V92' stroke-width='.8'/><path d='M0 100H52M148 100H200M100 152V200' stroke-width='3.6'/><path d='M96 110H104M96 120H104M97 130H103M97 140H103' stroke-width='1'/></g><circle cx='100' cy='100' r='2' fill='%23ff3a2a'/></svg>"); }
 .hud-scope.lpvo8 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.92'><path d='M0 100H90M110 100H200M100 110V200M100 0V90' stroke-width='.7'/><path d='M0 100H58M142 100H200M100 142V200M100 0V58' stroke-width='3.2'/><g stroke-width='.8'><path d='M116 97V103M84 97V103M97 116H103' /><path d='M124 97V103M76 97V103M97 124H103' /><path d='M132 97V103M68 97V103M97 132H103' /><path d='M140 97V103M60 97V103M97 140H103' /><path d='M148 97V103M52 97V103M97 148H103' /></g></g><circle cx='100' cy='100' r='8' fill='none' stroke='%23ff3a2a' stroke-width='1.4'/><circle cx='100' cy='100' r='1.2' fill='%23ff3a2a'/></svg>"); }
 .hud-scope.sniper .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.92'><path d='M0 100H200M100 0V200' stroke-width='.5'/><path d='M0 100H62M138 100H200M100 0V62M100 138V200' stroke-width='3.2'/></g><g fill='%23000' fill-opacity='.92'><circle cx='108' cy='100' r='1'/><circle cx='92' cy='100' r='1'/><circle cx='100' cy='108' r='1'/><circle cx='100' cy='92' r='1'/><circle cx='116' cy='100' r='1'/><circle cx='84' cy='100' r='1'/><circle cx='100' cy='116' r='1'/><circle cx='100' cy='84' r='1'/><circle cx='124' cy='100' r='1'/><circle cx='76' cy='100' r='1'/><circle cx='100' cy='124' r='1'/><circle cx='100' cy='76' r='1'/><circle cx='132' cy='100' r='1'/><circle cx='68' cy='100' r='1'/><circle cx='100' cy='132' r='1'/><circle cx='100' cy='68' r='1'/></g><circle cx='100' cy='100' r='.9' fill='%23ff3a2a'/></svg>"); }
-.hud-scope.magdot .ret, .hud-scope.mag3 .ret, .hud-scope.acog2 .ret, .hud-scope.acog .ret, .hud-scope.scope6 .ret, .hud-scope.lpvo .ret, .hud-scope.lpvo8 .ret { filter: drop-shadow(0 0 1.5px rgba(255,60,40,.55)); }
+.hud-scope.magdot .ret, .hud-scope.mag3 .ret, .hud-scope.prism2 .ret, .hud-scope.prism4 .ret, .hud-scope.scope6 .ret, .hud-scope.lpvo .ret, .hud-scope.lpvo8 .ret { filter: drop-shadow(0 0 1.5px rgba(255,60,40,.55)); }
 .hud-scope.wide { background: radial-gradient(circle at calc(50% + var(--scx)) calc(50% + var(--scy)), transparent 0, transparent calc(var(--sr) * 1.86), rgba(0,0,0,.9) calc(var(--sr) * 2.09 + var(--se))); }
 .hud-hit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; --hc: var(--hit-body, #fff); --hg: 5px; --hl: 8px; pointer-events: none; }
 .hud-hit i { position: absolute; left: 0; top: -1px; width: var(--hl); height: 2px; background: var(--hc); box-shadow: 0 0 2px rgba(0,0,0,.9); transform-origin: 0 50%; }
@@ -507,7 +507,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-tsight .m { left: -1.6vmin; width: 3.2vmin; height: 1px; }
 .hud-tsight .m1 { top: 3vmin; } .hud-tsight .m2 { top: 6.5vmin; } .hud-tsight .m3 { top: 10vmin; }
 .hud-tsight::before { content: ''; position: absolute; left: -2vmin; top: -2vmin; width: 4vmin; height: 4vmin; border: 1px solid rgba(20,24,20,.85); border-radius: 50%; }
-/* 席の一覧（本家の右下の席の一覧・F1〜F8）: 押すとその席へ。自分の席は明るく、ほかの人の席は暗く押せない */
+/* 席の一覧: 押すとその席へ。自分の席は明るく、ほかの人の席は暗く押せない */
 .hud-seats { position: absolute; display: none; gap: 4px; pointer-events: none; font-family: var(--f-body); white-space: nowrap; }
 #hud.inveh .hud-seats, #hud.openveh .hud-seats, #hud.editing .hud-seats { display: flex; }
 .hud-seats { flex-direction: column; align-items: center; }
@@ -640,7 +640,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 @keyframes flagBlink { 50% { background: rgba(255,255,255,.25); } }
 .hud-obj .wb .oob { color: var(--enemy); font-weight: 900; margin-left: 6px; font-size: 12px; }
 .hud-obj .wb.rg { gap: 10px; padding: 4px 10px; white-space: nowrap; } .hud-obj .wb.rg b { font: 900 12px var(--f-head); letter-spacing: .14em; color: var(--accent); } .hud-obj .wb.rg span { font: 700 12px var(--f-body); color: var(--text); white-space: nowrap; }
-/* 出撃の画面（BattleBit の出撃の画面に合わせる。research/WARBIT.md の 10）: 上の帯・地図・分隊の欄・兵科の札・下の帯 */
+/* 出撃の画面: 上の帯・地図・分隊の欄・兵科の札・下の帯 */
 .hud-deploy { position: absolute; inset: 0; display: none; z-index: 40; pointer-events: auto; background: #0b0e10; font-family: var(--f-head); color: var(--text); touch-action: none; }
 .hud-deploy.on { display: block; }
 /* LOADOUT: 地図を隠して、後ろの画面に描く見本（兵士・銃）を見せる */

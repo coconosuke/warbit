@@ -1,4 +1,4 @@
-// 分隊長の要請（12-04 16:16・16:22。war/callin.js・research/WARBIT.md の 99）
+// 分隊長の要請
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';

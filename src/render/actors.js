@@ -388,7 +388,7 @@ export class ActorView {
     }
     return (this._cm[kind] = makeWorldMesh(this.gl, B));
   }
-  // 偵察ドローン（シージの二輪の車）: 黒い胴、左右の太い車輪、前にカメラと青い光
+  // 偵察ドローン: 黒い胴、左右の太い車輪、前にカメラと青い光
   _drone(W, a) {
     const r = this.r, gl = this.gl;
     if (!aabbVisible(r.planes, a.x - 0.4, a.y - 0.1, a.z - 0.4, a.x + 0.4, a.y + 0.5, a.z + 0.4)) return;

@@ -48,7 +48,7 @@ test('二脚が立っている間は反動が小さい（0.6 倍）。二脚が�
   ok(Math.abs(a.k / b.k - BIPOD.recoil) < 0.08, `反動 ${a.k.toFixed(3)} / ${b.k.toFixed(3)}`);
 });
 
-test('バイポッド（本家の Wiki）: 立てていない時は反動 1.4 倍・腰だめでは立たない・上下に向けすぎると立たない・構えが遅い', () => {
+test('バイポッド: 立てていない時は反動 1.4 倍・腰だめでは立たない・上下に向けすぎると立たない・構えが遅い', () => {
   const kick = (grip, o = {}) => {
     const { G, S, me } = setup(grip);
     for (let i = 0; i < 200; i++) step(G, { [me.id]: idle(me, { stance: o.stance ?? 0, ads: o.ads ?? true, pitch: o.pitch ?? 0 }) });

@@ -1,4 +1,4 @@
-// 11-27: 倒れた味方を引きずる（BattleBit の F）。引きずる人は遅く（1.4m/s まで）・撃てず・走れない。もう一度押すと離す
+// 11-27: 倒れた味方を引きずる。引きずる人は遅く（1.4m/s まで）・撃てず・走れない。もう一度押すと離す
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { pvpDamage } from '../../src/engine/combat.js';

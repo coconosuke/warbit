@@ -1,6 +1,5 @@
-// 射撃場（独自のマップ。WAR BIT の訓練）: 谷の平らな射場に、距離ごとの標的の人形（10m〜1000m）と距離の札。
+// 射撃場（独自のマップ。大規模戦 の訓練）: 谷の平らな射場に、距離ごとの標的の人形（10m〜1000m）と距離の札。
 // 手前に屋根つきの射台、横に動きの練習場（家・塔・コンテナ・高さの違う塀・土のう）。奥は土手の丘、両側は山。
-// BattleBit の「Shooting range」（銃と基本の操作の練習）に当たる（research/WARBIT.md の 10・12）。
 import { makeWarWorld, finishWorld, heightAt, addBox, addCyl } from '../world.js';
 import { house, tower, wallRun, sandbags, container } from '../buildings.js';
 import { fbm, mulberry } from '../noise.js';

@@ -1,4 +1,4 @@
-// 置く物（対戦の守る側。シージの Deployable Shield と Barbed Wire）。状態は S.deps = [{ id, k, x, y, z, yaw, L, team, by, hp }]
+// 置く物。状態は S.deps = [{ id, k, x, y, z, yaw, L, team, by, hp }]
 //  置ける盾（shield）: 幅1m・高さ1mの鋼の板。弾は止まり、のぞき窓からは見えて撃てる。乗り越えられる。爆発で壊れる。守る側は拾い直せる。
 //  有刺鉄線（wire）: 幅1.6m・奥行き0.9mの鉄条網。上を通る人は遅くなり（誰でも）、ガシャガシャと音が出る。近接2回か爆発で壊れる。
 // 形と当たりは world.js（DSHIELD・pushOut・raycast・occluded）。ここは置く・壊す・遅くする・送る。

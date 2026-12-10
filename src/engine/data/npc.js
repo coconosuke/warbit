@@ -24,7 +24,7 @@ export const CIVILIANS = {
   staff: { name: '従業員', desc: '店や建物の従業員。中のことに詳しく、隠れていることが多い。', comply: 0.8, stubborn: 0.08, flee: 0.25, hide: 0.5 },
   elder: { name: 'お年寄り', desc: '動きがゆっくり。耳が遠く、何度か呼びかけないと従わないことがある。', comply: 0.6, stubborn: 0.25, flee: 0.1, hide: 0.3, slow: true },
   hostage: { name: '人質', desc: '縛られていたり、銃を向けられていたりする。助けを待っている。', comply: 0.95, stubborn: 0.02, flee: 0.0, hide: 0.0, bound: true },
-  angry: { name: '反抗的な市民', desc: '警察に協力しない。手を上げずに文句を言う。ペッパースプレーやテーザーが必要なことも。', comply: 0.3, stubborn: 0.6, flee: 0.2, hide: 0.1 },
+  angry: { name: '反抗的な市民', desc: '警察に協力しない。手を上げずに文句を言う。ペッパースプレーや電撃銃が必要なことも。', comply: 0.3, stubborn: 0.6, flee: 0.2, hide: 0.1 },
 };
 // AI隊員の名前（架空）。赤（RED）2人・青（BLUE）2人
 export const OFFICERS = [

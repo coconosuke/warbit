@@ -307,13 +307,13 @@ export class Match {
     let dYaw = -dx;
     let dP = -dy * (st.invertY ? -1 : 1);
     if (track) { dYaw += track.dy; dP += track.dp; }
-    // 大規模戦の伏せ: 向きを変える速さに上限（エンジンと同じ。BattleBit の 2024 の手直し）
+    // 大規模戦の伏せ: 向きを変える速さに上限
     if (this.S.war && p.alive && !p.down && p.st > 1.5 && dt > 0) {
       const m = PRONE_TURN * dt; if (Math.abs(dYaw) > m) dYaw = Math.sign(dYaw) * m;
       const d = Math.atan2(Math.sin(this.yaw - p.yaw), Math.cos(this.yaw - p.yaw)), lim = 0.25; // 体より先へ行きすぎない
       if (Math.abs(d + dYaw) > lim && Math.sign(dYaw) === Math.sign(d + dYaw)) dYaw = Math.sign(dYaw) * Math.max(0, lim - Math.abs(d));
     }
-    // 倒れている（大規模戦）: 見回さず・這っていなければ、撃たれた方へ視点がゆっくり向く（本家: 頭を動かさないと倒した相手の方へ向く。research の 78）
+    // 倒れている（大規模戦）: 見回さず・這っていなければ、撃たれた方へ視点がゆっくり向く
     if (this.S.war && p.alive && p.down && this._dk && this._dk.x != null && dt > 0) {
       const idle = !dx && !dy && Math.hypot(inp.mx || 0, inp.mz || 0) < 0.1;
       this._dkIdle = idle ? (this._dkIdle || 0) + dt : 0;
@@ -325,7 +325,7 @@ export class Match {
     }
     this.yaw += dYaw;
     if (dx || dy) this._lookAt = this.time; // 乗り物: 見回した時（しばらく放すとカメラが車の後ろへ戻る）
-    // 反動の押さえ（大規模戦。BattleBit の 2024 の手直し・research の 19）: 反動で上がっている間に下へ引いた分は、
+    // 反動の押さえ: 反動で上がっている間に下へ引いた分は、
     //  まず反動の分から引く（体の向きは下げない）。あとで反動が戻るときに二重に下がらない。エンジンへは cmd.rc（度）で渡す
     if (this.S.war && dP < 0 && p.ws && p.alive) {
       const left = (p.ws.rp || 0) - (this.rcComp || 0);
@@ -381,7 +381,7 @@ export class Match {
     }
     return best;
   }
-  // 色の調整（大規模戦）: コントラストの強さは設定（BattleBit の Contrast Intensity）。変わった時だけ作り直す
+  // 色の調整（大規模戦）: コントラストの強さは設定。変わった時だけ作り直す
   _grade(st) {
     const c = st.contrast ?? 1;
     if (!this._gr || this._grC !== c) { this._grC = c; this._gr = { ...WAR_GRADE, contrast: WAR_GRADE.contrast * c }; }
@@ -415,7 +415,7 @@ export class Match {
       const b = this.S.war ? (e.b === 'gear' ? 'nade' : e.b) : (e.b === 'heal' || e.b === 'gad' ? 'gear' : e.b), k = e.k;
       switch (b) {
         case 'ads': {
-          // C4 を持っている: 構えのボタン（右クリック）で起爆（本家と同じ）。構えにはしない
+          // C4 を持っている: 構えのボタン（右クリック）で起爆。構えにはしない
           if (p && p.ws && p.ws.slot === 2 && GEAR[p.ws.gear] && GEAR[p.ws.gear].kind === 'c4') { if (k === 'down') this.acts.push({ a: 'c4det' }); this.adsOn = false; break; }
           const mode = st.adsMode || 'tap';
           if (e.mouse) { this.adsOn = k === 'down'; break; }
@@ -438,7 +438,7 @@ export class Match {
           break;
         }
         // 押した瞬間に反応する（長押しの動作はそのあとで上書き）
-        // リロード（BattleBit に合わせる）: 1回押すと弾倉を残す（ポーチへ）、すばやく2回押すと弾倉を落として速く。長押しも速い。
+        // リロード: 1回押すと弾倉を残す（ポーチへ）、すばやく2回押すと弾倉を落として速く。長押しも速い。
         //  設定で「1回押しで落とす」にもできる
         case 'reload': {
           if (this.place) { if (k === 'down') this._placeRot(); break; }
@@ -449,7 +449,7 @@ export class Match {
           } else if (k === 'long' || (k === 'longup' && e.key)) this.acts.push({ a: 'reload', fast: true });
           break;
         }
-        // 弾の欄（大規模戦）: 押すと弾倉の残りを知らせる、長押しで弾倉をまとめる（BattleBit の H・P）
+        // 弾の欄（大規模戦）: 押すと弾倉の残りを知らせる、長押しで弾倉をまとめる
         case 'ammo': {
           if (!this.S.war || !p.alive || p.down) break;
           const wi = curWeapon(p);
@@ -468,11 +468,11 @@ export class Match {
           else if (k === 'cancel') this._stPend = false;
           break;
         case 'prone': if (k === 'down') this.stance = this.stance === 2 ? 0 : 2; break;
-        // 乗り越え・跳ぶ（大規模戦。BattleBit と同じく1つのボタン。越える物がなければ跳ぶ）
+        // 乗り越え・跳ぶ
         // ダウン中にあきらめる（大規模戦）: 2.5 秒以内にもう一度押すと、倒れたことにして出撃の画面へ
         case 'giveup': if (k === 'down' && this.S.war && p.alive && p.down) { if (this.time - (this._guT ?? -99) < 2.5) { this.acts.push({ a: 'warRedeploy' }); this._guT = -99; } else this._guT = this.time; this.au.ui('tap'); } break;
         // 跳ぶ: しゃがみ・伏せの間は、まず立つ（11-20 の要望。跳ばない）
-        // 乗り越え: 本家と同じく1つのボタン（越える物がなければ跳ぶ・跳んで届く物には乗る）。設定で「分ける」にすると乗り越えだけ（11-26）
+        // 設定で「分ける」にすると乗り越えだけ（11-26）
         case 'vault': if (k === 'down') { if (this.stance > 0) { this.stance = 0; break; } this.acts.push(this.S && this.S.war ? (st.jumpBtn ? { a: 'vault', over: 1 } : { a: 'vault', jump: 1 }) : { a: 'vault' }); } break;
         case 'jump': if (k === 'down' && this.S && this.S.war) { if (this.stance > 0) { this.stance = 0; break; } this.acts.push({ a: 'jump' }); } break;
         // 息止め（11-19 13:31: 切り替えで）: 押すたびに入る・切れる。構えをやめる・息が切れると切れる（_command）
@@ -486,7 +486,7 @@ export class Match {
         case 'shout': if (k === 'down') this.acts.push({ a: 'shout', line: this._shoutLine() }); break;
         case 'peekx': if (k === 'tap' || k === 'down') this._peekQuit(); break;
         // 落ちた弾倉を拾う（大規模戦。近くにある間だけボタンが出る。キーボードは V）
-        // 11-27: 倒れた味方の近くでは「引きずる」、引きずっている間は「離す」（BattleBit の F）
+        // 11-27: 倒れた味方の近くでは「引きずる」、引きずっている間は「離す」
         case 'pick': if (k === 'down') this._ctxUse(); break;
         case 'use':
           if (this.S.war) { if (k === 'down') this._ctxUse(); break; }
@@ -500,10 +500,10 @@ export class Match {
         case 'plRot': if (k === 'down') this._placeRot(); break;
         case 'plOk': if (k === 'down') this._placeGo(); break;
         case 'plNo': if (k === 'down') { this._placeEnd(); this.au.ui('tap'); } break;
-        // 大規模戦: 投げ物（G）・包帯（3）・道具（4・5）のボタン（BattleBit のキーに合わせて分ける。11-20）
+        // 大規模戦: 投げ物（G）・包帯（3）・道具（4・5）のボタン
         case 'nade': if (k === 'tap') this._slotUse('nade'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('nade', e.pid, e.x, e.y); break;
         case 'gad': if (k === 'tap') this._slotUse('gad'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('gad', e.pid, e.x, e.y); break;
-        // 包帯: 近くに倒れた味方がいれば起こす（本家と同じく包帯を1つ使う。11-26）。いなければ自分に巻く
+        // 包帯: 近くに倒れた味方がいれば起こす。いなければ自分に巻く
         case 'heal': if (k === 'tap') { const g = p.inv.gear.find(x => x.id === 'bandage'); if (g && g.n > 0) { const rt = this.S.war ? this._reviveTgt() : null; this.acts.push(rt ? { a: 'op', k: 'person', id: rt.id, op: 'revive' } : { a: 'gear', id: 'bandage' }); } } break;
         case 'gear':
           // 手に持った物（投げ物・RPG など）を持っていれば銃に戻す。選んだのが RPG（@long）なら構える
@@ -526,7 +526,7 @@ export class Match {
         case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._radialTip(); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
-        // 席の一覧の札（本家の F1〜F8）: その席へ
+        // 席の一覧の札: その席へ
         case 'seat0': case 'seat1': case 'seat2': case 'seat3': case 'seat4': case 'seat5': case 'seat6': case 'seat7': case 'seat8':
           if (k === 'down' && this.S.war && p.alive && p.veh) { const i = +b.slice(4); if (i !== p.veh.seat) this.acts.push({ a: 'vehSeat', seat: i }); } break;
 
@@ -561,7 +561,7 @@ export class Match {
         case 'drone': if (k === 'down') this._droneToggle(); break;
         case 'zone': if (k === 'down') this._zoneNext(); break;
         case 'cams': if (k === 'down') this._camNext(); else if (k === 'long') this._camExit(); break;
-        // 近接（12-04 16:38。BF の形）: 大規模戦は短く押して離すと近接武器で 1 回振って戻る。0.3 秒押し続けると近接武器を構える（振らない）
+        // 近接: 大規模戦は短く押して離すと近接武器で 1 回振って戻る。0.3 秒押し続けると近接武器を構える（振らない）
         case 'melee':
           if (this.droneId != null) break;
           if (!(this.S && this.S.war)) { if (k === 'down') this.acts.push({ a: 'melee' }); break; }
@@ -711,7 +711,7 @@ export class Match {
     if (this.app.input.radial) this.app.input.radial.title = c.k === 'door' ? '扉' : c.k === 'person' ? '人' : c.k === 'item' ? '物' : '';
   }
 
-  // ---- 命令（RoN）
+  // ---- 命令
   _lookTarget() {
     const S = this.S, w = this.w, p = this.p;
     const e = eyeOf(S, p);
@@ -1076,7 +1076,7 @@ export class Match {
         }
         case 'hit': {
           const a = S.byId[e.id];
-          // 当たりの印（BattleBit と同じく色で当たった所: 体 白・頭 黄・防具 青。research の 21）
+          // 当たりの印
           if (e.by === me && e.id !== me) { hud.hit(e.blocked ? 'armor' : e.hs || e.part === 'head' ? 'head' : ''); au.ui(e.blocked ? 'hitArmor' : 'hit'); }
           if (S.war && S.m.mode === 'range' && e.by === me && e.id !== me) {
             const PART = { head: '頭', neck: '首', chest: '胴', stomach: '腹', arm: '腕', leg: '脚' };
@@ -1138,8 +1138,8 @@ export class Match {
           if (v === p && !S.war) { hud.showBanner(S.pvp ? 'ダウン — 救助待ち' : '行動不能', 3000, 'bad'); } // 大規模戦は倒れた時の案内（残り時間）だけ
           if (v && S.pvp) hud.feed(`${nm(S.byId[e.by])} が ${nm(v)} を倒した（ダウン）`);
           if (S.war && e.by === me && e.id !== me) { hud.hit('kill'); (this._downBy = this._downBy || new Map()).set(e.id, this.time); }
-          // 自分が倒れた（大規模戦）: 本家と同じく、倒した相手を光らせたり印をつけたりはしない。倒された武器を左下に出し、
-          //  見回していなければ、撃たれた方（倒れた時の相手の場所）へ視点がゆっくり向く（research/WARBIT.md の 78）
+          // 倒された武器を左下に出し、
+          //  見回していなければ、撃たれた方（倒れた時の相手の場所）へ視点がゆっくり向く
           if (S.war && v === p) { const k = S.byId[e.by]; this._dk = k && k !== p ? { x: k.x, y: k.y + 1.3, z: k.z, w: e.w } : { w: e.w }; this._dkIdle = 0; }
           break;
         }
@@ -1326,7 +1326,7 @@ export class Match {
         case 'drone': if (e.owner === me) { this.droneId = e.id; this.dyaw = p.yaw; this.dpitch = 0; au.sfx('drone', null); } break;
         case 'dronedead': if (e.id === this.droneId) { this.droneId = null; hud.showBanner('ドローンが壊された', 1500, 'bad'); } break;
         case 'camdead': if (e.x != null) { fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, M.METAL); au.sfx('impMetal', [e.x, e.y, e.z], { vol: 0.8 }); } if (e.by === me) hud.feed('監視カメラを壊した', 'mine'); break;
-        // 防衛側が建物の外に出た（シージ）: 攻撃側には居場所、本人には警告
+        // 防衛側が建物の外に出た: 攻撃側には居場所、本人には警告
         case 'outside': { const a = S.byId[e.id]; if (!a) break; if (e.id === me) { hud.showBanner('建物の外 ― 居場所が知られた', 1800, 'bad'); au.ui('deny'); } else if (S.m && p.team === S.m.att) { hud.showBanner(`防衛側が外に出た（${a.name || ''}）`, 1600, 'warn'); au.ui('spot'); } break; }
         case 'phase': if (e.p === 'prep') hud.showBanner(S.m && p.team === S.m.att ? '準備フェーズ<br><small>ドローンで偵察・出現地点を選ぶ</small>' : '準備フェーズ<br><small>補強・バリケード（建物の外には出られない）</small>', 2600); else if (e.p === 'action') { hud.showBanner('行動開始', 1600, 'warn'); au.ui('go'); this.droneId = null; } break;
         case 'round': { const win = e.win; const mine = win === p.team; hud.showBanner(win < 0 ? '引き分け' : (mine ? 'ラウンド勝利' : 'ラウンド敗北') + `<br><small>${whyName(e.why)} ・ ${e.wins[p.team]} - ${e.wins[1 - p.team]}</small>`, 4000, win < 0 ? '' : mine ? 'ok' : 'bad'); au.ui(mine ? 'win' : 'lose'); break; }
@@ -1347,7 +1347,7 @@ export class Match {
         } break;
         case 'end': hud.showBanner(e.res === 'fail' ? '作戦失敗' : e.res === 'abort' ? '撤収' : '作戦完了', 0, e.res === 'fail' ? 'bad' : 'ok'); au.ui(e.res === 'fail' ? 'lose' : 'win'); break;
         case 'spot': if (e.by === me) { if (e.id < 0) au.ui('back'); else au.ui('spot'); } break;
-        // 撃つと見つかる（BF の仕様。12-03 23:57）: 敵が消音器なしで撃つと 2.5 秒ミニマップに出る。フラッシュハイダー・マズルブレーキ
+        // 撃つと見つかる: 敵が消音器なしで撃つと 2.5 秒ミニマップに出る。フラッシュハイダー・マズルブレーキ
         //  （炎が小さい）でなければ、60m までは頭の上にも。消音器は 25m より近い時だけミニマップに
         case 'shot': if (S.war && e.id !== me) { const a = S.byId[e.id]; if (a && a.team !== p.team) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (!e.supp || d < 25) { const R = this._reveal || (this._reveal = new Map()); R.set(a.id, { until: this.time + 2.5, world: !e.supp && (e.fl ?? 1) > 0.2 && d < 60 }); } } } break;
         // 要請（11-27 16:51。requests.js）: 出来事の欄に言葉と、応えたボットの返事（無線の音）。味方の頭の上に印
@@ -1917,7 +1917,7 @@ export class Match {
           this._peri = vv.type === 't90' ? 'one' : 'three';
         }
       }
-      // 向きは指の動きをすぐ映す（エンジンのステップを待たない）。体が勝手に向く状態（テーザー・拘束）だけは体の向き
+      // 向きは指の動きをすぐ映す（エンジンのステップを待たない）。体が勝手に向く状態（電撃銃・拘束）だけは体の向き
       // 大規模戦で倒れている間: 体は倒れた時の向きのまま回らず、目（頭）の位置も動かない。向きはまわりをぐるっと見渡せる
       //  （11-27 03:53: 前の版で見回す角度を左右 ±75° に絞ったが、要望は「目が大きく動く・めり込む」を直すことだけだった）
       const lookFree = !p.tased && !p.cuffed && !p.vault;
@@ -1930,7 +1930,7 @@ export class Match {
       const W = curW(p), wi = curWeapon(p);
       const zoom = binocZoom(p) || zoomOf(wi);
       const fov0 = vfovOf(st.hfov);
-      // スコープ（11-19 23:27: BattleBit に合わせる）: どの倍率も画面ぜんたいを倍率どおりに寄せ、筒の黒い輪を重ねる。輪の外も同じ倍率で見える。
+      // スコープ: どの倍率も画面ぜんたいを倍率どおりに寄せ、筒の黒い輪を重ねる。輪の外も同じ倍率で見える。
       //  前は 6倍未満だけ「レンズの中だけ拡大（外は寄せない）」で、倍率を変えると周りの見え方が変わっていた
       const pip = false;
       this._pipMode = pip; this._fov0 = fov0;
@@ -2085,7 +2085,7 @@ export class Match {
       }
     }
     this.fx.update(dt);
-    // スコープの反射（BattleBit の狙撃のスコープのきらめき）: 6倍以上のスコープをのぞいている相手が、こちらを向いていると光って見える。
+    // スコープの反射: 6倍以上のスコープをのぞいている相手が、こちらを向いていると光って見える。
     //  このこまだけの光（進めたあとに足すので、描くときに薄まらない）
     if (S.war) this._glints(dt);
     // 銃ごとの銃声（12-03 21:09）: 試合にいる人の銃の音を、少しずつ前もって作る（3 秒ごとに見て、新しい銃だけ）
@@ -2136,7 +2136,7 @@ export class Match {
     let smk = 0;
     for (const c of S.clouds || []) { if (c.type !== 'smoke' || c.r < 0.6) continue; const d = Math.hypot(cam.x - c.x, (cam.y - c.y) * 1.4, cam.z - c.z); if (d < c.r) smk = Math.max(smk, Math.min(0.95, (c.r - d) / Math.max(0.4, c.r * 0.45))); }
     const lowHp = p.alive && p.hp < p.maxHp * 0.3 ? 0.35 : 0;
-    // 範囲の外（大規模戦）: 色が抜けてざらつく（Battlefield の境界の画面）
+    // 範囲の外（大規模戦）: 色が抜けてざらつく
     const oobK = S.war && p.alive && (p.oob || 0) > 0 ? Math.min(1, 0.5 + p.oob / OUT_LIMIT) : 0;
     // 部屋（一人称の光の届き方）
     const room = roomOf(this.w, cam.x, cam.y - 1, cam.z);
@@ -2427,7 +2427,7 @@ export class Match {
     // 目的
     const ob = this._objectives();
     v.objKey = ob.key; v.objHTML = ob.html;
-    // 分隊の欄（大規模戦。設定で出す。BattleBit の Show Squad List）: 兵科・名前・体力・状態（ダウン・出撃待ち・距離）
+    // 分隊の欄: 兵科・名前・体力・状態（ダウン・出撃待ち・距離）
     if (S.war && S.m.mode !== 'range' && this.app.settings.squadList) {
       const team = S.actors.filter(a => a !== p && a.team === p.team && a.squad === p.squad && !a.isDrone);
       const stOf = (a) => !a.alive ? '出撃待ち' : a.down ? 'ダウン' : Math.round(Math.hypot(a.x - p.x, a.z - p.z)) + 'm';
@@ -2448,7 +2448,7 @@ export class Match {
       if (mate) { marks.push({ x: a.x, z: a.z, col: a.alive ? (a.down ? '#ffaa33' : TC.ally) : '#666' }); continue; }
       // 見えている・印のついた相手
       const seenRecently = a.spot > 0 && (!S.pvp || a.spotTeam === p.team);
-      // 大規模戦（BF の仕様）: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
+      // 大規模戦: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
       if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: TC.enemy, r: 3.4, dia: true }); continue; }
       const vis = this._visCache(a);
       if (seenRecently || vis) marks.push({ x: a.x, z: a.z, col: a.kind === 'civ' ? '#7be07b' : a.cuffed || a.comply ? '#ffd24a' : '#ff4a3a', r: 3 });
@@ -2489,7 +2489,7 @@ export class Match {
     // 近くに倒れた味方: 包帯のボタンで起こす
     if (p.drag != null && !p.act) { const b = S.byId[p.drag]; return `${(b && b.name) || '味方'} を引きずっている ― 離すのボタン・包帯のボタンで起こす`; }
     if (!p.act) { const rt = this._reviveTgt(); if (rt) return p.inv.gear.some(x => x.id === 'bandage' && x.n > 0) ? `${rt.name} を起こす ― 包帯のボタン（引きずる ― 引きずるのボタン）` : `${rt.name} を起こすには包帯が要る（引きずる ― 引きずるのボタン）`; }
-    // 道具の使い方・弾薬箱の説明の文字は出さない（見るのを邪魔する。BattleBit も出さない）
+    // 道具の使い方・弾薬箱の説明の文字は出さない
     for (const f of m.flags) {
       if (Math.hypot(p.x - f.x, p.z - f.z) > f.r) continue;
       const my = p.team, mine = my === 0 ? f.prog : -f.prog, pct = Math.round(Math.abs(f.prog) * 100);
@@ -2542,7 +2542,7 @@ export class Match {
         list.push({ k: 'sign', x: q[0], y: q[1], t: sg.d + 'm', d });
       }
     }
-    // 倒れた味方（11-26。本家 1.31: 衛生には倒れた人の印と、あきらめるまでの残り時間が見える）:
+    // 倒れた味方:
     //  衛生は 150m 以内の倒れた味方すべてに十字と残りの輪。ほかの兵科は分隊の人（150m）と近くの味方（40m）に十字だけ
     const medic = p.warCls === 'medic' && p.alive && !p.down;
     for (const a of S.actors) {
@@ -2560,8 +2560,7 @@ export class Match {
       list.push({ k: sq ? 'squad' : 'ally', x: q[0], y: q[1], col: a.down ? '#ffaa33' : sq ? '#6ee07a' : TC.ally, t: sq ? a.name : '', d });
     }
     // 印をつけた敵（分隊の誰かがつけた。10 秒。頭の上の赤い印と距離）
-    // 12-03 23:57「スポットの仕様は BF から」: 印はチーム全員に見える（7 秒）。頭の上の赤い菱形は、自分から見通しがある時だけ
-    //  （壁・地形・煙の向こうでは消え、ミニマップの菱形だけ残る。BF6: 見通しが切れると頭の上の印は消え、ミニマップには残る）。
+    // 頭の上の赤い菱形は、自分から見通しがある時だけ
     //  撃って見えた敵（消音器もフラッシュハイダーもない銃で撃った・60m まで）も、同じ形で短く出る
     const spotIds = new Map();
     for (const q of this.app.settings.showPings === false ? [] : S.m.spots || []) if (q.team === my && q.until > S.t) spotIds.set(q.id, 'spot');
@@ -2641,7 +2640,7 @@ export class Match {
     const show = !p.alive && !m.over && (!p.deployed || this.time - (this.kiaT ?? -99) > 1.8);
     if (!show) { this.hud.deploy(null); return; }
     if (!this.dcls) { const W = this._warPrefs(); this.dcls = canPick(p, W.cls) ? W.cls : 'assault'; this.acts.push({ a: 'warClass', ...this._warPick() }); }
-    // 倒れたら自動で出撃（設定。BattleBit の Auto Ready When Dead）: 時間が来たら前に選んだ場所から出る（場所・兵科は変えられる）
+    // 倒れたら自動で出撃: 時間が来たら前に選んだ場所から出る（場所・兵科は変えられる）
     if (this.app.settings.autoDeploy && !p.deployAt && !m.over && m.mode !== 'range' && !(m.mode === 'conquest' && m.tickets[p.team] <= 0) && this._adT !== this.kiaT) {
       this._adT = this.kiaT;
       this.acts.push({ a: 'warDeploy', at: m.mode === 'conquest' || this.dsel === 'rally' || String(this.dsel).startsWith('sq:') ? (this.dsel || 'hq') : 'auto', ...this._warPick() });
@@ -2733,7 +2732,6 @@ export class Match {
     const short = (nm) => String(nm).replace(/（.*?）/g, '');
     return L.filter(([k]) => ao[k] && ao[k].filter(v => fit(k, v)).length > 1).map(([k, lb]) => ({ k, lb, sel: w.att[k] || 'none', list: ao[k].filter(v => fit(k, v)).map(v => ({ v, name: short((ATTACH[k][v] || {}).name || v), en: (ATTACH[k][v] || {}).en || '', fx: fx(ATTACH[k][v]), desc: (ATTACH[k][v] || {}).desc || '' })) }));
   }
-  // 出撃の画面の LOADOUT の見本（11-27 15:08「本家みたいに銃や装備の変更でプレビュー（銃の見た目、装備してるプレイヤーの見た目）」）:
   //  地図の代わりに左の空いた所へ、選んだ兵科・銃・付属品の兵士を描く（ゆっくり向きを変える）。付属品の欄では銃を横から大きく
   _renderPreview(dt) {
     const rc = this.hud.deployPreviewRect(); if (!rc) return false;
@@ -2796,7 +2794,7 @@ export class Match {
     r.renderStudio(f);
     return true;
   }
-  // レンジファインダー（本家の横のレール）: 構えている間、狙った所（地面・建物・物）までの距離（m）。1 秒に 6 回はかる
+  // レンジファインダー: 構えている間、狙った所（地面・建物・物）までの距離（m）。1 秒に 6 回はかる
   _rangeM() {
     const S = this.S, p = this.p, wi = curWeapon(p), c = this.cam;
     if (!S.war || !p.alive || p.down || !wi || wi.att.side !== 'range' || p.ads < 0.6 || !c || c.yaw == null) return null;
@@ -2809,7 +2807,7 @@ export class Match {
     this._rfT = this.time; this._rfM = Number.isFinite(t) ? Math.round(t) : null;
     return this._rfM;
   }
-  // LOADOUT の付属品の欄に出す銃の数字（本家のロードアウトの能力の棒）: 付属品を付けた値と、付けていない値（差を色で）
+  // LOADOUT の付属品の欄に出す銃の数字: 付属品を付けた値と、付けていない値（差を色で）
   _gunStats(gun, A, sec) {
     const W = this.S.war ? warW(gun) : WEAPONS[gun]; if (!W) return null;
     const cls = this.dcls || 'assault', lo = sec ? classLoadout(cls, null, gun, { [gun]: A || {} }) : classLoadout(cls, gun, null, { [gun]: A || {} }), wi = makeWeapon(sec ? lo.secondary : lo.primary); if (!wi) return null;
@@ -2841,7 +2839,7 @@ export class Match {
     if (m.mode === 'conquest') {
       opts.push({ id: 'hq', label: 'HQ', x: m.hq[p.team][0], z: m.hq[p.team][1], hq: true });
       for (const f of m.flags) if (canSpawnAt(S, f, p.team)) opts.push({ id: f.id, label: f.id, x: f.x, z: f.z });
-      // 乗り物に乗って出る（本家: 出撃できる所の範囲の味方の乗り物。空いた席があれば乗った状態で出る）。地図の下の札で選ぶ
+      // 乗り物に乗って出る。地図の下の札で選ぶ
       // 1 台ずつ（12-05 00:08「この仕様だと特定の乗りたい個体（乗り物）に乗れない」: 前は同じ種類を 1 枚にまとめていた）。
       //  並びは場所（本陣が先・拠点の名前順）→ 種類（戦車・装甲車・銃の車・車・バギー）→ 番号。同じ場所に同じ種類が 2 台以上あれば番号を付ける
       const ORD = { tank: 0, apc: 1, armed: 2, car: 3, quad: 4 }, vl = [];
@@ -2855,7 +2853,6 @@ export class Match {
       const cnt = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; cnt.set(k, (cnt.get(k) || 0) + 1); }
       const no = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; if (cnt.get(k) > 1) { const i = (no.get(k) || 0) + 1; no.set(k, i); o.num = i; } opts.push(o); }
     }
-    // 本家と同じく、分隊のビーコン（分隊長が置く）と、撃ち合いの最中でない分隊の仲間の上からも出られる（11-26 22:35）
     const rl = m.mode !== 'tdm' && m.mode !== 'range' ? rallyOf(S, p.team, p.squad) : null;
     const mates = m.mode !== 'range' && m.mode !== 'tdm' ? S.actors.filter(b => b !== p && b.team === p.team && b.squad === p.squad && b.alive && !b.down).sort((x, y) => (x.sqIdx || 0) - (y.sqIdx || 0)) : [];
     const mateOK = mates.filter(b => canSpawnOn(S, p, b));

@@ -193,7 +193,7 @@ function stepBullet(S, w, b, dt, ev) {
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, r.x, r.y + RALLY.cy, r.z, RALLY.r);
     if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'rally', r });
   }
-  // 対人地雷・クレイモア（大規模戦）: 撃たれると爆発する（BattleBit の wiki。どちらの側の弾でも）。弾はそこで止まる
+  // 対人地雷・クレイモア（大規模戦）: 撃たれると爆発する。弾はそこで止まる
   if (S.mines && S.mines.length) for (const m of S.mines) {
     if (!m.kind || !MINE[m.kind]) continue;
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, m.x, m.y + 0.06, m.z, m.kind === 'clay' ? 0.14 : 0.12);
@@ -205,7 +205,7 @@ function stepBullet(S, w, b, dt, ev) {
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, q.x, q.y + 0.17, q.z, ammoHitR(q));
     if (t >= 0) hits.push({ t0: t, t1: t + 0.05, kind: 'abox', q });
   }
-  // 貼った C4（大規模戦）: 撃たれると爆発する（本家: 撃たれたり傷を受けても爆発。research の 95）。どちらの側の弾でも。弾はそこで止まる
+  // 貼った C4（大規模戦）: 撃たれると爆発する。どちらの側の弾でも。弾はそこで止まる
   if (S.war && S.nades && S.nades.length) for (const n of S.nades) {
     if (n.type !== 'c4' || !n.rest || n.t >= n.fuse) continue;
     const t = raySphere(b.x, b.y, b.z, dx, dy, dz, segL, n.x, n.y, n.z, 0.08);
@@ -236,7 +236,7 @@ function stepBullet(S, w, b, dt, ev) {
       }
       ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.METAL, k: 'veh', pen: false, o: b.owner, w: b.wid });
       if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal, hx, hz); }
-      // 12.7mm は軽い車（Humvee・Gas Tiger・バギー）の車体を抜ける（推測）: 威力 6 割で中へ（中の人に当たる）。装甲車・戦車は抜けない
+      // 12.7mm は軽い車（LUV・AMV・バギー）の車体を抜ける（推測）: 威力 6 割で中へ（中の人に当たる）。装甲車・戦車は抜けない
       const VD = VEH[h.v.type];
       if (b.cal === '50bmg' && b.penV == null && !VD.apc && !VD.tank && !b.less) { b.penV = h.v.id; b.k = (b.k || 1) * 0.6; continue; }
       return false;
@@ -293,7 +293,7 @@ function stepBullet(S, w, b, dt, ev) {
     if (w.war && h.kind === 'box' && w.boxes[h.id] && w.boxes[h.id].car != null && !b.less) carDamage(S, w, w.boxes[h.id].car, (warGun(b.wid) ? warGun(b.wid).dmg : 30) * 0.25 * b.k, b.owner, ev, hx, hy, hz);
     if (h.kind === 'bar') hitBar(S, w, h.bar, h.pc, b.pellet ? 2 : 1, ev, { x: hx, y: hy, z: hz, by: b.owner });
     if (h.kind === 'block' && mat.hp > 0 && b.pellet && b.dist < 6) { damageBlock(S, w, h.k, h.q, 8, ev); }
-    // 大規模戦: れんが・木・石膏の壁は、弾でも少しずつ崩れる（BattleBit: 撃ち続けると、れんがの壁は壊れる。research の 52）
+    // 大規模戦: れんが・木・石膏の壁は、弾でも少しずつ崩れる
     if (w.war && h.kind === 'box' && !b.less) wallShot(S, w, h, hx, hy, hz, b, ev);
     const thick = Math.min(1.5, Math.max(0.01, h.t1 - h.t0));
     const cost = h.kind === 'slab' || h.kind === 'stair' ? 1e9 : mat.pen * thick;
@@ -451,7 +451,7 @@ function applyPvE(S, w, a, b, shooter, W, part, hx, hy, hz, dx, dy, dz, dist, ev
       }
     }
   }
-  // 容疑者 → 隊員（人）の1発の上限（RoN: ふつう70/むずかしい80 → ×0.625）
+  // 容疑者 → 隊員（人）の1発の上限
   if (shooter && shooter.kind === 'sus' && a.kind === 'swat' && a.pid != null) d = Math.min(d, S.rules.cap || 44);
   // 怯み（容疑者と市民だけ）
   if (a.kind !== 'swat' && a.ai) { a.ai.stagger = Math.max(a.ai.stagger || 0, blocked ? 0.7 : 0.45); if (a.ai.morale != null) a.ai.morale -= blocked ? 0.15 : 0.08; }
@@ -532,7 +532,7 @@ export function dropWeapon(S, a, ev) {
   ev.push({ e: 'drop', id: a.id });
 }
 
-// ---- 近接（銃床で殴る。シージと同じく、バリケードは3回で壊れる）
+// ---- 近接
 // 押して 0.16 秒で当たり、0.6 秒で次を振れる。届くのは目から 1.35m。
 // 対戦: 胴に 50（3回で倒れる）と大きなよろめき。作戦: 容疑者・市民は 18 と 2.2 秒の怯み（拘束できる）、士気が下がる。
 //   従っている人・市民を殴ると交戦規定の違反（非致死の力）。味方はよろめくだけ
@@ -792,7 +792,7 @@ function applyPvP(S, w, a, b, shooter, W, part, hx, hy, hz, dx, dy, dz, dist, ev
   pvpDamage(S, a, d, shooter, part, dx, dz, ev, head ? 'head' : 'bullet');
 }
 
-// 大規模戦（BattleBit 寄り。src/war/guns.js）: 頭は倍率（即死ではない）、距離で減衰、狙撃は遠いほど上がる。味方には当たらない（規則 ff）
+// 大規模戦: 頭は倍率（即死ではない）、距離で減衰、狙撃は遠いほど上がる。味方には当たらない（規則 ff）
 function applyWar(S, w, a, b, shooter, W, part, hx, hy, hz, dx, dy, dz, dist, ev) {
   if (shooter && shooter.team === a.team && shooter.id !== a.id && !S.rules.ff) return;
   if (a.spawnProt > 0) return;
@@ -824,7 +824,7 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
   if (canDown) {
     a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false; a.crawlK = 0;
     a.bleedOut = 0;
-    // w: 倒した武器（本家は倒れた時、左下に倒された武器を出す。11-27 20:22。research/WARBIT.md の 78）
+    // w: 倒した武器
     const sw = shooter && shooter.inv && shooter.ws && shooter.ws.slot >= 0 && shooter.ws.slot < 2 ? shooter.inv.w[shooter.ws.slot] : null;
     ev.push({ e: 'down', id: a.id, by: shooter ? shooter.id : -1, dbno: 1, part, kind, w: kind === 'blast' ? 'blast' : kind === 'melee' && shooter && shooter.inv && shooter.inv.mel ? shooter.inv.mel : sw ? sw.id : null });
     return;

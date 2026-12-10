@@ -13,7 +13,7 @@ import { buildWarFar, buildWarFarChunk, buildWarFar2Chunk, buildWarNear, buildWa
 // 大規模戦の空（もやを薄く、遠くまで見える。日は少し低めで影が長い）
 export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun: [2.75, 2.52, 2.15], sunDir: (() => { const v = [0.5, 0.64, 0.36], l = Math.hypot(...v); return v.map(x => x / l); })(), fog: [0.64, 0.74, 0.87], fogD: 0.00072, amb: 0.03, exposure: 0.8, zenith: [0.17, 0.39, 0.84], horizon: [0.58, 0.71, 0.9], night: 0 };
 // 11-19 23:27: 空が白っぽく霞んでいる → 地平線の白い帯を細く、空と遠くのもやを青く薄く（色はこの作品で決めた値）
-// 大規模戦の色の調整（11-19。BattleBit の落ち着いた色。research/WARBIT.md の 17）: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
+// 大規模戦の色の調整: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
 //  白っぽく持ち上げるのはやめ（12:28: フェード感と白っぽさで見えにくい）、コントラストは少し締めて見やすく
 // 大規模戦の下地の色の幅（シェーダーの uAlb。1 で元のまま）
 //  12-10 18:55「やや高コントラスト、高彩度に寄りすぎて黒つぶれ気味」: 1.45 → 1.35（明るさだけに掛ける。shaders.js）
@@ -182,7 +182,7 @@ export class Renderer {
     }
     if (q.fxaa) { this.ldr = tex2D(gl, W, H, {}); this.ldrF = fbo(gl, this.ldr, null); }
     if (q.shadow) { this.shT = depthTex(gl, q.shadow, q.shadow, true); this.shF = fbo(gl, null, this.shT); }
-    // 遠くの影（大規模戦。11-26: 本家 Operation Overhaul の「遠くでも同じ影」）: 2048 の地図で、カメラのまわり ±300m。
+    // 遠くの影: 2048 の地図で、カメラのまわり ±300m。
     //  太陽は動かないので、毎こまは描かず、カメラが 100m 動いた時・壊れた時（3 秒に 1 回まで）だけ描き直す
     if (q.shadow) { this.shT2 = depthTex(gl, 2048, 2048, true); this.shF2 = fbo(gl, null, this.shT2); if (this.sh2) this.sh2.dirty = true; }
   }
@@ -580,7 +580,7 @@ export class Renderer {
     // 影
     this.shadowOn = false;
     if (this.q.shadow && this.sky.night < 0.5 && f.shadows !== false && !(this.war && (this.dynLite || 0) >= 2)) { this._shadowPass(c); if (this.war) this._shadowFarPass(c); }
-    // スコープの中の像（倍率の低いスコープ。画面の中の丸いレンズにだけ拡大した世界を描く。research の 20）
+    // スコープの中の像
     this.pipOn = false;
     if (f.pip && f.pip.r > 8) this._pipPass(f, c);
     // 本描画
@@ -601,7 +601,7 @@ export class Renderer {
     this._post(f.post || {}, W, H);
   }
 
-  // 写真の台（11-27 15:08「本家みたいに銃や装備の変更でプレビュー」）: 世界は描かず、暗い背景の中の rect（画素。左下から）に f.draw で描く。
+  // 写真の台: 世界は描かず、暗い背景の中の rect（画素。左下から）に f.draw で描く。
   //  f: { cam:{x,y,z,yaw,pitch,fov}, rect:[x,y,w,h], bg:[r,g,b], draw(r), lights, post }。光は世界と同じ（日の向き・空の色）、影はなし
   renderStudio(f) {
     const gl = this.gl;

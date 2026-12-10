@@ -18,7 +18,7 @@ test('乗り越え: 越える間は足を振り上げ、左手を物の上（前
   ok(Math.hypot(hx - 0, hy - 0.9, hz - 0.5) < 0.25, '手が物の上 ' + [hx, hy, hz].map(n => n.toFixed(2)).join(','));
 });
 
-// 12-03（本家 3.0 の試遊「立ちから伏せ・しゃがみから伏せの新しい動き」）: 伏せへの途中は胴を前へ落とし、左手を前の地面につく。
+// 12-03: 伏せへの途中は胴を前へ落とし、左手を前の地面につく。
 //  しゃがみ・伏せ終わりの形は変えない
 test('伏せへの途中: 左手を前の地面につく（しゃがみ・伏せの形は前のまま）', () => {
   const mid = pose(Object.assign(base(), { stance: 1.5 })), cr = pose(Object.assign(base(), { stance: 1 })), pr = pose(Object.assign(base(), { stance: 2 }));

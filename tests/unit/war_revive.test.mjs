@@ -1,4 +1,4 @@
-// 11-26: 大規模戦で人が倒れた味方を起こす（本家: どの兵科も包帯 1 つで起こす・衛生は 2 倍速・起きると体力は約半分）
+// 11-26: 大規模戦で人が倒れた味方を起こす
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { pvpDamage } from '../../src/engine/combat.js';

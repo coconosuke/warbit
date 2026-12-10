@@ -1,4 +1,4 @@
-// RPG-7（大規模戦の工兵）: 込めた1発と予備2発（BattleBit の Wiki の 3 発）。肩から撃ち、当たった所で爆発。撃つと 4.2 秒で込め直す。遠いほど落ちる
+// RPG-7（大規模戦の工兵）: 込めた1発と予備2発。肩から撃ち、当たった所で爆発。撃つと 4.2 秒で込め直す。遠いほど落ちる
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { classLoadout } from '../../src/war/classes.js';

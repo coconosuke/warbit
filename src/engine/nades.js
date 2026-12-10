@@ -20,7 +20,7 @@ import { rayVeh, blastVeh, covered, vehById, toLocal, dirToLocal, vehToWorld, ve
 
 const _rc = { out: [], seenProp: new Set(), seenDoor: new Set() };
 
-// 投げ物の信管（秒）。大規模戦の破片手榴弾は BattleBit の 5 秒（research/WARBIT.md の 56）
+// 投げ物の信管（秒）。
 export function fuseOf(S, type) {
   const G = GEAR[type] || {};
   return (S && S.war && G.warFuse) || (G.fuse ?? (type === 'cs' ? 1.6 : 1.5));
@@ -37,8 +37,8 @@ export function throwNade(S, a, type, power, ev, o = {}) {
     ev.push({ e: 'throw', id: a.id, type, n: n.id, hand: true });
     return n;
   }
-  // 上投げ: 大規模戦は遠くまで投げる（M67 は約35m。research/WARBIT.md の 6）
-  // 下投げ: 腰の高さから 8m/s（狙った向きより 0.2 上へ）。足もとの近く（平らな所で 5〜8m）へ軽く放る（research/WARBIT.md の 56）
+  // 上投げ: 大規模戦は遠くまで投げる
+  // 下投げ: 腰の高さから 8m/s（狙った向きより 0.2 上へ）。足もとの近く（平らな所で 5〜8m）へ軽く放る
   const pw = Math.max(0.15, Math.min(1, power)), up = o.under ? 0.2 : 0.12, cp = Math.cos(a.pitch + up), v = o.under ? (S.war ? 8 : 6) : S.war ? 6 + 12 * pw : 4 + 9 * pw;
   const dx = Math.sin(a.yaw) * cp, dy = Math.sin(a.pitch + up), dz = Math.cos(a.yaw) * cp;
   const y0 = o.under ? Math.max(a.y + 0.3, eye[1] - 0.75) : eye[1] - 0.1;
@@ -57,7 +57,7 @@ export function launchNade(S, a, type, ev) {
   ev.push({ e: 'launch', id: a.id, type });
 }
 
-// RPG-7 のロケット（大規模戦の工兵。research/WARBIT.md の 37）: 出てすぐ 120m/s、0.4 秒で 190m/s まで加速。重力は 0.45 倍（遠いほど落ちる。
+// RPG-7 のロケット: 出てすぐ 120m/s、0.4 秒で 190m/s まで加速。重力は 0.45 倍（遠いほど落ちる。
 //  200m で約 2.5m 下がる）。腰だめは 1.2°・構えると 0.3° ばらつく。人か物に当たると爆発（HEAT: 半径 7m、近いほど強い。3m までは倒れる）。
 //  撃った人には 0.3 秒は当たらない。5 秒（約 900m）で自爆。数値は推測（資料は「HEAT は人も建物も倒す」「200m より遠いと当てにくい」）
 export const ROCKET = { v0: 120, v1: 190, acc: 0.4, g: 0.45, hip: 1.2, ads: 0.3, life: 5, r: 7, dmg: 420, fall: 1.8, arm: 0.3 };
@@ -201,12 +201,12 @@ function detonate(S, w, n, ev) {
     S.clouds.push({ x: n.x, y: n.y, z: n.z, r: 0.5, max: 4.6, t: 20, type: 'cs', L: levelOfY(n.y) });
   } else if (n.type === 'smoke') {
     // 煙: 床から立ちのぼって半径 3.2m の玉になる（目の高さを覆うよう、中心は床から 1.1m）
-    // 大規模戦（屋外）: 半径 6.5m・30 秒（BattleBit の発煙弾は大きく濃い。research の 21）
+    // 大規模戦（屋外）: 半径 6.5m・30 秒
     if (S.war) S.clouds.push({ x: n.x, y: n.y + 1.6, z: n.z, r: 0.6, max: 6.5, t: 30, type: 'smoke', L: levelOfY(n.y) });
     else S.clouds.push({ x: n.x, y: n.y + 1.1, z: n.z, r: 0.4, max: 3.2, t: 16, type: 'smoke', L: levelOfY(n.y) });
   } else if (n.type === 'frag') {
-    // 大規模戦の M67: 5m でほぼ致命、15m まで（research/WARBIT.md の 6）。今までのモードの罠は 5m
-    // 大規模戦: BattleBit の公式 wiki の値（人へ 150・半径 8m。research/WARBIT.md の 56）。弱まり方は wiki にないので推測（致命は約 3.5m まで）
+    // 大規模戦の M67: 5m でほぼ致命、15m まで。今までのモードの罠は 5m
+    // 弱まり方は wiki にないので推測（致命は約 3.5m まで）
     if (S.war) S.blasts.push({ x: n.x, y: n.y + 0.2, z: n.z, r: 8, dmg: 150, fall: 0.7, kind: 'frag', by: n.by, t: 0 });
     else S.blasts.push({ x: n.x, y: n.y + 0.2, z: n.z, r: 5, dmg: 150, kind: 'frag', by: n.by, t: 0 });
   } else if (n.type === 'impact') {
@@ -303,7 +303,7 @@ export function stepBlasts(S, w, dt, ev) {
       const k = Math.pow(1 - d / b.r, b.fall || 1.3);
       const dmg = b.dmg * k;
       a.stun = Math.max(a.stun, 1.5 * k + 0.5); a.deaf = Math.max(a.deaf, 4);
-      // 大規模戦は味方に当たらない（BattleBit は味方撃ちなし。爆発も。自分の爆発では自分も傷つく。research の 69）
+      // 大規模戦は味方に当たらない
       if (S.war && by && a.team === by.team && a.id !== by.id) continue;
       if (S.pvp) pvpDamage(S, a, dmg, by, 'chest', a.x - b.x, a.z - b.z, ev, 'blast');
       else {
@@ -326,7 +326,7 @@ export function stepBlasts(S, w, dt, ev) {
     blastAmmo(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.5), b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
     blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
-    // 貼った C4 の誘爆（本家: 傷を受けても爆発する。research の 95）: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
+    // 貼った C4 の誘爆: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
     if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）・C4・戦車の砲弾は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
     //  戦車の砲弾（12-04 12:05「戦車の…建物破壊判定もない」）: 榴弾は RPG より大きな穴（1.6・1.7m）、徹甲は当たった所に小さな穴（0.8m）

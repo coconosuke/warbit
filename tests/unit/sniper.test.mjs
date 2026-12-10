@@ -44,7 +44,7 @@ test('sniper: 倍率のボタン（zoom）でスコープの倍率が4倍と8倍
   eq(zoomOf(wi), 8);
   ev = step(G, { [p.id]: { yaw: p.yaw, pitch: 0, act: [{ a: 'zoom' }] } });
   eq(zoomOf(wi), 4, '4倍に戻る');
-  eq(zoomOf(makeWeapon({ id: 'at308', sight: 'acog' })), 4, 'ACOG は4倍のまま');
+  eq(zoomOf(makeWeapon({ id: 'at308', sight: 'prism4' })), 4, '4倍のプリズムサイトは4倍のまま');
   eq(zoomOf(makeWeapon({ id: 'at308', sight: 'lpvo' })), 4, '等倍〜4倍は4倍から');
   ok(attachOptions('at308').sight[0] === 'sniper', '既定は狙撃用スコープ');
 });
@@ -84,21 +84,20 @@ test('sniper: 対戦の1発（胴）は軽装・中装を倒し、重装は耐�
   ok(d * 0.75 < PVP_ARMOR.light.hp, '手足は1発では倒れない');
 });
 
-// 11-27 16:07（案A）: 照準器は本家の物だけ（2 倍の ACOG・ブースター・等倍〜4/8 倍は外した）。倍率は Steam の手引きで測られた値
-// 11-27 16:22「なるべく実物に寄せて」: Burris AR332 は実物の 3 倍。等倍〜4/8 倍（実物の ELCAN・ナイトフォース）も戻した
-test('optics: 本家の照準器（Slip 2・FLIR 2.5・1P78 2.8・Prisma 3・Burris AR332 3・Echo 3・M125 3.2・Acog 4・TRI4X32 4・6x 6）と実物の等倍〜4/8 倍', () => {
+// 照準器（12-11 03:25 の作り直し: 実物の種類の名前・倍率）
+test('optics: 照準器の倍率（2 倍・2.5 倍の熱線映像・2.8 倍のサイドマウント・3 倍・4 倍・6 倍・1-4 倍・1-8 倍）と形', () => {
   const z = (sight, id = 'hk417') => { const wi = makeWeapon({ id, sight }); return { zoom: zoomOf(wi), o: opticOf(wi), s: wi.att.sight }; };
-  for (const [k, v] of [['slip', 2], ['flir', 2.5], ['prisma', 3], ['burris', 3], ['echo', 3], ['m125', 3.2], ['acog', 4], ['tri4', 4], ['lpvo', 4], ['lpvo8', 8], ['scope6', 6]]) { const r = z(k); eq(r.s, k, k + ' を付けられる'); eq(r.zoom, v, k + ' の倍率'); ok(r.o.scope, k + ' はスコープ'); }
-  eq(z('p78', 'akm').zoom, 2.8, '1P78（AK）');
-  ok(z('flir').o.thermal && !z('acog').o.thermal, 'FLIR だけ熱を見る');
-  for (const k of ['acog', 'scope6', 'sniper', 'slip', 'flir', 'p78', 'prisma', 'echo', 'm125', 'tri4', 'burris']) ok(ATTACH.sight[k].en, `本家の名前 ${ATTACH.sight[k].name}（${ATTACH.sight[k].en}）`);
-  for (const k of ['slip', 'acog', 'scope6', 'prisma', 'burris', 'flir', 'echo']) { const m = gunModel('hk417', { sight: k }); ok(m.pts.optic && m.pts.optic.scope, `形 ${k}`); }
+  for (const [k, v] of [['prism2', 2], ['thermal', 2.5], ['prism3', 3], ['prism4', 4], ['lpvo', 4], ['lpvo8', 8], ['scope6', 6]]) { const r = z(k); eq(r.s, k, k + ' を付けられる'); eq(r.zoom, v, k + ' の倍率'); }
+  eq(z('side3', 'akm').zoom, 2.8, 'サイドマウント（AK）');
+  ok(z('thermal').o.thermal && !z('prism4').o.thermal, '熱線映像だけ熱を見る');
+  for (const k of Object.keys(ATTACH.sight)) ok(ATTACH.sight[k].en && ATTACH.sight[k].desc, `名前と説明 ${ATTACH.sight[k].name}`);
+  for (const k of ['prism2', 'prism4', 'scope6', 'prism3', 'thermal']) { const m = gunModel('hk417', { sight: k }); ok(m.pts.optic && m.pts.optic.scope, `形 ${k}`); }
 });
 
 test('optics: 射撃モードのボタンはいつも連射・単発、倍率は倍率のボタン（11-19 14:03 から別。古い手元の zoom: true も受ける）', () => {
   const G = createGame({ map: 'training', mode: 'train', seed: 7, team: 1, house: false });
   const p = G.S.actors[0];
-  // 倍率を切り替えられる照準器（本家の照準器にはないので、古い等倍〜8 倍を直接付けて確かめる）
+  // 倍率を切り替えられる照準器
   p.inv.w[0] = makeWeapon({ id: 'hk416', ammo: 'ap' }); p.inv.w[0].att.sight = 'lpvo8';
   p.ws.slot = 0; p.ws.st = 'draw'; p.ws.t = 0.1;
   for (let i = 0; i < 30; i++) step(G, { [p.id]: { yaw: p.yaw, pitch: 0 } });
@@ -118,19 +117,18 @@ test('optics: 射撃モードのボタンはいつも連射・単発、倍率は
   ok(ev.some(e => e.e === 'zoom') && wi.mode === m2, '古い手元（zoom: true）は倍率');
 });
 
-test('optics: 付けられる銃は実銃の取り付け方に合わせる（本家の照準器）', () => {
+test('optics: 付けられる銃は実銃の取り付け方に合わせる', () => {
   const S = (id) => attachOptions(id).sight;
-  ok(!S('mk18').includes('scope6'), 'Mk18（短い銃身）に 6 倍はない');
-  ok(S('hk417').includes('scope6'), 'HK417（7.62mm）は 6 倍');
-  ok(S('g3').includes('scope6') && !S('g3').includes('prisma'), 'G3 は爪の台に 6 倍まで');
-  ok(S('m4a1').includes('tri4') && S('m4a1').includes('flir') && !S('m4a1').includes('scope6'), 'M4A1 は 4 倍まで（6 倍は 7.62mm 用）');
-  eq(S('akm').join(), 'iron,p78', 'AKM は横の台に 1P78 だけ');
-  ok(S('mp7').includes('slip') && !S('mp7').includes('prisma'), 'MP7 は 2 倍まで（レールが短い）');
-  ok(S('mpx').includes('prisma'), 'MPX は上のレールが長いので 3 倍も');
+  ok(!S('mk18').includes('scope6'), '短い銃身に 6 倍はない');
+  ok(S('hk417').includes('scope6'), '7.62mm の選抜射手の小銃は 6 倍');
+  ok(S('g3').includes('scope6') && !S('g3').includes('prism3'), '爪の台の小銃は 6 倍まで');
+  ok(S('m4a1').includes('prism4') && S('m4a1').includes('thermal') && !S('m4a1').includes('scope6'), 'M4A1 は 4 倍まで（6 倍は 7.62mm 用）');
+  eq(S('akm').join(), 'iron,side3', 'AKM は横の台の 2.8 倍だけ');
+  ok(S('mp7').includes('prism2') && !S('mp7').includes('prism3'), '上のレールが短い短機関銃は 2 倍まで');
+  ok(S('mpx').includes('prism3'), '上のレールが長い短機関銃は 3 倍も');
   ok(!S('m4super').some(k => ATTACH.sight[k].scope), '散弾銃に倍率の照準器はない');
-  for (const id of ['m4a1', 'hk417', 'mp7', 'akm', 'at308']) ok(!S(id).some(k => ['acog2', 'mag3'].includes(k)), id + ': 2 倍の ACOG・ホロ一体のブースターは選べない（ブースターは別の枠）');
-  ok(S('m4a1').includes('lpvo8') && S('m4a1').includes('lpvo') && !S('mk18').includes('lpvo8'), '等倍〜8 倍は銃身が長めの物だけ');
-  eq(S('at308')[0], 'sniper', '狙撃銃の既定は 8 倍');
+  ok(S('m4a1').includes('lpvo8') && S('m4a1').includes('lpvo') && !S('mk18').includes('lpvo8'), '1-8 倍は銃身が長めの物だけ');
+  eq(S('at308')[0], 'sniper', '狙撃銃の既定は 4-8 倍');
 });
 
 test('sniper: TDM では両方のチームが狙撃銃を使える。爆弾・殲滅戦は SWAT 側だけ（犯人側の装備に入れていても既定の主武器）', () => {

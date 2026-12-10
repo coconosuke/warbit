@@ -1,4 +1,4 @@
-// 大規模戦の壁と床を壊す（BattleBit の破壊: HEAT のロケットは壁と床に穴を開ける。research/WARBIT.md の 37・38）。
+// 大規模戦の壁と床を壊す。
 // 爆発の点のまわり（R）にある薄い壁（kind 'wall'・厚み 0.5m まで）と床（kind 'floor'）に、四角い穴を開ける。
 //   壁: 幅 1.5m・高さ 1.6m（爆発の高さが中心）。床: 1.4m 四方。穴は箱を最大4つに分けて作る（元の箱は alive=false で残す）。
 //   穴の中の窓枠など（trim の箱・描くだけの面）も消す。地面の高さの床（いちばん下の床）は壊さない。
@@ -120,8 +120,8 @@ export function carve(ww, x, y, z, R = 1.2, o = {}) {
   fixItems(ww, gone, made, hid);
   return [...changed];
 }
-// ---- 建物が崩れる（11-26）。BattleBit: 太い柱・はり（構造の部分）を RPG・C4 で壊すと建物が崩れ、中の人はがれきで死ぬ。
-//  大きい建物（集合住宅・事務所・倉庫）と、トーチカは崩れない（research の 52）。ここでは建物ごとの「構造の傷み」を、
+// ---- 建物が崩れる（11-26）。
+//  大きい建物（集合住宅・事務所・倉庫）と、トーチカは崩れない。ここでは建物ごとの「構造の傷み」を、
 //  建物の中か壁から 1.5m までの重い爆発（C4 1・RPG 0.7）でためて、決まった量で崩す。量は推測
 export const STRUCT = { house: 3, bungalow: 2, shop: 3, barn: 2.5, chapel: 4, tower: 2, ruin: 2, gas: 3 };
 export function bldTop(bd) { return bd.y + (bd.floors || 1) * 3.2 + 3; }

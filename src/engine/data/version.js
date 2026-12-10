@@ -1,4 +1,4 @@
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.105';
+export const VERSION = '0.1.106';
 export const COMPAT = 9;
-export const TITLE = 'WAR BIT';
+export const TITLE = 'STRONGPOINT';

@@ -1,4 +1,4 @@
-// 11-20: 弾でも、れんが・木・石膏の壁は少しずつ崩れる（BattleBit の 52）。コンクリートは崩れない
+// 11-20: 弾でも、れんが・木・石膏の壁は少しずつ崩れる。コンクリートは崩れない
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame } from '../../src/engine/engine.js';
 import { wallShot } from '../../src/engine/combat.js';

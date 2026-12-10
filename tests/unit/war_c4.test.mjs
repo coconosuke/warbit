@@ -1,4 +1,4 @@
-// C4（副の道具。既定）: 引き金で投げると物に貼りつく → 構えのボタン（c4det）でまとめて爆発（11-26 から本家と同じ）。壁に 2m の穴（コンクリートも 1 回）
+// C4（副の道具。既定）: 引き金で投げると物に貼りつく → 構えのボタン（c4det）でまとめて爆発。壁に 2m の穴（コンクリートも 1 回）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { classLoadout } from '../../src/war/classes.js';
@@ -44,7 +44,7 @@ test('壁に投げて貼り、構えのボタンで起爆すると壁に穴・�
   ok(me.ws.slot === 2, '残りがあるので C4 を持ったまま');
 });
 
-test('C4 をいくつも貼ってから、まとめて起爆する（BattleBit と同じ）。投げ切っても起爆できる', () => {
+test('C4 をいくつも貼ってから、まとめて起爆する。投げ切っても起爆できる', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false }); step(G, {});
   const S = G.S, me = S.actors[0];
   if (!me.inv.gear.some(g => g.id === 'c4')) me.inv.gear.push({ id: 'c4', n: 4, n0: 4 });
@@ -86,7 +86,7 @@ test('構えのボタンの起爆: 貼った C4 が無ければ何も起きな�
   ok(S.nades.every(q => q.type !== 'c4' || q.t < q.fuse), 'まだ爆発しない');
 });
 
-// 12-04（本家: C4 は撃たれたり傷を受けても爆発する。research の 95）
+// 12-04
 test('貼った C4 は撃たれると爆発する（敵の弾でも）。近くの爆発でも誘爆する', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 2 }); step(G, {});
   const S = G.S, me = S.actors[0], foe = S.actors.find(b => b.team !== me.team);

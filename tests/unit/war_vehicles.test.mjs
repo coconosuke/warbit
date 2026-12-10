@@ -1,4 +1,4 @@
-// 乗り物（12-04「各種乗り物、ビークルの実装もね」）第 1 段: HUMVEE・ガスタイガー（BattleBit と同じ 6 席・後ろ 2 席は荷台で後ろ向き）
+// 乗り物（12-04「各種乗り物、ビークルの実装もね」）第 1 段: LUV・AMV
 //  置き場・乗る・運転（加速・曲がる・ブレーキ・壁）・席・降りる・弾と爆発・壊れて出直し・はねる・座った体
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -510,7 +510,7 @@ test('乗り物に乗って出撃（12-04 03:05）: 本陣の乗り物を選ぶ�
   ok(!me.alive, '出ていない');
 });
 
-test('乗っている間は弾薬箱から補給しない（12-04 03:47。本家は歩いている人が箱から取る）。降りれば補給する', () => {
+test('乗っている間は弾薬箱から補給しない。降りれば補給する', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
   G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
   const S = G.S, me = S.actors[0];
@@ -748,11 +748,11 @@ test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）�
   ok(me.hp >= 80 && me.hp <= 90, '60km/h の正面衝突は軽い傷 ' + me.hp);
   { const d = (28.5 - RIDER.crash) ** 2 * RIDER.crashK; ok(d > 110, '100km/h の正面衝突は助からない ' + d.toFixed(0)); }
   q.hp = q.hp0;
-  // 装甲の厚い車ほど同じ衝撃で傷まない（12-04 16:00）: 戦車は Humvee の 3 割・装甲車は半分
+  // 装甲の厚い車ほど同じ衝撃で傷まない（12-04 16:00）: 戦車は LUV の 3 割・装甲車は半分
   { const fr = (t) => { const v = S.veh.find(x => x.type === t); if (!v) return null; const h0 = v.hp; crash(S, v, 17, []); const f = (h0 - v.hp) / v.hp0; v.hp = h0; return f; };
     const fh = fr(me.team === 0 ? 'humvee' : 'tigr'), fa = fr(me.team === 0 ? 'lav25' : 'btr82'), ft = fr(me.team === 0 ? 'm1' : 't90');
-    ok(fh > 0 && Math.abs(fa / fh - 0.5) < 0.02 && Math.abs(ft / fh - 0.3) < 0.02, `60km/h の傷み Humvee ${fh.toFixed(2)}・装甲車 ${fa && fa.toFixed(2)}・戦車 ${ft && ft.toFixed(2)}`); }
-  // Humvee: 中の席の人は打たない
+    ok(fh > 0 && Math.abs(fa / fh - 0.5) < 0.02 && Math.abs(ft / fh - 0.3) < 0.02, `60km/h の傷み LUV ${fh.toFixed(2)}・装甲車 ${fa && fa.toFixed(2)}・戦車 ${ft && ft.toFixed(2)}`); }
+  // LUV: 中の席の人は打たない
   const h = S.veh.find(v => v.type === (me.team === 0 ? 'humvee' : 'tigr'));
   const m2 = S.actors.find(b => b !== me && b.team === me.team) || me;
   // 走っている車から降りる: 16m/s で 65 ほど
@@ -786,7 +786,7 @@ test('車の上に置いた弾薬箱・クレイモアは車といっしょに�
 });
 
 // 12-04 15:19「木なども壊れるように…壊れ方はオブジェクトの種類、乗り物の種類、ぶつかり方（速度など）によって」
-test('木: 戦車はふつうの木を倒して進み、倒れた幹が残る。Humvee は太い木を倒せない。戦車は止めてある車を踏みつぶす', () => {
+test('木: 戦車はふつうの木を倒して進み、倒れた幹が残る。LUV は太い木を倒せない。戦車は止めてある車を踏みつぶす', () => {
   const drive = (G, me, v, x, z, yaw, steps) => {
     v.x = x; v.z = z; v.y = heightAt(G.w, x, z); v.yaw = yaw; v.spd = 0; v.lat = 0; v.spin = 0;
     for (let i = 0; i < steps; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
@@ -806,13 +806,13 @@ test('木: 戦車はふつうの木を倒して進み、倒れた幹が残る。
   ok(w.boxes.slice(boxes0).some(b => b.kind === 'log' && b.alive), '倒れた幹が残る');
   ok(tank.x > c1.x - 3, '倒して進んだ ' + (tank.x - c1.x).toFixed(1));
   step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
-  // Humvee と太い木
+  // LUV と太い木
   const thick = w.trees.map(t => w.cyls[t.cyl]).filter(c => c && c.alive && c.r >= 0.29 && clear(c.x, c.z, 12) && Math.abs(heightAt(w, c.x - 11, c.z) - heightAt(w, c.x, c.z)) < 0.6)[0];
   ok(thick, '太い木');
   const hv = S.veh.find(q => q.type === (me.team === 0 ? 'humvee' : 'tigr'));
   putBy(G, me, hv); step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
   drive(G, me, hv, thick.x - 30, thick.z, Math.PI / 2, 60 * 5);
-  ok(thick.alive, 'Humvee は太い木を倒せない（' + VEH[hv.type].name + '）');
+  ok(thick.alive, 'LUV は太い木を倒せない（' + VEH[hv.type].name + '）');
   step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
   // 戦車と止めてある車
   const car = w.boxes.find(b => b.alive && b.kind === 'car' && b.mat === M.CAR && clear((b.x0 + b.x1) / 2 - 10, (b.z0 + b.z1) / 2, 4) && Math.abs(heightAt(w, b.x0 - 10, b.z0) - heightAt(w, b.x0, b.z0)) < 0.5);
@@ -881,7 +881,7 @@ test('戦車の榴弾: 5m までなら倒れ、12m まで傷つき、26m まで�
 });
 
 // 12-04 16:18「戦車に対して普通の銃でゴリゴリ耐久削れたらかえってリアリティない…銃のパワー、口径などによって変わるように」
-test('装甲と弾の強さ: 小銃の弾は戦車・装甲車を傷めず、Humvee は半分、バギーはそのまま。12.7mm は戦車を傷めず装甲車は半分。手榴弾は戦車を傷めず、RPG・戦車の砲弾は傷める', () => {
+test('装甲と弾の強さ: 小銃の弾は戦車・装甲車を傷めず、LUV は半分、バギーはそのまま。12.7mm は戦車を傷めず装甲車は半分。手榴弾は戦車を傷めず、RPG・戦車の砲弾は傷める', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3 }); step(G, {});
   const S = G.S, foe = S.actors[0];
   const of = (t) => S.veh.find(v => v.type === t && v.team !== foe.team) || S.veh.find(v => v.type === t);
@@ -891,14 +891,14 @@ test('装甲と弾の強さ: 小銃の弾は戦車・装甲車を傷めず、Hum
   eq([T, A, H, Q].map(v => ARMOR(VEH[v.type])).join(','), '9,7,5,0', '装甲');
   eq(shot(T, '556', 30), 0, '5.56mm は戦車を傷めない'); eq(shot(A, '556', 30), 0, '装甲車も'); eq(shot(T, '50bmg', 60), 0, '12.7mm も戦車は傷めない');
   const h556 = shot(H, '556', 30), q556 = shot(Q, '556', 30);
-  ok(h556 > 0 && Math.abs(h556 / q556 - 0.5) < 0.01, `Humvee は半分 ${h556.toFixed(2)} / ${q556.toFixed(2)}`);
-  ok(Math.abs(shot(H, '762x51', 30) - q556) < 1e-6, '7.62×51 は Humvee をそのまま');
+  ok(h556 > 0 && Math.abs(h556 / q556 - 0.5) < 0.01, `LUV は半分 ${h556.toFixed(2)} / ${q556.toFixed(2)}`);
+  ok(Math.abs(shot(H, '762x51', 30) - q556) < 1e-6, '7.62×51 は LUV をそのまま');
   const a50 = shot(A, '50bmg', 60), h50 = shot(H, '50bmg', 60); ok(a50 > 0 && Math.abs(a50 / h50 - 0.5) < 0.01, '12.7mm は装甲車を半分');
-  eq(shot(H, '9mm', 30), 0, '拳銃の弾は Humvee も傷めない');
+  eq(shot(H, '9mm', 30), 0, '拳銃の弾は LUV も傷めない');
   // 爆発
   const boom = (v, kind, r, dmg) => { v.hp = v.hp0; const yy = v.yaw + Math.PI / 2; S.blasts.push({ x: v.x + Math.sin(yy) * (VEH[v.type].W / 2 + 0.6), y: v.y + 1, z: v.z + Math.cos(yy) * (VEH[v.type].W / 2 + 0.6), r, dmg, fall: 1.4, kind, by: foe.id, t: 0 }); step(G, {}); return v.hp0 - v.hp; };
   eq(boom(T, 'frag', 5, 140), 0, '手榴弾は戦車を傷めない');
-  ok(boom(H, 'frag', 5, 140) > 0, '手榴弾は Humvee を傷める');
+  ok(boom(H, 'frag', 5, 140) > 0, '手榴弾は LUV を傷める');
   ok(boom(T, 'rpg', 4.5, 140) > 200, 'RPG は戦車を傷める');
   ok(boom(T, 'he105', 12, 240) > 100, '戦車の榴弾は戦車を傷める');
 });

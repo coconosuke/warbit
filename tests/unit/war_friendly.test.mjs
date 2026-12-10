@@ -1,4 +1,4 @@
-// 大規模戦は味方撃ちなし（BattleBit: Steam の掲示板「Currently there is no friendly fire」）。爆発も味方には当たらない。自分の爆発は自分に当たる
+// 大規模戦は味方撃ちなし。爆発も味方には当たらない。自分の爆発は自分に当たる
 import { test, ok } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';

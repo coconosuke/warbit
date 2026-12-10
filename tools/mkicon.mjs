@@ -1,4 +1,4 @@
-// WAR BIT のアイコンを作る（12-10 18:48 の刷新）: src/ui/brand.js の iconSvg を Chromium で絵にして src/assets/icon-*.png へ。
+// STRONGPOINT のアイコンを作る: src/ui/brand.js の iconSvg を Chromium で絵にして src/assets/icon-*.png へ。
 //  使い方: node tools/mkicon.mjs
 import fs from 'node:fs';
 import path from 'node:path';

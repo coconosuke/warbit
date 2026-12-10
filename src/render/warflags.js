@@ -1,5 +1,5 @@
-// 大規模戦の拠点の旗: 竿と、持ち主の色の布（奪い合いの進み具合で上下する。Battlefield の旗と同じ見せ方）。地面に範囲の輪
-// 色は見る人から見て 味方 青・敵 赤・中立 白（BattleBit の Ally / Enemy / Neutral Objective。research/WARBIT.md の 10）
+// 大規模戦の拠点の旗: 竿と、持ち主の色の布。地面に範囲の輪
+// 色は見る人から見て 味方 青・敵 赤・中立 白
 import { MeshBuilder, hex } from './build.js';
 import { LAYER } from './textures.js';
 import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
