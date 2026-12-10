@@ -123,7 +123,8 @@ try {
     return { over: S.m.over, win: S.m.winner, why: S.m.why || '', kills, flags, min: i / 3600, ms: (Date.now() - t) / Math.max(1, i), score: (wmode === 'conquest' ? S.m.tickets : S.m.score).map(Math.ceil), G };
   };
   const fmt = (r) => `${r.over ? (r.win < 0 ? '引き分け' : 'チーム' + r.win + 'の勝ち') + '（' + r.why + '）' : '終わらず'}・${r.min.toFixed(1)}分・${r.score.join('/')}・キル${r.kills}・拠点${r.flags}・${r.ms.toFixed(2)}ms`;
-  for (const [m, size, cap, name] of [['conquest', 'small', 40, 'コンクエスト 16 vs 16'], ['domination', 'small', 16, 'ドミネーション 16 vs 16'], ['tdm', 'small', 11, 'チームデスマッチ 8 vs 8'], ['tdm', 'medium', 11, 'チームデスマッチ 16 vs 16']]) {
+  // （12-10 0.1.102: 川の土手・新しい木の陰で撃ち合いが長くなり、ボットだけのコンクエストは 28 分から 40 分前後に。上限は 60 分）
+  for (const [m, size, cap, name] of [['conquest', 'small', 60, 'コンクエスト 16 vs 16'], ['domination', 'small', 16, 'ドミネーション 16 vs 16'], ['tdm', 'small', 11, 'チームデスマッチ 8 vs 8'], ['tdm', 'medium', 11, 'チームデスマッチ 16 vs 16']]) {
     const r = runWar(m, size, 7, QUICK ? 3 : cap);
     rec('自動の試合', `${name}: ボットだけで例外なく${QUICK ? '動く' : '決着する'}（撃ち合い・${m === 'tdm' ? 'キル' : '拠点の取り合い'}）`, (QUICK || r.over) && r.kills > 0 && (m === 'tdm' || r.flags > 0), fmt(r));
   }
@@ -962,7 +963,12 @@ try {
         if (!b) return null;
         b.ai = null; window.__dragMate = b.id;
         // 間に物がない向きを選ぶ（本陣のまわりには分隊長の要請の土のう・HESCO が立つことがある。間にあると手が届かず引きずれない）
-        const clear = (yaw) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (const q of g.w.boxes) { if (!q.alive || q.y1 < p.y + 0.1 || q.y0 > p.y + 1.6) continue; for (let t = 0.2; t <= 1.8; t += 0.1) { const x = p.x + fx * t, z = p.z + fz * t; if (x > q.x0 - 0.35 && x < q.x1 + 0.35 && z > q.z0 - 0.35 && z < q.z1 + 0.35) return false; } } return true; };
+        const clear = (yaw) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (const q of g.w.boxes) { if (!q.alive || q.y1 < p.y + 0.1 || q.y0 > p.y + 1.6) continue; for (let t = 0.2; t <= 1.8; t += 0.1) { const x = p.x + fx * t, z = p.z + fz * t; if (x > q.x0 - 0.35 && x < q.x1 + 0.35 && z > q.z0 - 0.35 && z < q.z1 + 0.35) return false; } }
+          // 木・柱（丸い物）と車も（12-10: 間に木があると手が届かず引きずれないことがあった）
+          for (const c of g.w.cyls || []) { if (c.alive === false) continue; for (let t = 0.2; t <= 1.8; t += 0.1) if (Math.hypot(p.x + fx * t - c.x, p.z + fz * t - c.z) < (c.r || 0.3) + 0.35) return false; }
+          for (const v of S.veh || []) if (Math.hypot(p.x + fx * 1.0 - v.x, p.z + fz * 1.0 - v.z) < 4) return false;
+          if (g.w.waterAt && g.w.waterAt(p.x + fx * 1.3, p.z + fz * 1.3) != null) return false;
+          return true; };
         for (let k = 0; k < 16; k++) { const yw = p.yaw + k * Math.PI / 8; if (clear(yw)) { p.yaw = yw; g.yaw = yw; break; } }
         const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
         Object.assign(b, { x: p.x + fx * 1.3, z: p.z + fz * 1.3, y: p.y, vx: 0, vz: 0, hp: 0, down: true, dbno: 20, dbnoCount: 1, downT: 0, stateT: 0, fallYaw: p.yaw });

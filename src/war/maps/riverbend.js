@@ -1,4 +1,4 @@
-// リバーベンド（独自のマップ）: 南北に曲がって流れる川（今は水のない川床）と、その東の町・西の工場・農場・電波塔の丘・東の村・石切り場・十字路。
+// リバーベンド（独自のマップ）: 南北に曲がって流れる川（12-10 から水が流れる。北の山から南の山へ）と、その東の町・西の工場・農場・電波塔の丘・東の村・石切り場・十字路。
 // 世界 1400m 四方（まわり 100m は山。遊べるのは内側）。人数で範囲が3つ（小 500m・中 800m・大 1200m）。
 // 2（11-13 の作り直し。research/WARBIT.md の 13）: 拠点のまわりを建物と遮蔽物で埋め、拠点の間にも遮蔽物を散らす。
 //   町は道の格子にそって家・店・アパート・事務所を並べ（裏庭の塀・生け垣・車道の車・小屋）、広場（D）は噴水と屋台と植え込み。
@@ -17,6 +17,47 @@ export const SIZE = 1400;
 const CX = 700, CZ = 700;
 // 川の中心線（x = f(z)）
 const riverX = (z) => CX - 20 + 70 * Math.sin((z - 200) / 170) + 25 * Math.sin(z / 61);
+// 川の向き（dx/dz）と、横（x）の距離を川に直角な距離へ直す倍率（斜めに流れる所も川幅が同じになる）
+const riverDX = (z) => (70 / 170) * Math.cos((z - 200) / 170) + (25 / 61) * Math.cos(z / 61);
+const riverS = (z) => Math.sqrt(1 + riverDX(z) ** 2);
+// 川の形（川に直角な距離 d。m）: 水の幅は約 23m（岸の線は ±1.3m ゆらぐ）。真ん中 9m は水面から 1.1m の深さ（歩いて渡れる。腰まで）、
+//  岸へ向かって浅くなり、11.2m で 0.1m、13.5m で水面より 0.45m 上（ぬれた砂利の岸）。その外は土手: 地面が高い所は 0.55（約 29°）の坂で
+//  元の地面まで切り下げ（丘を横切る所は谷になる）。坂が 18m より長くなる所（曲がりの外側で丘を削る所）は上を 1.0（45°）の崖にする
+//  （川が丘のすそを削った切り立った岸）。低い所は外へ 0.1 の坂で下がる堤（水があふれない）。遊べる範囲の外は 1.1 の急な谷
+const RIV = { deep: 1.1, flat: 4.5, shore: 11.2, top: 13.5, bank: 0.45, cut: 0.55, cutRun: 18, bluff: 1.0, cutOut: 1.1, levee: 0.1 };
+const cutH = (e, out) => out ? e * RIV.cutOut : RIV.cut * Math.min(e, RIV.cutRun) + RIV.bluff * Math.max(0, e - RIV.cutRun);
+const RS = 4, RN = Math.ceil(SIZE / RS) + 1;
+// 橋（zc: 道の中心の z、hw: 板の幅の半分、span: 川の中心から両端まで）。大通りの橋（C）と、十字路の東西の道の橋
+const BRIDGES = [{ zc: 700, hw: 6, span: 26 }, { zc: 1000, hw: 4.5, span: 24 }];
+// 水面の高さ（z ごと）: 岸の地面（中心から 24m の両岸の低い方。±20m でならす）より 1m 下を、北（上流）から最小をとって下流ほど低く
+//  （上り坂の川にならない）し、±24m でならす。遊べる範囲の外（z 110 より北・1290 より南）は範囲の端と同じ高さのまま山の谷を抜ける。
+//  run: 切り下げの坂が元の地面に届くまでの幅（両岸。建物・小物を坂に置かない）
+function riverLevels(ww) {
+  const T = new Float32Array(RN);
+  for (let k = 0; k < RN; k++) { const z = Math.max(110, Math.min(1290, k * RS)), rx = riverX(z), s = riverS(z); T[k] = Math.min(heightAt(ww, rx - 24 * s, z), heightAt(ww, rx + 24 * s, z)); }
+  const avg = (A, k, n) => { let a = 0, c = 0; for (let q = Math.max(0, k - n); q <= Math.min(RN - 1, k + n); q++) { a += A[q]; c++; } return a / c; };
+  const Ts = T.map((_, k) => avg(T, k, 5)), W0 = new Float32Array(RN);
+  let m = 1e9; for (let k = 0; k < RN; k++) { m = Math.min(m, Ts[k] - 1.0); W0[k] = m; }
+  const W = W0.map((_, k) => avg(W0, k, 6));
+  const runL = new Float32Array(RN), runR = new Float32Array(RN);
+  for (let k = 0; k < RN; k++) {
+    const z = Math.min(SIZE - 1, k * RS), rx = riverX(z), s = riverS(z), out = z < 100 || z > 1300;
+    for (const [sd, R] of [[-1, runL], [1, runR]]) { let d = RIV.top; while (d < 120 && heightAt(ww, rx + sd * d * s, z) > W[k] + RIV.bank + cutH(d - RIV.top, out)) d += 1; R[k] = d - RIV.top; }
+  }
+  const at = (A, z) => { const f = Math.max(0, Math.min(RN - 1.001, z / RS)), i = Math.floor(f), t = f - i; return A[i] * (1 - t) + A[i + 1] * t; };
+  return { W, runL, runR, level: (z) => at(W, z), run: (z, sd) => at(sd < 0 ? runL : runR, z) };
+}
+// 川の所の地面（h: 元の高さ、d: 川に直角な距離）
+function riverShape(RL, h, x, z, d) {
+  const Wz = RL.level(z), dd = d + 1.3 * fbm(x, z, 23, 2, 83);
+  if (dd < RIV.top) {
+    const bed = dd < RIV.flat ? -RIV.deep : dd < RIV.shore ? -RIV.deep + (RIV.deep - 0.1) * sstep(RIV.flat, RIV.shore, dd) : -0.1 + (RIV.bank + 0.1) * sstep(RIV.shore, RIV.top, dd);
+    // 川底の小さな凹凸（石・砂のうね）
+    return Wz + bed + 0.16 * fbm(x, z, 6, 2, 89) * (1 - sstep(10, RIV.top, dd));
+  }
+  const e = dd - RIV.top;
+  return Math.max(Math.min(h, Wz + RIV.bank + cutH(e, z < 100 || z > 1300)), Wz + RIV.bank - e * RIV.levee);
+}
 
 // 範囲（小・中・大）と本陣・拠点。拠点の名前は場所の名前
 export const AREAS = {
@@ -54,7 +95,7 @@ const ROADS = [
   [[100, 700], [370, 700], [520, 700], [640, 700], [760, 700], [920, 700], [1070, 700], [1300, 700]], // 0 大通り（東西）
   [[560, 600], [560, 700]],                 // 1 工場へ
   [[790, 700], [790, 600], [860, 520]],     // 2 町から丘へ
-  [[650, 700], [650, 1000], [650, 1300]],   // 3 南へ（十字路）
+  [[700, 772], [690, 860], [668, 930], [650, 1000], [700, 1120], [742, 1220], [760, 1300]], // 3 町から南へ（十字路）。川の東岸を行く（12-10: 前は川を2回斜めに横切っていた）
   [[884, 772], [1010, 900]],                // 4 町から村へ
   [[470, 860], [560, 700]],                 // 5 農場へ
   [[330, 470], [520, 700]],                 // 6 石切り場へ
@@ -162,6 +203,11 @@ export function buildRiverbend(seed = 7) {
     h -= creekDepth(x, z);
     ww.h[j * W + i] = h;
   }
+  // 1b. 川の水面の高さ（自然の地面・平らにした所から決める。道の切り通し・盛り土より前）
+  const RL = riverLevels(ww);
+  ww.riverS = riverS; ww.waterLevel = RL.level; ww.riverRun = RL.run;
+  // 水の中か（水面の高さ。陸なら null）: 川に直角な距離 16m まで、地面が水面より下の所
+  ww.waterAt = (x, z) => { if (!(z >= 0 && z <= SIZE)) return null; const d = Math.abs(x - riverX(z)) / riverS(z); if (d > 16) return null; const L = RL.level(z); return heightAt(ww, x, z) < L ? L : null; };
   // 2. 道の高さ: 道ぞいに前後 26m をならした高さへ寄せる（尾根は切り通し・くぼみは盛り土。道の脇は土手になる）
   const grades = ROADS.map(r => {
     const S = []; let acc = 0;
@@ -193,11 +239,32 @@ export function buildRiverbend(seed = 7) {
       for (const G of grades) { const [d, g] = gradeAt(G, x, z); if (d < 14) { const k = 1 - sstep(4.6, 14, d); wsum += k; gsum += g * k; kmax = Math.max(kmax, k); } }
       if (wsum > 0) h = h + (gsum / wsum - 0.12 - h) * kmax;
     }
-    // 川床（幅24m・深さ3.5m。橋のあたりは土手）
-    const dr = Math.abs(x - riverX(z));
-    if (dr < 22) h -= 3.5 * (1 - sstep(8, 22, dr)) * (1 - sstep(560, 620, Math.max(Math.abs(x - CX), Math.abs(z - CZ))));
+    // 川（水の流れる川床と土手。マップの端の山まで谷が続く）
+    const dr = Math.abs(x - riverX(z)) / riverS(z);
+    if (dr < 150) h = riverShape(RL, h, x, z, dr);
     ww.h[q] = h;
   }
+  // 2b. 橋のたもと（12-10）: 橋の板の端は水面より 3m 以上上（板の下に 2.4m）。岸が低い所（大通りの橋の西のくぼ地）は、
+  //  道を盛り土で上げてつなぐ（1/14 の坂。両脇は 0.6 の法面）。板の端の下 4m は橋台（コンクリートの壁）
+  for (const B of BRIDGES) {
+    const rx = riverX(B.zc), Wb = RL.level(B.zc);
+    B.xa = rx - B.span; B.xb = rx + B.span; B.W = Wb;
+    for (const [sd, xe] of [[-1, B.xa], [1, B.xb]]) {
+      const g = heightAt(ww, xe, B.zc), yE = Math.max(g, Wb + 3.0);
+      B[sd < 0 ? 'ya' : 'yb'] = yE;
+      if (yE - g < 0.1) continue;
+      const L = (yE - g) / 0.07 + 12, wv = B.hw + 1 + (yE - g) / 0.6 + 2;
+      const xlo = Math.min(xe - sd * 4, xe + sd * L), xhi = Math.max(xe - sd * 4, xe + sd * L);
+      for (let j = Math.max(0, Math.floor((B.zc - wv) / hs)); j <= Math.min(ww.HD - 1, Math.ceil((B.zc + wv) / hs)); j++)
+        for (let i = Math.max(0, Math.floor(xlo / hs)); i <= Math.min(W - 1, Math.ceil(xhi / hs)); i++) {
+          const x = i * hs, z = j * hs, q = j * W + i, u = (x - xe) * sd, v = Math.abs(z - B.zc);
+          const t = yE - 0.02 - Math.max(0, u) * 0.07 - Math.max(0, v - (B.hw + 1)) * 0.6;
+          if (t > ww.h[q]) ww.h[q] = t;
+        }
+      B[sd < 0 ? 'abA' : 'abB'] = true;
+    }
+  }
+  ww.bridges = BRIDGES.map(B => ({ x0: B.xa, x1: B.xb, z0: B.zc - B.hw, z1: B.zc + B.hw }));
   ww.creekDist = creekDist;
   const rnd = mulberry(seed);
   // 飾り（郵便受け・ごみ入れ・標識）の乱数は別にする（並びを決める乱数を変えない）
@@ -215,7 +282,9 @@ export function buildRiverbend(seed = 7) {
   const occRect = (x0, z0, x1, z1, v = 1) => { for (let j = Math.max(0, Math.floor(z0)); j <= Math.min(OW - 1, Math.floor(z1 - E)); j++) for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(OW - 1, Math.floor(x1 - E)); i++) if (occ[j * OW + i] < v) occ[j * OW + i] = v; };
   const isFree = (x0, z0, x1, z1) => { for (let j = Math.max(0, Math.floor(z0)); j <= Math.min(OW - 1, Math.floor(z1 - E)); j++) for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(OW - 1, Math.floor(x1 - E)); i++) if (occ[j * OW + i]) return false; return true; };
   const rectOnRoad = (x0, z0, x1, z1, m = 4.5) => { for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2], [(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1], [x0, (z0 + z1) / 2], [x1, (z0 + z1) / 2]]) if (roadDist(x, z) < m) return true; return false; };
-  const nearRiver = (x0, z0, x1, z1, m = 16) => { for (const z of [z0, (z0 + z1) / 2, z1]) { const rx = riverX(z); if (x1 > rx - m && x0 < rx + m) return true; } return false; };
+  // 川に近いか（m: 川の中心から直角に。切り下げた土手の坂の幅は足す＝坂の上の縁から m-13.5 より近いか）
+  const nearRiver = (x0, z0, x1, z1, m = 16) => { for (const z of [z0, (z0 + z1) / 2, z1]) { const rx = riverX(z), s = riverS(z); if (x1 > rx - s * (m + RL.run(z, -1)) && x0 < rx + s * (m + RL.run(z, 1))) return true; } return false; };
+  const rdist = (x, z) => { const dx = x - riverX(z); return Math.abs(dx) / riverS(z) - RL.run(z, dx < 0 ? -1 : 1); };
   const flagCore = (x0, z0, x1, z1, k = 0.55) => FL.some(f => { const cx = Math.max(x0, Math.min(f.x, x1)), cz = Math.max(z0, Math.min(f.z, z1)); return Math.hypot(cx - f.x, cz - f.z) < f.r * k; });
   // 地形の点（i, j: 2m ごと）のまわりの升目が建物の敷地か（ならした地面を後から崩さない）
   const lockedV = (i, j) => { const x = i * hs, z = j * hs; for (let b = Math.floor(z - 1); b <= Math.floor(z); b++) for (let a = Math.floor(x - 1); a <= Math.floor(x); a++) if (a >= 0 && b >= 0 && a < OW && b < OW && occ[b * OW + a] === 2) return true; return false; };
@@ -237,7 +306,8 @@ export function buildRiverbend(seed = 7) {
     const at = ([al, off]) => ({ x: x + tw * al, z: z + off * tw, yaw: tw > 0 ? Math.PI / 2 : -Math.PI / 2 });
     // 車は 2 車線に互い違い、バギー（small）は路肩の草の上（テントの手前）
     ww.motor.push({ hq: [x, z], spots: [[-18, 2.3], [-25.5, -2.3], [-33, 2.3], [-42, -2.3], [-51, 2.3]].map(at), small: [[-10, 6], [-13.5, 6]].map(at) });
-    occRect(Math.min(x + tw * -40, x + tw * -10), z - 6, Math.max(x + tw * -40, x + tw * -10), z + 6);
+    //  （12-10: 前は -40m までしか空けておらず、-42・-51m の置き場に焼けた車が置かれると戦車が前へはみ出した）
+    occRect(Math.min(x + tw * -56, x + tw * -8), z - 6, Math.max(x + tw * -56, x + tw * -8), z + 6);
   });
 
   // ---- 建物を置く（中心と向き。下の地面をならし、まわり 6m はなだらかにつなぐ）。置けなければ null
@@ -314,7 +384,7 @@ export function buildRiverbend(seed = 7) {
     for (let k = 0; k < n; k++) {
       const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx = x0 + (x1 - x0) * (k + 1) / n, bz = z0 + (z1 - z0) * (k + 1) / n;
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
-      const okk = roadDist(mx, mz) > (o.roadM ?? 5.5) && Math.abs(mx - riverX(mz)) > 13
+      const okk = roadDist(mx, mz) > (o.roadM ?? 5.5) && rdist(mx, mz) > 13
         && isFree(Math.min(ax, bx) - th, Math.min(az, bz) - th, Math.max(ax, bx) + th, Math.max(az, bz) + th)
         && !flagCore(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), o.flagK ?? 0.5);
       if (okk) { if (!run) run = { ax, az, bx, bz }; else { run.bx = bx; run.bz = bz; } } else flush();
@@ -607,7 +677,8 @@ export function buildRiverbend(seed = 7) {
     sandbags(ww, xa - 4, 686, xa - 4, 691, gy(xa - 4, 688)); sandbags(ww, xb + 4, 709, xb + 4, 714, gy(xb + 4, 712));
     P.wreck(ww, xa - 24, 703, 0, { rnd }); P.wreck(ww, xb + 26, 697, 2, { rnd });
     for (const [x, z] of [[xa - 6, 719], [xb + 7, 681], [xa - 9, 681], [xb + 9, 719], [xa - 20, 690], [xb + 21, 710]]) P.tankTrap(ww, x, z);
-    for (let k = 0; k < 34; k++) { const z = 540 + rnd() * 360, x = riverX(z) + (rnd() - 0.5) * 14; if (Math.abs(z - 700) < 12) continue; rock(ww, x, z, 0.9 + rnd() * 1.7, rnd); }
+    // 川の中の岩（水面から頭を出す大きな岩だけ。沈んだ見えない岩に足をとられないように）
+    for (let k = 0; k < 34; k++) { const z = 540 + rnd() * 360, x = riverX(z) + (rnd() - 0.5) * 14 * riverS(z), s = 0.9 + rnd() * 1.7; if (Math.abs(z - 700) < 12) continue; if (gy(x, z) + 0.8 * s < ww.waterLevel(z) + 0.3) continue; rock(ww, x, z, s, rnd); }
   }
   // ---- 電波塔の丘（E）: 壕の縁の土のう・ヘスコ・対戦車の障害物・掩体・アンテナ・トラック
   {
@@ -711,8 +782,9 @@ export function buildRiverbend(seed = 7) {
     P.crates(ww, x - 4, z - 12, 4, { rnd });
   }
   // ---- 前哨（拠点の間）: ヘスコと土のうの囲い・テント・木箱
-  for (const [x, z] of [[515, 742], [655, 860], [925, 832], [722, 560], [405, 560], [1002, 760], [560, 965], [770, 1085], [960, 520], [420, 990]]) {
-    if (!isFree(x - 9, z - 9, x + 9, z + 9) || roadDist(x, z) < 12) continue;
+  //  （12-10: 川に水を流したので、川床にあった前哨（655, 860）は東の岸の上へ）
+  for (const [x, z] of [[515, 742], [708, 885], [925, 832], [722, 560], [405, 560], [1002, 760], [560, 965], [770, 1085], [960, 520], [420, 990]]) {
+    if (!isFree(x - 9, z - 9, x + 9, z + 9) || roadDist(x, z) < 12 || nearRiver(x - 9, z - 9, x + 9, z + 9, 15)) continue;
     occRect(x - 9, z - 9, x + 9, z + 9);
     P.hesco(ww, x - 8, z - 8, x + 2, z - 8); P.hesco(ww, x - 8, z - 6.9, x - 8, z + 4);
     sandbags(ww, x - 1, z + 7.5, x + 8, z + 7.5, gy(x + 3, z + 7.5) - 0.05); sandbags(ww, x + 7.5, z - 3, x + 7.5, z + 6.8, gy(x + 7.5, z + 2) - 0.05);
@@ -797,7 +869,7 @@ export function buildRiverbend(seed = 7) {
   }
 
   // ---- 橋（川の上の坂の板。両岸の高さが違うので、ゆるい坂でつなぐ。欄干は 4m ごとに坂に合わせる）
-  { const z0 = 694, z1 = 706, xa = riverX(700) - 26, xb = riverX(700) + 26; const ya = gy(xa, 700) + 0.05, yb = gy(xb, 700) + 0.05;
+  for (const BR of BRIDGES) { const zc = BR.zc, z0 = zc - BR.hw, z1 = zc + BR.hw, xa = BR.xa, xb = BR.xb; const ya = Math.max(gy(xa, zc), BR.W + 3) + 0.05, yb = Math.max(gy(xb, zc), BR.W + 3) + 0.05;
     addRamp(ww, { x0: xa, z0, x1: xb, z1, y0: Math.min(ya, yb), y1: Math.max(ya, yb), dir: ya <= yb ? 'e' : 'w', th: 0.6, mat: M.CONCRETE, col: '#9b9a94', smooth: true, kind: 'bridge' });
     const N = Math.ceil((xb - xa) / 4);
     for (let s = 0; s < N; s++) {
@@ -806,14 +878,17 @@ export function buildRiverbend(seed = 7) {
       addBox(ww, { x0: a, z0: z1, x1: b, z1: z1 + 0.3, y0: y - 0.2, y1: y + 1.0, mat: M.CONCRETE, kind: 'rail', col: '#9b9a94' });
     }
     // 橋脚（川床から板の下まで）
-    for (const t of [0.33, 0.66]) { const x = xa + (xb - xa) * t, y = ya + (yb - ya) * t; addBox(ww, { x0: x - 0.6, z0: z0 + 1, x1: x + 0.6, z1: z1 - 1, y0: gy(x, 700) - 0.5, y1: y - 0.6, mat: M.CONCRETE, kind: 'pier', col: '#8c8b85' }); } }
+    for (const t of [0.33, 0.66]) { const x = xa + (xb - xa) * t, y = ya + (yb - ya) * t; addBox(ww, { x0: x - 0.6, z0: z0 + 1, x1: x + 0.6, z1: z1 - 1, y0: gy(x, zc) - 0.5, y1: y - 0.6, mat: M.CONCRETE, kind: 'pier', col: '#8c8b85' }); }
+    // 橋台（盛り土の端を止めるコンクリートの壁。板の端の下）
+    if (BR.abA) addBox(ww, { x0: xa, z0: z0 - 0.3, x1: xa + 4, z1: z1 + 0.3, y0: BR.W - 0.6, y1: ya - 0.6, mat: M.CONCRETE, kind: 'pier', col: '#8c8b85' });
+    if (BR.abB) addBox(ww, { x0: xb - 4, z0: z0 - 0.3, x1: xb, z1: z1 + 0.3, y0: BR.W - 0.6, y1: yb - 0.6, mat: M.CONCRETE, kind: 'pier', col: '#8c8b85' }); }
 
   // =============================== 3. 木・茂み・岩 ===============================
   // 植生（research/WARBIT.md の 14）: 森（針葉樹が多い・下草の茂み）、道ぞいの茂みと木の列（BattleBit の Valley のように道ぞいが隠れて進める道になる）、
   // 小川と川岸の茂みと木、畑の縁の木の列と茂み、草地に散らばる茂みのかたまり、家のまわりの茂み
   const near = (x, z, m = 9) => {
     if (roadDist(x, z) < m) return true;
-    if (Math.abs(x - riverX(z)) < 14) return true;
+    if (Math.abs(x - riverX(z)) / riverS(z) < 14) return true;
     const i = Math.floor(x), j = Math.floor(z);
     for (let dj = -4; dj <= 4; dj += 2) for (let di = -4; di <= 4; di += 2) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < OW && jj < OW && occ[jj * OW + ii]) return true; }
     for (const [hx, hz] of HQS) if (Math.hypot(x - hx, z - hz) < 30) return true;
@@ -828,7 +903,7 @@ export function buildRiverbend(seed = 7) {
   // 茂み（1〜3つのかたまり）。重ならないよう小さく升目を埋める
   const bush = (x, z, sc = 1) => {
     const r = (0.8 + rnd() * 0.8) * sc, h = (0.9 + rnd() * 0.9) * sc;
-    if (roadDist(x, z) < 5.4 || Math.abs(x - riverX(z)) < 11 || !isFree(x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7)) return false;
+    if (roadDist(x, z) < 5.4 || Math.abs(x - riverX(z)) / riverS(z) < 11 || !isFree(x - r * 0.7, z - r * 0.7, x + r * 0.7, z + r * 0.7)) return false;
     if (FL.some(f => Math.hypot(x - f.x, z - f.z) < f.r * 0.45) || x < 70 || z < 70 || x > SIZE - 70 || z > SIZE - 70 || inPaved(x, z)) return false;
     addBush(ww, { x, z, y: gy(x, z), r, h });
     occRect(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
@@ -875,7 +950,7 @@ export function buildRiverbend(seed = 7) {
   }
   // 川岸
   for (let z = 120; z < 1280; z += 5 + rnd() * 7) for (const sd of [-1, 1]) {
-    const x = riverX(z) + sd * (13 + rnd() * 6);
+    const x = riverX(z) + sd * riverS(z) * (13.5 + rnd() * 6);
     if (inTown(x, z) || Math.abs(z - 700) < 26) continue;
     if (rnd() < 0.5) clump(x, z, 1 + Math.floor(rnd() * 2), 1.5);
     else if (rnd() < 0.25 && !near(x + sd * 3, z, 8)) tree(x + sd * 3, z, 0.8 + rnd() * 0.5, 'oak');
@@ -905,7 +980,7 @@ export function buildRiverbend(seed = 7) {
   for (let k = 0; k < 220; k++) {
     const [cx, cz, Rr] = pick([[800, 730, 105], [1010, 905, 55], [650, 1010, 60], [470, 865, 45]]);
     const x = cx + (rnd() - 0.5) * 2 * Rr, z = cz + (rnd() - 0.5) * 2 * Rr;
-    if (roadDist(x, z) < 6.5 || !isFree(x - 1.5, z - 1.5, x + 1.5, z + 1.5) || FL.some(f => Math.hypot(x - f.x, z - f.z) < f.r * 0.6)) continue;
+    if (roadDist(x, z) < 6.5 || rdist(x, z) < 16 || !isFree(x - 1.5, z - 1.5, x + 1.5, z + 1.5) || FL.some(f => Math.hypot(x - f.x, z - f.z) < f.r * 0.6)) continue;
     tree(x, z, 0.65 + rnd() * 0.4, 'oak');
     occRect(x - 1, z - 1, x + 1, z + 1);
   }
@@ -926,7 +1001,7 @@ function rock(ww, x, z, s, rnd) {
   const col = ['#8a8780', '#7c7a74', '#95918a'][Math.floor(rnd() * 3)];
   addBox(ww, { x0: x - s, z0: z - s * 0.8, x1: x + s, z1: z + s * 0.8, y0: y, y1: y + s * 1.1, mat: M.CONCRETE, kind: 'rock', col });
   // 大きな岩: 横に小さめの岩を寄り添わせる（12-04 15:55「岩などは形や置き方が不自然」: 前は上に積んで雪だるまのようだった）
-  if (s > 1.4) { const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, a = h * 6.28, d = s * 0.95, x2 = x + Math.cos(a) * d, z2 = z + Math.sin(a) * d, s2 = s * (0.45 + ((h * 7.31) % 1) * 0.15), y2 = heightAt(ww, x2, z2) - 0.3 * s2; addBox(ww, { x0: x2 - s2, z0: z2 - s2 * 0.85, x1: x2 + s2, z1: z2 + s2 * 0.85, y0: y2, y1: y2 + s2 * 1.05, mat: M.CONCRETE, kind: 'rock', col }); }
+  if (s > 1.4) { const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, a = h * 6.28, d = s * 0.95, x2 = x + Math.cos(a) * d, z2 = z + Math.sin(a) * d, s2 = s * (0.45 + ((h * 7.31) % 1) * 0.15), y2 = heightAt(ww, x2, z2) - 0.3 * s2, wl = ww.waterAt ? ww.waterAt(x2, z2) : null; if (wl == null || y2 + s2 * 1.05 > wl + 0.25) addBox(ww, { x0: x2 - s2, z0: z2 - s2 * 0.85, x1: x2 + s2, z1: z2 + s2 * 0.85, y0: y2, y1: y2 + s2 * 1.05, mat: M.CONCRETE, kind: 'rock', col }); }
 }
 // 壕を掘る（折れ線ぞいに、底の半分の幅 w・深さ dp。底は平ら、縁は 1.6m でなだらか）。点ごとに一番近い線までの距離で一度だけ下げる
 function carveTrench(ww, pts, w, dp) {

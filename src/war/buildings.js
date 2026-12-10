@@ -284,8 +284,8 @@ export function house(ww, o) {
   gable(B, H + SL, 2.2, 0.45, 'x');
   box(B, 5.4, H + SL + 0.8, 6.2, 6.1, H + SL + 2.9, 6.9, { kind: 'roof', col: brick ? '#7f4b3a' : '#9b8f80', mat: M.BRICK, layer: 2 });
   plinth(B);
-  // 玄関のひさし
-  box(B, 2.1, 2.45, -1.1, 3.9, 2.6, 0, { kind: 'trim', col: B.roofCol, mat: M.WOOD, walk: false });
+  // 玄関のひさし（12-10 19:04「この入り口の小屋根みたいなの判定ある？土嚢積んで登ってもすり抜ける」: 上に乗れる。前は横からは当たるが上に立てず、落ちていた）
+  box(B, 2.1, 2.45, -1.1, 3.9, 2.6, 0, { kind: 'roof', col: B.roofCol, mat: M.WOOD });
   // 家具（階段の上り口と穴にかからない所）
   furn(B, 'sofa', 6.7, 0, 1.0, 'z'); furn(B, 'table', 3.4, 0, 2.6); furn(B, 'counter', 4.8, 0, 9.0); furn(B, 'fridge', 6.9, 0, 8.4);
   if (st) { furn(B, 'bed', 4.6, FH, 0.6); furn(B, 'wardrobe', 3.6, FH, 4.3); furn(B, 'bed', 4.6, FH, 7.6); }
@@ -308,7 +308,7 @@ export function bungalow(ww, o) {
   // ポーチ（床・柱・屋根）
   box(B, 3.2, 0, -2.0, 6.8, 0.25, 0, { kind: 'floor', col: '#8f8778', mat: M.WOOD, layer: 4 });
   for (const px of [3.3, 6.5]) box(B, px, 0.25, -1.95, px + 0.2, 2.6, -1.75, { kind: 'pillar', col: TRIM, mat: M.WOOD });
-  box(B, 3.0, 2.6, -2.15, 7.0, 2.75, 0, { kind: 'trim', col: B.roofCol, mat: M.WOOD, walk: false });
+  box(B, 3.0, 2.6, -2.15, 7.0, 2.75, 0, { kind: 'roof', col: B.roofCol, mat: M.WOOD });
   furn(B, 'sofa', 0.6, 0, 0.6); furn(B, 'table', 2.5, 0, 3.4); furn(B, 'counter', 0.5, 0, 7.0); furn(B, 'bed', 7.6, 0, 0.6, 'z'); furn(B, 'wardrobe', 8.3, 0, 6.6);
   return B;
 }
@@ -349,7 +349,7 @@ export function apartment(ww, o) {
   roofHut(B, 4.5, 6.5, 7.5, 11.5 + T, H);
   plinth(B, 0.3);
   // 入口のひさし・屋上の機械
-  box(B, 4.6, 2.6, -1.4, 7.4, 2.78, 0, { kind: 'trim', col: TRIM_DARK, mat: M.CONCRETE, walk: false });
+  box(B, 4.6, 2.6, -1.4, 7.4, 2.78, 0, { kind: 'roof', col: TRIM_DARK, mat: M.CONCRETE });
   box(B, 8.6, H + 0.25, 13, 10.4, H + 1.35, 15.4, { kind: 'roof', col: '#9aa0a2', mat: M.METAL, layer: 10, detail: true, bev: 0.06 });
   return B;
 }
@@ -376,7 +376,7 @@ export function shop(ww, o) {
   plinth(B, 0.25);
   // ひさし（布）と看板の帯
   const aw = pick(['#8a2f2a', '#2f5a7a', '#3d6b3a', '#a0702a', '#5a5a5a'], r);
-  box(B, 0.4, 2.75, -1.5, bw - 0.4, 2.9, 0, { kind: 'trim', col: aw, mat: M.FABRIC, layer: 12, walk: false });
+  box(B, 0.4, 2.75, -1.5, bw - 0.4, 2.9, 0, { kind: 'roof', col: aw, mat: M.FABRIC, layer: 12 });
   box(B, 1.0, 3.0, -0.12, bw - 1.0, 3.7, 0, { kind: 'trim', col: pick(['#e9e2cf', '#2b2f33', '#c9a84a', '#b8463c'], r), mat: M.METAL, layer: 19 });
   // 中: 棚の列とカウンター
   furn(B, 'counter', 0.8, 0, 6.2); furn(B, 'shelf', 3.6, 0, 3.2); furn(B, 'shelf', 3.6, 0, 5.4); furn(B, 'shelf', 7.0, 0, 3.2); furn(B, 'shelf', 7.0, 0, 5.4, 'x');
@@ -526,7 +526,7 @@ export function gasStation(ww, o) {
   // 給油の屋根（手前の 16×9）
   for (const [px, pz] of [[2.5, 1.5], [13.5, 1.5], [2.5, 7.5], [13.5, 7.5]]) box(B, px, 0, pz, px + 0.45, 4.6, pz + 0.45, { kind: 'pillar', col: '#d8d8d4', mat: M.METAL, layer: 19 });
   box(B, 0.5, 4.6, -0.2, 16.5, 5.2, 9.6, { kind: 'roof', col: '#e6e4de', mat: M.METAL, layer: 19, cols: null });
-  box(B, 0.45, 4.95, -0.25, 16.55, 5.25, 9.65, { kind: 'trim', col: pick(['#b8322a', '#2a5d9a', '#2f7d4a'], r), mat: M.METAL, layer: 19, detail: false, walk: false });
+  box(B, 0.45, 4.95, -0.25, 16.55, 5.25, 9.65, { kind: 'roof', col: pick(['#b8322a', '#2a5d9a', '#2f7d4a'], r), mat: M.METAL, layer: 19, detail: false });
   // 給油機の島
   for (const ix of [5.5, 10.5]) {
     box(B, ix - 0.9, 0, 2.6, ix + 0.9, 0.22, 7.0, { kind: 'floor', col: '#9e9c96', mat: M.CONCRETE });
@@ -576,7 +576,7 @@ export function chapel(ww, o) {
   const CH = uStair(B, 3 + T, T, 5.6, 4, CY, { land: 'z0', fl: 1.0, ml: 0.9 });
   for (let f = 1; f < 4; f++) { slab(B, 3 + T, T, 7 - T, 4, CY[f], CH); rail(B, 5.6, CH[1], 5.68, 4, CY[f]); }
   slab(B, 2.85, -0.15, 7.15, 4.45, TH + SL, null, { col: '#77726a' });
-  box(B, 2.8, TH + SL, -0.2, 7.2, TH + SL + 0.25, 4.5, { kind: 'trim', col: B.trimCol, mat: M.CONCRETE, walk: false });
+  box(B, 2.8, TH + SL, -0.2, 7.2, TH + SL + 0.25, 4.5, { kind: 'roof', col: B.trimCol, mat: M.CONCRETE });
   const [sx, sz] = xf(B, 5, 2.15);
   addCyl(ww, { x: sx, z: sz, r: 2.95, r1: 0.06, y0: B.y + TH + SL + 0.25, y1: B.y + TH + 5.4, mat: M.WOOD, kind: 'roof', col: B.roofCol, seg: 4, rot: Math.PI / 4, layer: 22, far: true });
   plinth(B);

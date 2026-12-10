@@ -107,3 +107,22 @@ test('受け流し: 向かい合ってほぼ同時に振ると弾き合う（ど
     ok(ev.some(e => e.e === 'meleehit' && e.k === want), `${MELEE_W[mel].name}: 斜め後ろは ${want}`);
   }
 });
+
+// 12-10 18:50「近接で乗り物のガラス割れないよ」: 窓を近接武器で叩くとひびが入り、何回かで割れる（重い武器ほど早い）
+test('近接: 乗り物の窓を叩くと耐久が減って割れる（ナイフより戦斧が早い）', async () => {
+  const { VEH, vehToWorld, GLASS } = await import('../../src/war/vehicles.js');
+  const n = {};
+  for (const mel of ['knife', 'axe']) {
+    const { G, S, me } = setup(mel);
+    const v = S.veh.find(q => q.type === 'humvee'); v.z -= 3000; v.vx = v.vz = 0;
+    const D = VEH[v.type], wi = D.win.findIndex(w => w.n[0] > 0.9), W = D.win[wi].p;
+    const c = vehToWorld(v, W[0][0], (W[0][1] + W[2][1]) / 2, (W[0][2] + W[1][2]) / 2), nx = Math.cos(v.yaw), nz = -Math.sin(v.yaw);
+    Object.assign(me, { x: c[0] + nx * 0.9, z: c[2] + nz * 0.9 }); me.y = heightAt(G.w, me.x, me.z);
+    me.yaw = Math.atan2(-nx, -nz); me.pitch = Math.atan2(c[1] - (me.y + 1.6), 0.9);
+    let k = 0;
+    for (; k < 30 && v.gl[wi] < GLASS.hp; k++) { swing(G, me, 1, { act: [{ a: 'melee' }], yaw: me.yaw, pitch: me.pitch }); swing(G, me, Math.ceil((MELEE_W[mel].dur + 0.15) * 60), { yaw: me.yaw, pitch: me.pitch }); }
+    ok(v.gl[wi] >= GLASS.hp, `${mel}: 割れた（${k} 回）`);
+    n[mel] = k;
+  }
+  ok(n.axe < n.knife, `戦斧 ${n.axe} 回 < ナイフ ${n.knife} 回`);
+});

@@ -492,12 +492,21 @@ export class WarVehicles {
       const m = this.mesh[v.type]; if (v.dead || (!m.glass && !m.glassW)) return;
       gl.uniformMatrix4fv(P.u.uModel, false, this._mat(v));
       if (m.glass) { drawMesh(gl, m.glass); return; }
+      const D = VEH[v.type];
       for (let i = 0; i < m.glassW.length; i++) {
         const k = v.gl ? v.gl[i] || 0 : 0; if (k >= VGLASS.hp) continue; // 割れた窓は無い
         if (P.u.uCrack) gl.uniform1f(P.u.uCrack, k / VGLASS.hp);
+        // 当たった所のひび（窓の中の位置・強さ）と窓の大きさ
+        if (P.u.uCrkN) {
+          const L = k > 0 && v.gh && v.gh[i] ? v.gh[i] : null, n = L ? Math.min(8, L.length) : 0;
+          if (n) { const A = this._crk || (this._crk = new Float32Array(32)); for (let q = 0; q < n; q++) { A[q * 4] = L[q][0]; A[q * 4 + 1] = L[q][1]; A[q * 4 + 2] = L[q][2]; A[q * 4 + 3] = ((i * 7 + q * 13) * 0.6180339) % 1; } gl.uniform4fv(P.u.uCrk, A); }
+          gl.uniform1i(P.u.uCrkN, n);
+          if (n && P.u.uCrS) { const W = D.win[i].p, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); gl.uniform2f(P.u.uCrS, len(W[0], W[1]), len(W[0], W[3])); }
+        }
         drawMesh(gl, m.glassW[i]);
       }
       if (P.u.uCrack) gl.uniform1f(P.u.uCrack, 0);
+      if (P.u.uCrkN) gl.uniform1i(P.u.uCrkN, 0);
     });
     const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
   }

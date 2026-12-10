@@ -134,6 +134,11 @@ export function moveActor(S, w, a, inp, dt, ev) {
   const room = ceilAt(w, a.x, a.z, a.y) - a.y;
   if (room < 1.84 && want < 1) want = 1;
   if (room < 1.24) want = 2;
+  // 川の中（大規模戦。12-10）: 水の深さ a.wet。膝より深いと伏せられない（顔が水に入る）、腰より深いとしゃがめない（立って渡る）
+  a.wet = 0;
+  if (S.war && w.waterAt && !a.veh) { const wl = w.waterAt(a.x, a.z); if (wl != null) a.wet = Math.max(0, wl - a.y); }
+  if (a.wet > 0.3 && want > 1 && !a.down) want = 1;
+  if (a.wet > 0.55 && want > 0 && !a.down) want = 0;
   // ひざをついて行う動作（拘束・ピッキング・解除・拾うなど）の間はしゃがむ
   if (a.act && KNEEL_ACT.has(a.act.k) && want < 1) want = 1;
   if (a.peek && want < 1) want = 1;
@@ -184,7 +189,7 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 押していても、ほかの操作が先（11-12）: 構える・リーン・撃つ（離して0.4秒まで）・リロードの間は走らず、やめるとまた走る
   const reloading = !!a.ws && (a.ws.st === 'reload' || a.ws.st === 'shell' || a.ws.st === 'consol');
   const busy = (inp.ads && canAim(a)) || !!inp.lean || a.trigT < SPRINT_HOLD || reloading;
-  a.sprint = !!(inp.sprint && !busy && a.st < 0.2 && mz > 0.55 && !a.down && !a.act && !a.cuffed && !a.comply && !(a.ws && a.ws.slot === 1 && a.inv && a.inv.long === 'shield') && !(S.deps && S.deps.length && wireAt(S, a.x, a.z, a.y)));
+  a.sprint = !!(inp.sprint && !busy && a.st < 0.2 && mz > 0.55 && !a.down && !a.act && !a.cuffed && !a.comply && !(a.ws && a.ws.slot === 1 && a.inv && a.inv.long === 'shield') && !(S.deps && S.deps.length && wireAt(S, a.x, a.z, a.y)) && !(a.wet > 0.42));
   // まっすぐ走り続けた時間（大規模戦: 走る速さが少し上がる。向きを大きく変えると戻る）
   if (S.war) { const turn = Math.abs(Math.atan2(Math.sin(a.yaw - (a._sprYaw ?? a.yaw)), Math.cos(a.yaw - (a._sprYaw ?? a.yaw)))); a._sprYaw = a.yaw; a.sprT = a.sprint && Math.abs(mx) < 0.35 ? Math.max(0, (a.sprT || 0) + dt - turn * 1.5) : 0; }
   const vmax = maxSpeed(S, a, inp);
@@ -194,6 +199,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 引きずっている間は向きで変えない（後ろ向きに歩いて引くのがふつう。速さは引きずる速さの上限で決まる）
   if (mag > 0.01 && a.drag == null) { const fz = mz / mag, fx = mx / mag; dirMul = fz >= 0 ? 1 - (1 - SP.side) * Math.abs(fx) : SP.back + (SP.side - SP.back) * Math.abs(fx); }
   let tgt = vmax * mag * dirMul;
+  // 水の中は足が重い（すねまでで 2 割・腰までで半分ほど遅い）
+  if (a.wet > 0.05) tgt *= 1 - 0.55 * Math.min(1, a.wet / 1.0);
   // ローカル → 世界（前 = (sin yaw, cos yaw)、右 = (-cos yaw, sin yaw)）
   //  倒れて這う（大規模戦）: 体の向き（a.yaw）は倒れた時のまま止めてあるので、見ている向き（inp.yaw）を前にする
   //  （11-27 14:22「ダウン中の移動おかしい。反転してる？」: 前は倒れた時の向きが前で、見回したあとは逆や横へ進んだ）
@@ -287,7 +294,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   if (g < -50) { a.y -= 9.8 * dt; if (a.y < -20) { a.y = 0; } }
   // 下り坂・縁石・低い段を下りるとき: 足は地面につけたまま（宙に浮いた扱いで照準が広がったり点滅したりしないように。11-13 20:50）
   else if (a.y - g > 0.04 && a.ground && !a.air && (a.vy || 0) > -0.6 && a.y - g <= 0.42) { a.y = g; a.vy = 0; a.airTop = null; }
-  else if (a.y - g > 0.04) {
+  // 跳んで上がっている間は地面に吸い付けない（登り坂で跳ぶと、前へ進んだ分の足もとの上りが跳び上がりの 5cm を超えて、跳んだ瞬間に地面へ戻されていた）
+  else if (a.y - g > 0.04 || (a.air && a.jumped && (a.vy || 0) > 0)) {
     if (a.airTop == null) a.airTop = a.y;
     a.vy -= 9.8 * dt; a.y += a.vy * dt;
     if (a.y <= g) {
@@ -300,7 +308,7 @@ export function moveActor(S, w, a, inp, dt, ev) {
       if (a.jumpBuf > S.t && w.war) { a.jumpBuf = -1; a.ground = true; a.airT = 0; tryJump(S, w, a, ev); }
     }
   }
-  else { a.y = g; a.vy = 0; a.airTop = null; a.air = false; }
+  else { if (a.air) a.jumped = false; a.y = g; a.vy = 0; a.airTop = null; a.air = false; }
   a.ground = a.y - g < 0.05;
   a.airT = a.ground ? 0 : (a.airT || 0) + dt;
   // 車の上に立っている: 次のステップで車といっしょに動けるよう、車の中での場所を覚える
@@ -331,7 +339,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
     // 音の大きさ: 速さ・姿勢・床・防具（重いと大きい）
     let loud = (a.sprint ? 1.6 : a.spd > 1.8 ? 1.0 : a.spd > 0.9 ? 0.6 : 0.3) * F.loud * (a.st > 0.5 ? 0.6 : 1);
     if (!S.pvp && a.armor.vest === 'heavy') loud *= 1.15;
-    ev.push({ e: 'step', id: a.id, x: a.x, y: a.y, z: a.z, f: F.step, loud, foot: after & 1 });
+    // 水の中: ざぶざぶの足音としぶき（game.js）
+    if (a.wet > 0.06) ev.push({ e: 'step', id: a.id, x: a.x, y: a.y, z: a.z, f: 'water', loud: Math.min(1.6, 0.6 + a.wet) * (a.st > 0.5 ? 0.7 : 1), foot: after & 1, wet: a.wet });
+    else ev.push({ e: 'step', id: a.id, x: a.x, y: a.y, z: a.z, f: F.step, loud, foot: after & 1 });
   }
   a.stateT += dt;
 }
@@ -378,7 +388,8 @@ function overTall(w, x, z, yb) {
 }
 // 上の面の奥行き: 線の d の所（高さ g）から手前・奥へ、同じ高さの面がどこまで続くか（低い段や留め具は続きとみなす）。
 //  戻り値は _td = [手前の縁（d からの差・0 以下）, 奥の縁（0 以上）]
-const TOP_MIN = 0.5, _td = [0, 0];
+// 上に立てる奥行き（TOP_MIN）と、越えずに必ず上に乗る奥行き（TOP_THICK）
+const TOP_MIN = 0.42, TOP_THICK = 0.9, _td = [0, 0];
 function topDepth(S, w, sx, sz, fx, fz, d, g) {
   const on = (e) => { const h = sAt(S, w, sx + fx * (d + e), sz + fz * (d + e), g - STEP + 0.04) - g; return h >= -0.05 && h <= 0.15; };
   let b = 0, f = 0;
@@ -410,9 +421,21 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   if (top < 0) return false;
   // 3) 越えた先
   let far = -1, y1 = y, drop = 0, onto = 0, crouch = 0, blocked = 1e9, ox = 0, oz = 0, hop = 0;
+  // 物の厚みと、乗るか越えるか（12-10 19:00「ほんとに薄いやつのみ乗り越えに」・19:02「hesco のこと」・19:03「土嚢みたいな薄いのでも乗れる
+  //  ように…乗り越えのみだと乗るけど前方入力しながらだと乗り越え」）: てっぺんの面の奥行きで 3 つに分ける。
+  //   ・0.42m 未満（塀・柵・手すり・防護柵の上 0.32m）: 上に立てないので、いつも向こうへ越える
+  //   ・0.42〜0.9m（土のう 0.6〜0.7m・幅の広い低い塀）: 前へ進みながら押すと向こうへ越え、止まって押すと上に乗る
+  //   ・0.9m 以上（HESCO 1.1m・木箱・コンテナ・車）: 越えずに上に乗る（乗れなければ何もしない）
+  let depth = 0;
+  if (w.war) for (let d = d0 + 0.04; d <= d0 + 0.6; d += 0.06) {
+    const g = sAt(S, w, sx + fx * d, sz + fz * d, y + top - STEP + 0.04);
+    if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
+    const td = topDepth(S, w, sx, sz, fx, fz, d, g); depth = td[1] - td[0]; break;
+  }
+  const thick = depth >= TOP_THICK, fwd = o.fwd ?? (((a._inp && a._inp.mz) || 0) > 0.3), wantOn = depth >= TOP_MIN && (thick || !fwd);
   // 大規模戦: 跳んで届く低い物（てっぺんが足から VAULT.hop まで）で、上に立てる広さ（奥へ 0.5m 以上続く）があれば、越えずに上に乗る
   //  （11-26 22:40: ジャンプで上に乗りたい時でも向こうへ越えてしまう。本家も跳んで届く高さは跳んで乗る）
-  if (w.war && top <= VAULT.hop && !o.noHop) {
+  if (w.war && top <= VAULT.hop && !o.noHop && wantOn) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
@@ -427,7 +450,9 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」・12-10 15:20「土のうとかも厚みが
   //  あるのに飛び越えちゃう」）: 跳んで届かない高さでも、上の面が奥へ TOP_MIN（0.5m）以上続き、上に立てる広さがあれば、向こうへ越えずに
   //  上へよじ登る（土のう 0.7m・HESCO 1.1m は上に乗る。薄い塀・柵・防護柵の上 0.32m は今までどおり向こうへ）
-  if (w.war && far < 0 && top > VAULT.hop && !o.noHop) {
+  //  ジャンプのボタンを分けた設定（乗り越えのボタンは noHop）でも同じ（12-10 18:59「土嚢などの乗り越え治ってない」: 前は noHop だと
+  //  よじ登りも調べず、厚い物も向こうへ越えていた）。noHop の時は低い物（跳んで乗る高さ）もよじ登る
+  if (w.war && far < 0 && (top > VAULT.hop || o.noHop) && wantOn) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
@@ -441,7 +466,7 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   }
   // ジャンプのボタン（乗り越えと分けた時）: 跳んで乗れる時だけ
   if (o.hopOnly && !hop) return false;
-  for (let d = d0 + 0.2; far < 0 && d <= d0 + VAULT.far + 1e-6; d += 0.1) {
+  for (let d = d0 + 0.2; far < 0 && !thick && d <= d0 + VAULT.far + 1e-6; d += 0.1) {
     const x = sx + fx * d, z = sz + fz * d;
     if (!freeAt(S, w, x, z, y + top, y + top + VAULT.band, 0.2, 7)) { blocked = d; break; } // 越える途中でつかえる（低い天井・壁）
     // 同じ高さの床（越えた物の上には降りない）
@@ -549,7 +574,16 @@ export function tryJump(S, w, a, ev) {
   a.jumpBuf = -1;
   const room = ceilAt(w, a.x, a.z, a.y) - (a.y + 1.85);
   if (room < 0.15) return false;
-  const v = Math.min(JUMP_V, Math.sqrt(2 * 9.8 * Math.max(0.05, room)));
+  let v = Math.min(JUMP_V, Math.sqrt(2 * 9.8 * Math.max(0.05, room)));
+  // 登り坂（12-10 18:56「登りの斜面でのジャンプでほぼ跳べない」）: 坂を蹴って跳ぶので、進む向きの坂の上りの分（速さ×勾配。2.4m/秒まで）を
+  //  上向きに足す。前は平らな所と同じ上向きの速さだけで、前へ進むと足もとの地面がすぐ追いつき、坂から数 cm しか離れなかった
+  const hs = Math.hypot(a.vx || 0, a.vz || 0);
+  if (w.war && hs > 0.3) {
+    const L = 0.4, ux = a.vx / hs, uz = a.vz / hs, g0 = floorY(S, w, a, a.x, a.z, a.y + 0.1), g1 = floorY(S, w, a, a.x + ux * L, a.z + uz * L, a.y + 0.7);
+    const rise = g1 - g0;
+    if (rise > 0.01 && rise < L * 1.6) v = Math.min(v + 2.4, v + Math.min(2.4, hs * rise / L) * 0.95);
+    if (room < 2) v = Math.min(v, Math.sqrt(2 * 9.8 * Math.max(0.05, room)) + hs * Math.max(0, rise) / L);
+  }
   a.vy = v; a.y += 0.05; a.air = true; a.ground = false; a.airTop = a.y; a.jumped = true;
   a.jumpCd = S.t + Math.round(0.35 / S.dt);
   if (ev) ev.push({ e: 'jump', id: a.id, f: floorOf(w, a).step });

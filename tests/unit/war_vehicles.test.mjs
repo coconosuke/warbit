@@ -6,7 +6,7 @@ import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
 import { M } from '../../src/engine/data/materials.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit, glassDmgOf, winUV } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { restoreWorld } from '../../src/war/destruct.js';
@@ -682,16 +682,25 @@ test('窓（03:41）: 防弾ガラスは小銃の弾を止めてひびが入り�
     const e2 = step(G, { [foe.id]: idle(foe, { ...q, fire: i % 20 < 2, ads: true }) }); ev.push(...e2);
     for (const e of e2) if (e.e === 'vglass') cracks.push(e.k);
   }
-  ok(cracks.length >= 2 && cracks[0] === 1, 'ひびが 1 発ずつ進む ' + cracks.join(','));
+  ok(cracks.length >= 2 && cracks[0] >= 0.5 && Math.abs(cracks[1] - 2 * cracks[0]) < 1e-6, 'ひびが弾の強さずつ進む ' + cracks.map(k => k.toFixed(1)).join(','));
+  ok(v.gh && v.gh[wi] && v.gh[wi].length === 0, '割れたらひびの点は消える');
   ok(v.gl[wi] >= GLASS.hp, '割れた');
   ok(v.gl[wr] < GLASS.hp, '後ろの窓は割れない ' + v.gl[wr]);
   ok(D.win.filter(w => w.n[2] > 0.5).length === 2, '前の窓は左右 2 枚');
-  ok(me.hp === hp0 || cracks.length >= 5, '割れるまでは守られる');
+  ok(me.hp === hp0 || cracks.length >= 4, '割れるまでは守られる');
   const hpb = me.hp;
   for (let i = 0; i < 120 && me.hp === hpb && me.alive; i++) { const q = aim(); foe.yaw = q.yaw; foe.pitch = q.pitch - 0.02; const wpn = foe.inv.w[foe.ws.slot]; if (wpn.mag < 3) { wpn.mag = wpn.cap; foe.ws.st = 'ready'; } step(G, { [foe.id]: idle(foe, { ...q, pitch: q.pitch - 0.02, fire: i % 20 < 2, ads: true }) }); }
   ok(me.hp < hpb || !me.alive || me.down, '割れた窓から中の人に当たる ' + me.hp);
-  // 12.7mm は 1 発で 3 発分
-  v.gl.fill(0); const e3 = []; glassHit(S, v, 0, '50bmg', e3, v.x, v.y, v.z); eq(v.gl[0], 3, '12.7mm は 3');
+  // 弾の強さごとの割れるまでの数（12-10 18:51「スナイパーライフルでも数発撃たないと割れない」）と、割れる 1 発の抜け
+  const shots = (cal) => { v.gl.fill(0); if (v.gh) v.gh.length = 0; let n = 0, left = 0; while (v.gl[0] < GLASS.hp && n < 40) { left = glassHit(S, v, 0, cal, [], v.x, v.y + 1.4, v.z); n++; } return [n, left]; };
+  eq(shots('9mm')[0], 12, '拳銃 9mm は 12 発'); eq(shots('556')[0], 5, '5.56 は 5 発'); eq(shots('762x39')[0], 4, '7.62×39 は 4 発');
+  const sn = shots('762x51'); eq(sn[0], 2, '7.62×51（狙撃銃）は 2 発'); ok(sn[1] > 0, '狙撃銃の 2 発目は中へ抜ける ' + sn[1].toFixed(2));
+  const bm = shots('50bmg'); eq(bm[0], 1, '12.7mm は 1 発'); ok(bm[1] > 0.1, '12.7mm は抜ける ' + bm[1].toFixed(2));
+  // 当たった所のひび（窓の中の位置）
+  v.gl.fill(0); if (v.gh) v.gh.length = 0;
+  const Wp = D.win[0].p, pA = vehToWorld(v, Wp[0][0] * 0.8 + Wp[1][0] * 0.2, Wp[0][1] * 0.8 + Wp[3][1] * 0.2, Wp[0][2] * 0.8 + Wp[1][2] * 0.2);
+  glassHit(S, v, 0, '556', [], pA[0], pA[1], pA[2]);
+  ok(v.gh[0].length === 1 && Math.abs(v.gh[0][0][0] - 0.2) < 0.08 && Math.abs(v.gh[0][0][1] - 0.2) < 0.12, 'ひびは当たった所 ' + JSON.stringify(v.gh[0]));
   // 爆発が近いと割れる（車の前 2m の手榴弾）
   v.gl.fill(0);
   S.blasts.push({ x: v.x + Math.sin(v.yaw) * (D.L / 2 + 1), y: v.y + 1.3, z: v.z + Math.cos(v.yaw) * (D.L / 2 + 1), r: 6, dmg: 100, fall: 1.4, kind: 'frag', by: foe.id, t: 0 });

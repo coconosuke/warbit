@@ -7,9 +7,12 @@ import { meleeTakeable } from '../../src/engine/combat.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
 
+// テストで置いた箱（マップの形は同じ所を使い回すので、次の準備の前に片づける。12-10: 川に水を流して平らな開けた所が減った）
+const ADDED = [];
 // 戦車を開けた平らな所（前 30m に物がない）へ。運転席に自分
 function tankSetup() {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 2 }); step(G, {});
+  for (const b of ADDED.splice(0)) b.alive = false;
   G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
   const S = G.S, w = G.w, me = S.actors[0];
   for (const b of S.actors) if (b !== me) { b.alive = false; b.dead = true; b.x = -500; }
@@ -28,7 +31,7 @@ function tankSetup() {
   step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn', id: v.id }] }) });
   return { G, S, w, me, v, x, z };
 }
-const crate = (w, x0, x1, z0, z1) => { const g = heightAt(w, (x0 + x1) / 2, (z0 + z1) / 2), b = addBox(w, { x0, x1, z0, z1, y0: g - 0.05, y1: g + 0.9, kind: 'crate' }); reindexBox(w, b); return b; };
+const crate = (w, x0, x1, z0, z1) => { const g = heightAt(w, (x0 + x1) / 2, (z0 + z1) / 2), b = addBox(w, { x0, x1, z0, z1, y0: g - 0.05, y1: g + 0.9, kind: 'crate' }); reindexBox(w, b); ADDED.push(b); return b; };
 
 test('重なる物を全部集める: 円に重なる箱と円柱をすべて返す（押し出さない）', () => {
   const { w, x, z } = tankSetup();
@@ -54,7 +57,7 @@ test('土のう（要る強さ 220）: 戦車（62t）が 5m/s ほどで正面�
   // 正面: 戦車（62t）が 5m/s（P 310）で当たると崩れる
   {
     const { G, w, me, v, x, z } = tankSetup();
-    const g = heightAt(w, x, z + 12), sb = addBox(w, { x0: x - 1.5, x1: x + 1.5, z0: z + 12, z1: z + 12.6, y0: g - 0.1, y1: g + 1.0, kind: 'sandbag' }); reindexBox(w, sb);
+    const g = heightAt(w, x, z + 12), sb = addBox(w, { x0: x - 1.5, x1: x + 1.5, z0: z + 12, z1: z + 12.6, y0: g - 0.1, y1: g + 1.0, kind: 'sandbag' }); reindexBox(w, sb); ADDED.push(sb);
     for (let i = 0; i < 60 * 8 && v.z < z + 16; i++) step(G, { [me.id]: idle(me, { mz: 1 }) });
     ok(!sb.alive, '正面から当てると崩れる');
   }

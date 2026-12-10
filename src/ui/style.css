@@ -631,6 +631,10 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-deploy.lo { background: transparent; }
 /* LOADOUT の間は、後ろの試合の HUD（地図・ボタン・スティック）を隠す（見本が透けて見えるので） */
 #hud.dps-lo-on > :not(.hud-deploy):not(.hud-board) { visibility: hidden !important; }
+/* 出撃の画面（ロードアウト）から HUD の配置を開いた時（12-10 18:49「ロードアウト画面で hud 設定開くと設定できない」）:
+   出撃の画面を隠し、隠していた HUD を見せる（前は出撃の画面が上にかぶさって、HUD も見えず押せなかった） */
+#hud.editing .hud-deploy, #hud.editing .hud-board { display: none !important; }
+#hud.editing.dps-lo-on > :not(.hud-deploy):not(.hud-board) { visibility: visible !important; }
 .hud-deploy.lo .dps-mapw, .hud-deploy.lo .dps-sq { visibility: hidden; }
 /* 見本を指で回す所（11-27 16:32「触れたら動かせるように」） */
 .dps-pvt { position: absolute; display: none; touch-action: none; }

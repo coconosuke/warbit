@@ -9,7 +9,16 @@ const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: 0, 
 function walk(o) {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false }); step(G, {});
   const S = G.S, a = S.actors[0];
-  a.x = 300; a.z = 600; a.y = heightAt(G.w, a.x, a.z); a.yaw = Math.PI / 2;
+  // 開けた平らな所（東へ 18m・左右 3m に物がなく、高さの差 0.4m まで）。12-10: マップの置き方が変わると決めた場所に物が来るので探す
+  const w = G.w; let sx = 300, sz = 600;
+  search: for (let zz = 600; zz < 900; zz += 7) for (let xx = 300; xx < 560; xx += 7) {
+    const hs = [0, 6, 12, 18].map(d => heightAt(w, xx + d, zz));
+    if (Math.max(...hs) - Math.min(...hs) > 0.4) continue;
+    if (w.boxes.some(b => b.alive && b.x1 > xx - 3 && b.x0 < xx + 21 && b.z1 > zz - 3 && b.z0 < zz + 3) || w.cyls.some(c => c.alive && c.x > xx - 3 && c.x < xx + 21 && Math.abs(c.z - zz) < 3)) continue;
+    if (w.waterAt && w.waterAt(xx + 9, zz) != null) continue;
+    sx = xx; sz = zz; break search;
+  }
+  a.x = sx; a.z = sz; a.y = heightAt(G.w, a.x, a.z); a.yaw = Math.PI / 2;
   for (let i = 0; i < 40; i++) step(G, { [a.id]: idle(a, o) });
   const rec = [];
   for (let i = 0; i < 120; i++) {

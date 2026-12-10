@@ -393,6 +393,16 @@ function rayTerrain(ww, ox, oy, oz, dx, dy, dz, ta, tb) {
   }
   return -1;
 }
+// 水面に入る所（川。12-10）: 下へ向かう光線が水面（z ごとの高さ）を横切り、そこが水の上なら t。なければ -1
+export function waterRay(ww, ox, oy, oz, dx, dy, dz, L) {
+  if (!ww.waterLevel || !(dy < -1e-6)) return -1;
+  const W0 = ww.waterLevel(oz);
+  if (oy + dy * L > W0 + 4 || oy < W0 - 4) return -1;
+  let t = (W0 - oy) / dy;
+  for (let k = 0; k < 2; k++) t = (ww.waterLevel(oz + dz * Math.max(0, Math.min(L, t))) - oy) / dy;
+  if (!(t >= 0 && t <= L)) return -1;
+  return ww.waterAt(ox + dx * t, oz + dz * t) != null ? t : -1;
+}
 const _hits = [];
 export function raycast(ww, ox, oy, oz, dx, dy, dz, max, opt = {}) {
   const hits = opt.out || _hits;

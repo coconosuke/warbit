@@ -8,7 +8,7 @@ import { prepareLevel, buildChunk, doorLeafMesh, barPanelMesh, CHUNK } from './l
 import { WV, MeshBuilder, hex } from './build.js';
 import { bakeLight } from '../engine/light.js';
 import { CS, LH, CEIL, NB, DSHIELD } from '../engine/world.js';
-import { buildWarFar, buildWarFarChunk, buildWarFar2Chunk, buildWarNear, buildWarNearJob, buildWarNearBoxes, buildWarNearBoxesJob, buildWarGrass, buildWarGlass } from '../war/render.js';
+import { buildWarFar, buildWarFarChunk, buildWarFar2Chunk, buildWarNear, buildWarNearJob, buildWarNearBoxes, buildWarNearBoxesJob, buildWarGrass, buildWarGlass, buildWarWater } from '../war/render.js';
 
 // 大規模戦の空（もやを薄く、遠くまで見える。日は少し低めで影が長い）
 export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun: [2.75, 2.52, 2.15], sunDir: (() => { const v = [0.5, 0.64, 0.36], l = Math.hypot(...v); return v.map(x => x / l); })(), fog: [0.64, 0.74, 0.87], fogD: 0.00072, amb: 0.03, exposure: 0.8, zenith: [0.17, 0.39, 0.84], horizon: [0.58, 0.71, 0.9], night: 0 };
@@ -285,7 +285,7 @@ export class Renderer {
   clearMap() {
     const gl = this.gl;
     for (const ch of this.chunks || []) { if ('far' in ch) { delMesh(gl, ch.far); delMesh(gl, ch.far2); delMesh(gl, ch.near); delMesh(gl, ch.nearBox); delMesh(gl, ch.nearGlass); delMesh(gl, ch.grass); } else { delMesh(gl, ch.mesh); delMesh(gl, ch.glass); } }
-    this.war = null;
+    this.war = null; delMesh(gl, this.waterMesh); this.waterMesh = null;
     for (const d of this.doorMeshes || []) { for (const m of d.leaves) delMesh(gl, m); }
     for (const b of this.barMeshes || []) if (b) delMesh(gl, b.mesh);
     this.barMeshes = null;
@@ -322,6 +322,9 @@ export class Renderer {
     this._job = null; this._dirty = null; this._boxJobs = null; if (this.sh2) { this.sh2.dirty = true; this.sh2.ok = false; this.sh2.cx = 1e9; }
     this.chunks = buildWarFar(ww).map(c => { const m = makeWorldMesh(gl, c.B); return { k: c.k, x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, y0: c.y0, y1: c.y1, far: m, farTris: m ? m.n / 3 : 0, far2: null, far2Tris: 0, lod2: false, near: null, nearTris: 0, grass: null, grassTris: 0, mesh: m, glass: null, tris: m ? m.n / 3 : 0, d: 1e9 }; });
     this.doorMeshes = []; this.barMeshes = []; this.outer = null;
+    // 川の水面（1 つの形。透明の所で描く）
+    delMesh(gl, this.waterMesh); this.waterMesh = null;
+    try { const wb = buildWarWater(ww); if (wb && wb.i.length) this.waterMesh = makeWorldMesh(gl, wb); } catch (e) { console.warn('water', e); }
     this.roofY = 1e9;
     this.buildMs = performance.now() - t0;
   }
@@ -694,6 +697,7 @@ export class Renderer {
     gl.uniformMatrix4fv(GP.u.uVP, false, this.vp);
     gl.disable(gl.CULL_FACE);
     if (this.outer && this.outer.glass) { if (GP.u.uOuter) gl.uniform1f(GP.u.uOuter, 1); drawMesh(gl, this.outer.glass); if (GP.u.uOuter) gl.uniform1f(GP.u.uOuter, 0); }
+    if (this.waterMesh && this.war) { drawMesh(gl, this.waterMesh); this.stats.draws++; }
     for (let k = vis.length - 1; k >= 0; k--) { const ch = vis[k][1]; if (ch.glass) { drawMesh(gl, ch.glass); this.stats.draws++; } }
     for (const h of this.hooks.transparent) h(this, f);
     gl.depthMask(true);

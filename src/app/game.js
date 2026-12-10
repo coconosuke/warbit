@@ -45,7 +45,7 @@ import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
-import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS } from '../war/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS, addCrack } from '../war/vehicles.js';
 import { TK } from '../engine/takedown.js';
 const sm01 = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 import { profOf } from '../ui/hudlayout.js';
@@ -1159,6 +1159,8 @@ export class Match {
         // 大規模戦の窓ガラスが割れた（オンラインの参加側は、自分の世界でも同じ板を割る）
         // 乗り物の窓（12-04 03:41）: ひびが入る音、割れたらガラスが散る
         case 'vglass': {
+          // 当たった所のひび（つないだ相手の画面でも同じ所に。自分が動かしている試合では同じ物なので重ならない）
+          if (e.u != null && !e.broke && S.veh) { const v = S.veh.find(q => q.id === e.v); if (v) addCrack(v, e.i, e.u, e.w, e.s); }
           if (Math.hypot(e.x - this.cam.x, e.z - this.cam.z) > 160) break;
           if (e.broke) { if (fx.glassBreak) fx.glassBreak(e.x, e.y - 0.3, e.z); au.sfx('glass', [e.x, e.y, e.z], { vol: 0.8, rate: 1.1 }); }
           else au.sfx('glass', [e.x, e.y, e.z], { vol: 0.18 + 0.06 * e.k, rate: 1.6 });
@@ -1262,6 +1264,8 @@ export class Match {
         case 'fmode': if (e.id === me) { au.sfx('fmode', null, { vol: 0.5 }); if (!S.war) hud.showBanner(S.war ? (e.m === 'auto' ? 'AUTO' : e.m === 'burst' ? 'BURST' : 'SEMI') : e.m === 'auto' ? '連射' : '単発', 700); } break;
         case 'lightsw': if (e.id === me) au.sfx('click', null, { vol: 0.4 }); else { const a = S.byId[e.id]; if (a && this._nearCam(a, 6)) au.sfx('click', [a.x, a.y + 1.3, a.z], { vol: 0.25 }); } break;
         case 'step': { const a = S.byId[e.id]; if (a && a !== p) au.step(e.f, [e.x, e.y, e.z], e.loud); else if (a === p) au.step(e.f, null, e.loud * 0.6);
+          // 川を歩く: 足もとの水しぶき（近くだけ）
+          if (e.wet > 0.05 && fx.splash && Math.hypot(e.x - this.cam.x, e.z - this.cam.z) < 45) { const yaw = a ? a.yaw : 0, sd = e.foot ? 1 : -1; fx.splash(e.x - Math.cos(yaw) * 0.12 * sd, e.y + e.wet, e.z + Math.sin(yaw) * 0.12 * sd, Math.min(1, 0.3 + e.wet * 0.7) * (a && a.sprint ? 1.2 : 1)); }
           // 走っている（大規模戦）: 一歩ごとに装備が揺れて当たる音（自分は小さく、まわりは近くだけ）
           if (S.war && a && a.sprint) { if (a === p) au.sfx('gearRun', null, { vol: 0.22, verb: 0.08 }); else if (Math.hypot(e.x - this.cam.x, e.z - this.cam.z) < 14) au.sfx('gearRun', [e.x, e.y + 1, e.z], { vol: 0.4, verb: 0.25 }); }
           break; }
@@ -2858,4 +2862,4 @@ function mirrorHTML(e, S) {
   const k = (s) => s.kind === 'sus' ? (s.armed ? '武装した容疑者' : '容疑者') : s.kind === 'civ' ? '市民' : '隊員';
   return '<b>ミラー</b>' + e.seen.map(s => `${k(s)}（${s.dist}m）`).join('・') + (e.trap ? '<br><span class="bad">扉に罠！</span>' : '') + (e.locked ? '<br>鍵がかかっている' : '');
 }
-function impSound(m) { return m === M.METAL || m === M.METALFURN || m === M.CAR || m === M.DOORMETAL ? 'impMetal' : m === M.WOOD || m === M.DOORWOOD || m === M.FURN ? 'impWood' : m === M.GLASS ? 'impGlass' : 'impHard'; }
+function impSound(m) { return m === M.WATER ? 'impWater' : m === M.METAL || m === M.METALFURN || m === M.CAR || m === M.DOORMETAL ? 'impMetal' : m === M.WOOD || m === M.DOORWOOD || m === M.FURN ? 'impWood' : m === M.GLASS ? 'impGlass' : 'impHard'; }

@@ -72,6 +72,11 @@ export function prepGround(ww) {
     const j0 = Math.max(0, Math.floor((Math.min(az, bz) - 8) / hs)), j1 = Math.min(HD - 1, Math.ceil((Math.max(az, bz) + 8) / hs));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = segDist(i * hs, j * hs, ax, az, bx, bz); const q = j * HW + i; if (d < rd[q]) rd[q] = d; }
   }
+  // 橋の下（川・土手）は道の色にしない
+  const onBridge = (x, z) => (ww.bridges || []).some(b => x > b.x0 + 0.5 && x < b.x1 - 0.5 && z > b.z0 - 1 && z < b.z1 + 1);
+  for (const b of ww.bridges || [])
+    for (let j = Math.max(0, Math.floor((b.z0 - 2) / hs)); j <= Math.min(HD - 1, Math.ceil((b.z1 + 2) / hs)); j++)
+      for (let i = Math.max(0, Math.floor(b.x0 / hs)); i <= Math.min(HW - 1, Math.ceil(b.x1 / hs)); i++) if (onBridge(i * hs, j * hs)) rd[j * HW + i] = 1e9;
   // 建物のまわり（踏み固めた地面）
   const near = new Uint8Array(n);
   for (const bd of ww.blds || []) {
@@ -127,8 +132,18 @@ export function prepGround(ww) {
     const e = Math.max(Math.abs(x - cx) - mx, Math.abs(z - cz) - mz);
     c = mixc(c, C.mount, sstep(0, 60, e) * 0.7);
     g *= 1 - sstep(-20, 30, e) * 0.6;
-    // 川床（山の中までは続けない）
-    if (ww.riverX) { const dr = Math.abs(x - ww.riverX(z)), kr = (1 - sstep(8, 15, dr)) * (1 - sstep(-40, 10, e)); c = mixc(c, C.sand, kr); g *= 1 - kr; if (kr > 0.5) dirt = true; }
+    // 川（12-10）: 水の下は泥と砂利（深いほど暗い）、水ぎわ（水面から 0.9m 上まで）はぬれて暗い砂利、草は生えない
+    if (ww.waterLevel && ww.riverX) {
+      const dr = Math.abs(x - ww.riverX(z)) / (ww.riverS ? ww.riverS(z) : 1);
+      if (dr < 30) {
+        const dep = ww.waterLevel(z) - h[q], kw = sstep(-0.9, 0.05, dep);
+        if (kw > 0) {
+          c = mixc(c, mixc(C.sand, C.mud, sstep(-0.3, 0.7, dep) * 0.8 + 0.2 * sstep(0.2, 0.6, fbm(x, z, 4, 2, 131))), kw);
+          c = mulc(c, 1 - 0.38 * kw * sstep(-0.5, 0.3, dep));
+          g *= 1 - kw; if (kw > 0.3) dirt = true;
+        }
+      }
+    }
     // 小川の底（乾いた泥）と、岸の濃い草
     if (ww.creekDist) { const dc = ww.creekDist(x, z); if (dc < 7) { const km = 1 - sstep(1.2, 3.6, dc); c = mixc(mixc(c, C.dark, (1 - sstep(3, 7, dc)) * 0.6), C.mud, km); g *= 1 - km * 0.8; if (km > 0.5) dirt = true; } }
     // 舗装（広場・工場の構内）
@@ -152,6 +167,7 @@ export function prepGround(ww) {
     const ux = (bx - ax) / L, uz = (bz - az) / L;
     for (let s = 0; s < N; s++) {
       const t0 = s / N * L, t1 = (s + 1) / N * L, mx = ax + ux * (t0 + t1) / 2, mz = az + uz * (t0 + t1) / 2;
+      if (onBridge(mx, mz)) continue; // 橋の上は板が道
       const ci = Math.min(NX - 1, Math.max(0, Math.floor(mx / CH))), cj = Math.min(NZ - 1, Math.max(0, Math.floor(mz / CH)));
       // 交差点の手前は中央線を描かない
       const line = (t0 > 10 && t1 < L - 10) && (Math.floor((t0 + t1) / 2 / 3) % 2 === 0);
@@ -912,6 +928,30 @@ export function buildWarGlass(ww, k) {
   const { it } = sortIn(ww), G = new MeshBuilder(), c = hex('#a9c2cc');
   for (const b of it[k].boxes) if (b.kind === 'glass' && b.alive) G.box(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, LAYER.plain, c);
   return G;
+}
+// 川の水面（12-10 12:10「リバーサイドなのに水がない」）: 川ぞいに 4m ごとの横の列（川に直角な距離 ±16m を 14 に分ける）。
+//  高さは z ごとの水面の高さ。岸は地面の方が高いので隠れる（水ぎわの線は地形との交わり）。印は emit = 3（シェーダーの水）。
+//  u = 深さ（0〜1.2m を 0〜1。浅い所は透けて底が見える）、色は濁った緑茶色（影は地面と同じに落ちる）。陸だけの四角は作らない
+export function buildWarWater(ww) {
+  if (!ww.waterLevel || !ww.riverX) return null;
+  const B = new MeshBuilder(), NS = 14, HALF = 16, STEP = 4, col = hex('#4b5a46'), nU = [0, 1, 0];
+  B.emit = 3; B.room = 1;
+  let prev = null;
+  for (let z = 0; z <= ww.sz + 0.01; z += STEP) {
+    const rx = ww.riverX(z), s = ww.riverS ? ww.riverS(z) : 1, Wz = ww.waterLevel(z), row = [];
+    for (let k = 0; k <= NS; k++) {
+      const x = rx + (k / NS * 2 - 1) * HALF * s, dep = Wz - heightAt(ww, x, z);
+      row.push({ i: B.vert([x, Wz, z], nU, Math.max(0, Math.min(1, dep / 1.2)), 0, LAYER.plain, col, 1), dep });
+    }
+    if (prev) for (let k = 0; k < NS; k++) {
+      const a = prev[k], b = prev[k + 1], c = row[k], d = row[k + 1];
+      if (Math.max(a.dep, b.dep, c.dep, d.dep) < -0.05) continue;
+      B.i.push(a.i, c.i, b.i, b.i, c.i, d.i);
+    }
+    prev = row;
+  }
+  B.emit = 0;
+  return B;
 }
 // 草（見る位置のまわりの塊だけ）: 地面の草の生え方（gw）に合わせて、細い葉3〜4枚の株を散らす。麦畑は高い金色の株。
 // 頂点の emit = -1 が草のしるし（シェーダーで遠い所から少しずつ消す・裏も同じ明るさ）

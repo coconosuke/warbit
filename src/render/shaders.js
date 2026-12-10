@@ -199,6 +199,9 @@ void main(){
 
 export const WORLD_FS = `
 uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack; uniform float uGrime; uniform vec2 uAlb;
+uniform vec4 uCrk[8];
+uniform int uCrkN;
+uniform vec2 uCrS;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO; flat in float vRoom; flat in float vEmit;
 layout(location=0) out vec4 oCol;
 void main(){
@@ -254,6 +257,43 @@ void main(){
   float outdoor;
   vec3 col = shade(vPos, n, alb, vRoom, vAO, outdoor);
 #ifdef GLASS
+  if (vEmit > 2.5) {
+    // 川の水面（12-10 12:10「リバーサイドなのに水がない」）: 下流（南 +z）へ流れる細かい波（向き・長さの違う 5 つを重ね、
+    //  遠いほど弱く＝ちらつかない）で面の向きを揺らし、空と向こう岸の映り込み（フレネル: 真上から見ると 2%、低い角度ほど鏡）・
+    //  太陽のきらめき。水そのものは濁った緑茶色（頂点の色＝影の落ちた明るさ col）で、深いほど暗く濃い。浅い岸ぎわ（vUV.x 0〜1 = 深さ）は
+    //  透けて底が見え、水ぎわは薄く白っぽい
+    vec3 v = normalize(uCam - vPos);
+    float dc = length(uCam - vPos), att = 1.0 / (1.0 + dc * 0.045);
+    vec2 p = vPos.xz - vec2(0.0, 0.85) * uTime;
+    vec2 gr = vec2(0.0);
+    // 長い波は弱く（規則正しい縞に見えない）、細かいさざ波は模様（ノイズ）の傾きで不規則に。2 枚を違う速さで流して重ねる
+    vec2 d1 = vec2(0.2, 0.98), d2 = vec2(-0.55, 0.83), d3 = vec2(0.86, 0.5);
+    gr += d1 * (0.018 * 1.1) * cos(dot(p, d1) * 1.1 - uTime * 0.9);
+    gr += d2 * (0.014 * 1.9) * cos(dot(p, d2) * 1.9 - uTime * 1.4);
+    gr += d3 * (0.010 * 3.1) * cos(dot(p, d3) * 3.1 - uTime * 1.9);
+    vec2 q1 = vPos.xz * 0.075 + vec2(0.0, -0.06) * uTime, q2 = vPos.xz * 0.19 + vec2(0.03, -0.17) * uTime;
+    float e1 = 0.035, e2 = 0.02;
+    float a1 = texture(uTex, vec3(q1, 9.0)).r, a2 = texture(uTex, vec3(q2, 9.0)).r;
+    gr += vec2(texture(uTex, vec3(q1 + vec2(e1, 0.0), 9.0)).r - a1, texture(uTex, vec3(q1 + vec2(0.0, e1), 9.0)).r - a1) * 0.55;
+    gr += vec2(texture(uTex, vec3(q2 + vec2(e2, 0.0), 9.0)).r - a2, texture(uTex, vec3(q2 + vec2(0.0, e2), 9.0)).r - a2) * 0.5 * att;
+    vec3 nw = normalize(vec3(-gr.x * att, 1.0, -gr.y * att));
+    vec3 r = reflect(-v, nw);
+    float cv = max(dot(nw, v), 0.0), F = 0.02 + 0.98 * pow(1.0 - cv, 5.0);
+    vec3 sky = mix(uSkyCol * 1.2 + vec3(0.05), uSkyCol * vec3(0.62, 0.74, 1.0), smoothstep(0.0, 0.7, r.y));
+    // 低い角度の映り込みは向こう岸の草木（暗い緑）
+    vec3 env = mix(vec3(0.13, 0.15, 0.1) * (uSunCol * 0.35 + uSkyCol * 0.5), sky, smoothstep(0.03, 0.22, r.y));
+    float sun = clamp(outdoor, 0.0, 1.0);
+    float sp = min(pow(max(dot(r, uSunDir), 0.0), 260.0) * 4.0 + pow(max(dot(r, uSunDir), 0.0), 30.0) * 0.06, 3.0) * sun;
+    float dk = clamp(vUV.x, 0.0, 1.0);
+    vec3 body = col * mix(0.95, 0.42, smoothstep(0.05, 0.9, dk));
+    vec3 cw = mix(body, env, clamp(F * 0.92, 0.0, 0.85)) + uSunCol * sp;
+    // 水ぎわの薄い泡
+    float edge = 1.0 - smoothstep(0.0, 0.06, dk);
+    cw = mix(cw, col * 1.25 + vec3(0.03), edge * 0.35 * (0.6 + 0.4 * sin(p.x * 3.1 + p.y * 2.3 + uTime)));
+    float al = clamp(mix(0.4, 0.9, smoothstep(0.0, 0.55, dk)) + F * 0.3 + sp * 0.2, 0.0, 0.96) * (1.0 - edge * 0.55);
+    oCol = vec4(fog(cw, vPos, outdoor), al);
+    return;
+  }
   if (vEmit > 1.5) {
     // 金網: ひし形の針金だけ残す
     vec2 g = vec2(vUV.x + vUV.y, vUV.x - vUV.y) * 12.0;
@@ -282,8 +322,42 @@ void main(){
   float rk = clamp(0.06 + F * 0.8, 0.0, 0.7) * inK;
   col = mix(col * 0.34, refl, rk);
   float al = clamp(0.18 + 0.58 * F + sp * 0.25, 0.0, 0.82) * mix(0.55, 1.0, inK);
-  // 乗り物の窓のひび（uCrack 0〜1。弾が当たるほど細い線が増えて白く濁る）
-  if (uCrack > 0.0) {
+  // 当たった所からのひび（12-10 18:51「車の窓ガラスの割れ方…細かくこだわって」）: 当たった点ごとに、白く砕けた芯・
+  //  放射状のひび（7〜11 本。先へ細く、少しぎざぎざ）・同心の輪のひび（放射のひびの間を結ぶ多角形。2〜3 重の一部）・
+  //  まわりのうっすらした白い曇り。強い弾ほど大きく（uCrk: u, v, 強さ, 種。uCrS: 窓の幅と高さ m）
+  float ck = 0.0, frs = 0.0;
+  for (int k = 0; k < 8; k++) {
+    if (k >= uCrkN) break;
+    vec4 c = uCrk[k];
+    vec2 dp = (vUV - c.xy) * uCrS;
+    float r = length(dp), s = c.z, R = 0.05 + 0.12 * s;
+    if (r > R * 1.2) continue;
+    float an = atan(dp.y, dp.x), sd = c.w;
+    float n = floor(7.0 + 4.0 * fract(sd * 7.13));
+    float t = an / 6.28318 * n + sd * 3.7 + 0.08 * sin(r * 160.0 + sd * 11.0);
+    float ia = floor(t + 0.5), fa = abs(t - ia);
+    float Li = R * (0.5 + 0.5 * fract(sin(ia * 91.7 + sd * 13.1) * 4375.5));
+    float lw = (0.0009 + 0.0016 * (1.0 - r / R)) * 1.0;
+    float spoke = (1.0 - smoothstep(lw * 0.5, lw * 1.4, fa * 6.28318 / n * r)) * (1.0 - smoothstep(Li * 0.85, Li, r));
+    // 輪: 放射のひびの間で弦に沿う（多角形）
+    float rp = r * cos((t - ia) * 6.28318 / n) / cos(3.14159 / n);
+    float ring = 0.0;
+    for (int j = 0; j < 3; j++) {
+      float rj = R * (0.2 + 0.24 * float(j)) * (0.9 + 0.2 * fract(sd * float(j + 3) * 1.7));
+      float on = step(0.35, fract(sin(ia * 17.3 + float(j) * 5.1 + sd * 7.7) * 4375.5));
+      ring = max(ring, on * (1.0 - smoothstep(lw * 0.6, lw * 1.6, abs(rp - rj))) * step(rj, R * 0.95));
+    }
+    float core = 1.0 - smoothstep(0.004 + 0.006 * s, 0.009 + 0.011 * s, r);
+    ck = max(ck, max(max(spoke, ring * 0.9), core));
+    frs += 0.32 * s * (1.0 - smoothstep(0.0, R, r));
+  }
+  if (ck + frs > 0.0) {
+    float c2 = clamp(ck + frs * 0.5, 0.0, 1.0);
+    col = mix(col, vec3(0.86, 0.88, 0.9), c2 * 0.82);
+    al = max(al, clamp(ck * 0.9 + frs * 0.45, 0.0, 0.95));
+  }
+  // 全体の細かいひび（uCrack 0〜1。耐久が半分を切ると窓全体に広がって白く濁る）
+  if (uCrack > 0.45) {
     vec2 p = vUV * vec2(9.0, 5.0), ci = floor(p), cf = fract(p);
     float d1 = 9.0, d2 = 9.0;
     for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
@@ -291,8 +365,9 @@ void main(){
       float d = length(g + o - cf); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
     }
     float h = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453);
-    float line = (1.0 - smoothstep(0.0, 0.05 + 0.04 * uCrack, d2 - d1)) * step(h, uCrack * 1.25);
-    float c = clamp(line + uCrack * 0.35, 0.0, 1.0);
+    float uk = (uCrack - 0.45) / 0.55;
+    float line = (1.0 - smoothstep(0.0, 0.04 + 0.04 * uk, d2 - d1)) * step(h, uk * 1.1);
+    float c = clamp(line + uk * 0.3, 0.0, 1.0);
     col = mix(col, vec3(0.86, 0.88, 0.9), c * 0.8);
     al = max(al, c * 0.85);
   }

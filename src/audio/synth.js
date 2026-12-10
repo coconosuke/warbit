@@ -259,6 +259,21 @@ function impact(sr, seed, kind) {
   }
   return fadeEdges(normalize(out, 0.75), sr);
 }
+// 水の中の足音（ざぶっ: 水を押しのける低い音＋はねた滴の細かい音）と、水面に弾が当たる音（ぴしっ＋しぶき）。12-10 川
+function waterStep(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.5);
+  const m = S(sr, 0.36); const z = noise(m, r); lp(z, 650 + r() * 250, sr); mulEnv(z, env(m, sr, 0.03, 0.31, 2)); mixInto(out, z, 0, 1);
+  const m2 = S(sr, 0.26); const z2 = noise(m2, r); bp(z2, 1400 + r() * 500, 0.8, sr); mulEnv(z2, env(m2, sr, 0.012, 0.23, 3)); mixInto(out, z2, S(sr, 0.02), 0.55);
+  for (let k = 0; k < 6; k++) { const n = S(sr, 0.04); const s = sine(n, sr, 900 + r() * 1600, 600 + r() * 600); mulEnv(s, expEnv(n, sr, 0.0005, 0.008)); mixInto(out, s, S(sr, 0.06 + r() * 0.3), 0.12); }
+  return fadeEdges(normalize(out, 0.75), sr);
+}
+function waterImp(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.45);
+  const n = S(sr, 0.03); const c = noise(n, r); hp(c, 2500, sr); mulEnv(c, expEnv(n, sr, 0.0002, 0.004)); mixInto(out, c, 0, 0.9);
+  const m = S(sr, 0.3); const z = noise(m, r); bp(z, 1100 + r() * 400, 0.9, sr); mulEnv(z, env(m, sr, 0.005, 0.27, 3)); mixInto(out, z, S(sr, 0.005), 0.8);
+  for (let k = 0; k < 5; k++) { const q = S(sr, 0.035); const s = sine(q, sr, 1200 + r() * 1800, 700 + r() * 500); mulEnv(s, expEnv(q, sr, 0.0004, 0.007)); mixInto(out, s, S(sr, 0.08 + r() * 0.25), 0.15); }
+  return fadeEdges(normalize(out, 0.75), sr);
+}
 function fleshHit(sr, seed) { const r = rng(seed), out = buf(sr, 0.18); const n = S(sr, 0.1); const z = noise(n, r); lp(z, 1200, sr); mulEnv(z, expEnv(n, sr, 0.0006, 0.018)); mixInto(out, z, 0, 1); mixInto(out, thud(sr, r, 110, 60, 0.1, 0.9), 0, 1); return fadeEdges(normalize(sat(out, 1.5), 0.8), sr); }
 function plateHit(sr, seed) { const r = rng(seed), out = buf(sr, 0.3); mixInto(out, fleshHit(sr, seed), 0, 0.6); mixInto(out, clack(sr, r, 1300 + r() * 400, 0.25, 1.1), 0, 1); return fadeEdges(normalize(out, 0.85), sr); }
 // 弾がそばを抜ける（パシッ＋ヒュン）
@@ -715,7 +730,7 @@ export const SFX = {
   bean: [(sr, i) => beanShot(sr, 160 + i), 2], launch: [(sr, i) => launchShot(sr, 165 + i), 1], air: [(sr, i) => airShot(sr, 170 + i), 2], taser: [(sr, i) => taserShot(sr, 180 + i), 1],
   // 足音
   step_hard: [(sr, i) => step(sr, 200 + i, 'hard'), 4], step_tile: [(sr, i) => step(sr, 210 + i, 'tile'), 4], step_wood: [(sr, i) => step(sr, 220 + i, 'wood'), 4],
-  step_soft: [(sr, i) => step(sr, 230 + i, 'soft'), 4], step_grass: [(sr, i) => step(sr, 240 + i, 'grass'), 4], step_dirt: [(sr, i) => step(sr, 250 + i, 'dirt'), 4], step_metal: [(sr, i) => step(sr, 260 + i, 'metal'), 4],
+  step_soft: [(sr, i) => step(sr, 230 + i, 'soft'), 4], step_grass: [(sr, i) => step(sr, 240 + i, 'grass'), 4], step_dirt: [(sr, i) => step(sr, 250 + i, 'dirt'), 4], step_metal: [(sr, i) => step(sr, 260 + i, 'metal'), 4], step_water: [(sr, i) => waterStep(sr, 270 + i), 4], impWater: [(sr, i) => waterImp(sr, 350 + i), 3],
   land: [(sr, i) => landS(sr, 270 + i), 1],
   stProne: [(sr, i) => stanceS(sr, 1240 + i, 'prone'), 2], stRise: [(sr, i) => stanceS(sr, 1245 + i, 'rise'), 2], stCrouch: [(sr, i) => stanceS(sr, 1250 + i, 'crouch'), 2], stStand: [(sr, i) => stanceS(sr, 1255 + i, 'stand'), 2], vaultS: [(sr, i) => vaultS(sr, 1260 + i), 2],
   gearRun: [(sr, i) => gearRun(sr, 1270 + i), 4], bipOn: [(sr, i) => bipodS(sr, 1300 + i, true), 2], bipOff: [(sr, i) => bipodS(sr, 1305 + i, false), 2],

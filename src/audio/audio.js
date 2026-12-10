@@ -3,7 +3,7 @@
 import { SFX, renderSfx, gunKeys, gunVoice } from './synth.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 
-const STEP = { hard: 'step_hard', tile: 'step_tile', wood: 'step_wood', soft: 'step_soft', grass: 'step_grass', dirt: 'step_dirt', metal: 'step_metal' };
+const STEP = { hard: 'step_hard', tile: 'step_tile', wood: 'step_wood', soft: 'step_soft', grass: 'step_grass', dirt: 'step_dirt', metal: 'step_metal', water: 'step_water' };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export class AudioSys {

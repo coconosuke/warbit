@@ -83,3 +83,26 @@ test('跳んでいる間は向きを急に変えられない（3.0 の予定: �
   ok(air.air, '宙にいる');
   ok(air.v > gnd.v + 0.8, `宙では前への速さが残る ${air.v.toFixed(2)}（地面 ${gnd.v.toFixed(2)}）`);
 });
+
+// 12-10 18:56「登りの斜面でのジャンプでほぼ跳べない」: 坂を上りながら跳ぶと、足もとの坂から平らな所の半分以上は離れる
+test('跳ぶ: 登りの坂（約 29°）を歩いて上りながら跳ぶと、坂から 0.3m 以上離れる', async () => {
+  const { heightAt } = await import('../../src/war/world.js');
+  const G = game(), a = G.S.actors[0], w = G.w;
+  // 川の東の土手（切り下げた坂）で、物のない所
+  let x0 = 0, z0 = 0;
+  for (let z = 420; z < 560 && !x0; z += 5) {
+    const s = w.riverS(z), x = w.riverX(z) + 16 * s;
+    if (heightAt(w, x + 8, z) - heightAt(w, x, z) < 3) continue;
+    if (w.boxes.some(b => b.alive && b.x1 > x - 2 && b.x0 < x + 12 && b.z1 > z - 2 && b.z0 < z + 2) || w.cyls.some(c => c.alive && c.x > x - 2 && c.x < x + 12 && Math.abs(c.z - z) < 2)) continue;
+    x0 = x; z0 = z;
+  }
+  ok(x0 > 0, '坂が見つかる');
+  a.x = x0; a.z = z0; a.y = heightAt(w, x0, z0); a.yaw = Math.PI / 2; a.vx = a.vz = 0;
+  for (let i = 0; i < 25; i++) step(G, inp(a, { mz: 1, yaw: Math.PI / 2 }));
+  ok(a.ground, '坂の上に立っている');
+  step(G, inp(a, { mz: 1, yaw: Math.PI / 2, act: [{ a: 'vault', jump: 1 }] }));
+  let clr = 0, air = 0;
+  for (let n = 0; n < 90; n++) { step(G, inp(a, { mz: 1, yaw: Math.PI / 2 })); clr = Math.max(clr, a.y - heightAt(w, a.x, a.z)); if (!a.ground) air++; else if (air) break; }
+  ok(clr > 0.3, `坂からの高さ ${clr.toFixed(2)}m`);
+  ok(air / 60 > 0.3, `宙にいる時間 ${(air / 60).toFixed(2)} 秒`);
+});

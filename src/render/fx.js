@@ -54,6 +54,8 @@ export class FX {
 
   // ---- 発生
   impact(x, y, z, nx, ny, nz, mat) {
+    // 水面に当たった弾: しぶきだけ（弾痕は残らない）
+    if (mat === M.WATER) { this.splash(x, y, z, 0.75); return; }
     const w = this.r.w0;
     const k = mat === M.METAL || mat === M.METALFURN || mat === M.CAR || mat === M.DOORMETAL || mat === M.REINF ? 'metal'
       : mat === M.WOOD || mat === M.DOORWOOD || mat === M.FURN || mat === M.BARRICADE ? 'wood'
@@ -72,6 +74,12 @@ export class FX {
     }
     // 弾痕
     if (k !== 'glass' && k !== 'fabric') this.decal(x, y, z, nx, ny, nz, 0.022 + this.rnd() * 0.012, k === 'metal' ? [0.18, 0.18, 0.2, 0.95] : [0.1, 0.09, 0.08, 0.95], SH.hole, this.rnd() * 6.28);
+  }
+  // 水しぶき（川を歩く足・水面に当たった弾）: k 0.3〜1（強さ）。白っぽい滴が上へ跳ねて落ち、水面に薄い霧
+  splash(x, y, z, k = 1) {
+    const n = Math.round(3 + 7 * k);
+    for (let i = 0; i < n; i++) this.add({ x: x + this.rs(0.08 * k), y, z: z + this.rs(0.08 * k), vx: this.rs(1.1 * k), vy: (1.2 + this.rnd() * 2.2) * k, vz: this.rs(1.1 * k), life: 0.35 + this.rnd() * 0.3, s0: 0.014 + 0.01 * k, s1: 0.008, c: [0.72, 0.78, 0.76, 0.85], sh: SH.soft, g: 9.8, lit: true });
+    this.add({ x, y: y + 0.03, z, vx: 0, vy: 0.15, vz: 0, life: 0.5 + 0.3 * k, s0: 0.06 * k, s1: 0.3 * k + 0.1, c: [0.78, 0.82, 0.8, 0.32], sh: SH.soft, g: 0, lit: true, drag: 2 });
   }
   bloodHit(x, y, z, dx, dy, dz, n = 1) {
     if (!this.blood) return;

@@ -14,10 +14,11 @@ import { hitBar, bashBar } from './barricade.js';
 import { meleeDeps } from './deploy.js';
 import { warGun, warFall } from '../war/guns.js';
 import { carve, shatter, carDamage } from '../war/destruct.js';
+import { waterRay } from '../war/world.js';
 import { MINE, shootMine } from './mines.js';
 import { RALLY, hitRally } from './rally.js';
 import { AMMOBOX, hitAmmo, ammoHitR } from './ammobox.js';
-import { rayVeh, bulletVeh, VH, holdsGun, shellHit, glassHit, VEH } from '../war/vehicles.js';
+import { rayVeh, bulletVeh, VH, holdsGun, shellHit, glassHit, VEH, GLASS as VGLASS } from '../war/vehicles.js';
 
 const G = 9.81;
 // モードのきまり（engine が入れる）: canDown(S, a)
@@ -142,6 +143,8 @@ function stepBullet(S, w, b, dt, ev) {
   const dx = vx / sp, dy = vy / sp, dz = vz / sp;
   // 世界との当たり
   const hits = raycast(w, b.x, b.y, b.z, dx, dy, dz, segL, S.doors, _rc).slice();
+  // 川の水面（大規模戦）: 水に入った所で止まる
+  if (w.war && w.waterLevel) { const tw = waterRay(w, b.x, b.y, b.z, dx, dy, dz, segL); if (tw >= 0) hits.push({ t0: tw, t1: tw + 50, kind: 'water', mat: M.WATER, nx: 0, ny: 1, nz: 0 }); }
   // 人との当たり
   for (const a of S.actors) {
     if (a.id === b.skip && b.dist < 2) continue;
@@ -218,8 +221,14 @@ function stepBullet(S, w, b, dt, ev) {
     if (h.t0 > segL) break;
     const hx = b.x + dx * h.t0, hy = b.y + dy * h.t0, hz = b.z + dz * h.t0;
     if (h.kind === 'veh') {
-      // 窓（防弾ガラス）: 弾は止まり、ひびが進む（12-04 03:41）
-      if (h.glass != null) { ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.GLASS, k: 'vglass', pen: false, o: b.owner, w: b.wid }); if (!b.less) glassHit(S, h.v, h.glass, b.cal, ev, hx, hy, hz); return false; }
+      // 窓（防弾ガラス）: 弾は止まり、ひびが進む（12-04 03:41）。割れる 1 発は余った勢いの分だけ中へ抜ける（12-10 18:51）
+      if (h.glass != null) {
+        ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.GLASS, k: 'vglass', pen: false, o: b.owner, w: b.wid });
+        if (b.less) return false;
+        const left = glassHit(S, h.v, h.glass, b.cal, ev, hx, hy, hz);
+        if (left > 0.05) { b.k = (b.k || 1) * left; b.pen *= left; continue; }
+        return false;
+      }
       ev.push({ e: 'imp', x: hx, y: hy, z: hz, nx: h.nx, ny: h.ny, nz: h.nz, m: M.METAL, k: 'veh', pen: false, o: b.owner, w: b.wid });
       if (!b.less) { const g = w.war ? warGun(b.wid) : null; bulletVeh(S, h.v, (g ? g.dmg : 30) * (b.k || 1), b.owner, ev, b.cal, hx, hz); }
       // 12.7mm は軽い車（Humvee・Gas Tiger・バギー）の車体を抜ける（推測）: 威力 6 割で中へ（中の人に当たる）。装甲車・戦車は抜けない
@@ -556,7 +565,7 @@ export function stepMelee(S, w, a, dt, ev) {
 //  傷: 体力 100 へ dmg（ナイフ 55・マチェーテ 70・トマホーク 75・シャベル 80・戦斧 110）。後ろから（相手の後ろ 110° の中）か、伏せた・倒れた相手は一撃（テイクダウン）。
 //  味方は傷つけない。壁: 板・石膏・布の壁は wall の強さで叩いた回数を数え、大ハンマーと同じ回数で穴（刃物でコンクリートは割れない）。ガラスは割れる
 const _rcW = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true };
-const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS;
+const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS, M_METAL = M.METAL;
 // 振ったら当たる人（壁の向こうは除く）。meleeHitWar と、ボタンの「テイクダウンできる」表示（meleeTakeable）が同じ選び方を使う
 function meleePick(S, w, a, M) {
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
@@ -640,6 +649,20 @@ function meleeHitWar(S, w, a, M, ev) {
   // 物
   let wh = null;
   for (const h of raycast(w, eye[0], eye[1], eye[2], dx, sp, dz, R, S.doors, _rcW)) { if (h.kind === 'slab' && h.ny > 0.5) continue; if (h.mat === M_GLASSB) continue; wh = h; break; }
+  // 乗り物（12-10 18:50「近接で乗り物のガラス割れないよ」）: 窓は叩くと耐久が減って割れる（武器が重いほど多く: ナイフ 0.9・なた 1.3・
+  //  トマホーク 1.5・シャベル 2.0・戦斧 3.6。弾でひびの入った窓ほど脆い）。車体は鉄を叩く音だけ
+  if (S.veh && S.veh.length) {
+    const hv = rayVeh(S, eye[0], eye[1], eye[2], dx, sp, dz, R, a.veh ? a.veh.id : -1);
+    if (hv && (!wh || hv.t < wh.t0)) {
+      const x = eye[0] + dx * hv.t, y = eye[1] + sp * hv.t, z = eye[2] + dz * hv.t;
+      if (hv.glass != null) {
+        ev.push({ e: 'meleehit', id: a.id, k: 'wall', m: M_GLASS, x, y, z, nx: hv.nx, ny: hv.ny, nz: hv.nz, c: M.cut });
+        const g0 = hv.v.gl ? hv.v.gl[hv.glass] || 0 : 0;
+        glassHit(S, hv.v, hv.glass, null, ev, x, y, z, (0.5 + 1.4 * (M.kg || 0.5)) * (1 + 0.8 * g0 / VGLASS.hp));
+      } else ev.push({ e: 'meleehit', id: a.id, k: 'wall', m: M_METAL, x, y, z, nx: hv.nx, ny: hv.ny, nz: hv.nz, c: M.cut });
+      return;
+    }
+  }
   if (!wh) { if (meleeDeps(S, w, a, eye, dx, sp, dz, R, ev)) { ev.push({ e: 'meleehit', id: a.id, k: 'wire', c: M.cut }); return; } ev.push({ e: 'meleehit', id: a.id, k: 'air', c: M.cut }); return; }
   const x = eye[0] + dx * wh.t0, y = eye[1] + sp * wh.t0, z = eye[2] + dz * wh.t0;
   ev.push({ e: 'meleehit', id: a.id, k: wh.kind === 'door' ? 'door' : 'wall', m: wh.mat, x, y, z, nx: wh.nx, ny: wh.ny, nz: wh.nz, c: M.cut });

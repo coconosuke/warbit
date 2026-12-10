@@ -76,7 +76,14 @@ const WIN_TIGR = [
   { p: [[-1.06, 1.46, 0.95], [-0.03, 1.46, 0.95], [-0.03, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
 ];
 VEH.humvee.win = WIN_HUMVEE; VEH.tigr.win = WIN_TIGR;
-export const GLASS = { hp: 5, k50: 3 };
+// 防弾ガラスの耐久（12-10 18:51「車の窓ガラスの割れ方、耐久の減り方も細かくこだわってね。スナイパーライフルでも数発撃たないと割れない」）:
+//  前は弾の種類によらず 1 発 1（.50 だけ 3）で、狙撃銃も拳銃も 5 発だった。弾の強さ（重さと速さ・先の硬さ。実物の防弾ガラスの等級の考え方）で
+//  減り方を変える。耐久 10: 拳銃 0.6〜1.6（7〜16 発）・5.45/5.56 2.0〜2.2（5 発）・7.62×39 3.0（4 発）・7.62×51（狙撃銃・機関銃）5.5（2 発）・
+//  12.7mm 12（1 発）・機関砲 20。散弾は 1 粒 0.35。近接は武器ごと（ナイフ 0.5・なた・斧 1〜1.4・ハンマー 2.5）。
+//  割れる 1 発は、余った勢いの分だけ中へ抜ける（12.7mm・狙撃銃の 2 発目は中の人に当たる）。ひびは当たった所から（窓ごとに 8 か所まで覚える）
+export const GLASS = { hp: 10, nHit: 8 };
+export const GLASS_DMG = { '32': 0.6, '9x18': 0.8, '9mm': 0.9, '45': 0.9, '57': 1.0, '46': 1.0, '357': 1.3, '50ae': 1.6, '12g': 0.35, '545': 2.0, '556': 2.2, '762x39': 3.0, '762x51': 5.5, '50bmg': 12, '25mm': 20, '30mm': 20 };
+export const glassDmgOf = (cal) => GLASS_DMG[cal] ?? 2.2;
 VEH.humvee_m2 = { ...VEH.humvee, name: 'HUMVEE M2', short: 'M2', jp: 'ハンヴィー（M2）', armed: true, respawn: 120,
   seats: [...VEH.humvee.seats.slice(0, 4), gunner(-0.42, 0.98)],
   // 銃座: 屋根の輪の中心（車の向き）・銃の軸の高さと前への距離・銃の長さ・上下の範囲・回る速さ（rad/s）
@@ -973,10 +980,31 @@ function winHit(o, d, W, maxT) {
   return best;
 }
 // 弾が窓に当たった: ひびが進み、GLASS.hp で割れる
-export function glassHit(S, v, i, cal, ev, x, y, z) {
-  if (!v.gl || v.gl[i] >= GLASS.hp) return;
-  v.gl[i] = Math.min(GLASS.hp, v.gl[i] + (cal === '50bmg' || cal === '25mm' || cal === '30mm' ? GLASS.k50 : 1));
-  ev.push({ e: 'vglass', v: v.id, i, x, y, z, k: v.gl[i], broke: v.gl[i] >= GLASS.hp });
+// 窓の中の位置（u: 下の辺に沿って 0〜1、w: 下から上へ 0〜1）
+export function winUV(v, i, x, y, z) {
+  const D = VEH[v.type], W = D.win && D.win[i]; if (!W) return [0.5, 0.5];
+  const l = toLocal(v, x, y, z, [0, 0, 0]), P = W.p, ax = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], ay = [P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2]];
+  const q = [l[0] - P[0][0], l[1] - P[0][1], l[2] - P[0][2]], la = ax[0] ** 2 + ax[1] ** 2 + ax[2] ** 2, lb = ay[0] ** 2 + ay[1] ** 2 + ay[2] ** 2;
+  const u = (q[0] * ax[0] + q[1] * ax[1] + q[2] * ax[2]) / la, w = (q[0] * ay[0] + q[1] * ay[1] + q[2] * ay[2]) / lb;
+  return [Math.max(0.02, Math.min(0.98, u)), Math.max(0.02, Math.min(0.98, w))];
+}
+// 当たった所のひびを覚える（u, w, 強さ）。8 か所を超えたら一番近いひびを強める
+export function addCrack(v, i, u, w, s) {
+  const gh = v.gh || (v.gh = []), L = gh[i] || (gh[i] = []);
+  if (L.some(c => c[0] === u && c[1] === w)) return;
+  if (L.length < GLASS.nHit) { L.push([u, w, s]); return; }
+  let best = L[0], bd = 9; for (const c of L) { const d = Math.hypot(c[0] - u, c[1] - w); if (d < bd) { bd = d; best = c; } }
+  best[2] = Math.min(2, best[2] + s * 0.6);
+}
+// 弾・近接が窓に当たった: 耐久が減ってひびが入り、GLASS.hp で割れる。戻り値: 割れた 1 発の余った勢い（0〜1。割れなければ 0）
+export function glassHit(S, v, i, cal, ev, x, y, z, dmg) {
+  if (!v.gl || v.gl[i] >= GLASS.hp) return 0;
+  const d = dmg ?? glassDmgOf(cal), before = v.gl[i];
+  v.gl[i] = Math.min(GLASS.hp, before + d);
+  const broke = v.gl[i] >= GLASS.hp, [u, w] = winUV(v, i, x, y, z), s = Math.round(Math.min(1.6, d / 3.5) * 100) / 100;
+  if (!broke) addCrack(v, i, u, w, s); else if (v.gh) v.gh[i] = [];
+  ev.push({ e: 'vglass', v: v.id, i, x, y, z, k: v.gl[i], broke, u, w, s });
+  return broke ? Math.max(0, Math.min(1, (before + d - GLASS.hp) / d)) : 0;
 }
 // 爆発で窓が割れる（窓の真ん中が r 以内）
 function blastGlass(S, v, x, y, z, r, ev) {
@@ -985,7 +1013,7 @@ function blastGlass(S, v, x, y, z, r, ev) {
     if (v.gl[i] >= GLASS.hp) continue;
     const P = D.win[i].p, c = vehToWorld(v, (P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, (P[0][2] + P[2][2]) / 2);
     if (Math.hypot(c[0] - x, c[1] - y, c[2] - z) > r) continue;
-    v.gl[i] = GLASS.hp; ev.push({ e: 'vglass', v: v.id, i, x: c[0], y: c[1], z: c[2], k: GLASS.hp, broke: true });
+    v.gl[i] = GLASS.hp; if (v.gh) v.gh[i] = []; ev.push({ e: 'vglass', v: v.id, i, x: c[0], y: c[1], z: c[2], k: GLASS.hp, broke: true });
   }
 }
 // 銃座の盾（銃座の向きの座標。前の板と左右の斜めの板）。上は目の高さの下まで（銃の上から狙える）

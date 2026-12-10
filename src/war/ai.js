@@ -1311,7 +1311,8 @@ function aimAtTgt(S, a, inp, b0, sk, dt, visible) {
   const ai = a.ai, e = eyeAI(S, a);
   const b = b0 || { id: ai.tgt, x: ai.tgtPos[0], y: ai.tgtPos[1], z: ai.tgtPos[2], st: 0, vx: 0, vz: 0 };
   const head = Math.hypot(b.x - a.x, b.z - a.z) < 20 && hrand(a.id, Math.floor(S.t / 120), 22) < 0.35;
-  const ty = b.y + (b.st > 1.5 ? 0.3 : b.st > 0.5 ? (head ? 1.15 : 0.85) : (head ? 1.62 : 1.25));
+  // 川の中の相手（12-10）: 水の下は弾が届かないので、水面より上（胸の上・頭）を狙う
+  const ty = Math.max(b.y + (b.st > 1.5 ? 0.3 : b.st > 0.5 ? (head ? 1.15 : 0.85) : (head ? 1.62 : 1.25)), b.wet > 0.05 ? b.y + b.wet + 0.3 : -1e9);
   const W = curW(a), v = (W && W.vel) || 800;
   const dx0 = b.x - e[0], dz0 = b.z - e[2], d = Math.hypot(dx0, dz0), tof = d / v;
   const tx = b.x + (b.vx || 0) * tof, tz = b.z + (b.vz || 0) * tof;
