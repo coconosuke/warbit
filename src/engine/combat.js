@@ -7,6 +7,7 @@ import { PLATE, HELMET, SHIELD, GEAR } from './data/equipment.js';
 import { MELEE_W, MELEE_SLOT, BACKSTAB, PARRY } from './data/melee.js';
 import { computePose, hitCapsules, rayCapsule, POSE_LEN, NBONE } from './pose.js';
 import { holdOf, poseState } from './actor.js';
+import { startTakedown, TK } from './takedown.js';
 import { ACT_POSE } from './data/acts.js';
 import { hrand } from './rng.js';
 import { hitBar, bashBar } from './barricade.js';
@@ -49,6 +50,13 @@ export function poseInput(a, o = {}) {
   o.gestP = toLocal(a, a.gest ? a.gest.tgt : null, o.gestP);
   o.gestC = a.gest ? a.gest.cut || null : null; // 近接武器の振り方（stab・slash・chop・heavy）
   o.cuffT = a.cuffK || 0;
+  // テイクダウン（takedown.js）: 役（a 掛けた側・v 掛けられた側）・型・経過秒・相手の身長。掛けた側は素手の形（近接武器は手の物）、
+  //  掛けられた側は銃を下げる。当たりのカプセルも同じ形から作るので、動きの最中の当たりは見た目のまま
+  //  テイクダウンで崩れて死んだ体（a.crumple = 型）は、そのあとも崩れた形のまま（落ち着く動きはテイクダウンの時計の続き: kill + 死んでからの秒）
+  const tk = a.tk || (a.dead && a.crumple && TK[a.crumple] ? (a._tkc || (a._tkc = { r: 'v', oh: 1.8, cut: '', mel: null })) : null);
+  if (tk && tk === a._tkc) { tk.k = a.crumple; tk.t = TK[a.crumple].kill + (a.stateT || 0); }
+  o.tk = tk ? (o._tk || (o._tk = {})) : null;
+  if (tk) { o.tk.r = tk.r; o.tk.k = tk.k; o.tk.t = tk.t; o.tk.oh = tk.oh; o.tk.cut = tk.cut; o.tk.mel = tk.mel || null; o.tk.w0 = tk.w0 || null; if (tk.r === 'v') { o.low = tk.k === 'prone' || tk.k === 'down' ? 0 : Math.min(1, tk.t / 0.2); o.ads = 0; } else { o.ads = 0; o.low = 0; o.reload = -1; o.fire = 0; } }
   // 車の席（12-04）: 1 運転（両手でハンドル）・2 車の中（手はひざ）・3 荷台（銃を持つ）。座った足
   o.seat = a.veh ? (a.seatK || 2) : 0;
   // 運転している人: ハンドルの切れ（手がハンドルといっしょに回る。12-04 03:43）
@@ -80,6 +88,12 @@ export function capsOf(S, a) {
   return a._caps;
 }
 export function wristsOf(S, a) { capsOf(S, a); return a._wr.slice(); }
+// 左右の手首（体の向きの座標）。テイクダウンの始まりで、振っていた手から組みつく手へつなぐのに使う
+export function wristsLocal(S, a) {
+  computePose(poseInput(a, _pi), _bones); a._capT = -1;
+  const w = (b) => toLocal(a, [_bones[b * 12], _bones[b * 12 + 1], _bones[b * 12 + 2]], [0, 0, 0]);
+  return [w(7), w(10)];
+}
 // AI が見回すときの目: 体の形（computePose）は重いので、4ステップに1回（人ごとにずらして）だけ計算し、
 // 間は体が動いた分だけずらす（そのステップで計算済みならそれを使う）。撃つ弾の出どころは eyeOf（毎回正確）
 export function eyeAI(S, a) {
@@ -475,6 +489,7 @@ export function killActor(S, a, by, ev, kind = 'bullet', part = '') {
   // 倒れていた人（ダウン・行動不能）はそのまま横たわった姿で死ぬ（11-26: 前は a.down を先に消してから見ていて、
   //  倒れる時間が 0 に戻り、死体が一度起き上がってから倒れ直していた）
   const wasDown = a.down;
+  a.crumple = null; // テイクダウンの崩れた形（takedown.js が死なせたあとに入れ直す）
   a.alive = false; a.dead = true; a.down = false; a.stateT = wasDown ? a.stateT : 0; a.comply = 0; a.hp = Math.min(0, a.hp);
   a.vx = a.vz = 0; if (a.act && a.act.k === 'restrain') { const b = S.byId[a.act.id]; if (b) { b.cuffBy = null; b.cuffYaw = null; b.cuffK = 0; } } a.act = null; a.ads = 0; a.dbno = 0;
   dropWeapon(S, a, ev);
@@ -542,7 +557,8 @@ export function stepMelee(S, w, a, dt, ev) {
 //  味方は傷つけない。壁: 板・石膏・布の壁は wall の強さで叩いた回数を数え、大ハンマーと同じ回数で穴（刃物でコンクリートは割れない）。ガラスは割れる
 const _rcW = { out: [], seenProp: new Set(), seenDoor: new Set(), barSolid: true };
 const M_GLASSB = M.GLASSBROKEN, M_WOOD = M.WOOD, M_DRY = M.DRYWALL, M_FAB = M.FABRIC, M_GLASS = M.GLASS;
-function meleeHitWar(S, w, a, M, ev) {
+// 振ったら当たる人（壁の向こうは除く）。meleeHitWar と、ボタンの「テイクダウンできる」表示（meleeTakeable）が同じ選び方を使う
+function meleePick(S, w, a, M) {
   const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
   let best = null;
   for (const off of [0, -M.arc, M.arc]) {
@@ -574,6 +590,24 @@ function meleeHitWar(S, w, a, M, ev) {
     const hs = raycast(w, eye[0], eye[1], eye[2], best.dx * rh, ry, best.dz * rh, best.t, S.doors, _rcW);
     if (hs.some(h => !(h.kind === 'slab' && h.ny > 0.5) && h.kind !== 'ground' && h.mat !== M_GLASSB && h.t0 < best.t - 0.05)) best = null;
   }
+  return best;
+}
+// 後ろから（武器ごとの広さ）か、伏せた・倒れた相手
+export function isTakeFrom(a, b, M) {
+  const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vx = a.x - b.x, vz = a.z - b.z, l = Math.hypot(vx, vz) || 1, face = (fx * vx + fz * vz) / l;
+  return face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
+}
+// 今振ればテイクダウンになる相手（近接のボタンの表示。12-07 15:16「テイクダウン可能な時は近接アイコンが変わるように」）
+export function meleeTakeable(S, w, a) {
+  if (!S.war || !a.alive || a.down || a.veh || !a.inv || !a.inv.mel) return null;
+  const M = MELEE_W[a.inv.mel]; if (!M) return null;
+  const best = meleePick(S, w, a, M);
+  if (!best || best.b.team === a.team || best.b.spawnProt > 0 || !isTakeFrom(a, best.b, M)) return null;
+  return best.b;
+}
+function meleeHitWar(S, w, a, M, ev) {
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), R = M.reach, sp = Math.sin(a.pitch);
+  const best = meleePick(S, w, a, M);
   const dx = Math.sin(a.yaw) * cp, dz = Math.cos(a.yaw) * cp;
   if (best) {
     const b = best.b, x = eye[0] + best.dx * best.t, y = eye[1] + sp * best.t, z = eye[2] + best.dz * best.t;
@@ -589,8 +623,10 @@ function meleeHitWar(S, w, a, M, ev) {
       ev.push({ e: 'meleehit', id: a.id, k: 'parry', tgt: b.id, x, y, z, c: M.cut });
       return;
     }
-    const take = face < (M.take ?? BACKSTAB) || b.st > 1.5 || !!b.down;
-    // とどめ: 振った手を 0.4 秒長く残す（刺したまま押す。カメラは奪わない）
+    const take = isTakeFrom(a, b, M);
+    // テイクダウン（takedown.js）: 組みついて決める動き。入る所がなければ（壁ぎわ）、その場で一撃
+    if (take && startTakedown(S, w, a, b, M, ev)) return;
+    // とどめ（組みつけない時）: 振った手を 0.4 秒長く残す
     if (take && am) { am.take = true; am.dur = Math.max(am.dur, am.t + 0.4); }
     const d = take ? Math.max(999, b.hp + 200) : M.dmg;
     b.flinch = Math.max(b.flinch || 0, 0.8); b.stun = Math.max(b.stun, take ? 0 : 0.3);
@@ -760,7 +796,7 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
     a.bleedOut = 0;
     // w: 倒した武器（本家は倒れた時、左下に倒された武器を出す。11-27 20:22。research/WARBIT.md の 78）
     const sw = shooter && shooter.inv && shooter.ws && shooter.ws.slot >= 0 && shooter.ws.slot < 2 ? shooter.inv.w[shooter.ws.slot] : null;
-    ev.push({ e: 'down', id: a.id, by: shooter ? shooter.id : -1, dbno: 1, part, w: kind === 'blast' ? 'blast' : sw ? sw.id : null });
+    ev.push({ e: 'down', id: a.id, by: shooter ? shooter.id : -1, dbno: 1, part, kind, w: kind === 'blast' ? 'blast' : kind === 'melee' && shooter && shooter.inv && shooter.inv.mel ? shooter.inv.mel : sw ? sw.id : null });
     return;
   }
   killActor(S, a, shooter, ev, kind, part);

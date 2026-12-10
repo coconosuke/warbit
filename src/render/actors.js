@@ -130,6 +130,7 @@ export class ActorView {
     for (const a of S.actors) {
       if (a.isDrone) { if (a.alive && !this.hidden.has(a.id)) this.list.push({ drone: true, a, x: a.x, y: a.y, z: a.z }); continue; }
       if (this.hidden.has(a.id)) continue;
+      if (this.occl && this.occl.has(a.id)) continue; // 乗り物の外からの視点で、車の中から見えない敵（game.js の _vehOccl）
       if (!a.alive && !a.dead) continue;
       if (a.veh && a.vHide) continue; // 戦車・装甲車の中の人は外から見えない
       if (C) { const dx = a.x - C.x, dz = a.z - C.z, d = Math.hypot(dx, dz); if (d > C.d || (d > 8 && dx * sy + dz * cy < d * C.cos)) continue; }
@@ -164,7 +165,7 @@ export class ActorView {
       let held = null;
       if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
       // 近接武器（構えている・銃から 1 回振っている）は右手に
-      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k) || (a.tk && a.tk.r === 'a')) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw, m: res.mel || null }; }
       this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
     }
     this.items = S.items.filter(it => !it.gone);
@@ -285,8 +286,14 @@ export class ActorView {
       if (!e.held) continue;
       const m = this.heldMesh(e.held.id); if (!m) continue;
       const h = e.held, c = Math.cos(h.yaw), s = Math.sin(h.yaw), M = this.M;
-      M[0] = c; M[1] = 0; M[2] = -s; M[3] = 0; M[4] = 0; M[5] = 1; M[6] = 0; M[7] = 0; M[8] = s; M[9] = 0; M[10] = c; M[11] = 0;
-      M[12] = h.x + s * 0.04; M[13] = h.y - 0.03; M[14] = h.z + c * 0.04; M[15] = 1;
+      if (h.m) {
+        // テイクダウン: 手の中の向き（刃＝物の +Y を pose.js の刃の向きへ）
+        const q = h.m; M[0] = q.x[0]; M[1] = q.x[1]; M[2] = q.x[2]; M[3] = 0; M[4] = q.u[0]; M[5] = q.u[1]; M[6] = q.u[2]; M[7] = 0; M[8] = q.f[0]; M[9] = q.f[1]; M[10] = q.f[2]; M[11] = 0;
+        M[12] = q.p[0]; M[13] = q.p[1]; M[14] = q.p[2]; M[15] = 1;
+      } else {
+        M[0] = c; M[1] = 0; M[2] = -s; M[3] = 0; M[4] = 0; M[5] = 1; M[6] = 0; M[7] = 0; M[8] = s; M[9] = 0; M[10] = c; M[11] = 0;
+        M[12] = h.x + s * 0.04; M[13] = h.y - 0.03; M[14] = h.z + c * 0.04; M[15] = 1;
+      }
       gl.uniformMatrix4fv(W.u.uModel, false, M);
       gl.uniform1f(W.u.uRoomOverride, Math.max(0, e.room));
       drawMesh(gl, m); r.stats.draws++;

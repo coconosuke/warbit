@@ -60,10 +60,12 @@ test('近接の傷: ナイフは前から 2 回で倒れ（55）、後ろから�
     eq(n, front, `${MELEE_W[mel].name} は前から ${front} 回`);
   }
   // 後ろから
+  //  （テイクダウンは組みついてから 0.78 秒でとどめ。engine/takedown.js）
   { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.0, Math.PI / 2); const ev = swing(G, me, 1, { act: [{ a: 'melee' }] }).concat(swing(G, me, 30));
-    ok(!foe.alive || foe.down, '後ろからは 1 回'); ok(ev.some(e => e.e === 'meleehit' && e.k === 'take'), 'テイクダウン'); }
+    ok(ev.some(e => e.e === 'tk' && e.ph === 'start'), 'テイクダウンが始まる'); ev.push(...swing(G, me, 120));
+    ok(!foe.alive && !foe.down, '後ろからは 1 回（起こしてもらえない）'); ok(ev.some(e => e.e === 'meleehit' && e.k === 'take'), 'テイクダウン'); }
   // 伏せた相手（足元を狙う）
-  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.1, -Math.PI / 2); foe.st = 2; foe.stance = 2; me.pitch = -0.75; swing(G, me, 1, { act: [{ a: 'melee' }], pitch: -0.75 }); swing(G, me, 30, { pitch: -0.75, }); ok(!foe.alive || foe.down, '伏せた相手は 1 回'); }
+  { const { G, S, me, foe } = setup('knife'); place(G, foe, me, 1.1, -Math.PI / 2); foe.st = 2; foe.stance = 2; me.pitch = -0.75; swing(G, me, 1, { act: [{ a: 'melee' }], pitch: -0.75 }); swing(G, me, 140, { pitch: -0.75, }); ok(!foe.alive || foe.down, '伏せた相手は 1 回'); }
   // 味方
   { const { G, S, me, mate } = setup('axe'); place(G, mate, me, 1.0, -Math.PI / 2); swing(G, me, 1, { act: [{ a: 'melee' }] }); swing(G, me, 70); ok(mate.alive && mate.hp === 100, '味方は傷つけない'); }
   function place2(b, me) { if (b.alive && !b.down) { b.x = me.x + 1.0; b.z = me.z; b.vx = b.vz = 0; b.yaw = -Math.PI / 2; } }

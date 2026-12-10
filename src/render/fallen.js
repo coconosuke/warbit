@@ -37,6 +37,52 @@ function rot(dx, dz, th) {
 }
 const apply = (R, x, y, z) => [R[0][0] * x + R[1][0] * y + R[2][0] * z, R[0][1] * x + R[1][1] * y + R[2][1] * z, R[0][2] * x + R[1][2] * y + R[2][2] * z];
 
+// 電線の長さ（張ってあった時の弦と、たるみの分。放物線の弧の長さ ≒ 弦 + 8s²/3弦）。伸びも縮みもしない
+export function wireLen(wi) {
+  if (wi.len) return wi.len;
+  const a = wi.a0 || wi.a, b = wi.b0 || wi.b, s = wi.sag0 ?? wi.sag ?? 0, C = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
+  return (wi.len = C + 8 * s * s / (3 * C));
+}
+// 倒れた柱につながった電線の形（12-05 00:11「自陣側に謎の空まで続く棒みたいなのある」: 前は、地面に落ちた端と、まだ立っている柱の腕木を
+//  ほぼまっすぐな線で結んでいて、近くで見上げると 2 本の線が地面から空へ伸びる棒に見えた）。電線の長さは変わらないとして:
+//   ・たるんだ（倒れた柱が立っている柱の方へ倒れ、端どうしが近づいた）: 余った分は地面に横たわり、立っている柱の近くで地面から腕木へ
+//     垂れ上がる（ぶら下がった鎖の形。地面に着く所で水平）。余りが多いほど、柱のすぐそばでほぼまっすぐ下がる
+//   ・張りすぎた（倒れた柱が離れる向きへ倒れ、端どうしが電線より遠くなった）: 倒れた柱の側で切れ、立っている柱の腕木からまっすぐ垂れ、
+//     残りは倒れた柱の方へ地面を這う
+//   ・両端とも倒れた: 地面に沿って這う
+//  戻り値: [[点, 点], …]（細い管でつなぐ区間）
+export function wireShape(ww, a, b, L, fa, fb) {
+  const segs = [], g = (x, z) => heightAt(ww, x, z) + 0.03;
+  const line = (p, q, n) => { let o = [p[0], Math.max(g(p[0], p[2]), p[1]), p[2]]; for (let i = 1; i <= n; i++) { const t = i / n, x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t, y = Math.max(g(x, z), p[1] + (q[1] - p[1]) * t); const o2 = [x, y, z]; segs.push([o, o2]); o = o2; } return o; };
+  const ground = (p, q) => line([p[0], -1e9, p[2]], [q[0], -1e9, q[2]], Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 2.5)));
+  if (fa && fb) { ground(a, b); return segs; }
+  // hi: 立っている柱の端・lo: 倒れた柱の端
+  const hi = fa ? b : a, lo = fa ? a : b, D = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) || 0.01, ux = (lo[0] - hi[0]) / D, uz = (lo[2] - hi[2]) / D;
+  const H = Math.max(0.2, hi[1] - g(hi[0], hi[2])), C = Math.hypot(D, hi[1] - lo[1]);
+  if (L < C - 0.05) {
+    // 切れた: 腕木から真下へ（風で少し振れた形）、残り（L - H）を倒れた柱の方へ這わせる
+    const foot = [hi[0] + ux * 0.25, -1e9, hi[2] + uz * 0.25], rest = Math.max(0, Math.min(D - 0.25, L - H));
+    line(hi, [foot[0], g(foot[0], foot[2]), foot[2]], 6);
+    if (rest > 0.3) ground(foot, [foot[0] + ux * rest, 0, foot[2] + uz * rest]);
+    return segs;
+  }
+  // たるんだ: 地面に着く所から腕木まで X（放物線 y = H(u/X)²・弧 ≒ X + 2H²/3X）。余り e = L - D が全部この弧の伸びに入る
+  const e = Math.max(0.01, L - D), X = Math.max(0.25, Math.min(D, 2 * H * H / (3 * e)));
+  if (X >= D - 0.05) {
+    // 地面に着かない（余りが少ない）: 両端の間に垂れる（弧の長さが L になるたるみ）
+    const s = Math.sqrt(Math.max(0, 3 * C * (L - C) / 8));
+    let p = [lo[0], Math.max(g(lo[0], lo[2]), lo[1]), lo[2]];
+    for (let i = 1; i <= 14; i++) { const t = i / 14, x = lo[0] + (hi[0] - lo[0]) * t, z = lo[2] + (hi[2] - lo[2]) * t; const q = [x, Math.max(g(x, z), lo[1] + (hi[1] - lo[1]) * t - 4 * s * t * (1 - t)), z]; segs.push([p, q]); p = q; }
+    return segs;
+  }
+  const T = [hi[0] + ux * X, 0, hi[2] + uz * X];
+  ground(lo, T);
+  const gT = g(T[0], T[2]);
+  let p = [T[0], gT, T[2]];
+  for (let i = 1; i <= 10; i++) { const u = X * (1 - i / 10), x = hi[0] + ux * u, z = hi[2] + uz * u; const q = [x, Math.max(g(x, z), gT + (hi[1] - gT) * (1 - u / X) ** 2), z]; segs.push([p, q]); p = q; }
+  return segs;
+}
+
 export class WarFallen {
   constructor(r) {
     this.r = r; this.gl = r.gl; this.st = new Map(); this.req = new Map(); this.M = new Float32Array(16);
@@ -97,13 +143,9 @@ export class WarFallen {
     }
     if (!this.lite) for (const wi of ww.wires || []) {
       if (!wi.down) continue;
-      const a = (this.st.has(wi.pa) && this._endPt(ww, wi.pa, wi.a0)) || wi.a, b = (this.st.has(wi.pb) && this._endPt(ww, wi.pb, wi.b0)) || wi.b;
-      // たるみ: 倒れていくほど増える（張りが抜ける）
-      const sa = this.st.get(wi.pa), sb = this.st.get(wi.pb), k = Math.max(sa ? sa.th / sa.end : 0, sb ? sb.th / sb.end : 0);
-      const sag = (wi.sag0 ?? wi.sag) + (wi.sag - (wi.sag0 ?? wi.sag)) * k;
-      const N = 14, P = (t) => { const x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; return [x, Math.max(heightAt(ww, x, z) + 0.03, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t)), z]; };
-      let p = P(0);
-      for (let q = 1; q <= N; q++) { const p2 = P(q / N); B.tube(p, p2, 0.018, 0.018, 3, LAYER.rubber, WIRE); p = p2; }
+      const fa = this.st.has(wi.pa), fb = this.st.has(wi.pb);
+      const a = (fa && this._endPt(ww, wi.pa, wi.a0)) || wi.a, b = (fb && this._endPt(ww, wi.pb, wi.b0)) || wi.b;
+      for (const seg of wireShape(ww, a, b, wireLen(wi), fa, fb)) B.tube(seg[0], seg[1], 0.018, 0.018, 3, LAYER.rubber, WIRE);
     }
     if (this.stat) delMesh(this.gl, this.stat);
     this.stat = B.n ? makeWorldMesh(this.gl, B) : null;

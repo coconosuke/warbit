@@ -263,8 +263,11 @@ class App {
     this.lastWar = { ...cfg };
     const W = (this.profile.war && typeof this.profile.war === 'object') ? this.profile.war : {};
     const cls = W.cls || 'assault';
-    const roster = [{ pid: 0, name: this.profile.name, team: 0, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
     const range = cfg.wmode === 'range';
+    // 入るチーム（陣地）は試合ごとにくじ（12-05 00:11「本家や bf みたいにランダムで入ったチームによって自陣がどちらになるか決まるように」）。
+    //  チームで陣地・乗り物・隊の名前が決まる。射撃場は 0（標的が 1）。cfg.team で決められる（テスト）
+    const team = range ? 0 : cfg.team === 0 || cfg.team === 1 ? cfg.team : (Math.random() < 0.5 ? 0 : 1);
+    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
     return this._start({ mode: 'war', map: range ? 'range' : (cfg.map || 'riverbend'), wmode: cfg.wmode || 'conquest', size: cfg.size || 'small', roster, predeploy: !range, seed: this._seed() }, range ? '射撃場へ移動中…' : '戦場へ向かっています…');
   }
   startTrain(o) {

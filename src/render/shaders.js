@@ -227,6 +227,15 @@ void main(){
   //  画質「低」は省く（uGrime 0）
   if (uGrime > 0.0 && vEmit > -0.5 && vLayer < 22.5 && abs(vLayer - 8.0) > 0.5 && abs(vLayer - 9.0) > 0.5 && abs(vLayer - 14.0) > 0.5 && abs(vLayer - 21.0) > 0.5) {
     float g1 = texture(uTex, vec3(vUV * 0.37 + 0.13, 9.0)).r, g2 = texture(uTex, vec3(vUV * 1.7 + 0.71, 1.0)).r;
+    // くり返しを崩す（12-10 12:44「表面の細かい模様、質感、傷、風合い、劣化などを細かく描写」）: 傷・しみ・ひびが同じ形で
+    //  並んで見えないよう、模様に向きのない面（無地・コンクリート・しっくい・カーペット・アスファルト・金属・布・生地・ナイロン・塗装・ゴム）は
+    //  同じ層を左右反転・0.71 倍で読み直し、大きなむら（g1）で混ぜる（上下は保つ: 雨だれは下へ流れたまま）。れんが・板・タイルなど目地の
+    //  ある面は目地がずれるので混ぜない
+    float Ly = vLayer;
+    if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
+      vec3 t2 = texture(uTex, vec3(vec2(-vUV.x, vUV.y) * 0.71 + vec2(0.29, 0.47), vLayer)).rgb;
+      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1));
+    }
     float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
     alb *= mix(1.0, gm, 0.42 * uGrime);
     float l = dot(alb, vec3(0.2126, 0.7152, 0.0722));

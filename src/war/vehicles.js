@@ -4,7 +4,7 @@
 //  座標: 車の向き（+z 前・+x 左・y は車の下の地面から）。世界へは 前 = (sin yaw, cos yaw)、左 = (cos yaw, -sin yaw)（体の向きと同じ）
 //  動き: 前の車輪で曲がる（自転車の形）。加速・ブレーキ・坂・空気。曲がりの強さは横の加速度で上限（速いほど大回り）。
 //   車輪 4 つの下の地面で高さ・前後・左右の傾き。0.55m までの段差は乗り越え、それより高い物・木は壁としてぶつかる
-import { groundAt, heightAt, pushOut, PO_HITS } from './world.js';
+import { groundAt, heightAt, pushOut, PO_HITS, probeHits } from './world.js';
 import { knockDown, carve, shatter, knockCyl, crushCar, breakCyl, carDamage } from './destruct.js';
 import { M } from '../engine/data/materials.js';
 import { hrand } from '../engine/rng.js';
@@ -651,17 +651,30 @@ function stepOne(S, w, v, dt, ev) {
   let nx = x0 + wx * dt, nz = z0 + wz * dt;
   // 壁・木・高い段差（車体の下 0.55m までの物は乗り越える）
   const push = () => { for (let pass = 0; pass < 2; pass++) for (const [cz, r] of D.circ) { pushOut(w, nx + fx * cz, nz + fz * cz, v.y + 0.2, v.y + D.H, r, _po); if (_po[2]) { nx += _po[0]; nz += _po[1]; } } };
-  PO_HITS.on = true; PO_HITS.ids.length = 0; PO_HITS.cyls.length = 0;
-  push();
-  PO_HITS.on = false;
-  // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）
-  if ((PO_HITS.ids.length || PO_HITS.cyls.length) && !air && w.boxes) {
-    const sp = Math.hypot(wx, wz), P = massOf(v) * sp, hx = x0 + wx * dt + fx * D.L * 0.5, hz = z0 + wz * dt + fz * D.L * 0.5;
-    let lost = 0;
-    for (const id of PO_HITS.ids.slice()) { const k = breakByVeh(S, w, v, w.boxes[id], P, ev, hx, v.y + 0.9, hz); if (k) lost = Math.max(lost, k); }
-    for (const id of PO_HITS.cyls.slice()) { const k = breakCylByVeh(S, w, v, w.cyls[id], P, ev, wx / (sp || 1), wz / (sp || 1)); if (k) lost = Math.max(lost, k); }
-    if (lost) { nx = x0 + wx * dt; nz = z0 + wz * dt; push(); v.spd *= 1 - lost; v.lat *= 1 - lost; }
+  // ぶつかった物を倒す・壁を破る（重さ×速さで。倒れた物の分は押し戻さずに通り、少し遅くなる）。
+  //  12-10 12:12・12-05 03:19「同時に複数のオブジェクトにぶつかった時に一つしか壊れない」「おなじ当たり方なのに破壊できたりできなかったりで
+  //  つっかえたり弾かれたり」: 前は押し出しながら当たった物を集めていたので、1 つ目で押し戻された分だけ隣の物が候補から漏れ、次のこまには
+  //  もう遅くなっていて壊れずに当たって跳ね返った。今は押し出す前に、進んだ先で車体の円に重なる物を全部集め、同じ勢いで全部を調べてから
+  //  押し出す（壊れた物は押し戻さない）。失う速さは壊した物の分を足す（7 割まで）
+  if (!air && w.boxes) {
+    const hb = _hb || (_hb = { ids: [], cyls: [], cb: [], cc: [] }); hb.ids.length = 0; hb.cyls.length = 0; hb.cb.length = 0; hb.cc.length = 0;
+    for (const [cz, r] of D.circ) {
+      const n0 = hb.ids.length, m0 = hb.cyls.length, px = nx + fx * cz, pz = nz + fz * cz;
+      probeHits(w, px, pz, v.y + 0.2, v.y + D.H, r + 0.03, hb.ids, hb.cyls);
+      for (let i = n0; i < hb.ids.length; i++) hb.cb.push(px, pz);
+      for (let i = m0; i < hb.cyls.length; i++) hb.cc.push(px, pz);
+    }
+    if (hb.ids.length || hb.cyls.length) {
+      // ぶつかる強さは、物の面へ向かう速さ（正面から当てれば全部・こすっただけなら少し。こすった分も 4 分の 1 は効く）
+      const sp = Math.hypot(wx, wz), M0 = massOf(v), sg = v.spd < -0.3 ? -1 : 1, hx = x0 + wx * dt + fx * D.L * 0.5 * sg, hz = z0 + wz * dt + fz * D.L * 0.5 * sg;
+      const Pn = (ox, oz, px, pz) => { let ux = px - ox, uz = pz - oz; const l = Math.hypot(ux, uz); if (l < 1e-3) return M0 * sp; ux /= l; uz /= l; const vn = Math.max(0, -(wx * ux + wz * uz)), vt = Math.sqrt(Math.max(0, sp * sp - vn * vn)); return M0 * (vn + 0.25 * vt); };
+      let lost = 0;
+      for (let i = 0; i < hb.ids.length; i++) { const b = w.boxes[hb.ids[i]], px = hb.cb[i * 2], pz = hb.cb[i * 2 + 1]; if (!b) continue; const qx = Math.max(b.x0, Math.min(px, b.x1)), qz = Math.max(b.z0, Math.min(pz, b.z1)); lost += breakByVeh(S, w, v, b, Pn(qx, qz, px, pz), ev, hx, v.y + 0.9, hz) || 0; }
+      for (let i = 0; i < hb.cyls.length; i++) { const c = w.cyls[hb.cyls[i]]; if (!c) continue; lost += breakCylByVeh(S, w, v, c, Pn(c.x, c.z, hb.cc[i * 2], hb.cc[i * 2 + 1]), ev, wx / (sp || 1), wz / (sp || 1)) || 0; }
+      if (lost) { lost = Math.min(0.7, lost); v.spd *= 1 - lost; v.lat *= 1 - lost; }
+    }
   }
+  push();
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
   let h = wheelGround(w, v, nx, nz, v.yaw, wh0);
   // 車輪の下が 0.62m より急に高くなった（段・塀の根もと）: 進めない
@@ -699,6 +712,7 @@ function stepOne(S, w, v, dt, ev) {
   v.wheel = (v.wheel + v.spd * dt / D.wr) % (Math.PI * 2);
   // 世界の外（端）: 押し戻されている
 }
+let _hb = null;
 function hitWall(S, v, imp, ev) {
   if (imp > 2) ev.push({ e: 'vehHit', v: v.id, k: imp, x: v.x, y: v.y + 0.8, z: v.z });
   crash(S, v, imp, ev);

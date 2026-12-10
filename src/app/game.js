@@ -1,6 +1,6 @@
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
-import { eyeOf, capsOf } from '../engine/combat.js';
+import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
 import { curWeapon, curW, ammoCount, makeWeapon, magCap, createActor } from '../engine/actor.js';
 import { contextOf, OP_NAME, doorOps, personOps, personPoint, myC4 } from '../engine/interact.js';
 import { WAR_DOWN_T } from '../engine/status.js';
@@ -45,7 +45,9 @@ import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
-import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal } from '../war/vehicles.js';
+import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS } from '../war/vehicles.js';
+import { TK } from '../engine/takedown.js';
+const sm01 = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 import { profOf } from '../ui/hudlayout.js';
 import { RALLY, rallyOf } from '../engine/rally.js';
 import { WAR_MAPS } from '../war/maps/index.js';
@@ -230,9 +232,13 @@ export class Match {
   _look(inp, dt) {
     const st = this.app.settings, p = this.p;
     const W = curW(p), wi = curWeapon(p);
-    const ads = p.ads;
-    const zoom = binocZoom(p) || zoomOf(wi);
+    let ads = p.ads, zoom = binocZoom(p) || zoomOf(wi);
+    // 乗り物の銃・砲（12-05 00:18「砲台のエイム操作精度悪すぎる…細かい狙いも付けれない」）: 照準をのぞいている間（戦車の砲手 4 倍・車長 3 倍・
+    //  銃座 2.5 倍）は、その倍率のスコープと同じ感度。外から見て撃つ時は少し遅く（0.8）。前は乗り物の照準でも持っている銃の感度のままだった
+    const vsv = this.S.war && p.veh ? seatView(this.S, p) : null;
+    if (vsv) { const vz = vsv === 'tgun' && this.adsOn ? 4 : vsv === 'cmdr' && this.adsOn ? 3 : vsv === 'gun' && this.adsOn ? 2.5 : 1; ads = vz > 1 ? 1 : 0; zoom = vz; }
     let k = (inp.mouse ? 0.0022 : 0.0052) * (st.sens || 1);
+    if (vsv && (vsv === 'tgun' || vsv === 'cmdr' || vsv === 'gun') && zoom <= 1) k *= 0.8;
     // 倍率の照準器は「スコープ」の感度（4倍が基準）を倍率に合わせて変える（画面の上で同じ速さ。2倍は0.72・8倍は0.23）
     // 構えの途中（覗き込む 0.2〜0.8）は、腰だめと構えの感度の間をなめらかに移す（11-26: 前は半分を超えた瞬間に感度が跳んだ）
     //  11-27 16:37「40倍などで構える時に一気に視点が飛ぶ」: 倍率の照準器は、画面の倍率（構えの途中は 1〜倍率）に合わせて感度を下げる
@@ -242,7 +248,8 @@ export class Match {
     // エイムアシスト（タッチ）。対戦は部屋の設定（0なし・1弱い・2ふつう）
     let want = 1, track = null;
     const aa = this.S.war ? (st.aimAssist || 'mid') : this.S.pvp ? ['off', 'weak', 'strong'][this.S.rules.aimAssist ?? 1] : st.aimAssist;
-    if (this.S.war) {
+    // 乗り物の中ではエイムアシストなし（12-05 00:18「勝手に動きすぎる」: 車が動くと、照準の下の敵の見かけの動きについていく分が大きく、照準が勝手に流れた）
+    if (this.S.war && !p.veh) {
       // 大規模戦（11-19 23:27 の要望: オフ〜最大を選べる。最大でも撃ち合いが崩れない強さ）。照準を敵へ引き寄せることはしない
       //  ① 減速: 照準が敵の体の近くにある間、見回しをゆっくりに（体の見かけの大きさに合わせる。遠い敵ほど狭い）
       //  ② 追従: 照準が敵の体の上にあり、指で見回している・歩いている・構えている・撃っている時だけ、敵の見かけの動きの一部についていく
@@ -279,6 +286,8 @@ export class Match {
     // ジャイロ
     const gy = st.gyro || 'off';
     if (gy === 'always' || (gy === 'ads' && ads > 0.5)) { const g = (st.gyroSens || 1) * DEG * (ads > 0.5 ? 0.7 : 1); dx -= inp.gyroX * g * (st.gyroInvX ? -1 : 1); dy -= inp.gyroY * g * (st.gyroInvY ? -1 : 1); }
+    // テイクダウンの間は見回さない（カメラは _tkCam）
+    if (p.tk) return;
     if (this.droneId != null) { const d = this.S.byId[this.droneId]; if (d && d.alive) { this.dyaw = (this.dyaw ?? d.yaw) - dx; this.dpitch = clamp((this.dpitch ?? 0) - dy * (st.invertY ? -1 : 1), -0.6, 0.6); return; } }
     // 監視カメラ: 向きは据え付けの向きから左右 60°・上下の範囲だけ
     if (this.camView != null) {
@@ -426,7 +435,8 @@ export class Match {
         //  設定で「1回押しで落とす」にもできる
         case 'reload': {
           if (k === 'down') {
-            const dbl = this.time - (this._rlT ?? -9) < (st.rlDbl ?? 0.4) && p.ws.st === 'reload' && p.ws.rk === 'tac';
+            // 2 回目: 1 回目を押してから、またはリロードが始まってから 0.4 秒以内（こまが遅い端末で、1 回目がリロードになるまでに窓が過ぎないように）
+            const win = st.rlDbl ?? 0.4, dbl = p.ws.st === 'reload' && p.ws.rk === 'tac' && (this.time - (this._rlT ?? -9) < win || (p.ws.rd != null && p.ws.t != null && p.ws.rd - p.ws.t < win + 0.25));
             this.acts.push({ a: 'reload', fast: dbl || (this.S.war && st.reloadDrop === true) }); this._rlT = dbl ? -9 : this.time;
           } else if (k === 'long' || (k === 'longup' && e.key)) this.acts.push({ a: 'reload', fast: true });
           break;
@@ -544,7 +554,9 @@ export class Match {
           if (this.droneId != null) break;
           if (!(this.S && this.S.war)) { if (k === 'down') this.acts.push({ a: 'melee' }); break; }
           if (k === 'down') { this._melT = this.time; this._melHeld = false; }
-          else if (k === 'up' || k === 'slid') { if (this._melT != null && !this._melHeld) this.acts.push({ a: 'melee' }); this._melT = null; }
+          // 離した: 指を短く離すと入力からは 'tap' が来る（12-04 21:48「近接、単押しでも構えになる」: 前は 'up' だけ見ていて、短く押すと
+          //  押した時刻が残ったまま 0.3 秒後に「長押し」として持ち替えていた）。取り消し（指を横取りされた）は何もしない
+          else if (k === 'tap' || k === 'up' || k === 'slid' || k === 'longup' || k === 'cancel') { if (this._melT != null && !this._melHeld && k !== 'cancel' && k !== 'longup') this.acts.push({ a: 'melee' }); this._melT = null; }
           break;
         case 'radial': if (k === 'pick' && e.item && e.item.go) e.item.go(); break;
       }
@@ -921,6 +933,14 @@ export class Match {
     if (magNear(S, p)) this.acts.push({ a: 'pickmag' });
     else if (depNear(S, p)) this.acts.push({ a: 'pickdep' });
   }
+  // テイクダウンできる相手が目の前にいるか（近接のボタンの絵と色を変える）。重くないよう 0.1 秒ごとに調べる
+  _takeHint() {
+    const S = this.S, p = this.p;
+    if (!S || !S.war || !p || !p.alive || p.down || p.veh) return false;
+    if (this._tkT != null && this.time - this._tkT < 0.1) return this._tk;
+    this._tkT = this.time; this._tk = !!meleeTakeable(S, this.w, p);
+    return this._tk;
+  }
   _ctxView() {
     const S = this.S, p = this.p; if (!S || !S.war || !p.alive || p.down) return null;
     if (p.drag != null) return 'drop';
@@ -1065,6 +1085,14 @@ export class Match {
           break;
         }
         // 近接武器が人に当たった（12-04 16:38）: 肉の音・血・当てた側の手応え（後ろからの一撃は重く）
+        // テイクダウン（takedown.js）: 組みつく音（装備の擦れ・息）・決まった音・止められた
+        case 'tk': {
+          const pos = e.x != null && e.id !== me && e.tgt !== me ? [e.x, e.y, e.z] : null;
+          if (e.ph === 'start') { au.sfx('act', pos, { vol: 0.9, rate: 0.7 }); au.sfx('throw', pos, { vol: 0.5, rate: 0.6 }); if (e.id === me || e.tgt === me) this.shake = Math.min(1, this.shake + 0.25); }
+          else if (e.ph === 'hit') { au.sfx('fleshHit', pos, { vol: 1, rate: 0.75 }); if (e.id === me) this.shake = Math.min(1, this.shake + 0.3); }
+          else if (e.ph === 'cancel') { if (e.id === me) hud.feed('テイクダウンを止められた', 'warn'); else if (e.tgt === me) hud.feed('組みつきから逃れた', 'ok'); }
+          break;
+        }
         case 'meleehit': if (e.k === 'parry' && e.x != null) { au.sfx('impMetal', e.id === me || e.tgt === me ? null : [e.x, e.y, e.z], { vol: 1, rate: 1.3 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 1, 0, 6); if (e.id === me || e.tgt === me) { this.shake = Math.min(1, this.shake + 0.35); hud.feed('弾き合った', 'warn'); } break; }
         if ((e.k === 'body' || e.k === 'take') && e.x != null && e.c) { au.sfx('fleshHit', e.id === me ? null : [e.x, e.y, e.z], { vol: e.k === 'take' ? 1 : 0.85, rate: e.c === 'heavy' || e.c === 'chop' ? 0.8 : 1.05 }); const t = S.byId[e.tgt]; if (t && fx.bloodHit) fx.bloodHit(e.x, e.y, e.z, e.x - (S.byId[e.id] || t).x, 0, e.z - (S.byId[e.id] || t).z, e.k === 'take' ? 3 : 2); if (e.id === me) this.shake = Math.min(1, this.shake + (e.k === 'take' ? 0.5 : 0.3)); break; }
         if ((e.k === 'wall' || e.k === 'door') && e.x != null) { au.sfx(impSound(e.m), [e.x, e.y, e.z], { vol: 1 }); fx.impact && fx.impact(e.x, e.y, e.z, 0, 0, 0, e.m); } if (e.id === me && e.k !== 'air') this.shake = Math.min(1, this.shake + 0.3); break;
@@ -1075,7 +1103,9 @@ export class Match {
           // 倒した印（赤）: 大規模戦では自分がダウンさせた相手には、ダウンの時に出す（あとで失血で死んだときに急に出さない）
           if (e.by === me && e.id !== me && !(this._downBy && this._downBy.get(e.id) > this.time - 120)) hud.hit('kill');
           if (this._downBy) this._downBy.delete(e.id);
-          if (v === p) this._onDeath();
+          // 自分: 「KIA」の下に、倒した相手と武器（12-05 12:22「自滅じゃないのに kia になることがある」: 前は一撃で倒れた時（ダウンを経ない
+          //  爆発・頭）は「KIA」だけで、誰に何で倒されたか出ず、自滅と見分けがつかなかった）。自分の爆発・落下・範囲の外はそう書く
+          if (v === p) { const w = killWpn(k, e); this._onDeath(S.war ? (k === p ? (e.kind === 'blast' || e.kind === 'fire' ? '自分の' + (w || '爆発') : w || '自滅') : !k ? w : `<b class="${k.team === p.team ? 'ally' : 'enemy'}">${nm(k)}</b>${w ? '　' + w : ''}${e.hs ? '・頭' : ''}`) : null); }
           if (v && v.kind === 'swat' && v !== p && !S.pvp) this._say(this._anyOfficer(v), 'swat_mandown');
           if (v && v.kind === 'sus' && k && k.kind === 'swat' && !S.pvp) this._say(k === p ? this._anyOfficer() : k, 'swat_susdown');
           break;
@@ -1150,7 +1180,9 @@ export class Match {
           if (this.w && this.w.war) { const c = this.w.cyls[e.id]; if (c && c.alive) ks = e.kind === 'pole' && c.pole ? fellPole(this.w, c, e.dx, e.dz) : knockCyl(this.w, c, e.dx, e.dz); }
           // 電柱: 根もとから倒れていく（render/fallen.js）
           if (e.kind === 'pole' && this.wfall) this.wfall.animate(e.id, e.w0 || 0.6);
-          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree ? 'tree' : undefined);
+          // 電柱も 'tree'（地面と木の側の形を作り直す）: 張った電線はそちらの形にあり、箱だけ作り直すと、柱が消えたあとも前の電線が
+          //  柱のあった高さへ宙に伸びたまま残っていた（12-05 00:11「謎の空まで続く棒みたいなのある」）
+          this.r.rebuildWarChunks && this.r.rebuildWarChunks(ks, e.tree || e.kind === 'pole' ? 'tree' : undefined);
           if (fx.debris) { const n = e.tree ? 6 : 3; for (let i = 0; i < n; i++) fx.debris(e.x + (Math.random() - 0.5) * 1.6, e.y + Math.random() * (e.tree ? 3 : 0.8), e.z + (Math.random() - 0.5) * 1.6, e.tree && i % 2 ? [0.2, 0.32, 0.14] : [0.4, 0.3, 0.2]); }
           au.sfx(e.kind === 'barrel' ? 'impMetal' : 'barricade', [e.x, e.y, e.z], { vol: e.tree ? 1 : 0.7, rate: e.tree ? 0.62 : 1 });
           break;
@@ -1431,11 +1463,11 @@ export class Match {
     const inp = this.app.input; if (inp) { inp.sprintLock = false; inp.sprintArm = false; if (inp.onStick) inp.onStick(null); if (inp.radial) inp.closeRadial(); }
     if (this.p) { this.p.lean = 0; this.p.ads = 0; this.p.low = 0; }
   }
-  _onDeath() {
+  _onDeath(why) {
     this.dead = true; this.deathK = 1;
     this._resetControls();
     this.kiaT = this.time;
-    this.hud.showBanner(this.S.war ? `KIA` : this.S.pvp ? (this.S.m.kind === 'tdm' ? 'KIA — 4秒後に復帰' : 'KIA — 観戦中') : 'KIA — 観戦中', 3000, 'bad');
+    this.hud.showBanner(this.S.war ? (why ? `KIA<br><small>${why}</small>` : 'KIA') : this.S.pvp ? (this.S.m.kind === 'tdm' ? 'KIA — 4秒後に復帰' : 'KIA — 観戦中') : 'KIA — 観戦中', 3000, 'bad');
     this.au.deafen(1.5);
   }
 
@@ -1499,6 +1531,14 @@ export class Match {
   // 砲塔・銃座の見る向き（12-04 12:23「カメラ操作の滑らかさや緻密さが阻害される…引っかかるような感覚」）:
   //  前は試合のステップ（1/60 秒）ごとの砲塔の向きをそのまま使い、描くこまと合わず段々に動いた。描くこまごとに、試合と同じ速さの上限で
   //  指の向きへ寄せる（同じ式なので試合の砲塔と同じ所へ着く）。試合の向きから離れたら（ステップが遅れた・乗り直した）寄せ直す
+  // 照準をのぞいて撃つ砲・銃座（見る向き＝砲の向き）: 指で回した向きが、砲より先へ 0.08 秒分（回る速さ × 0.08）より行かない。
+  //  12-05 00:18「勝手に動きすぎるし細かい狙いも付けれない」: 前は指の向きが先へいくらでも行き、砲（見ている向き）が遅れて追いかけ、
+  //  指を止めても視界が動き続けて行き過ぎた。今は指を止めればすぐ止まり、細かく動かせば細かく動く（回る速さの上限はそのまま）
+  _leadClamp(gy, gp, rate) {
+    const L = Math.max(0.02, rate * 0.08), d = Math.atan2(Math.sin(this.yaw - gy), Math.cos(this.yaw - gy));
+    if (Math.abs(d) > L) this.yaw = gy + Math.sign(d) * L;
+    const e = this.pitch - gp; if (Math.abs(e) > L) this.pitch = gp + Math.sign(e) * L;
+  }
   _turretView(v, dt) {
     const T = VEH[v.type].turret, w = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const ty = v.tYaw || 0, tp = v.tPitch || 0;
@@ -1519,7 +1559,9 @@ export class Match {
     const st0 = this.app.settings, vk = { f: (st0.vehFov ?? 100) / 100, d: (st0.vehDist ?? 100) / 100 };
     // 戦車の車長: 砲塔の上の覗き窓から（自分の目。見回しは自由）。構えのボタンで 3 倍、視点のボタンで熱線の像。撃つボタンで上の機関銃（見ている向きへ回る）
     if (s && s.cmdr) {
-      this.pitch = Math.max(-0.5, Math.min(0.6, this.pitch));
+      // 上下は機関銃の届く範囲まで（12-05 03:24: 前は -0.5 まで見下ろせたが銃は -0.2 までで、下を狙うと弾が上へ外れた）
+      const CP = (D.cmg && D.cmg.pitch) || [-0.5, 0.6];
+      this.pitch = Math.max(Math.max(-0.5, CP[0]), Math.min(Math.min(0.6, CP[1]), this.pitch));
       const T = D.turret, P = this._turretPt(v, -0.55, T.top + 0.62, -0.45);
       return { x: P[0], y: P[1], z: P[2], yaw: this.yaw, pitch: this.pitch, roll: 0, fov: (this.adsOn ? 62 / 3 : 64) * DEG };
     }
@@ -1527,17 +1569,19 @@ export class Match {
     if (s && s.gun && D.tank && this.adsOn) {
       const T = D.turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch));
       const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), tv = this._turretView(v0, dt); // 砲身が映らない高さ（砲の軸より 0.8m 上）
+      this._leadClamp(v.yaw + tv.y, tv.p, T.rate);
       return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / 4 * DEG, sight: true };
     }
     // 運転しながら上の砲を撃つ（装甲車）・戦車の砲手（外から）: 見る向きが狙う向き。カメラは車の後ろの上から、その向きのまま（照準の真ん中の先を砲が狙う）
     if (s && s.gun && (s.drive || s.tps)) {
       this.pitch = Math.max(-0.55, Math.min(0.6, this.pitch));
-      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6.5, D.L * 1.25) * vk.d;
-      const tx = v.x, ty = v.y + D.H + 1.0, tz = v.z;
+      // 12-05 03:24「距離が遠く視野が広すぎる」: 少し近く・低く・狭く（前は 車長の 1.25 倍・屋根の 1.0m 上・62°）
+      const yaw = this.yaw, pt = this.pitch, dist = Math.max(6, D.L * 1.1) * vk.d;
+      const tx = v.x, ty = v.y + D.H + 0.8, tz = v.z;
       let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
       cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.6);
       const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 62 * DEG * vk.f };
+      return { x: cx, y: cy, z: cz, yaw, pitch: pt, roll: 0, fov: 58 * DEG * vk.f };
     }
     // 運転中に見回していない（1.2 秒）: 車の後ろへゆっくり戻す
     if (s && s.drive && this.time - (this._lookAt ?? -9) > 1.2 && Math.abs(v.spd) > 1.5) {
@@ -1546,13 +1590,13 @@ export class Match {
       this.pitch += (-0.12 - this.pitch) * Math.min(1, dt * 1.5);
     }
     this.pitch = Math.max(-0.75, Math.min(0.55, this.pitch));
-    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5.2, D.L * 1.55 + 0.5) * vk.d;
-    const tx = v.x, ty = v.y + D.H + 0.35, tz = v.z;
+    const yaw = this.yaw, pt = this.pitch - 0.1, dist = Math.max(5, D.L * 1.35 + 0.5) * vk.d;
+    const tx = v.x, ty = v.y + D.H + 0.25, tz = v.z;
     let cx = tx - Math.sin(yaw) * Math.cos(pt) * dist, cy = ty - Math.sin(pt) * dist, cz = tz - Math.cos(yaw) * Math.cos(pt) * dist;
     // 地面・壁に入らない
     cy = Math.max(cy, heightAt(this.w, cx, cz) + 0.5);
     const o = camClear(this.w, tx, ty, tz, cx, cy, cz, CAM_CLR); cx = o[0]; cy = o[1]; cz = o[2];
-    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 66 * DEG * vk.f };
+    return { x: cx, y: cy, z: cz, yaw, pitch: Math.atan2(ty - 0.4 - cy, Math.hypot(tx - cx, tz - cz)), roll: 0, fov: 60 * DEG * vk.f };
   }
   // 乗り物の音（エンジン・タイヤ）と、壊れた車の火と煙
   _vehFx(dt) {
@@ -1589,11 +1633,97 @@ export class Match {
   _tgunAim(p) {
     const v = vehById(this.S, p.veh.id); if (!v) return {};
     if (this.cam && this.cam.sight) return { yaw: this.yaw, pitch: this.pitch }; // 照準をのぞいている: 見る向きがそのまま砲の向き
+    // 外から: 照準の真ん中の線が最初に当たる物（地形・建物・車・人。前は地形と建物だけで、車や人を狙うと線がその向こうの地面まで抜け、
+    //  カメラ（砲より 2m ほど上）と砲の高さの差で弾が狙った物の手前の下へ行った: 12-05 00:21「直撃しても何もダメージがない」）を砲が狙う
     const c = this.cam, cp = Math.cos(c.pitch), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pitch), dz = Math.cos(c.yaw) * cp;
-    let t = 700; for (const h of warRay(this.w, c.x, c.y, c.z, dx, dy, dz, 700)) if (h.t0 > 1 && h.t0 < t) t = h.t0;
+    const t = this._aimHit(c.x, c.y, c.z, dx, dy, dz, 900, v.id);
     const ax = c.x + dx * t, ay = c.y + dy * t, az = c.z + dz * t, T = VEH[v.type].turret;
     const P = vehToWorld(v, T.x, T.y + T.gy, T.z);
-    return { yaw: Math.atan2(ax - P[0], az - P[2]), pitch: Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2])) };
+    const yaw = Math.atan2(ax - P[0], az - P[2]), pitch = Math.atan2(ay - P[1], Math.hypot(ax - P[0], az - P[2]));
+    // 砲の上下の範囲の外を狙えない（12-05 03:24「砲台の上下とレクティルの上下の限界値が違うため向いてる方向に撃てない」）: 照準も戻す
+    const cl = Math.max(T.pitch[0], Math.min(T.pitch[1], pitch));
+    if (cl !== pitch) this.pitch += cl - pitch;
+    return { yaw, pitch: cl };
+  }
+  // 乗り物の外からの視点で、車の中から見えない敵は描かない（12-05 03:24「距離が遠く視野が広すぎるせいか、低いオブジェクトなどであれば
+  //  裏にいる敵が見えてしまう」）: 車の屋根の上（ハッチの高さ）から、敵の頭と胸のどちらにも見通しが無ければ隠す。300m まで・0.2 秒ごと
+  _vehOccl() {
+    const S = this.S, p = this.p;
+    if (!p || !p.alive || p.down || !p.veh || !this.cam) return null;
+    const sv = seatView(S, p), third = (sv === 'tgun' && !(this.cam && this.cam.sight)) || ((sv === 'third' || sv === 'arms') && !this._fpOn(p));
+    if (!third) return null;
+    const v = vehById(S, p.veh.id); if (!v) return null;
+    const D = VEH[v.type], ey = v.y + D.H + 0.25, O = this._vocc || (this._vocc = { set: new Set(), t: new Map() });
+    for (const a of S.actors) {
+      if (a.team === p.team || !a.alive || a.isDrone || (a.veh && a.vHide)) { O.set.delete(a.id); continue; }
+      const d = Math.hypot(a.x - v.x, a.z - v.z); if (d > 300 || d < 6) { O.set.delete(a.id); continue; }
+      const last = O.t.get(a.id); if (last != null && this.time - last < 0.2) continue;
+      O.t.set(a.id, this.time);
+      const hh = a.st > 1.5 ? 0.35 : a.st > 0.5 ? 1.1 : 1.55;
+      const ok = warLos(this.w, v.x, ey, v.z, a.x, a.y + hh, a.z) || warLos(this.w, v.x, ey, v.z, a.x, a.y + hh * 0.6, a.z);
+      if (ok) O.set.delete(a.id); else O.set.add(a.id);
+    }
+    return O.set;
+  }
+  // テイクダウンのカメラ（12-04 21:17「没入感、クオリティの高さが伺えるモーション」・「ゲームの流れや快適性が損なわれない範囲で」）:
+  //  始めの 0.3 秒で自分の目から、二人の横（掛けた側の左）の少し後ろ 2.3m・胸の高さの少し上へ寄り、終わりの 0.3 秒で目へ戻る。
+  //  見るのは二人の真ん中（伏せ・倒れた相手は低く）。壁があれば手前へ。指の見回しは止める（終われば元の向き）
+  _tkCam(p, dt) {
+    const S = this.S, t = p.tk, o = S.byId[t.o], K = TK[t.k]; if (!K) return null;
+    const A = t.r === 'a' ? p : o, yaw = A && A.tk ? A.tk.yaw : p.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), lx = fz, lz = -fx;
+    const low = t.k === 'prone' || t.k === 'down', ox = o ? o.x : p.x, oz = o ? o.z : p.z;
+    const cx = (p.x + ox) / 2, cz = (p.z + oz) / 2, cy = Math.max(p.y, o ? o.y : p.y) + (low ? 0.45 : 1.15);
+    let qx = cx + lx * 2.0 - fx * 1.1, qz = cz + lz * 2.0 - fz * 1.1, qy = cy + (low ? 0.75 : 0.4);
+    qy = Math.max(qy, heightAt(this.w, qx, qz) + 0.5);
+    const c = camClear(this.w, cx, cy, cz, qx, qy, qz, CAM_CLR); qx = c[0]; qy = c[1]; qz = c[2];
+    // 入り（0.3 秒）は目から横へ。戻り（0.34 秒）は横から肩ごし（頭の後ろ上）を通って目へ（まっすぐ戻すと体の中を通る）
+    const kIn = sm01(t.t / 0.3), kOut = sm01((t.t - (K.dur - 0.34)) / 0.34), k = kIn * (1 - kOut);
+    const e = eyeOf(S, p), pf = Math.sin(p.yaw), pz = Math.cos(p.yaw);
+    let x, y, z;
+    if (kOut <= 0) { x = e[0] + (qx - e[0]) * kIn; y = e[1] + (qy - e[1]) * kIn; z = e[2] + (qz - e[2]) * kIn; }
+    else {
+      const os = camClear(this.w, e[0], e[1], e[2], e[0] - pf * 0.6, e[1] + 0.28, e[2] - pz * 0.6, CAM_CLR);
+      if (kOut < 0.6) { const u = sm01(kOut / 0.6); x = qx + (os[0] - qx) * u; y = qy + (os[1] - qy) * u; z = qz + (os[2] - qz) * u; }
+      else { const u = sm01((kOut - 0.6) / 0.4); x = os[0] + (e[0] - os[0]) * u; y = os[1] + (e[1] - os[1]) * u; z = os[2] + (e[2] - os[2]) * u; }
+    }
+    const lyaw = Math.atan2(cx - x, cz - z), lp = Math.atan2(cy - y, Math.hypot(cx - x, cz - z));
+    const w = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    this.yaw = p.yaw; this.pitch = p.pitch;
+    return { x, y, z, yaw: w(p.yaw, lyaw), pitch: p.pitch + (lp - p.pitch) * k, roll: 0, fov: vfovOf(this.app.settings.hfov) };
+  }
+  // 見る線が最初に当たる所までの距離（地形・建物・車・人。自分の車は除く）
+  _aimHit(x, y, z, dx, dy, dz, max, skipVeh = -1) {
+    let t = max;
+    for (const h of warRay(this.w, x, y, z, dx, dy, dz, max)) if (h.t0 > 1 && h.t0 < t) t = h.t0;
+    const hv = rayVeh(this.S, x, y, z, dx, dy, dz, t, skipVeh); if (hv && hv.t > 1 && hv.t < t) t = hv.t;
+    for (const a of this.S.actors) {
+      if (!a.alive || a.isDrone || (a.veh && (a.vHide || a.veh.id === skipVeh))) continue;
+      const ox = a.x - x, oy = a.y + 0.85 - y, oz = a.z - z, tc = ox * dx + oy * dy + oz * dz;
+      if (tc < 1 || tc > t) continue;
+      if (ox * ox + oy * oy + oz * oz - tc * tc < 0.36) t = tc;
+    }
+    return t;
+  }
+  // 乗り物の砲・銃が今向いている向きで撃った弾が落ちる所（弾の速さと重さで落ちる道を、30 分の 1 秒ずつ追う。3 秒まで）。照準の輪とは別の小さな印で出す
+  _gunPoint(p) {
+    const S = this.S, v = p.veh && vehById(S, p.veh.id), s = v && seatOf(S, p); if (!v || !s) return null;
+    const D = VEH[v.type], o = [0, 0, 0], d = [0, 0, 0];
+    let vel;
+    if (s.cmdr && D.cmg) { cmgMuzzle(v, o, d); vel = (MOUNTS[D.cmg.gun] || {}).vel || 860; }
+    else if (s.gun && D.turret) {
+      const T = D.turret, mode = MAIN[T.gun] ? (v.gunMode || 'ap') : null;
+      turretMuzzle(v, o, d);
+      vel = mode && mode !== 'mg' ? MAIN[T.gun][mode].vel : (MOUNTS[mode === 'mg' ? T.coax : T.gun] || {}).vel || 890;
+    } else return null;
+    let x = o[0], y = o[1], z = o[2], vx = d[0] * vel, vy = d[1] * vel, vz = d[2] * vel;
+    const h = 1 / 30;
+    for (let i = 0; i < 90; i++) {
+      const nvy = vy - 9.8 * h, sx = vx * h, sy = (vy + nvy) / 2 * h, sz = vz * h, L = Math.hypot(sx, sy, sz);
+      const t = this._aimHit(x, y, z, sx / L, sy / L, sz / L, L, v.id);
+      if (t < L) return [x + sx / L * t, y + sy / L * t, z + sz / L * t];
+      x += sx; y += sy; z += sz; vy = nvy;
+    }
+    return [x, y, z];
   }
   // HUD: 乗る・降りるのボタンと、乗っている車の様子
   // 遠くの撃ち合い（12-04 16:16「戦争感、ライブ感…前線以外の各所で起こるゲリラ的戦闘」）: 700m より先の銃声は 1 発ずつ鳴らさず、向き（8 つ）ごとに数えて、
@@ -1690,6 +1820,9 @@ export class Match {
         cam = { x: z.x, y: 2.6, z: z.z, yaw: Math.atan2(tx - z.x, tz - z.z), pitch: -0.1, roll: 0, fov: 62 * DEG };
       }
       this.av.hidden.delete(p.id);
+    } else if (S.war && p.tk && (cam = this._tkCam(p, dt))) {
+      // テイクダウンの間（掛けた側・掛けられた側）: 二人を横の少し後ろから見る（自分の体を出す）
+      this.av.hidden.delete(p.id);
     } else if (S.war && p.alive && !p.down && p.veh && (seatView(S, p) === 'tgun' || seatView(S, p) === 'cmdr' || ((seatView(S, p) === 'third' || seatView(S, p) === 'arms') && !this._fpOn(p))) && (cam = this._vehCam(p, dt))) {
       // 車の中（運転・中の席）: 車の後ろの上から（見回しは指で。運転中は放すと車の後ろへ戻る）
       this.av.hidden.delete(p.id);
@@ -1719,6 +1852,7 @@ export class Match {
       const gv = S.war && p.veh && seatView(S, p) === 'gun' ? vehById(S, p.veh.id) : null;
       if (gv) { const T = VEH[gv.type].turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch)); }
       const gvl = gv ? this._vehLerp(gv) : null, tv = gv ? this._turretView(gv, dt) : null;
+      if (gv) this._leadClamp(gvl.yaw + tv.y, tv.p, VEH[gv.type].turret.rate);
       const cyaw = gv ? gvl.yaw + tv.y : lookFree ? this.yaw : p.yaw, cpitch = gv ? tv.p : lookFree ? Math.max(-1.45, Math.min(1.45, this.pitch)) : p.pitch;
       const W = curW(p), wi = curWeapon(p);
       const zoom = binocZoom(p) || zoomOf(wi);
@@ -1804,10 +1938,11 @@ export class Match {
       const half = Math.atan(Math.tan((cam.fov || 60 * DEG) / 2) * asp);
       cull = { x: cam.x, z: cam.z, yaw: cam.yaw, d: 360 * Math.max(1, zw), cos: Math.cos(Math.min(Math.PI, half + 0.4)) };
     }
+    this.av.occl = S.war ? this._vehOccl() : null;
     this.av.prepare(S, this.w, { cull });
     this._unlerp(keep);
     this.av.hideCam = this.camView; // 見ているカメラ自身は描かない
-    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !(p.veh && (seatView(S, p) !== 'arms' || !this._fpOn(p)));
+    const fp = !this.dead && p.alive && !(p.down && !S.pvp) && !(drone && drone.alive) && this.camView == null && !p.peek && !this.debugCam && !p.tk && !(p.veh && (seatView(S, p) !== 'arms' || !this._fpOn(p)));
     if (fp) this.vm.update(p, cam, dt, { pip: !!this._pipMode, vmFov: (st.vmFov || 54) * DEG, aspect: r.canvas.width / Math.max(1, r.canvas.height) }); else this.vm.on = false;
     // スコープの中の像: レンズの画面の上の位置と大きさ。像の向きは銃の向き（揺れ・反動の跳ねも映る）
     this._pip = null;
@@ -1987,7 +2122,7 @@ export class Match {
       return t;
     };
     // 自分
-    if (fp && p.laser && this.vm.out.laser && (p.laser !== 'ir' || nvg)) {
+    if (fp && p.laser && !p.veh && this.vm.out.laser && (p.laser !== 'ir' || nvg)) {
       const yaw = this.yaw + p.ws.ry * DEG, pitch = Math.max(-1.45, Math.min(1.45, this.pitch)) + p.ws.rp * DEG;
       const cp = Math.cos(pitch);
       let dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, ox = cam.x, oy = cam.y, oz = cam.z;
@@ -2020,6 +2155,9 @@ export class Match {
     cand.length = 0;
     for (const e2 of this.av.list) {
       if (e2.drone || !e2.gun || !e2.gun.wi || !e2.gun.wi.lightOn || !e2.gun.wi.att.laser) continue;
+      // 乗り物の中の人（12-05 00:11「自陣側に謎の空まで続く棒みたいなのある」: 装甲車の中の隊員の銃のレーザーが、描かない体の銃の向き
+      //  （上）のまま車体を抜けて空まで伸びていた）・倒れた人は描かない
+      if (e2.a && (e2.a.veh || e2.a.down || !e2.a.alive)) continue;
       if (e2.gun.wi.att.laser === 'ir' && !nvg) continue;
       const d = Math.hypot(e2.x - cam.x, e2.z - cam.z);
       if (d <= far) cand.push([d, e2]);
@@ -2107,7 +2245,7 @@ export class Match {
     this.app.input.nadeHeld = nadeHeld;
     const v = {
       veh: S.war && S.veh ? this._vehView() : null,
-      p, wi, pvp: S.pvp, war: !!S.war, yaw: this.cam ? this.cam.yaw : p.yaw, adsOn: this.adsOn, slots: S.war ? this._slotView() : null, pick: S.war ? this._ctxView() : null, nadeHeld, underArm: nadeHeld && !!this.app.input.underArm,
+      p, wi, pvp: S.pvp, war: !!S.war, yaw: this.cam ? this.cam.yaw : p.yaw, adsOn: this.adsOn, slots: S.war ? this._slotView() : null, pick: S.war ? this._ctxView() : null, take: S.war ? this._takeHint() : false, nadeHeld, underArm: nadeHeld && !!this.app.input.underArm,
       // ダッシュを押しているが、ほかの操作（構える・リーン・撃つ・リロード）が先で走っていない
       sprWait: !!(p.alive && !p.sprint && this.app.input && (this.app.input.sprintArm || this.app.input.sprintLock)), leanL: this.leanSide < 0, leanR: this.leanSide > 0, nvgOn: this.nvgOn, hasNvg: p.armor.head === 'nvg',
       gearSel: this.gearSel, gearId: p.ws.gear, team: this.team, c4n: S.war ? (S.nades || []).filter(n => n.type === 'c4' && n.by === p.id).length : 0,
@@ -2239,6 +2377,15 @@ export class Match {
     const proj = (x, y, z) => { const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (cw < 0.1) return null; return [(cx / cw * 0.5 + 0.5) * W, (1 - (cy / cw * 0.5 + 0.5)) * H]; };
     const my = p.team, goal = S.m.sqGoal && S.m.sqGoal[my + ':' + p.squad];
     const colOf = (o) => o < 0 ? 'rgba(235,235,230,0.95)' : o === my ? TC.ally : TC.enemy;
+    // 乗り物の砲・銃が今向いている先（弾が落ちる所。12-05 00:18・03:24）: 照準の真ん中とずれていれば、砲が追いついていない・届かない
+    if (p.alive && !p.down && p.veh) {
+      const sv = seatView(S, p);
+      if (sv === 'tgun' || sv === 'cmdr' || sv === 'gun') {
+        if (!this._gpT || this.time - this._gpT > 0.05) { this._gpT = this.time; this._gp = this._gunPoint(p); }
+        const q = this._gp && proj(this._gp[0], this._gp[1], this._gp[2]);
+        if (q && q[0] > -20 && q[0] < W + 20 && q[1] > -20 && q[1] < H + 20) list.push({ k: 'gunpt', x: q[0], y: q[1], on: Math.hypot(q[0] - W / 2, q[1] - H / 2) < 6 });
+      }
+    }
     for (const f of S.m.flags) {
       const q = proj(f.x, f.y + 11, f.z); if (!q) continue;
       const d = Math.hypot(f.x - cam.x, f.z - cam.z);
@@ -2509,17 +2656,18 @@ export class Match {
       opts.push({ id: 'hq', label: 'HQ', x: m.hq[p.team][0], z: m.hq[p.team][1], hq: true });
       for (const f of m.flags) if (canSpawnAt(S, f, p.team)) opts.push({ id: f.id, label: f.id, x: f.x, z: f.z });
       // 乗り物に乗って出る（本家: 出撃できる所の範囲の味方の乗り物。空いた席があれば乗った状態で出る）。地図の下の札で選ぶ
-      const seen = new Map();
+      // 1 台ずつ（12-05 00:08「この仕様だと特定の乗りたい個体（乗り物）に乗れない」: 前は同じ種類を 1 枚にまとめていた）。
+      //  並びは場所（本陣が先・拠点の名前順）→ 種類（戦車・装甲車・銃の車・車・バギー）→ 番号。同じ場所に同じ種類が 2 台以上あれば番号を付ける
+      const ORD = { tank: 0, apc: 1, armed: 2, car: 3, quad: 4 }, vl = [];
       for (const v of S.veh || []) {
         if (!vehSpawnOK(S, p.team, v)) continue;
-        // 同じ種類の車は 1 枚（空いた席がいちばん多い車。選んでいる車があればそれ）
-        const fr = v.seats.filter(q => q == null).length, pv = seen.get(v.type);
-        if (pv && (this.dsel === 'veh:' + pv.id || (pv.fr >= fr && this.dsel !== 'veh:' + v.id))) continue;
-        if (pv) { const i = opts.findIndex(o => o.id === 'veh:' + pv.id); if (i >= 0) opts.splice(i, 1); }
-        seen.set(v.type, { id: v.id, fr });
         const D = VEH[v.type], h = m.hq[p.team], f = Math.hypot(v.x - h[0], v.z - h[1]) < VEH_SPAWN_HQ ? null : m.flags.find(q => canSpawnAt(S, q, p.team) && Math.hypot(v.x - q.x, v.z - q.z) < q.r + 15);
-        opts.push({ id: 'veh:' + v.id, label: D.short || D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind: D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car' });
+        const kind = D.tank ? 'tank' : D.apc ? 'apc' : D.small ? 'quad' : D.armed ? 'armed' : 'car';
+        vl.push({ id: 'veh:' + v.id, vid: v.id, type: v.type, label: D.short || D.name, at: f ? f.id : 'HQ', free: v.seats.filter(q => q == null).length, n: v.seats.length, x: v.x, z: v.z, veh: true, kind });
       }
+      vl.sort((a, b) => (a.at === 'HQ' ? -1 : 0) - (b.at === 'HQ' ? -1 : 0) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || ORD[a.kind] - ORD[b.kind] || a.type.localeCompare(b.type) || a.vid - b.vid);
+      const cnt = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; cnt.set(k, (cnt.get(k) || 0) + 1); }
+      const no = new Map(); for (const o of vl) { const k = o.at + '|' + o.type; if (cnt.get(k) > 1) { const i = (no.get(k) || 0) + 1; no.set(k, i); o.num = i; } opts.push(o); }
     }
     // 本家と同じく、分隊のビーコン（分隊長が置く）と、撃ち合いの最中でない分隊の仲間の上からも出られる（11-26 22:35）
     const rl = m.mode !== 'tdm' && m.mode !== 'range' ? rallyOf(S, p.team, p.squad) : null;
@@ -2585,9 +2733,9 @@ export class Match {
     const S = this.S, hud = this.hud, v = S.byId[e.v];
     const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした' };
     if (e.why === 'kill') {
-      const W = WEAPONS[e.w];
+      const W = e.mel ? MELEE_W[e.w] : WEAPONS[e.w];
       const line = `${v ? (v.name || '敵') : '敵'} を倒した${W ? '　' + W.name : ''}${e.d ? '　' + e.d + 'm' : ''}`;
-      hud.points({ pts: e.pts - (e.hs || 0), label: '敵を倒した', line });
+      hud.points({ pts: e.pts - (e.hs || 0), label: e.tk ? 'テイクダウン' : '敵を倒した', line });
       if (e.hs) hud.points({ pts: e.hs, label: 'ヘッドショット' });
       return;
     }
@@ -2678,10 +2826,14 @@ function import_end(S) { endMission(S, S.m.softDone ? 'done' : 'abort', 'player'
 function bodyH(a) { return a.st < 1 ? 1.8 - 0.6 * a.st : 1.2 - 0.7 * (a.st - 1); }
 function fmtT(s) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function nm(a) { return a ? (a.pid != null ? a.name : a.kind === 'sus' ? '容疑者' : a.kind === 'civ' ? '市民' : a.name) : '?'; }
+// 倒れた理由（武器・爆発・落下など）
+function killWpn(k, e) {
+  return e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'fire' ? '火' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+}
 function feedKill(k, v, e, p) {
   const kn = k ? nm(k) : '?', vn = nm(v);
   if (!k && e.kind === 'redeploy') return `<b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b> <i>再出撃</i>`;
-  const wpn = e.kind === 'oob' ? '範囲の外' : k && k.mountW && (e.kind === 'bullet' || e.kind === 'blast') ? (WEAPONS[k.mountW] || {}).name || '機関銃' : e.kind === 'veh' ? 'はねた' : e.kind === 'vehboom' ? '車ごと撃破' : e.kind === 'melee' ? (k && k.inv && k.inv.mel && MELEE_W[k.inv.mel] ? MELEE_W[k.inv.mel].name : '近接') : e.kind === 'fall' ? '落下' : e.kind === 'fire' ? '火' : e.kind === 'blast' ? (k && k.inv && k.inv.long === 'rpg' && k.ws && k.ws.slot === 3 ? 'RPG-7' : '爆発') : k && curWeapon(k) ? WEAPONS[curWeapon(k).id].name : e.kind === 'bleed' ? '出血' : '';
+  const wpn = killWpn(k, e) + (e.kind === 'melee' && v.tk && v.tk.r === 'v' ? '・テイクダウン' : '');
   return `<b class="${k && k.team === p.team ? 'ally' : 'enemy'}">${kn}</b> <i>${wpn}${e.hs ? '・頭' : ''}</i> <b class="${v.team === p.team ? 'ally' : 'enemy'}">${vn}</b>`;
 }
 function ctxName(c, S) { return c.k === 'bar' ? (c.ops && c.ops[0] && c.ops[0].op === 'bar' ? '窓' : 'バリケード') : c.k === 'door' ? (S.doors[c.id] && S.doors[c.id].bar > 0 ? 'バリケード' : '扉') : c.k === 'person' ? (S.byId[c.id] ? (S.byId[c.id].kind === 'sus' ? '容疑者' : S.byId[c.id].kind === 'civ' ? '市民' : '隊員') : '人') : c.k === 'item' ? '物' : c.k === 'bomb' ? '爆弾' : c.k === 'site' ? '爆弾の場所' : c.k === 'wall' ? '壁' : ''; }

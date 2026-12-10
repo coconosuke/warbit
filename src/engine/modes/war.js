@@ -47,7 +47,8 @@ function award(S, a, pts, why, ev, extra) {
   if (a.pid != null) ev.push({ e: 'score', id: a.id, pts, why, ...(extra || {}) });
 }
 // 倒した点: ダウンさせた時に入る（起こされても取り消さない）。ダウンを経ずに死んだ時は死んだ時に入る
-function creditKill(S, v, k, part, ev) {
+// kind: 倒した手段（近接なら近接武器の名前で出す。テイクダウンは別の札）
+function creditKill(S, v, k, part, ev, kind) {
   const m = S.m, cr = m.scd || (m.scd = {});
   if (cr[v.id]) return;
   cr[v.id] = 1;
@@ -55,7 +56,8 @@ function creditKill(S, v, k, part, ev) {
     const d = Math.round(Math.hypot(k.x - v.x, (k.y || 0) - (v.y || 0), k.z - v.z));
     const wi = k.ws && k.ws.slot >= 0 && k.inv && k.inv.w ? k.inv.w[k.ws.slot] : null;
     const hs = part === 'head' ? hsBonus(d) : 0;
-    award(S, k, PTS.kill + hs, 'kill', ev, { v: v.id, d, hs, w: wi ? wi.id : '' });
+    const mel = kind === 'melee' && k.inv && k.inv.mel;
+    award(S, k, PTS.kill + hs, 'kill', ev, { v: v.id, d, hs, w: mel ? k.inv.mel : wi ? wi.id : '', mel: mel ? 1 : 0, tk: v.tk && v.tk.r === 'v' ? 1 : 0 });
     const gid = m.sqGoal && k.squad != null && m.sqGoal[k.team + ':' + k.squad], gf = gid && m.flags.find(f => f.id === gid);
     if (gf && (Math.hypot(v.x - gf.x, v.z - gf.z) <= gf.r || Math.hypot(k.x - gf.x, k.z - gf.z) <= gf.r)) sqPoints(S, k.team, k.squad, SQP.objKill, 'objKill', ev, gf.id);
   }
@@ -618,13 +620,13 @@ export default {
       // 双眼鏡の印（射撃場でも）
       if (e.e === 'binocSpot') { const a = S.byId[e.id]; if (a && !m.over) spotEnemy(S, w, a, evs, { range: 800, deg: 2.5 }); continue; }
       if (m.mode === 'range' || m.over) { if (e.e === 'kill' && m.scd) delete m.scd[e.id]; if (e.e !== 'kill') continue; }
-      else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs); continue; }
+      else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs, e.kind); continue; }
       else if (e.e === 'healPts') { award(S, S.byId[e.id], 10, 'heal', evs, { v: e.v }); continue; }
       else if (e.e === 'revive') { const v = S.byId[e.id], b = S.byId[e.by]; if (m.scd) delete m.scd[e.id]; if (b && v && b !== v) award(S, b, PTS.revive, 'revive', evs, { v: v.id }); continue; }
       if (e.e !== 'kill') continue;
       const v = S.byId[e.id], k = S.byId[e.by];
       if (!v) continue;
-      if (m.mode !== 'range' && !m.over) creditKill(S, v, k, e.part, evs);
+      if (m.mode !== 'range' && !m.over) creditKill(S, v, k, e.part, evs, e.kind);
       if (m.scd) delete m.scd[v.id];
       v.stats.d++;
       if (k && k.team !== v.team) { k.stats.k++; if (m.mode === 'tdm' && !m.over) m.score[k.team]++; }

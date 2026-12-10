@@ -86,7 +86,11 @@ export class Hud {
     // 戦車の照準（砲手がのぞいた時・車長が 3 倍にした時）: 細い十字と距離の目盛り
     this.tsight = el('div', 'hud-tsight', '<i class="h"></i><i class="v"></i><i class="m m1"></i><i class="m m2"></i><i class="m m3"></i>'); r.appendChild(this.tsight);
     // 潜望鏡の枠（戦車・装甲車の中の一人称）: 黒い面に窓の穴（three: 3 つ並び・one: 横長 1 つ）
-    this.peri = el('div', 'hud-peri', '<svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true"><path class="p3" fill-rule="evenodd" d="M0 0H1000V460H0Z M70 170H330V330H70Z M370 150H630V330H370Z M670 170H930V330H670Z"/><path class="p1" fill-rule="evenodd" d="M0 0H1000V460H0Z M120 150H880V320H120Z"/></svg>'); r.insertBefore(this.peri, r.firstChild); // ほかの HUD の下に
+    // 潜望鏡の枠（12-05 00:13「戦車の運転席の一人称視点おかしいよ。これだとヘルメット被ってるみたいなもんじゃん」: 前は画面の 3 割ほどの
+    //  小さな窓 3 つで、残りは黒かった）。今は画面のほとんどが見え、並んだ 3 つの潜望鏡の細い仕切りと、角の丸いふちの影だけ（T-90 は横長の 1 つ）
+    const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+    const p3 = 'M0 0H1000V460H0Z ' + rr(14, 22, 318, 418, 26) + ' ' + rr(341, 14, 318, 432, 22) + ' ' + rr(668, 22, 318, 418, 26), p1 = 'M0 0H1000V460H0Z ' + rr(14, 34, 972, 392, 34);
+    this.peri = el('div', 'hud-peri', `<svg viewBox="0 0 1000 460" preserveAspectRatio="none" aria-hidden="true"><path class="p3" fill-rule="evenodd" d="${p3}"/><path class="p1" fill-rule="evenodd" d="${p1}"/></svg><i class="pv"></i>`); r.insertBefore(this.peri, r.firstChild); // ほかの HUD の下に
     this.cross = el('div', 'hud-cross', '<i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i>'); r.appendChild(this.cross);
     this.reticle = el('div', 'hud-reticle'); r.appendChild(this.reticle);
     // 息の残り（息止めの間と、戻るまで。構えているときだけ）
@@ -363,6 +367,11 @@ export class Hud {
         this.cache.pickOn = k; this.btn.pick.classList.toggle('ads-off', !k);
         if (k) { const sv = this.btn.pick.querySelector('svg'), lb = this.btn.pick.querySelector('.lb'), ic = k === 'pick' ? 'pick' : 'drag'; if (sv) sv.innerHTML = ICONS[ic] || ''; if (lb) lb.textContent = k === 'drop' ? '離す' : k === 'drag' ? '引きずる' : k === 'dep' ? '回収' : '拾う'; this.btn.pick.classList.toggle('on', k === 'drop'); }
       }
+    }
+    // 近接: テイクダウンできる相手が目の前にいる間は、絵（短剣）と色（薄い赤）を変える（12-07 15:16）
+    if (this.btn.melee) {
+      const tk = !!(v.take && !this.editing);
+      if (this.cache.take !== tk) { this.cache.take = tk; this.btn.melee.classList.toggle('take', tk); const sv = this.btn.melee.querySelector('svg'); if (sv) sv.innerHTML = ICONS[tk ? 'take' : 'melee'] || ''; }
     }
     // 手に持つ物でボタンの絵を変える（11-26）:
     //  C4: 射撃のボタンは「投げる」、構えのボタンは「起爆」（貼った C4 が無い間は起爆を薄く）
@@ -737,6 +746,14 @@ export class Hud {
   }
   _mark(c, m) {
     {
+      // 乗り物の砲・銃が今向いている先（弾が落ちる所）: 小さな輪と十字の切れ目。照準の真ん中に重なっている間は薄く
+      if (m.k === 'gunpt') {
+        c.globalAlpha = m.on ? 0.45 : 0.95; c.lineWidth = 1.6; c.strokeStyle = '#ffe48a';
+        c.beginPath(); c.arc(m.x, m.y, 7, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(m.x + a * 9, m.y + b * 9); c.lineTo(m.x + a * 13, m.y + b * 13); } c.stroke();
+        c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.8; c.beginPath(); c.arc(m.x, m.y, 8.3, 0, Math.PI * 2); c.stroke();
+        return;
+      }
       if (m.k === 'flag') {
         c.globalAlpha = 0.92;
         c.beginPath(); c.arc(m.x, m.y, 11, 0, Math.PI * 2); c.fillStyle = 'rgba(8,12,18,0.6)'; c.fill();
@@ -823,7 +840,8 @@ export class Hud {
   setWarPlan(ww, m) { this.plan = { war: true, img: warPlanImage(ww, m), m }; this.planW = ww; }
   _drawWarMinimap(v) {
     const ctx = this.mmCtx, Wc = 240, p = v.p, P = this.plan;
-    const ppm = 1.25 * (v.mmZoom || 1), a = Math.PI + (v.yaw || 0), c = Math.cos(a), s = Math.sin(a);
+    // 向き（12-07 15:16「ミニマップ回転式と固定選べるように」）: 回す（自分の向きが上）か、北が上で自分の矢印が回る
+    const fixed = this.S.mmRot === 'fixed', ppm = 1.25 * (v.mmZoom || 1), a = fixed ? 0 : Math.PI + (v.yaw || 0), c = Math.cos(a), s = Math.sin(a);
     ctx.save();
     ctx.clearRect(0, 0, Wc, Wc);
     ctx.beginPath(); ctx.arc(Wc / 2, Wc / 2, Wc / 2 - 2, 0, Math.PI * 2); ctx.clip();
@@ -837,10 +855,16 @@ export class Hud {
     drawWarMarks(ctx, P.m, p.team, toXY, 1);
     for (const mk of v.marks || []) { const [x, y] = toXY(mk.x, mk.z); ctx.fillStyle = mk.col; ctx.beginPath(); if (mk.sq) ctx.rect(x - 3, y - 3, 6, 6); else ctx.arc(x, y, mk.r ? Math.min(4, mk.r) : 3.2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.fillStyle = '#ffd34a';
-    ctx.beginPath(); ctx.moveTo(Wc / 2, Wc / 2 - 9); ctx.lineTo(Wc / 2 + 6, Wc / 2 + 6); ctx.lineTo(Wc / 2, Wc / 2 + 2); ctx.lineTo(Wc / 2 - 6, Wc / 2 + 6); ctx.closePath(); ctx.fill();
-    const n = this.info.minimap.querySelector('.hud-mm-n'), yw = v.yaw || 0;
+    this._mmArrow(ctx, Wc, fixed ? -(Math.PI + (v.yaw || 0)) : 0);
+    const n = this.info.minimap.querySelector('.hud-mm-n'), yw = fixed ? Math.PI : v.yaw || 0;
     n.style.transform = `translate(-50%,-50%) translate(${-Math.sin(yw) * 54}px, ${Math.cos(yw) * 54}px)`;
+  }
+  // 自分の矢印（真ん中。rot: 画面の上からの回り）
+  _mmArrow(ctx, Wc, rot) {
+    ctx.save(); ctx.translate(Wc / 2, Wc / 2); ctx.rotate(rot);
+    ctx.fillStyle = '#ffd34a';
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 6); ctx.lineTo(0, 2); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
   drawMinimap(v) {
     if (!this.plan || !v.p || this.S.minimap === false) return;
@@ -853,7 +877,8 @@ export class Hud {
     ctx.fillStyle = 'rgba(10,14,18,0.78)'; ctx.fillRect(0, 0, Wc, Wc);
     const f = 4.6 * (v.mmZoom || 1) * CS / s; // 1m = 4.6画素（半径およそ26m）
     ctx.translate(Wc / 2, Wc / 2);
-    ctx.rotate(Math.PI + (v.yaw || 0)); // 自分の向きが上
+    const fixed = this.S.mmRot === 'fixed';
+    ctx.rotate(fixed ? 0 : Math.PI + (v.yaw || 0)); // 自分の向きが上（固定なら北が上）
     ctx.scale(f, f);
     const px = p.x / CS * s, pz = p.z / CS * s;
     ctx.globalAlpha = 0.95;
@@ -865,11 +890,10 @@ export class Hud {
     for (const m of v.marks || []) dot(m.x, m.z, m.col, m.r || 3.2, m.sq, m.dia);
     ctx.restore();
     // 自分（真ん中の矢印）
-    ctx.fillStyle = '#ffd34a';
-    ctx.beginPath(); ctx.moveTo(Wc / 2, Wc / 2 - 9); ctx.lineTo(Wc / 2 + 6, Wc / 2 + 6); ctx.lineTo(Wc / 2, Wc / 2 + 2); ctx.lineTo(Wc / 2 - 6, Wc / 2 + 6); ctx.closePath(); ctx.fill();
+    this._mmArrow(ctx, Wc, fixed ? -(Math.PI + (v.yaw || 0)) : 0);
     // 北の印の位置
     const n = this.info.minimap.querySelector('.hud-mm-n');
-    const yw = v.yaw || 0;
+    const yw = fixed ? Math.PI : v.yaw || 0;
     n.style.transform = `translate(-50%,-50%) translate(${-Math.sin(yw) * 54}px, ${Math.cos(yw) * 54}px)`;
   }
 

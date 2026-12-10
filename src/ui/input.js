@@ -116,6 +116,10 @@ export class Input {
       // 円形メニューが開いていて、タップで選ぶ方式
       if (this.radial && this.radial.tapMode) { this.ptr.set(e.pointerId, { kind: 'radialTap', x: sx, y: sy, pt: e.pointerType }); this._radialMove(sx, sy); return; }
       const el = this._btnOf(e);
+      // 指でずらせる札の列（出撃の画面の乗り物。12-05 00:08「乗り物一覧のスクロールの反応悪い」: 前は札に触れた時点で選ばれ、
+      //  札の上から指を動かしても列が動かなかった）。押した時は何もせず、指を上下に動かせば列を送り、動かさずに離せば押したことにする
+      const box = el && el.closest ? el.closest('.dps-scroll') : null;
+      if (el && box) { this.ptr.set(e.pointerId, { kind: 'sbtn', btn: el.dataset.btn, el, box, cy: e.clientY, st: box.scrollTop, moved: 0, t0: evT(e) }); el.classList.add('down'); return; }
       if (el) {
         const b = el.dataset.btn;
         // 時刻は出来事の起きた時（重いこまで処理が遅れても、短く押したのを長押しにしない）
@@ -178,6 +182,10 @@ export class Input {
       else if (p.kind === 'look') { this._lookAdd(e, p, sx, sy); }
       else if (p.kind === 'slid') this._slideInto(e, p);
       else if (p.kind === 'radialTap') this._radialMove(sx, sy);
+      else if (p.kind === 'sbtn') {
+        const dy = e.clientY - p.cy; p.moved = Math.max(p.moved, Math.abs(dy));
+        if (p.moved > 7) { p.el.classList.remove('down'); p.box.scrollTop = p.st - dy * ((p.box.offsetHeight / Math.max(1, p.box.getBoundingClientRect().height)) || 1); }
+      }
       else if (p.kind === 'btn') {
         p.moved = Math.max(p.moved, Math.hypot(sx - p.x0, sy - p.y0));
         // 投げ物・道具のボタン: 指をずらした時点で選ぶ円を出す（長押しを待たない。11-20 の要望）。円はその場ですぐ開き、続く動きで選ぶ
@@ -217,6 +225,7 @@ export class Input {
         if (this.onStick) this.onStick(null, 0, 0, lock, lock); return;
       }
       if (p.kind === 'radialTap') { if (!cancel) this._radialPick(true); return; }
+      if (p.kind === 'sbtn') { p.el.classList.remove('down'); if (!cancel && p.moved <= 7 && p.el.isConnected) { const sub = p.el.dataset.sub || null; this.edges.push({ b: p.btn, k: 'down', sub }); if (this.onBtn) this.onBtn(p.btn, 'down', p); this.edges.push({ b: p.btn, k: 'tap', sub, dur: evT(e) - p.t0, moved: p.moved }); if (this.onBtn) this.onBtn(p.btn, 'tap', p); } return; }
       if (p.kind !== 'btn') return;
       this.hold.delete(p.btn); p.el.classList.remove('down');
       // 下投げ: 投げ物を持って押した射撃の指を、一定の距離より外へずらして離した（取り消しは除く）

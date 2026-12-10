@@ -44,7 +44,7 @@ export class DeployScreen {
     this.cv = document.createElement('canvas'); this.cv.className = 'dps-cv'; this.mapw.appendChild(this.cv);
     this.pts = el('div', 'dps-pts'); this.mapw.appendChild(this.pts);
     // 乗り物に乗って出る（12-04 03:05）: 地図の下に札を並べる（本陣の乗り物は地図の上で重なって押せないので）
-    this.vehs = el('div', 'dps-vehs'); this.mapw.appendChild(this.vehs);
+    this.vehs = el('div', 'dps-vehs dps-scroll'); this.mapw.appendChild(this.vehs);
     this.sq = el('div', 'dps-sq'); root.appendChild(this.sq);
     this.card = el('div', 'dps-card'); root.appendChild(this.card);
     this.bot = el('div', 'dps-bot'); root.appendChild(this.bot);
@@ -209,7 +209,11 @@ export class DeployScreen {
     if (this.cache.vehs !== kv) {
       this.cache.vehs = kv;
       this.vehs.classList.toggle('on', vo.length > 0);
-      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物</span>' + vo.map(o => `<div class="dps-v${o.id === d.sel ? ' on' : ''}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}に乗って出る（${o.at === 'HQ' ? '本陣' : esc(o.at)}・空き ${o.free}/${o.n} 席）"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}</b><span>${o.at === 'HQ' ? '' : esc(o.at) + ' '}${o.free}/${o.n}</span></div>`).join('') : '';
+      // 1 台ずつの札（場所の見出しごと）。指で上下にずらせる（input.js の dps-scroll）
+      let last = null;
+      this.vehs.innerHTML = vo.length ? '<span class="t">乗り物</span>' + vo.map(o => { const head = o.at !== last ? `<span class="g">${o.at === 'HQ' ? 'HQ' : '拠点 ' + esc(o.at)}</span>` : ''; last = o.at; return head + `<div class="dps-v${o.id === d.sel ? ' on' : ''}${o.free ? '' : ' full'}" data-btn="dsel" data-sub="${o.id}" role="button" aria-label="${esc(o.label)}${o.num ? ' ' + o.num : ''}に乗って出る（${o.at === 'HQ' ? '本陣' : '拠点 ' + esc(o.at)}・空き ${o.free}/${o.n} 席）"><svg viewBox="0 0 24 24" aria-hidden="true">${VEH_ICON[o.kind] || VEH_ICON.car}</svg><b>${esc(o.label)}${o.num ? `<small>${o.num}</small>` : ''}</b><span>${o.free}/${o.n}</span></div>`; }).join('') : '';
+      // 選んでいる札が見える所まで送る
+      const on = this.vehs.querySelector('.dps-v.on'); if (on && (on.offsetTop < this.vehs.scrollTop || on.offsetTop + on.offsetHeight > this.vehs.scrollTop + this.vehs.clientHeight)) this.vehs.scrollTop = on.offsetTop - 30;
     }
     // 札の列は地図の見える範囲の右の端（右の兵科の欄の左）に寄せる
     if (vo.length) { const lx = Math.round(Rx - (this.vehs.offsetWidth || 70) - 6) + 'px'; if (this.vehs.style.left !== lx) this.vehs.style.left = lx; }

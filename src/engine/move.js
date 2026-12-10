@@ -352,6 +352,7 @@ function settle(S, w, a, dt) {
 // 4) 向こうに降りる所がなければ、物の上面に乗る（かがんだ体が入る広さと天井の高さがあれば）
 const _vp = { top: 0, far: 0, x1: 0, z1: 0, y1: 0, drop: 0, onto: 0, crouch: 0, gk: -1, sx: 0, sz: 0, dur: 0 };
 // 体が入るか（大規模戦は車の体も物として見る。12-04 03:40: 車も乗り越え・跳んで乗れる）
+export function bodyFreeAt(S, w, x, z, y0, y1, r) { return freeAt(S, w, x, z, y0, y1, r); }
 function freeAt(S, w, x, z, y0, y1, r, mode) { pushOut(w, x, z, y0, y1, r, S.doors, -1, _pv, mode); if (_pv[2]) return false; return !(S.war && S.veh && S.veh.length && vehPush(S, x, z, y0 - STEP, y1, r, _vq)); } // y0 は帯の下（段差込み）。vehPush は足の高さを受けて段差を足す
 // 上に立てる面（大規模戦は車の上面も）
 function sAt(S, w, x, z, y) { const g = standAt(w, x, z, y); if (!S.war || !S.veh || !S.veh.length) return g; return Math.max(g, vehTopAt(S, x, z, y)); }
@@ -583,9 +584,9 @@ function land(S, w, a, h, v, ev) {
 export function separateActors(S, w) {
   const A = S.actors;
   for (let i = 0; i < A.length; i++) {
-    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged || a.veh) continue;
+    const a = A[i]; if (a.dead || a.vault || a.isDrone || a.staged || a.veh || a.tk) continue; // テイクダウンの二人は重なって組み合う（takedown.js が置く）
     for (let j = i + 1; j < A.length; j++) {
-      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged || b.veh) continue;
+      const b = A[j]; if (b.dead || b.vault || b.isDrone || b.staged || b.veh || b.tk) continue;
       if (Math.abs(a.y - b.y) > 1.4) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, R = RADIUS * 2 - 0.04;
       if (d2 >= R * R || d2 < 1e-8) continue;

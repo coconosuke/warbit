@@ -360,6 +360,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-breath i { display: block; height: 100%; width: 100%; border-radius: 2px; background: #dfe8ee; }
 .hud-breath.gasp i { background: #e2574c; }
 .hb.ads-off { visibility: hidden; pointer-events: none; }
+/* テイクダウンできる時の近接のボタン（薄い赤） */
+.hb[data-btn="melee"].take { background: rgba(176,46,38,.42); border-color: rgba(255,150,132,.95); color: #ffe1da; box-shadow: 0 0 10px rgba(255,90,70,.35); }
 #hud.editing .hb.ads-off { visibility: visible; pointer-events: auto; }
 .hud-cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --gap: 6px; transform: translateZ(0) scale(var(--cs, 1)); opacity: var(--co, 1); will-change: transform; }
 .hud-cross i { position: absolute; background: var(--cross, #fff); box-shadow: 0 0 2px rgba(0,0,0,.9); }
@@ -677,6 +679,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .dps-vehs.on { display: flex; }
 /* 12-04 12:01「出撃画面の乗り物選択の ui でマップ隠れてる。もっとスッキリさせて視認性と利便性を両立」: 地図の下の横の帯をやめ、地図の右の端に縦の小さな札の列 */
 .dps-vehs .t { font: 800 11px var(--f-body); line-height: 1.1; color: #cfd8df; text-align: center; letter-spacing: .04em; }
+.dps-vehs .g { font: 700 11px var(--f-body); color: #9fb0bd; text-align: center; margin-top: 2px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 3px; }
+.dps-v b small { font: 800 9px var(--f-head); margin-left: 2px; opacity: .85; }
+.dps-v.full { opacity: .5; }
 .dps-v { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px; padding: 4px 2px 3px; border-radius: 6px; background: rgba(46,120,214,.8); border: 1.5px solid rgba(234,244,255,.7); color: #fff; }
 .dps-v svg { width: 24px; height: 17px; }
 .dps-v b { font: 900 11px var(--f-head); letter-spacing: .02em; white-space: nowrap; max-width: 54px; overflow: hidden; text-overflow: clip; }
@@ -792,5 +797,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-peri { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 0; }
 .hud-peri.on { display: block; }
 .hud-peri svg { width: 100%; height: 100%; }
-.hud-peri path { fill: rgba(6,8,7,.96); stroke: rgba(70,80,72,.9); stroke-width: 6; }
+.hud-peri path { fill: rgba(10,12,11,.94); stroke: rgba(58,66,60,.85); stroke-width: 3; vector-effect: non-scaling-stroke; }
+/* 潜望鏡のガラス: ふちが少し暗く、わずかに緑がかる（厚いガラスのブロック） */
+.hud-peri .pv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,8,4,.28) 100%), linear-gradient(rgba(40,70,50,.06), rgba(40,70,50,.06)); }
 .hud-peri.three .p1, .hud-peri.one .p3 { display: none; }

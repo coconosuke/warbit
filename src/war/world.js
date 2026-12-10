@@ -224,6 +224,26 @@ export function ceilAt(ww, x, z, y) {
 // 上面が足から STEP 以内の箱（段差・床）は押さない（上に乗る）。坂の板の横は箱の壁で囲む前提
 // PO_HITS.on の間は、押し出した箱の番号を PO_HITS.ids へためる（乗り物が倒す物を知るため）
 export const PO_HITS = { on: false, ids: [], cyls: [] }; // 乗り物が押し出された箱・円柱（木など）の番号（vehicles.js が倒す）
+// 円に重なっている箱・円柱を全部集める（押し出さない）。乗り物が一度にぶつかった物を全部知るため（12-10 12:12「戦車で同時に複数の
+//  オブジェクトにぶつかった時に一つしか壊れない」: pushOut は 1 つ目で円を押し戻すので、隣の物はもう重ならず、壊す候補に入らなかった）
+export function probeHits(ww, x, z, y0, y1, r, ids, cyls) {
+  const i0 = Math.max(0, Math.floor((x - r) / G)), i1 = Math.min(ww.GW - 1, Math.floor((x + r) / G));
+  const j0 = Math.max(0, Math.floor((z - r) / G)), j1 = Math.min(ww.GD - 1, Math.floor((z + r) / G));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * ww.GW + i;
+    for (const id of ww.cellBox[k]) {
+      const b = ww.boxes[id];
+      if (!b.alive || b.y1 <= y0 + STEP || b.y0 >= y1 || ids.includes(id)) continue;
+      const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1));
+      if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) ids.push(id);
+    }
+    for (const id of ww.cellCyl[k]) {
+      const c = ww.cyls[id];
+      if (!c.alive || c.y1 <= y0 + STEP || c.y0 >= y1 || cyls.includes(id)) continue;
+      if ((x - c.x) ** 2 + (z - c.z) ** 2 < (r + c.r) ** 2) cyls.push(id);
+    }
+  }
+}
 export function pushOut(ww, x, z, y0, y1, r, out = [0, 0, 0]) {
   let px = x, pz = z, hit = 0;
   ww.stampN++;

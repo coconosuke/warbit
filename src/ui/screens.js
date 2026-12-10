@@ -585,6 +585,7 @@ export class Screens {
       row('照準', '腰だめ', 'crosshair'); ch('crosshair', [['cross', '十字'], ['dot', '点'], ['none', 'なし']]);
       row('照準の色', '', 'crossColor'); binds.push(() => chips(body.querySelector('[data-k="crossColor"]'), [['#ffffff', '白'], ['#7dff7a', '緑'], ['#ffe14a', '黄'], ['#4ae8ff', '水色'], ['#ff5ad2', '桃']], S.crossColor, (v) => { S.crossColor = v; save(); }, { swatch: true }));
       row('ミニマップ', 'タップで地図', 'minimap'); ch('minimap', [[true, '表示'], [false, '非表示']]);
+      row('ミニマップの向き', '', 'mmRot'); ch('mmRot', [['rot', '自分の向きが上'], ['fixed', '北が上']]);
       row('照準の大きさ', '', 'crossSize'); sl('crossSize', 0.6, 2, 0.05, pct);
       row('照準の濃さ', '', 'crossOpacity'); sl('crossOpacity', 0.2, 1, 0.05, pct);
       row('ヒットマーカー', '', 'hitMarker'); ch('hitMarker', [[true, '表示'], [false, '非表示']]);

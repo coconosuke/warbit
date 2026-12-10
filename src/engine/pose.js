@@ -1,3 +1,4 @@
+import { tkPlan } from './tkpose.js';
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
 // 関節の位置を直接決め（足と腕は2本の骨のIK）、骨の向きは「始点→終点」と前向きのヒントから作る。
@@ -96,13 +97,16 @@ export function computePose(p, out) {
   const st = clamp(p.stance || 0, 0, 2) * (1 - ck);
   const crouch = clamp(st, 0, 1), prone = clamp(st - 1, 0, 1);
   const T = p.stateT || 0;
+  // テイクダウン（takedown.js・tkpose.js）: 型ごとの腰・胴・頭・手足の行き先
+  const tkA = p.tk && p.tk.r === 'a' && state !== 'dead' && state !== 'down' ? p.tk : null, tkV = p.tk && p.tk.r === 'v' ? p.tk : null;
+  const TP = tkA || tkV ? tkPlan(p.tk, s, state, D) : null;
   const pitch = clamp(p.pitch || 0, -1.4, 1.4);
-  const lean = clamp(p.lean || 0, -1, 1);
+  const lean = clamp((p.lean || 0) + (TP && TP.ln || 0), -1, 1); // TP.ln: テイクダウンの体の横の傾き（頭どうしが重ならないよう、掛けた側は右・相手は左へ）
   // 動作（拘束・作業・拾う・取りつけ・包帯・無線・蹴る）。両手を使う動作では銃を胸の前に吊る
   const act = state === 'normal' || state === 'shield' ? (p.act || null) : null;
   const actT = clamp(p.actT || 0, 0, 1);
   const aP = p.actP || null;
-  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek';
+  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek' || !!tkA; // テイクダウンを掛けている間は両手（長い銃は胸の前に吊る）
   const hold0 = state === 'normal' || state === 'shield' ? (p.hold || 'none') : 'none';
   const hold = free ? 'none' : hold0;
   const H = HOLD[hold] || null;
@@ -144,9 +148,11 @@ export function computePose(p, out) {
   const seat = state === 'normal' || state === 'shield' ? (p.seat | 0) : 0;
   const sitting = seat > 0 && seat !== 6, straddle = seat === 4 || seat === 5;
   if (sitting) { pelvisY = 0.47 * s; torsoBend = seat === 3 || seat === 5 ? 0.12 : seat === 4 ? 0.28 : -0.06; }
+  if (TP) { pelvisY += TP.py; torsoBend += TP.bend; }
   // ローカルでの関節
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
+  if (TP) { P[0] += TP.px || 0; P[2] += TP.pz || 0; }
   // 伏せ: 体を前に倒す（腰を支点に）
   let tUp = rotAxis(up, left, torsoBend);
   // 体の傾き（リーン）: 前の軸まわり
@@ -181,6 +187,8 @@ export function computePose(p, out) {
   if (prone > 0) headFwd = norm(lerp3(headFwd, norm(v3(0, Math.sin(pitch) + 0.2, 1)), prone));
   let headUp = norm(sub(up, mul(headFwd, dot(up, headFwd))));
   headUp = rotAxis(headUp, headFwd, leanAng * (0.6 + 0.4 * prone));
+  // テイクダウン: 首の反り（上 +）と傾き。首の反りは実物の範囲（0.5 rad まで）
+  if (TP && (TP.hp || TP.hr)) { headFwd = norm(rotAxis(headFwd, left, -clamp(TP.hp, -0.6, 0.55))); headUp = norm(sub(up, mul(headFwd, dot(up, headFwd)))); headUp = norm(rotAxis(headUp, headFwd, TP.hr)); }
   if (state === 'cuffed' || state === 'kneel') headFwd = norm(v3(0, -0.15, 1));
   if (state === 'cower' || state === 'stun') { headFwd = norm(v3(0, -0.6, 0.8)); headUp = norm(v3(0, 0.8, 0.6)); }
   // 這う: 前へ倒したあと前を見るように、立った形では上を向く
@@ -282,6 +290,10 @@ export function computePose(p, out) {
     const cR = v3(-(D.hipW + 0.03 + 0.2 * kR) * s, footY + (-0.06 + 0.46 * kR) * s, 0.02 * s);
     ankL = lerp3(ankL, cL, ck); ankR = lerp3(ankR, cR, ck);
     kneeHintL = norm(lerp3(kneeHintL, v3(1, 0, 0.7), ck)); kneeHintR = norm(lerp3(kneeHintR, v3(-1, 0, 0.7), ck));
+  }
+  if (TP && TP.lw > 0) {
+    if (TP.ankL) { ankL = lerp3(ankL, TP.ankL, TP.lw); if (TP.khL) kneeHintL = norm(lerp3(kneeHintL, TP.khL, TP.lw)); }
+    if (TP.ankR) { ankR = lerp3(ankR, TP.ankR, TP.lw); if (TP.khR) kneeHintR = norm(lerp3(kneeHintR, TP.khR, TP.lw)); }
   }
   const kneeL = ik2(hipL, ankL, legL, legS, kneeHintL);
   const kneeR = ik2(hipR, ankR, legL, legS, kneeHintR);
@@ -513,6 +525,27 @@ export function computePose(p, out) {
     const k = Math.min(1, pb * 1.25);
     wristL = lerp3(wristL, plant, k); handDirL = norm(lerp3(handDirL, v3(0.05, -0.4, 1), k)); elbowHintL = norm(lerp3(elbowHintL, v3(0.8, 0.2, -0.6), k));
   }
+  // テイクダウン: 手首の行き先（腕の長さの 97% まで。届かない所は肩からその向きへ伸ばしきる）
+  if (TP) {
+    const reach = (tg, sh) => { const o = sub(tg, sh), l = len(o), m = (ua + fa) * 0.97; return l > m ? madd(sh, o, m / l) : tg; };
+    if (TP.wL && TP.wLw > 0) { wristL = lerp3(wristL, reach(TP.wL, shL), TP.wLw); if (TP.hdL) handDirL = norm(lerp3(handDirL, TP.hdL, TP.wLw)); if (TP.ehL) elbowHintL = norm(lerp3(elbowHintL, TP.ehL, TP.wLw)); }
+    if (TP.wR && TP.wRw > 0) { wristR = lerp3(wristR, reach(TP.wR, shR), TP.wRw); if (TP.hdR) handDirR = norm(lerp3(handDirR, TP.hdR, TP.wRw)); if (TP.ehR) elbowHintR = norm(lerp3(elbowHintR, TP.ehR, TP.wRw)); }
+    // 始めの 0.16 秒は構えた銃を胸の前へ吊り下ろし、終わりの 0.3 秒で両手で構え直す（銃も手も同じ重みで動く。前後の銃の構えへそのままつながる）
+    const Hh = tkA && TP.gunUp > 0 ? HOLD[hold0] : null;
+    if (Hh) {
+      const k = TP.gunUp, isP = hold0 === 'pistol';
+      const gp = madd(madd(madd(shR, chestFwd, (isP ? 0.36 : 0.12) * s), chestUp, -0.03 * s), chestLeft, (isP ? 0.16 : 0.03) * s);
+      const gf = aimDir, gu = norm(sub(up, mul(gf, dot(up, gf)))), gl = norm(cross(gu, gf));
+      const toW = (o) => add(add(add(gp, mul(gl, o[0] * s)), mul(gu, o[1] * s)), mul(gf, o[2] * s));
+      wristR = lerp3(wristR, toW(Hh.r), k); wristL = lerp3(wristL, toW(Hh.l), k);
+      handDirR = norm(lerp3(handDirR, norm(add(gf, mul(gu, -0.6))), k)); handDirL = norm(lerp3(handDirL, norm(add(gf, mul(gl, -0.4))), k));
+      elbowHintL = norm(lerp3(elbowHintL, norm(v3(0.8, -1, -0.2)), k)); elbowHintR = norm(lerp3(elbowHintR, norm(v3(-1.0, -0.8, -0.4)), k));
+      if (gun && !isP) { const f = norm(lerp3(gun.f, gf, k)), u0 = lerp3(gun.u, gu, k), u = norm(sub(u0, mul(f, dot(u0, f)))); gun = { p: lerp3(gun.p, gp, k), f, u, l: norm(cross(u, f)) }; }
+    }
+    // 始め: 近接で振って当てた瞬間の手首から（瞬間で手が飛ばない）
+    const W0 = tkA && TP.w0k > 0 && p.tk.w0;
+    if (W0) { wristL = lerp3(wristL, v3(W0[0][0], W0[0][1], W0[0][2]), TP.w0k); wristR = lerp3(wristR, v3(W0[1][0], W0[1][1], W0[1][2]), TP.w0k); }
+  }
   const elbowL = ik2(shL, wristL, ua, fa, elbowHintL), elbowR = ik2(shR, wristR, ua, fa, elbowHintR);
   const handTipL = madd(wristL, norm(handDirL), D.hand * s), handTipR = madd(wristR, norm(handDirR), D.hand * s);
   // ---- 骨の枠（ローカル）
@@ -538,7 +571,7 @@ export function computePose(p, out) {
   // ---- 倒れる・横たわる: 足元を支点に回す
   let extra = null;
   let yawW = p.yaw || 0;
-  if (down) {
+  if (down && !(TP && TP.noFall)) {
     // ローカルでの倒れる向き。這う間（ck）は頭の向き（yaw + fallYaw）を保ったまま、前へ倒れた形（うつ伏せ）へ寄せる
     const fy0 = Math.atan2(Math.sin(p.fallYaw || 0), Math.cos(p.fallYaw || 0)), fy = fy0 * (1 - ck);
     yawW += fy0 - fy;
@@ -585,7 +618,10 @@ export function computePose(p, out) {
   let gunW = null;
   if (gun && !down) gunW = { p: tw(gun.p), f: tr(gun.f), u: tr(gun.u), l: tr(gun.l) };
   const shieldW = shield && !down ? { p: tw(shield.p), f: tr(shield.f), u: tr(shield.u), l: tr(shield.l) } : null;
-  return { eye: eyeW, gun: gunW, shield: shieldW, s, extra };
+  // テイクダウンで持つ近接武器: 右手の位置と、刃（柄から先）の向き
+  let melW = null;
+  if (tkA && TP.blade && !(TP.gunUp > 0.45)) { const u = norm(TP.blade), x0 = Math.abs(u[2]) < 0.9 ? norm(cross(u, v3(0, 0, 1))) : norm(cross(u, v3(1, 0, 0))), f = cross(x0, u); melW = { p: tw(wristR), u: tr(u), x: tr(x0), f: tr(f) }; }
+  return { eye: eyeW, gun: gunW, shield: shieldW, s, extra, mel: melW };
 }
 export const POSE_LEN = new Float32Array(NBONE);
 function lerpN(a, b, t) { return a + (b - a) * t; }

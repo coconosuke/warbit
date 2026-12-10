@@ -3,9 +3,10 @@
 import { compileMap, CS, LH } from './world.js';
 import { rngNew, rnd, setSalt } from './rng.js';
 import { COMPAT } from './data/version.js';
-import { moveActor, separateActors, tryVault, tryJump } from './move.js';
+import { moveActor, separateActors, tryVault, tryJump, bodyFreeAt } from './move.js';
 import { stepWeapon } from './weapon.js';
-import { stepBullets, hooks, stepMelee, pvpDamage } from './combat.js';
+import { stepBullets, hooks, stepMelee, pvpDamage, killActor, wristsLocal } from './combat.js';
+import { TKH, tkInput, stepTakedowns } from './takedown.js';
 import { makeDoorStates, stepDoors } from './doors.js';
 import { stepNades, stepClouds, stepBlasts } from './nades.js';
 import { stepActs, doAction } from './interact.js';
@@ -91,6 +92,7 @@ export function reindex(S) { S.byId = {}; for (const a of S.actors) S.byId[a.id]
 // 1ステップ。inputs: { [actorId]: {mx,mz,yaw,pitch,fire,ads,low,stance,lean,sprint,act:[...]} }
 export function step(G, inputs = {}) {
   const { S, w } = G;
+  if (!TKH.kill) { TKH.free = bodyFreeAt; TKH.kill = killActor; TKH.wr = wristsLocal; }
   const dt = S.dt;
   const ev = [];
   if (S.paused) return ev;
@@ -104,6 +106,8 @@ export function step(G, inputs = {}) {
     if (a.isDrone) continue;
     let inp = a.pid != null ? (inputs[a.id] || idle(a)) : (aiIn[a.id] || idle(a));
     // 拘束されている最中: 動かず、警官に背中を向ける
+    // テイクダウンを掛けている・掛けられている間（takedown.js）: 何もできない
+    if (a.tk) { a._inp = tkInput(a); continue; }
     if (a.cuffBy != null) { const c = S.byId[a.cuffBy]; if (!c || !c.act || c.act.k !== 'restrain' || c.act.id !== a.id) { a.cuffBy = null; a.cuffYaw = null; } else inp = heldInput(a, inp, dt); }
     // AI が手元の動作をしている: その場で、手元（目標）を見続ける
     else if (a.pid == null && a.act && !a.act.quick && a.act.kind !== 'self' && a.act.k !== 'report') inp = actingInput(a, inp, dt);
@@ -137,11 +141,14 @@ export function step(G, inputs = {}) {
       else stepWeapon(S, w, a, s && s.fire ? { ...inp, mx: 0, mz: 0, sprint: false, lean: 0 } : { ...inp, mx: 0, mz: 0, sprint: false, lean: 0, fire: false, ads: false }, dt, ev);
       continue;
     }
+    // テイクダウンの間: 体は takedown.js が置く（歩かない・撃たない）
+    if (a.tk) { stepWeapon(S, w, a, { ...inp, fire: false, ads: false, mx: 0, mz: 0, sprint: false }, dt, ev); continue; }
     moveActor(S, w, a, inp, dt, ev);
     // 近接で振っている間は撃てず、構えられない
     stepWeapon(S, w, a, a.melee ? { ...inp, fire: false, ads: false } : inp, dt, ev);
     if (a.melee) stepMelee(S, w, a, dt, ev);
   }
+  if (S.war) stepTakedowns(S, w, dt, ev);
   separateActors(S, w);
   if (S.war) stepDrag(S, w, ev);
   stepActs(S, w, dt, ev);
