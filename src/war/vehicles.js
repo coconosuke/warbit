@@ -705,7 +705,7 @@ function stepOne(S, w, v, dt, ev) {
   if (v.y > ty + 0.12 || v.vy > 0) {
     // 宙に浮いた（段差・丘の頂）: 落ちる
     v.vy -= G * dt; v.y += v.vy * dt;
-    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'land'); if (imp > 8) riderHit(S, v, (imp - 8) * (imp - 8) * 2, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
+    if (v.y <= ty) { const imp = -v.vy; v.y = ty; v.vy = 0; if (imp > 7) { damageVeh(S, v, (imp - 7) * (imp - 7) * 6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'land'); if (imp > RIDER.land) riderHit(S, v, (imp - RIDER.land) * (imp - RIDER.land) * RIDER.landK, ev, 'fall'); } if (imp > 2.5) ev.push({ e: 'vehLand', v: v.id, k: imp, x: v.x, y: v.y, z: v.z }); }
   } else {
     // 坂を登る: 0.5m までの段差は 0.1 秒ほどで（一気に上がって見えないように）。下りは地面に沿う
     v.y = ty > v.y ? v.y + (ty - v.y) * Math.min(1, dt * 16) : ty;
@@ -726,14 +726,18 @@ function hitWall(S, v, imp, ev) {
 }
 // ぶつかった時の傷み（壁・車どうし）: 6m/s（22km/h）より速く速さが変わると傷む。どの車も 22m/s の正面衝突で体力の 4 割ほど
 //  （12-04 12:10「バギーとか…結構ダメージありすぎる」: 前は体力によらず同じ量で、体力 320 のバギーは 19m/s ほどで壊れ、乗っていた人も助からなかった）。
-//  外に出ている席（バギー・荷台・銃座）の人は体も打つ: 9m/s（32km/h）から。22m/s の正面衝突で 85 ほど（推測）
+//  外に出ている席（バギー・荷台・銃座）の人は体も打つ: 11m/s（40km/h）から。60km/h の正面衝突で 15・80km/h で 50・100km/h で死ぬ（推測。
+//  12-10 18:53「露出した乗り物だと衝突のダメージがでかいの理にかなっているがあまり極端にすると快適性が落ちる」: 前は 9m/s から・22m/s で 85）
 //  車体の丈夫さ（12-04 16:00「自損の耐久の減り方は問題ない？」）: 前は体力に比例させていたので、どの車も同じ速さで同じ割合だけ傷んだ。
 //  装甲の厚い車ほど同じ衝撃で傷まない（戦車 0.3・装甲車 0.5・ほかは 1）。60km/h の壁で Humvee・バギー 2 割・装甲車 1 割・戦車 6%
 export const CRASH_K = (D) => D.tank ? 0.3 : D.apc ? 0.5 : 1;
+// 外の席の人が打つ傷（壁・車どうし crash、跳んで着いた時 land）: 速さ（m/s）がこれを越えた分の 2 乗 × K。
+//  着地はサスペンションと座面が受ける: 10m/s（5m の高さから落ちた速さ）から（前は 8m/s・×2）
+export const RIDER = { crash: 11, crashK: 0.42, land: 10, landK: 1.4 };
 export function crash(S, v, imp, ev) {
   if (v.dead || imp <= 6) return;
   damageVeh(S, v, (imp - 6) * (imp - 6) * 1.6 * Math.max(0.3, v.hp0 / 1000) * CRASH_K(VEH[v.type]), -1, ev, 'crash');
-  if (imp > 9) riderHit(S, v, (imp - 9) * (imp - 9) * 0.5, ev, 'crash');
+  if (imp > RIDER.crash) riderHit(S, v, (imp - RIDER.crash) * (imp - RIDER.crash) * RIDER.crashK, ev, 'crash');
 }
 function riderHit(S, v, d, ev, why) {
   const D = VEH[v.type];

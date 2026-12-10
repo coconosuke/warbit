@@ -115,7 +115,13 @@ export class FX {
     this.add({ x: x + this.rs(0.08), y: y + 0.15, z: z + this.rs(0.08), vx: 0.35 + this.rs(0.15), vy: 1.1 + this.rnd() * 0.7, vz: 0.15 + this.rs(0.15), life: 6 + this.rnd() * 3, s0: 0.25, s1: 2.8 + this.rnd(), c: [col[0], col[1], col[2], 0.55], sh: SH.soft, g: -0.05, lit: true, drag: 0.35 });
   }
   // 燃える火（壊れた車など）: 上へ昇る明るい粒
-  flame(x, y, z, r) { this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
+  // 燃えている火（残骸・燃える車など。毎こま呼ばれる）は、まわりを照らす揺らぐ光にもなる（12-10 22:14「その他光源と光の発光と仕方」）。
+  //  近い火（3m 以内）はひとつの光にまとめる（動く光の数を食わない）。橙の色・強さは 0.06 秒ごとにちらつく
+  flame(x, y, z, r) {
+    let lit = null; for (const f of this.flashes) if (f.fire && Math.abs(f.x - x) < 3 && Math.abs(f.z - z) < 3 && Math.abs(f.y - y) < 3) { lit = f; break; }
+    if (!lit) { const k = 0.75 + 0.5 * this.rnd(); this.flashes.push({ x, y: y + 0.8, z, r: 7 + r * 5, col: [3.4 * k, 1.55 * k, 0.45 * k], t: 0.06, fire: true }); }
+    else { lit.t = Math.max(lit.t, 0.04); if (this.rnd() < 0.2) { const k = 0.75 + 0.5 * this.rnd(); lit.col[0] = 3.4 * k; lit.col[1] = 1.55 * k; lit.col[2] = 0.45 * k; } }
+    this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
   explosion(x, y, z, r, kind) {
     const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash';
     this.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: r * 0.35, s1: r * 0.6, c: [20, 14, 8, 1], add: true, sh: SH.soft });

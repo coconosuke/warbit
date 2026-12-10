@@ -3,6 +3,7 @@
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
 // ボタンは HUD と同じ data-btn（押した瞬間に game.js へ届く）: dsel（場所）・dcls（兵科）・dlo（装備の板）・dgun・dsec・dgo・pause
 import { drawWarMarks, WAR_PX } from './warplan.js';
+import { TC, tcA } from './teamcol.js';
 import { esc } from './widgets.js';
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -197,7 +198,7 @@ export class DeployScreen {
       for (const q of d.dots) {
         const [x, y] = toXY(q.x, q.z);
         if (q.me) { c.strokeStyle = '#ffd34a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke(); continue; }
-        c.fillStyle = q.sq ? '#6ee07a' : 'rgba(74,168,255,0.85)';
+        c.fillStyle = q.sq ? '#6ee07a' : tcA(TC.ally, 0.85);
         c.beginPath(); if (q.sq) c.rect(x - 3.5, y - 3.5, 7, 7); else c.arc(x, y, 2.6, 0, Math.PI * 2); c.fill();
       }
     }

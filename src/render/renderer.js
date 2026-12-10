@@ -16,8 +16,10 @@ export const WAR_SKY = { sky: [0.54, 0.66, 0.88], ground: [0.3, 0.29, 0.24], sun
 // 大規模戦の色の調整（11-19。BattleBit の落ち着いた色。research/WARBIT.md の 17）: 彩度を抑え、日の当たった緑と黄の色を少し抜く。
 //  白っぽく持ち上げるのはやめ（12:28: フェード感と白っぽさで見えにくい）、コントラストは少し締めて見やすく
 // 大規模戦の下地の色の幅（シェーダーの uAlb。1 で元のまま）
-export const WAR_ALB = 1.45;
-export const WAR_GRADE = { contrast: 1.05, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.2, gain: [1.0, 1.0, 0.98], sat: 0.88 };
+//  12-10 18:55「やや高コントラスト、高彩度に寄りすぎて黒つぶれ気味」: 1.45 → 1.35（明るさだけに掛ける。shaders.js）
+export const WAR_ALB = 1.35;
+//  12-10 18:55: コントラスト 1.05 → 1.0・彩度 0.88 → 0.9（色ごとの累乗をやめた分、全体の彩度は下がる）・明るい所の色抜き 0.2 → 0.24。toe: 暗い所の黒つぶれ（ACES のつま先）を 7 割ゆるめる
+export const WAR_GRADE = { contrast: 1.0, lift: 0.0, liftCol: [0.6, 0.65, 0.72], hiDesat: 0.24, gain: [1.0, 1.0, 0.98], sat: 0.9, toe: 0.7 };
 
 // 画質: まとめて選ぶ（低・中・高）か、細かく選ぶ（カスタム）
 export const QUALITY = { low: { name: '低' }, medium: { name: '中' }, high: { name: '高' }, custom: { name: 'カスタム' } };
@@ -956,11 +958,21 @@ export class Renderer {
     gl.uniform1f(C.u.uGas, p.gas || 0);
     gl.uniform1f(C.u.uTime2, this.time);
     gl.uniform1f(C.u.uSat, p.sat ?? 1.08);
-    { const g = p.grade; if (C.u.uGrade) { gl.uniform4f(C.u.uGrade, g ? g.contrast : 0, g ? g.lift : 0, g ? g.hiDesat : 0, 0); gl.uniform3fv(C.u.uLift, g ? g.liftCol : [0, 0, 0]); gl.uniform3fv(C.u.uGain, g ? g.gain : [1, 1, 1]); } }
+    { const g = p.grade; if (C.u.uGrade) { gl.uniform4f(C.u.uGrade, g ? g.contrast : 0, g ? g.lift : 0, g ? g.hiDesat : 0, g ? g.toe || 0 : 0); gl.uniform3fv(C.u.uLift, g ? g.liftCol : [0, 0, 0]); gl.uniform3fv(C.u.uGain, g ? g.gain : [1, 1, 1]); } }
     if (C.u.uPeek) gl.uniform1f(C.u.uPeek, p.peek || 0);
     if (C.u.uSmoke) gl.uniform1f(C.u.uSmoke, p.smoke || 0);
     gl.uniform1f(C.u.uBlur, p.blur || 0);
     gl.uniform2f(C.u.uTexel2, 1 / W, 1 / H);
+    // 太陽のまぶしさ（12-10 22:14。p.glare = { k: 視野の中の太陽の見え方 0..1, veil: 太陽の方を向いている度合い 0..1 }）: 太陽の画面の位置
+    if (C.u.uSunG) {
+      const g = p.glare, sd = this.sky && this.sky.sunDir;
+      let sx = -9, sy = -9;
+      if (g && sd && g.k > 0.001) { const V = this.vp, X = sd[0] * 1e3, Y = sd[1] * 1e3, Z = sd[2] * 1e3, cp = this.camPos || [0, 0, 0];
+        const px = cp[0] + X, py = cp[1] + Y, pz = cp[2] + Z, cw = V[3] * px + V[7] * py + V[11] * pz + V[15];
+        if (cw > 0) { sx = ((V[0] * px + V[4] * py + V[8] * pz + V[12]) / cw) * 0.5 + 0.5; sy = ((V[1] * px + V[5] * py + V[9] * pz + V[13]) / cw) * 0.5 + 0.5; } }
+      gl.uniform4f(C.u.uSunG, sx, sy, g ? g.k : 0, g ? g.veil : 0);
+      if (C.u.uSunGC) { const c = this.sky && this.sky.sun || [1, 1, 1], m = Math.max(c[0], c[1], c[2], 1e-3); gl.uniform3f(C.u.uSunGC, c[0] / m, c[1] / m, c[2] / m); }
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (toLdr) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

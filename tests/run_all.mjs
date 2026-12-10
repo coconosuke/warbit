@@ -1047,15 +1047,21 @@ try {
     // 11-26 22:33: メニューを開いても試合は止まらない（オンラインと同じ）
     rec('画面', '大規模戦: メニューを開いても試合は進む（止まらない）', t1 > t0 + 5, `${t0} → ${t1}`);
   }
-  // 11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで」: 要請のボタンをタップすると円が開く・選ぶと出来事の欄に出る
+  // 11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで」: 要請のボタンから指をずらすと円が開く・選ぶと出来事の欄に出る。
+  //  12-10 18:58「タップで全画面になるのなくていい」: タップでは開かない
   {
-    await tapAt(await center('#hud [data-btn="comm"]'), 140);
+    const cb = await center('#hud [data-btn="comm"]');
+    await tapAt(cb, 140);
+    const tapOpen = await page.evaluate(() => !!window.__app.input.radial);
+    await touch('touchStart', [{ x: cb.x, y: cb.y, id: 141 }]);
+    for (let k = 1; k <= 6; k++) { await touch('touchMove', [{ x: cb.x - k * 6, y: cb.y - k * 6, id: 141 }]); await page.waitForTimeout(20); }
     await page.waitForFunction(() => !!window.__app.input.radial, null, { timeout: 20000 }).catch(() => {});
     const rr = await page.evaluate(() => { const R = window.__app.input.radial; if (!R) return null; window.__cm = R.items; return { t: R.title, items: R.items.map(i => i.label) }; });
     await page.evaluate(() => { window.__app.input.closeRadial(); if (window.__cm) window.__cm[5].go(); });
+    await touch('touchEnd', []);
     await page.waitForFunction(() => [...document.querySelectorAll('#hud .hud-feed > *')].some(e => /ありがとう/.test(e.textContent)), null, { timeout: 15000 }).catch(() => {});
     const fd = await page.evaluate(() => [...document.querySelectorAll('#hud .hud-feed > *')].some(e => /ありがとう/.test(e.textContent)));
-    rec('WAR BIT', '要請の円: タップで開く（弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）・選ぶと出来事の欄に出る', !!rr && rr.t === '要請' && rr.items.length === 6 && rr.items[0] === '弾薬をくれ' && fd, `${JSON.stringify(rr)}・欄 ${fd}`);
+    rec('WAR BIT', '要請の円: タップでは開かず、ずらすと開く（弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう）・選ぶと出来事の欄に出る', !tapOpen && !!rr && rr.t === '要請' && rr.items.length === 6 && rr.items[0] === '弾薬をくれ' && fd, `タップ ${tapOpen}・${JSON.stringify(rr)}・欄 ${fd}`);
   }
   // 11-27 20:22「階段でグラフィックの乱れ」: 遠くの建物の階段へ移ると、自分のいる塊の近い形（中の階段・壁）を急いで作る
   //  （前は 1こま 8ms ずつで、撃ち合いで壁が削れると作りかけを捨てて最初からになり、外の殻だけの遠い形が見え続けた）

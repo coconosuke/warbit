@@ -818,3 +818,8 @@
   - 箱: 降りる途中も着いた後も、RPG・C4・砲弾・爆弾・手榴弾の爆発で壊れる。戦車・装甲車、速く走る車（Humvee なら時速 25km ほど）がぶつかるとつぶれる。弾は少しずつ傷める（12.7mm・機関砲は大きく）。下敷きになった人は助からない。
 - 出典: https://www.ea.com/games/battlefield/news/how-to-use-reinforcements ・ https://battlefield.fandom.com/wiki/Supply_Drop ・ https://battlefield.fandom.com/wiki/Squad_Reinforcement ・ https://primagames.com/gaming/how-to-use-squad-points-in-battlebit-remastered ・ https://feedback.bistudio.com/T62242
 
+## 105. 光と目の慣れ・まぶしさ（2026-12-10 22:14）
+- 目の慣れ: 明るい所へ出る時（明順応）は速く、数分の 1 秒で瞳が縮んで大きく合い、暗い所へ入る時（暗順応）は遅い（瞳は数秒、網膜は数十分）。ゲームではまぶしさと暗さを短く表す（BF・Squad などの自動露出も、暗い所へは 1〜2 秒、明るい所へは 0.5 秒ほどで合わせる）。ここでは建物の中は 1 秒ほどで 1.42 倍まで（暗い所の見えにくさは少し残す）、外へは 0.4 秒ほど
+- まぶしさ（ベーリンググレア）: 目の中で光が散って、太陽のまわりがにじみ、視野全体の暗い所が持ち上がる（コントラストが下がる）。強さは光源からの角度の 2 乗にほぼ反比例（Stiles–Holladay の式）。瞳のふち・まつ毛で細い光の筋（毛様体コロナ）が出る。逆光で人影が見分けにくくなるのはこのため
+- 火の光: 燃える火は橙（1800〜2000K ほど）で、強さが不規則に揺らぐ
+

@@ -219,7 +219,8 @@ void main(){
   // 下地の色の幅（12-04 21:27「根本的なグラフィックの作りはリアルに」）: 色は画面の色（sRGB）で決めてあり、そのまま光をかけると
   //  暗い物と明るい物の差が実物より小さく、全体が淡いおもちゃのような色になる。大規模戦では色を uAlb.x 乗して実物の反射率の幅へ広げ、
   //  中くらいの明るさ（0.55）はそのままになるよう uAlb.y 倍する（明るさの平均は変えずに、黒っぽい物は黒く・白っぽい物は白く）
-  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  //  12-10 18:55「高彩度に寄りすぎ」: 前は色ごとに累乗していたので、色の濃さまで強まった。明るさだけに掛け、色の比（彩度）は元のまま
+  vec3 vc = vCol; if (uAlb.x != 1.0) { float aL = max(dot(vCol, vec3(0.2126, 0.7152, 0.0722)), 1e-4); vc = vCol * (pow(aL, uAlb.x) * uAlb.y / aL); }
   vec3 alb = tx.rgb * vc * uTint;
   // 大規模戦の地面: 大きな模様を重ねて、くり返しを目立たせない
   if (uWar > 0.5 && abs(vLayer - 8.0) < 0.5) alb *= 0.72 + 0.4 * texture(uTex, vec3(vUV * 0.11 + 0.37, 9.0)).r;
@@ -257,6 +258,21 @@ void main(){
   float outdoor;
   vec3 col = shade(vPos, n, alb, vRoom, vAO, outdoor);
 #ifdef GLASS
+  if (vEmit > 4.5) {
+    // 建てる物を置く前の半透明の形（12-10 19:02。render/ghost.js）: 色は uTint（置ける＝緑・置けない＝赤）。縁（7）は濃く、
+    //  面は薄く、土のう（5）は袋の段と継ぎ目・HESCO（6）は金網の升目をうっすら。ゆっくり明るさが脈打つ（置く前の物と分かる）
+    float lit = 0.62 + 0.38 * max(dot(n, uSunDir), 0.0), pul = 0.88 + 0.12 * sin(uTime * 4.2);
+    if (vEmit > 6.5) { oCol = vec4(uTint * lit * 1.05, 0.82 * pul); return; }
+    float ln = 0.0;
+    if (vEmit > 5.5) { vec2 g = vUV / 0.27, f = 0.5 - abs(fract(g) - 0.5), w = max(fwidth(g), vec2(1e-4)); ln = 1.0 - smoothstep(0.6, 1.6, min(f.x / w.x, f.y / w.y)); }
+    else {
+      float row = floor(vUV.y / 0.19), gy = vUV.y / 0.19, fy = 0.5 - abs(fract(gy) - 0.5), wy = max(fwidth(gy), 1e-4);
+      float gx = vUV.x / 0.46 + 0.5 * mod(row, 2.0), fx = 0.5 - abs(fract(gx) - 0.5), wx = max(fwidth(gx), 1e-4);
+      ln = max(1.0 - smoothstep(0.6, 1.6, fy / wy), (1.0 - smoothstep(0.6, 1.6, fx / wx)) * 0.7);
+    }
+    oCol = vec4(uTint * lit * (0.85 + 0.25 * ln), (0.2 + 0.32 * ln) * pul);
+    return;
+  }
   if (vEmit > 2.5) {
     // 川の水面（12-10 12:10「リバーサイドなのに水がない」）: 下流（南 +z）へ流れる細かい波（向き・長さの違う 5 つを重ね、
     //  遠いほど弱く＝ちらつかない）で面の向きを揺らし、空と向こう岸の映り込み（フレネル: 真上から見ると 2%、低い角度ほど鏡）・
@@ -413,7 +429,7 @@ in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in 
 layout(location=0) out vec4 oCol;
 void main(){
   vec3 n = normalize(vNrm);
-  vec3 vc = uAlb.x != 1.0 ? pow(max(vCol, vec3(0.0)), vec3(uAlb.x)) * uAlb.y : vCol;
+  vec3 vc = vCol; if (uAlb.x != 1.0) { float aL = max(dot(vCol, vec3(0.2126, 0.7152, 0.0722)), 1e-4); vc = vCol * (pow(aL, uAlb.x) * uAlb.y / aL); }
   vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vc;
   float outdoor;
   vec3 col = shade(vPos, n, alb, uRoom, vAO, outdoor);
@@ -522,7 +538,7 @@ void main(){
 export const COMP_FS = `
 uniform sampler2D uSrc; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExposure; uniform float uVig;
 uniform float uNVG; uniform float uFlashW; uniform float uDamage; uniform float uSupp; uniform float uGas; uniform float uTime2; uniform float uSat; uniform vec4 uGrade; uniform vec3 uLift; uniform vec3 uGain; uniform float uBlur; uniform vec2 uTexel2; uniform float uPeek; uniform float uSmoke;
-uniform sampler2D uPip; uniform vec4 uPipC; uniform float uThermal;
+uniform sampler2D uPip; uniform vec4 uPipC; uniform float uThermal; uniform vec4 uSunG; uniform vec3 uSunGC;
 in vec2 vUV; layout(location=0) out vec4 oCol;
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
@@ -557,6 +573,16 @@ void main(){
     c = vec3(mix(env, 0.98, hot) + n * 0.035) / max(uExposure, 0.01);
   }
   c *= uExposure;
+  // 太陽のまぶしさ（12-10 22:14「太陽、日光…視界の移り方、視界への影響もリアルに」）: 目の中で散る光（ベーリンググレア）。
+  //  太陽のまわりの明るいにじみ（角度の 2 乗に反比例に近い）・まつ毛と瞳のふちの細い光の筋（毛様体コロナ。弱く）・
+  //  太陽の方を向いているほど画面全体に白っぽいもや（暗い所が持ち上がり、逆光の人影の見分けがつきにくくなる）。uSunG = (画面の x, y, 見え方, 向き)
+  if (uSunG.z > 0.0 || uSunG.w > 0.0) {
+    vec2 sdv = (vUV - uSunG.xy) * vec2(uTexel2.y / uTexel2.x, 1.0);
+    float sr = length(sdv), sa = atan(sdv.y, sdv.x);
+    float halo = uSunG.z * (0.6 / (1.0 + sr * sr * 300.0) + 0.1 * exp(-sr * 4.0));
+    float rays = uSunG.z * pow(abs(sin(sa * 9.0 + 0.6) * sin(sa * 5.0 + 1.7)), 8.0) * exp(-sr * 6.0) * 0.3;
+    c += uSunGC * (halo + rays + uSunG.w * 0.055);
+  }
   vec2 q = vUV - 0.5;
   float r2 = dot(q * vec2(1.6, 1.0), q * vec2(1.6, 1.0));
   if (uNVG > 0.5) {
@@ -568,12 +594,16 @@ void main(){
     c *= smoothstep(0.62, 0.42, r2);
   }
   vec3 m = aces(c);
+  // 暗い所のつま先（12-10 18:55「全体的にやや高コントラスト、高彩度に寄りすぎて黒つぶれ気味…程よく暗所での視認性低下は設けたい」）:
+  //  ACES は 0.1 より暗い所を急に黒へ落とし（0.02 → 0.01）、色の比も広げる（影ほど濃い色）。uGrade.w の分だけ、暗い所を直線（×1.15）に戻す。
+  //  0.12 より明るい所は ACES のまま。真っ暗は真っ暗のまま（持ち上げない）で、暗い部屋は暗いが、影の中の物の形は見える
+  if (uGrade.w > 0.0) m = mix(m, mix(c * 1.15, m, smoothstep(0.0, 0.12, c)), uGrade.w);
   // 色味: 少し締めて、BattleBit のような澄んだ色
   float lum = dot(m, vec3(0.2126, 0.7152, 0.0722));
   m = mix(vec3(lum), m, uSat);
   m = pow(m, vec3(1.0 / 2.2));
   // 色の調整（大規模戦。BattleBit の落ち着いた色: 彩度を抑え、明るい所の鮮やかさをさらに抜き、コントラストを少しゆるめ、
-  //  暗い所を青灰色に少し持ち上げる（もやのかかった空気）。uGrade = (コントラスト, 持ち上げ, 明るい所の色抜き, -)）
+  //  暗い所を青灰色に少し持ち上げる（もやのかかった空気）。uGrade = (コントラスト, 持ち上げ, 明るい所の色抜き, 暗い所のつま先)）
   if (uGrade.x > 0.0) {
     float l2 = dot(m, vec3(0.2126, 0.7152, 0.0722));
     // 明るい所の色抜きは、日の当たった草や葉（緑・黄み）に効かせる。空の青はそのまま

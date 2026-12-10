@@ -31,7 +31,7 @@ export function onRepeat(el, fn) {
   el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('pointerleave', stop);
 }
 
-const DRAG_MENU = new Set(['nade', 'gad', 'gear', 'comm']); // ずらすと選ぶ円が出るボタン
+const DRAG_MENU = new Set(['nade', 'gad', 'gear', 'comm', 'call']); // ずらすと選ぶ円が出るボタン
 // 指をボタンの外へずらした時（12-04 15:41「ボタンを押したままボタンの外にスワイプした時にボタンの押してる判定が残り続けるのを修正」）:
 //  外へ出たら押すのをやめる（射撃は指で見回すので除く・ずらすと円が出るボタンも除く）。SLIDE_TO のボタンへ入ったら、指を離さずにそのボタンを押す
 //  （乗り物の矢印: 左から右へずらして切り替え）

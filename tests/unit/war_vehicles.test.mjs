@@ -6,7 +6,7 @@ import { vehSpawnOK, canSpawnOn } from '../../src/engine/modes/war.js';
 import { placeAmmo } from '../../src/engine/ammobox.js';
 import { throwNade } from '../../src/engine/nades.js';
 import { M } from '../../src/engine/data/materials.js';
-import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit, glassDmgOf, winUV } from '../../src/war/vehicles.js';
+import { VEH, VDMG, MOUNTS, SHELL, MAIN, ARMOR, vehFits, vehById, rayVeh, bulletVeh, covered, seatView, ABANDON_T, GLASS, vehToWorld, armorK, glassHit, BAR, wheelOf, WHEEL_TURN, crash, vehExit, glassDmgOf, winUV, RIDER } from '../../src/war/vehicles.js';
 import { warGun } from '../../src/war/guns.js';
 import { heightAt } from '../../src/war/world.js';
 import { restoreWorld } from '../../src/war/destruct.js';
@@ -731,7 +731,7 @@ test('戦車の乗員: 人が運転して止まっている戦車に、近くの
 });
 
 // 12-04 12:10・12:30: ぶつかった時の傷みは車の体力に合わせる（どの車も 22m/s の正面衝突で 4 割ほど）。外の席の人は体も打つ。走っている車から降りると体を打つ
-test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）・乗っている人は 85 ほど。装甲の厚い車ほど傷まない。走っている車から降りると速さで傷む', () => {
+test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）・乗っている人は 50 ほど（12-10 18:53 極端にしない）・28m/s なら助からない。装甲の厚い車ほど傷まない。走っている車から降りると速さで傷む', () => {
   const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: false }); step(G, {});
   const S = G.S, me = S.actors[0];
   const q = S.veh.find(v => v.type === 'quad');
@@ -741,9 +741,13 @@ test('ぶつかった時: バギーも 22m/s で 4 割ほど（壊れない）�
   const ev = []; crash(S, q, 22, ev);
   const k = 1 - q.hp / q.hp0;
   ok(!q.dead && k > 0.3 && k < 0.5, 'バギーの傷み ' + k.toFixed(2));
-  ok(me.alive && me.hp > 5 && me.hp < 25, '乗っている人 ' + me.hp);
-  me.hp = 100; crash(S, q, 11, []);
-  ok(me.hp >= 97, 'ゆっくりならほとんど傷まない ' + me.hp);
+  ok(me.alive && me.hp > 40 && me.hp < 60, '乗っている人 ' + me.hp);
+  q.hp = q.hp0; me.hp = 100; crash(S, q, 11, []);
+  ok(me.hp >= 99, '40km/h までは体を打たない ' + me.hp);
+  q.hp = q.hp0; me.hp = 100; crash(S, q, 16.7, []);
+  ok(me.hp >= 80 && me.hp <= 90, '60km/h の正面衝突は軽い傷 ' + me.hp);
+  { const d = (28.5 - RIDER.crash) ** 2 * RIDER.crashK; ok(d > 110, '100km/h の正面衝突は助からない ' + d.toFixed(0)); }
+  q.hp = q.hp0;
   // 装甲の厚い車ほど同じ衝撃で傷まない（12-04 16:00）: 戦車は Humvee の 3 割・装甲車は半分
   { const fr = (t) => { const v = S.veh.find(x => x.type === t); if (!v) return null; const h0 = v.hp; crash(S, v, 17, []); const f = (h0 - v.hp) / v.hp0; v.hp = h0; return f; };
     const fh = fr(me.team === 0 ? 'humvee' : 'tigr'), fa = fr(me.team === 0 ? 'lav25' : 'btr82'), ft = fr(me.team === 0 ? 'm1' : 't90');

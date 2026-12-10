@@ -591,8 +591,8 @@ export class Screens {
       row('ヒットマーカー', '', 'hitMarker'); ch('hitMarker', [[true, '表示'], [false, '非表示']]);
       const HC = [['#ffffff', '白'], ['#ffe600', '黄'], ['#3d7dff', '青'], ['#ff2a1f', '赤'], ['#7dff7a', '緑'], ['#ff5ad2', '桃'], ['#4ae8ff', '水色']];
       for (const [k, lb] of [['body', '体'], ['head', '頭'], ['armor', '防具'], ['kill', '倒した']]) { row('ヒットマーカーの色（' + lb + '）', '', 'hc_' + k); binds.push(() => chips(body.querySelector(`[data-k="hc_${k}"]`), HC, (S.hitCol || {})[k], (v) => { S.hitCol = { ...(S.hitCol || {}), [k]: v }; save(); })); }
-      row('味方の色', '地図・印・拠点', 'allyCol'); ch('allyCol', [['#4aa8ff', '青'], ['#4ae8ff', '水色'], ['#6ee07a', '緑'], ['#ffffff', '白']]);
-      row('敵の色', '地図・印・拠点', 'enemyCol'); ch('enemyCol', [['#ff4b3e', '赤'], ['#ff8a1e', '橙'], ['#ff5ad2', '桃'], ['#ffe14a', '黄']]);
+      row('味方の色', '地図・印・拠点', 'allyCol'); ch('allyCol', [['#5ec8ff', '水色'], ['#4aa8ff', '青'], ['#6ee07a', '緑'], ['#ffffff', '白']]);
+      row('敵の色', '地図・印・拠点', 'enemyCol'); ch('enemyCol', [['#ff8a24', '橙'], ['#ff4b3e', '赤'], ['#ff5ad2', '桃'], ['#ffe14a', '黄']]);
       row('分隊の欄', '分隊の仲間の兵科・名前・体力・状態（位置は「配置を編集」で動かす）', 'squadList'); ch('squadList', [[false, '非表示'], [true, '表示']]);
       row('拠点の印の大きさ', '画面の上の A・B・C などの丸', 'flagMarkSize'); sl('flagMarkSize', 0.7, 1.6, 0.05, pct);
       row('印の大きさ', '仲間・分隊・敵の印・ビーコン・距離の札', 'markSize'); sl('markSize', 0.7, 1.6, 0.05, pct);

@@ -252,7 +252,7 @@ function finishState(S, a, ev) {
     if (wi.res > 0 && wi.mag < magCap(wi)) { wi.mag++; wi.res--; if (infAmmo(S, a)) wi.res = Math.max(wi.res, wi.spare0 || W.spare || 0); if (ev) ev.push({ e: 'shell', id: a.id }); }
     if (!wi.ch && wi.mag > 0 && W.chamber) { wi.mag--; wi.ch = 1; ws.st = 'pump'; ws.t = (W.pump || 0.35); return; }
     if (wi.mag < magCap(wi) && wi.res > 0 && !ws.stopShell) { ws.t = W.rl.shell; }
-    else { ws.st = 'ready'; ws.t = 0; ws.stopShell = false; }
+    else { ws.st = 'ready'; ws.t = 0; ws.stopShell = false; if (ev) ev.push({ e: 'shellDone', id: a.id }); }
   } else if (st === 'pump' && wi && W) {
     if (!wi.ch && wi.mag > 0) { wi.mag--; wi.ch = 1; }
     ws.st = 'ready'; ws.t = 0;

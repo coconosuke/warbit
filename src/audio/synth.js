@@ -684,6 +684,17 @@ function rlBolt(sr, seed) {
   lp(out, 6000, sr);
   return fadeEdges(normalize(sat(out, 1.2), 0.68), sr);
 }
+// 構え直す（リロードの終わり。12-10 19:06「リロード音が曖昧で音によるリロード完了の判別がつかない」）: 左手が前の握りへ戻る
+//  手のひらの「パン」（樹脂の筒の鈍い響き）と、スリングの金具・銃の胴の小さな「チッ」。短く、はっきり、でも大きすぎない
+function rlReady(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.3);
+  { const m = S(sr, 0.025), z = noise(m, r); bp(z, 900 + r() * 200, 0.9, sr); mulEnv(z, expEnv(m, sr, 0.0003, 0.006)); mixInto(out, z, 0, 0.8); }
+  mixInto(out, thud(sr, r, 260, 170, 0.05, 0.75), 0, 1);
+  mixInto(out, clack(sr, r, 3100 + r() * 300, 0.025, 0.5), S(sr, 0.045), 1);
+  for (const [f, a] of [[2650, 0.05], [4100, 0.025]]) mixInto(out, dsin(S(sr, 0.06), sr, f * (0.97 + r() * 0.06), 0.008, r() * TAU), S(sr, 0.045), a);
+  lp(out, 6500, sr);
+  return fadeEdges(normalize(sat(out, 1.1), 0.6), sr);
+}
 // バイポッド（11-27 16:35「バイポッドの音と展開描写」）: 立てる＝ばねで脚が開いて 2 本がカチッと止まり、銃の重さが脚に乗る鈍い音。
 //  たたむ＝脚を戻す擦れと 2 つの小さな止まり
 function bipodS(sr, seed, on) {
@@ -767,7 +778,7 @@ export const SFX = {
   land: [(sr, i) => landS(sr, 270 + i), 1],
   stProne: [(sr, i) => stanceS(sr, 1240 + i, 'prone'), 2], stRise: [(sr, i) => stanceS(sr, 1245 + i, 'rise'), 2], stCrouch: [(sr, i) => stanceS(sr, 1250 + i, 'crouch'), 2], stStand: [(sr, i) => stanceS(sr, 1255 + i, 'stand'), 2], vaultS: [(sr, i) => vaultS(sr, 1260 + i), 2],
   gearRun: [(sr, i) => gearRun(sr, 1270 + i), 4], bipOn: [(sr, i) => bipodS(sr, 1300 + i, true), 2], bipOff: [(sr, i) => bipodS(sr, 1305 + i, false), 2],
-  rlOut: [(sr, i) => rlOut(sr, 1280 + i), 2], rlPouch: [(sr, i) => rlPouch(sr, 1285 + i), 2], rlIn: [(sr, i) => rlIn(sr, 1290 + i), 2], rlBolt: [(sr, i) => rlBolt(sr, 1295 + i), 2],
+  rlOut: [(sr, i) => rlOut(sr, 1280 + i), 2], rlPouch: [(sr, i) => rlPouch(sr, 1285 + i), 2], rlIn: [(sr, i) => rlIn(sr, 1290 + i), 2], rlBolt: [(sr, i) => rlBolt(sr, 1295 + i), 2], rlReady: [(sr, i) => rlReady(sr, 1300 + i), 2],
   jumpUp: [(sr, i) => jumpUp(sr, 1200 + i), 3], jumpLand: [(sr, i) => jumpLand(sr, 1210 + i, false), 3], fallLand: [(sr, i) => jumpLand(sr, 1220 + i, true), 2], boxDown: [(sr, i) => boxDown(sr, 1230 + i), 2],
   // 当たる
   impHard: [(sr, i) => impact(sr, 300 + i, 'hard'), 3], impWood: [(sr, i) => impact(sr, 310 + i, 'wood'), 3], impMetal: [(sr, i) => impact(sr, 320 + i, 'metal'), 3], impGlass: [(sr, i) => impact(sr, 330 + i, 'glass'), 2], impSoft: [(sr, i) => impact(sr, 340 + i, 'soft'), 2],

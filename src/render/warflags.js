@@ -6,14 +6,10 @@ import { makeWorldMesh, drawMesh, delMesh } from './renderer.js';
 import { TC } from '../ui/teamcol.js';
 
 const POLE_H = 9;
-export const FLAG_COL = { [-1]: [0.85, 0.85, 0.82], 0: [0.18, 0.42, 0.95], 1: [0.92, 0.22, 0.16] };
-// 味方・敵の色の設定（teamcol.js）が既定と違えば、旗の布の色もそれに（画面の色 → 布の色: だいたい 2.2 乗）
-const FLAG_DEF = { 0: FLAG_COL[0].slice(), 1: FLAG_COL[1].slice() };
-function syncFlagCols() {
-  const c = (h) => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2) * 0.95);
-  FLAG_COL[0] = TC.ally === '#4aa8ff' ? FLAG_DEF[0] : c(TC.ally);
-  FLAG_COL[1] = TC.enemy === '#ff4b3e' ? FLAG_DEF[1] : c(TC.enemy);
-}
+// 旗の布の色は味方・敵の色の設定（teamcol.js）から（画面の色 → 布の色: だいたい 2.2 乗）。12-10: 既定は水色と橙
+const fcol = (h) => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2) * 0.95);
+export const FLAG_COL = { [-1]: [0.85, 0.85, 0.82], 0: fcol(TC.ally), 1: fcol(TC.enemy) };
+function syncFlagCols() { FLAG_COL[0] = fcol(TC.ally); FLAG_COL[1] = fcol(TC.enemy); }
 const rel = (o, my) => o < 0 ? -1 : o === my ? 0 : 1;
 
 export class WarFlags {

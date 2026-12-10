@@ -38,8 +38,8 @@ export function aimPoint(S, w, a, eye, max = 250) {
   return [x, heightAt(w, x, z), z];
 }
 
-// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。戻り値: 理由（できなかった時）か null
-export function callIn(S, w, a, k, tgt, ev) {
+// 要請する（分隊長だけ）。tgt: 照準の先 [x,y,z]（建てる物は使わない）。pl: 建てる物の置き場所と向き（下の buildSpec）。戻り値: 理由（できなかった時）か null
+export function callIn(S, w, a, k, tgt, ev, pl) {
   const m = S.m, C = CALLIN[k], key = a.team + ':' + a.squad, P = m.sqp || (m.sqp = {});
   const no = (why) => { ev.push({ e: 'callin', k: 'no', what: k, why, by: a.id, team: a.team }); return why; };
   if (!C || !callinOK(S, k)) return no('mode');
@@ -48,7 +48,7 @@ export function callIn(S, w, a, k, tgt, ev) {
   if (k === 'bomb') { const cd = m.bombCd || (m.bombCd = [0, 0]); if (cd[a.team] > S.t) return no('cool'); }
   if (C.sqCool) { const sc = m.sqCd || (m.sqCd = {}); if ((sc[key + k] || 0) > S.t) return no('cool'); }
   if (C.build) {
-    const spec = buildSpec(S, w, a, k);
+    const spec = buildSpec(S, w, a, k, pl);
     if (!spec) return no('place');
     const ks = addBuilt(w, spec);
     (S.built || (S.built = [])).push({ id: spec.id, team: a.team, k, hp: k === 'hesco' ? 3 : 1 });
@@ -72,20 +72,31 @@ export function callIn(S, w, a, k, tgt, ev) {
   return null;
 }
 
-// 建てる物の形（目の前。向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）
-export function buildSpec(S, w, a, k) {
-  const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
-  const cx = a.x + fx * 1.6, cz = a.z + fz * 1.6;
-  const L = k === 'hesco' ? 1.1 : 2.4, T = k === 'hesco' ? 1.1 : 0.6, H = k === 'hesco' ? 1.35 : 1.0;
-  const hx = fx ? T / 2 : L / 2, hz = fx ? L / 2 : T / 2;
+// 建てる物の形（向きは 90° ごと。足もとがほぼ平らで、人・物・車と重ならない所だけ）。
+//  pl なし（ボット）: 目の前 1.6m に、見ている向きと直角に。pl = { x, z, o }（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）
+//  置き場所を確認して調整してから決定したら置く」）: 置く人が半透明の形で確かめて決めた所。足もとから 0.9〜5m・o は長い辺の向き（0: 東西・1: 南北）。
+//  out: 置けない理由（'far' 遠い・近い / 'slope' 傾き・段 / 'block' 物・人・車と重なる）
+export const BUILD_R = [0.9, 5];
+export const buildDim = (k) => k === 'hesco' ? { L: 1.1, T: 1.1, H: 1.35 } : { L: 2.4, T: 0.6, H: 1.0 };
+export function buildSpec(S, w, a, k, pl, out) {
+  const { L, T, H } = buildDim(k), why = (r) => { if (out) out.why = r; return null; };
+  let cx, cz, alongZ;
+  if (pl && Number.isFinite(pl.x) && Number.isFinite(pl.z)) {
+    cx = pl.x; cz = pl.z; alongZ = pl.o === 1;
+    const d = Math.hypot(cx - a.x, cz - a.z); if (d < BUILD_R[0] || d > BUILD_R[1]) return why('far');
+  } else {
+    const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
+    cx = a.x + fx * 1.6; cz = a.z + fz * 1.6; alongZ = !!fx;
+  }
+  const hx = alongZ ? T / 2 : L / 2, hz = alongZ ? L / 2 : T / 2;
   let lo = 1e9, hi = -1e9;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const g = heightAt(w, cx + sx * hx, cz + sz * hz); lo = Math.min(lo, g); hi = Math.max(hi, g); }
-  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return null;
+  if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return why('slope');
   const box = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0: lo - 0.15, y1: hi + H };
   // 物・人・車と重ならない
-  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return null;
-  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return null;
-  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return null;
+  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return why('block');
+  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return why('block');
+  for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return why('block');
   return { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true };
 }
 

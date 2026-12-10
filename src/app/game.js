@@ -42,9 +42,10 @@ import { OUT_LIMIT, canSpawnAt, canPick, squadEn, respawnT, WAR_MODES, sizeLabel
 import { classGadgets, CLASSES, CLASS_LIST, classGuns, classSecs, classLoadout } from '../war/classes.js';
 import { WarFlags, FLAG_COL } from '../render/warflags.js';
 import { AirRender } from '../render/air.js';
+import { GhostRender } from '../render/ghost.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
-import { CALLIN, CALLIN_ORDER, callinOK } from '../war/callin.js';
+import { CALLIN, CALLIN_ORDER, callinOK, buildSpec, buildDim, BUILD_R, aimPoint } from '../war/callin.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS, addCrack } from '../war/vehicles.js';
 import { TK } from '../engine/takedown.js';
@@ -99,7 +100,7 @@ export class Match {
     // 大規模戦: 投げ物・道具のボタンで選んでいる物（円の並びの順で最初に持っている物）
     this.nadeSel = null; this.gadSel = null; this._fixSlots();
     // 投げ物・道具のボタンを指でずらしたら、その場で選ぶ円を出す（input.js）
-    this.app.input.onDragMenu = (btn, pid, x, y) => { if (!this.p.alive) return; if (btn === 'comm') this._commMenu({ pid, x, y }); else if (btn === 'gear') this._gearMenu({ pid, x, y }); else this._slotMenu(btn === 'nade' ? 'nade' : 'gad', pid, x, y); };
+    this.app.input.onDragMenu = (btn, pid, x, y) => { if (!this.p.alive) return; if (btn === 'comm') this._commMenu({ pid, x, y }); else if (btn === 'call') { if (this.S.war && !this.p.down && this._callBtn()) this._callMenu({ pid, x, y }); } else if (btn === 'gear') this._gearMenu({ pid, x, y }); else this._slotMenu(btn === 'nade' ? 'nade' : 'gad', pid, x, y); };
     this.acts = [];
     this.shake = 0; this.flashW = 0; this.dmgK = 0; this.suppK = 0; this.exposure = 1; this.blurK = 0;
     this.ctx = null; this.ctxT = 0;
@@ -146,11 +147,13 @@ export class Match {
       // 要請の航空機・物資の箱・残骸（render/air.js）
       if (this.wair) this.wair.dispose();
       this.wair = new AirRender(this.r); this.wair.setState(this.S);
+      if (this.wghost) this.wghost.dispose();
+      this.wghost = new GhostRender(this.r); this.place = null;
       if (this.wfall) this.wfall.dispose();
       this.wfall = new WarFallen(this.r); this.wfall.lite = !!this.r.warLite;
     } else this.r.setMap(this.w, this.def, this.S);
   }
-  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wair) { this.wair.dispose(); this.wair = null; } if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
+  destroy() { if (this.app.input.onDragMenu) this.app.input.onDragMenu = null; if (this.wf) { this.wf.dispose(); this.wf = null; } if (this.wv) { this.wv.dispose(); this.wv = null; } if (this.wair) { this.wair.dispose(); this.wair = null; } if (this.wghost) { this.wghost.dispose(); this.wghost = null; } this.place = null; if (this.hud.placeUI) this.hud.placeUI(null); if (this.wfall) { this.wfall.dispose(); this.wfall = null; } if (this.au.vehStopAll) this.au.vehStopAll(); this.hud.warMarks(null); this.hud.deploy(null); this.r.clearMap(); this.fx.clear(); this.av.dispose(); this.fx.dispose(); this.vm.dispose(); this.au.occluder = null; this.au.ambience(false); this.au.stopMusic(1.5); this.au.loop('heart', false, { fade: 0.3 }); this.au.setHurt(0); }
   rebind(r) {
     if (r) { if (this.av) { this.av.dispose(); this.fx.dispose(); this.vm.dispose(); } this.r = r; this.av = new ActorView(r); this.fx = new FX(r); this.vm = new ViewModel(r, this.av); this.fx.blood = this.app.settings.blood !== false; { const g = gfxOf(this.app.settings); this.fx.amount = { low: 0.5, normal: 1, high: 1.5 }[g.fx] || 1; this.fx.shells = g.shells !== false; } this.av.hidden.add(this.p.id); this.vm.setColors(this.av.look(this.p).pal.slice(3, 6), [0.02, 0.02, 0.025]); this.fx.onClink = (x, y, z) => this.au.sfx('shell', [x, y, z], { vol: 0.35 }); }
     this._setWorld();
@@ -438,6 +441,7 @@ export class Match {
         // リロード（BattleBit に合わせる）: 1回押すと弾倉を残す（ポーチへ）、すばやく2回押すと弾倉を落として速く。長押しも速い。
         //  設定で「1回押しで落とす」にもできる
         case 'reload': {
+          if (this.place) { if (k === 'down') this._placeRot(); break; }
           if (k === 'down') {
             // 2 回目: 1 回目を押してから、またはリロードが始まってから 0.4 秒以内（こまが遅い端末で、1 回目がリロードになるまでに窓が過ぎないように）
             const win = st.rlDbl ?? 0.4, dbl = p.ws.st === 'reload' && p.ws.rk === 'tac' && (this.time - (this._rlT ?? -9) < win || (p.ws.rd != null && p.ws.t != null && p.ws.rd - p.ws.t < win + 0.25));
@@ -493,6 +497,9 @@ export class Match {
         case 'cmd': if (this.S.pvp) break; if (k === 'tap') this._cmdDefault(); else if (k === 'long') this._cmdMenu(e); break;
         case 'team': if (k === 'down') { if (this.S.pvp || this.S.war) this.boardOn = !this.boardOn; else this.team = TEAMS[(TEAMS.indexOf(this.team) + 1) % 3]; } break;
         case 'board': if (k === 'down') this.boardOn = !this.boardOn; break;
+        case 'plRot': if (k === 'down') this._placeRot(); break;
+        case 'plOk': if (k === 'down') this._placeGo(); break;
+        case 'plNo': if (k === 'down') { this._placeEnd(); this.au.ui('tap'); } break;
         // 大規模戦: 投げ物（G）・包帯（3）・道具（4・5）のボタン（BattleBit のキーに合わせて分ける。11-20）
         case 'nade': if (k === 'tap') this._slotUse('nade'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('nade', e.pid, e.x, e.y); break;
         case 'gad': if (k === 'tap') this._slotUse('gad'); else if (k === 'long' && !(this.app.input.radial)) this._slotMenu('gad', e.pid, e.x, e.y); break;
@@ -512,10 +519,11 @@ export class Match {
         case 'zoom': if (k === 'down') this.acts.push({ a: 'zoom' }); break;
         // 敵に印をつける（大規模戦。PC は中ボタン）
         case 'spot': if (k === 'down' && this.S.war && p.alive && !p.down) this.acts.push({ a: 'spot' }); break;
-        // 要請（11-27 16:51）: タップで円を開いて選ぶ（画面のまん中）・ずらすか長押しでその指で選ぶ（投げ物の円と同じ）
-        case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._commMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
+        // 指示・要請（土のう など）: ずらすか長押しで、その指で選ぶ（投げ物の円と同じ）。12-10 18:58「タップで全画面になるのなくていい」:
+        //  前はタップで画面のまん中に大きな円が開いた。今はタップでは開かず、使い方を下に短く出す
+        case 'comm': if (!this.S.war || !p.alive) break; if (k === 'tap') this._radialTip(); else if (k === 'long' && !this.app.input.radial) this._commMenu({ pid: e.pid, x: e.x, y: e.y }); break;
         case 'rally': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: 'rally' }); this.au.ui('tap'); } break;
-        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._callMenu({ pid: null, x: this.app.stage.w / 2, y: this.app.stage.h / 2 }); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
+        case 'call': if (this.S.war && p.alive && !p.down && this._callBtn()) { if (k === 'tap') this._radialTip(); else if (k === 'long' && !this.app.input.radial) this._callMenu({ pid: e.pid, x: e.x, y: e.y }); } break;
         // 乗り物（12-04）: 乗る・降りる・席を替える
         case 'veh': if (k === 'down' && this.S.war && p.alive && !p.down) { this.acts.push({ a: p.veh ? 'vehOut' : 'vehIn' }); } break;
         // 席の一覧の札（本家の F1〜F8）: その席へ
@@ -632,6 +640,9 @@ export class Match {
     if (this.S.war && p.veh && seatView(this.S, p) === 'arms' && !this._fpOn(p)) { cmd.fire = false; cmd.ads = false; }
     // のぞいている間: 撃つ・動くとやめる
     if (p.peek) { if (cmd.fire || Math.hypot(cmd.mx, cmd.mz) > 0.3) this._peekQuit(); cmd.fire = false; cmd.ads = false; }
+    // 建てる物の置き場所を決めている間: 撃つボタンで置く（撃たない）。置いた・選んだ時に押していた指は、離すまで撃たない
+    if (this._plHoldFire) { if (!inp.fire) this._plHoldFire = false; cmd.fire = false; }
+    if (this.place) { if (cmd.fire) this._placeGo(); cmd.fire = false; cmd.ads = false; }
     // しゃがみの状態を体に合わせる（伏せられないなど）
     return cmd;
   }
@@ -833,6 +844,8 @@ export class Match {
   }
   // 要請の円（11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで選ぶ。ai もそれに反応するように」）
   //  弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう（requests.js）。倒れている間は衛生兵とありがとうだけ
+  // 円のボタンをタップした: 開き方を短く出す（はじめの 3 回だけ）
+  _radialTip() { this._rtipN = (this._rtipN || 0) + 1; if (this._rtipN <= 3) this.hud.showBanner('<small>ずらすか長押しで選ぶ</small>', 1100, 'tip'); this.au.ui('tap'); }
   _commMenu(e) {
     const p = this.p; if (!this.S.war || !p.alive) return;
     const fol = this._follow && this._follow > this.time;
@@ -1250,14 +1263,19 @@ export class Match {
           const mine = e.id === me; if (!mine && !(a && this._nearCam(a, 20))) break;
           const pos = mine ? null : [a.x, a.y + 1.2, a.z], vk = mine ? 1 : 0.65;
           if (!seqOK) { au.sfx(e.k === 'shell' ? 'shellStart' : 'magOut', pos, { vol: 0.7 * vk }); break; }
-          const T = e.dur, seq = [['rlOut', 0.1, 0.75], ['rlPouch', 0.36, 0.5], ['rlIn', 0.6, 0.8]];
-          if (e.empty) seq.push(['rlBolt', 0.84, 0.8]);
+          // 手の動き（抜く 12〜35%・新しい弾倉 35〜58%・差す 58〜75%）に合わせる。12-10 19:06「リロード音が曖昧で音によるリロード完了の
+          //  判別がつかない」: 差し込みの「カチャッ」を差しきる時（73%）へ移し、空からはボルトを戻す音（88%）、最後に構え直す音（97%）で終わりが分かる
+          const T = e.dur, seq = [['rlOut', 0.1, 0.75], ['rlPouch', 0.36, 0.5], ['rlIn', Math.max(0.5, 0.73 - 0.085 / T), 0.95]];
+          if (e.empty) seq.push(['rlBolt', Math.max(0.78, 0.88 - 0.06 / T), 0.9]);
+          seq.push(['rlReady', 0.97, 0.6]);
           const hs = []; for (const [nm, f, v] of seq) { const h = au.sfx(nm, pos, { vol: v * vk, delay: T * f, verb: mine ? 0.15 : 0.35 }); if (h) hs.push(h); }
           if (a) { if (a._rlSnd) for (const h of a._rlSnd) try { h.stop(0.02); } catch (er) { /* 済み */ } a._rlSnd = hs; a._rlSeq = true; }
           break;
         }
         // ほかの人のリロード・持ち替え・ライトの音も近くなら聞こえる（11-20: 前は抜く音だけで、差す音・弾を込める音・持ち替えは自分だけ）
-        case 'reloaded': { const a = S.byId[e.id]; if (a && a._rlSeq) { a._rlSeq = false; a._rlSnd = null; break; } /* 分けて鳴らした */ if (e.id === me) au.sfx('magIn', null, { vol: 0.75 }); else if (a && this._nearCam(a, 18)) au.sfx('magIn', [a.x, a.y + 1.2, a.z], { vol: 0.45 }); break; }
+        case 'reloaded': { const a = S.byId[e.id]; if (a && a._rlSeq) { a._rlSeq = false; a._rlSnd = null; break; } /* 分けて鳴らした */ if (e.id === me) { au.sfx('magIn', null, { vol: 0.75 }); au.sfx('rlReady', null, { vol: 0.5, delay: 0.14 }); } else if (a && this._nearCam(a, 18)) au.sfx('magIn', [a.x, a.y + 1.2, a.z], { vol: 0.45 }); break; }
+        // 込め終わり（チューブの散弾銃）: 構え直す音で終わりが分かる（12-10 19:06）
+        case 'shellDone': if (e.id === me) au.sfx('rlReady', null, { vol: 0.5, delay: 0.08 }); else { const a = S.byId[e.id]; if (a && this._nearCam(a, 14)) au.sfx('rlReady', [a.x, a.y + 1.2, a.z], { vol: 0.3, delay: 0.08 }); } break;
         case 'shell': if (e.id === me) au.sfx('shellIn', null, { vol: 0.7 }); else { const a = S.byId[e.id]; if (a && this._nearCam(a, 14)) au.sfx('shellIn', [a.x, a.y + 1.2, a.z], { vol: 0.4 }); } break;
         case 'pumped': { const a = S.byId[e.id], wb = a && curWeapon(a); if (wb && WEAPONS[wb.id] && WEAPONS[wb.id].bolt) break; /* ボルトの音は 'bolt' で鳴らした */ if (e.id === me) au.sfx('pump', null, { vol: 0.75 }); else if (a) au.sfx('pump', [a.x, a.y + 1.2, a.z], { vol: 0.5 }); break; }
         // ボルトの操作の音（起こす・引く・押す・倒す。音の中の間合いは見た目の動きと同じ）
@@ -1985,6 +2003,7 @@ export class Match {
     if (S.war && this.w && this.w.cars) { this._carFxT = (this._carFxT || 0) - dt; if (this._carFxT <= 0) { this._carFxT = 0.12; for (const c of this.w.cars) if (c.st === 1 && Math.hypot(c.x - this.cam.x, c.z - this.cam.z) < 350) { const k = 1 - Math.min(1, (S.t - c.t) * S.dt / 40) * 0.6; for (let q = 0; q < 2; q++) this.fx.flame(c.x + (Math.random() - 0.5) * c.L, c.y + 0.9 + q * 0.3, c.z + (Math.random() - 0.5) * c.W, 1.05 * k); if (Math.random() < 0.6) this.fx.smoke(c.x, c.y + 1.8, c.z, 1.4, [0.1, 0.09, 0.09], 0.5 * k, 7); } } }
     if (this.wv) this.wv.set(S.veh ? S.veh.map(v => this._vehLerp(v)) : null);
     if (this.wair) { this.wair.setState(S); this.wair.fx(this.fx, dt, [this.cam.x, this.cam.y, this.cam.z]); this._airSnd(dt); }
+    if (this.place) this._placeStep();
     // 補給の降下地点の緑の発煙筒（40 秒。近く 600m まで）
     if (this._sig && this._sig.length) { this._sigT = (this._sigT || 0) + dt; if (this._sigT > 0.09) { this._sigT = 0; for (let i = this._sig.length - 1; i >= 0; i--) { const g = this._sig[i], age = this.time - g.t; if (age > g.life) { this._sig.splice(i, 1); continue; } if (Math.hypot(g.x - this.cam.x, g.z - this.cam.z) < 600) this.fx.signal(g.x, g.y, g.z); } } }
     if (this.S.war) this._farTick(dt);
@@ -2082,8 +2101,17 @@ export class Match {
     const sky = r.sky;
     // 目の慣れ（自動露出）: まわりの明るさに合わせて、暗い部屋では明るく、外では抑える（ゆっくり追う）
     const lb = this._localBright(cam);
-    const tgtE = (sky ? sky.exposure : 1) * (lb == null ? 1 : Math.max(0.8, Math.min(1.9, Math.pow(0.45 / (lb + 0.05), 0.45))));
-    this.exposure += (tgtE - this.exposure) * (1 - Math.exp(-dt * (tgtE > this.exposure ? 1.2 : 2.2)));
+    let tgtE = (sky ? sky.exposure : 1) * (lb == null ? 1 : Math.max(0.8, Math.min(1.9, Math.pow(0.45 / (lb + 0.05), 0.45))));
+    // 大規模戦（12-10 22:14「太陽、日光、その他光源と光の発光と仕方、反射、視界の移り方、視界への影響もリアルに」）: 目の慣れと太陽のまぶしさ
+    let glare = null;
+    if (S.war && sky) {
+      const wb = this._warEye(cam, dt, sky);
+      tgtE = sky.exposure * wb.e;
+      glare = wb.g;
+    }
+    // 明るい所へ出ると速く（瞳が縮む。0.4 秒ほど）、暗い所へ入るとゆっくり（1 秒ほどで大きく、そのあと少しずつ）慣れる
+    const adaptUp = S.war ? 0.9 : 1.2, adaptDn = S.war ? 2.6 : 2.2;
+    this.exposure += (tgtE - this.exposure) * (1 - Math.exp(-dt * (tgtE > this.exposure ? adaptUp : adaptDn)));
     this.flashW = Math.max(0, this.flashW - dt * 0.35);
     this.dmgK = Math.max(0, this.dmgK - dt * 1.2);
     this.suppK = Math.max(0, this.suppK - dt * 0.8);
@@ -2101,7 +2129,7 @@ export class Match {
     const room = roomOf(this.w, cam.x, cam.y - 1, cam.z);
     r.render({
       cam, doors: S.doors, lights, dt,
-      post: { smoke: smk, exposure: this.exposure * (st.bright || 1) * (S.war ? 1 : 1), nvg: nvg && !p.peek, thermal: (fp && p.alive && p.ads > 0.7 && !binocZoom(p) && !!opticOf(curWeapon(p)).thermal) || (!!this.cmdrTh && S.war && p.alive && !!p.veh && seatView(S, p) === 'cmdr'), flash, damage: Math.max(this.dmgK * 0.8, lowHp), supp: Math.max(this.suppK * 0.8, oobK * 0.7), gas, blur: Math.max(this.blurK, gas * 0.5, p.stun > 0 ? 0.4 : 0, flash * 0.6), vig: (p.peek ? 0.15 : (st.vignette === false ? 0.08 : 0.32)) + 0.22 * (this.hpK || 0), grade: S.war ? this._grade(st) : null, sat: (st.sat ?? 1.08) * (S.war ? WAR_GRADE.sat : 1) * (1 - 0.85 * oobK) * (1 - 0.45 * (this.hpK || 0)) * (1 - 0.7 * (this.deathK || 0)), peek: p.peek ? (p.peek.k === 'mirror' ? 2 : 1) : 0 },
+      post: { smoke: smk, exposure: this.exposure * (st.bright || 1) * (S.war ? 1 : 1), nvg: nvg && !p.peek, thermal: (fp && p.alive && p.ads > 0.7 && !binocZoom(p) && !!opticOf(curWeapon(p)).thermal) || (!!this.cmdrTh && S.war && p.alive && !!p.veh && seatView(S, p) === 'cmdr'), flash, damage: Math.max(this.dmgK * 0.8, lowHp), supp: Math.max(this.suppK * 0.8, oobK * 0.7), gas, blur: Math.max(this.blurK, gas * 0.5, p.stun > 0 ? 0.4 : 0, flash * 0.6), vig: (p.peek ? 0.15 : (st.vignette === false ? 0.08 : 0.32)) + 0.22 * (this.hpK || 0), grade: S.war ? this._grade(st) : null, glare, sat: (st.sat ?? 1.08) * (S.war ? WAR_GRADE.sat : 1) * (1 - 0.85 * oobK) * (1 - 0.45 * (this.hpK || 0)) * (1 - 0.7 * (this.deathK || 0)), peek: p.peek ? (p.peek.k === 'mirror' ? 2 : 1) : 0 },
       vm: fp ? { fov: (st.vmFov || 54) * DEG, room } : null, pip: this._pip, shadows: st.shadows !== 'off' && st.quality !== 'low',
       ambMin: nvg ? 0.02 : 0,
     });
@@ -2233,6 +2261,40 @@ export class Match {
     cand.length = 0;
   }
   // カメラのまわり（5×5マス、床のマスだけ）の焼いた明るさの平均
+  // 大規模戦の目の慣れ（0.1 秒ごと）: 目のまわり（建物の中か）と、見ている先の 5 本の線（中か外か・空か）の明るさから。
+  //  外で日なた 1・建物の中で 1.42 倍まで（暗い所の見えにくさは少し残す: 12-10 18:55「程よく暗所での視認性低下は設けたい」）。
+  //  太陽: 太陽への線（3 本）が通るか（建物・木・地形）で見え方、向いている度合いでまぶしさ。太陽が視野にある間は瞳が縮んで少し暗くなる
+  _warEye(cam, dt, sky) {
+    const E = this._eye || (this._eye = { t: 0, lb: 0.58, sunV: 0, sunS: 0, rc: { out: [], seenProp: new Set(), seenDoor: new Set() } });
+    E.t -= dt;
+    const fwd = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)];
+    const sd = sky.sunDir;
+    if (E.t <= 0) {
+      E.t = 0.1;
+      const w = this.w, ray = (dx, dy, dz, L) => { const hs = warRay(w, cam.x, cam.y, cam.z, dx, dy, dz, L, E.rc); return hs.find(q => q.kind !== 'prop' || (w.cyls[q.cyl] && w.cyls[q.cyl].opaque !== false)); };
+      const ind = sunVisAt(w, cam.x, cam.y - 1.6, cam.z) < 0.5;
+      let sum = 0;
+      for (const [oy, op] of [[0, 0], [0.22, 0.06], [-0.22, 0.06], [0, 0.2], [0, -0.16]]) {
+        const yw = cam.yaw + oy, pt = cam.pitch + op, dx = Math.sin(yw) * Math.cos(pt), dy = Math.sin(pt), dz = Math.cos(yw) * Math.cos(pt);
+        const h = ray(dx, dy, dz, 30);
+        if (!h) sum += dy > 0.05 ? 0.9 : 0.6;
+        else { const x = cam.x + dx * h.t0, y = cam.y + dy * h.t0, z = cam.z + dz * h.t0; sum += sunVisAt(w, x, y - 1.0, z) < 0.5 ? 0.11 : 0.56; }
+      }
+      E.lbT = 0.45 * (ind ? 0.11 : 0.56) + 0.55 * (sum / 5);
+      // 太陽の見え方（太陽の円盤のあたり 3 本）
+      let vis = 0;
+      for (const [a, b] of [[0, 0], [0.006, 0.004], [-0.005, -0.004]]) { const h = ray(sd[0] + a, sd[1] + b, sd[2] - a, 400); if (!h) vis++; }
+      E.sunT = vis / 3;
+    }
+    E.lb += ((E.lbT ?? E.lb) - E.lb) * Math.min(1, dt * 8);
+    E.sunV += ((E.sunT ?? 0) - E.sunV) * Math.min(1, dt * 7);
+    const cs = fwd[0] * sd[0] + fwd[1] * sd[1] + fwd[2] * sd[2];
+    // 視野の中の太陽（画面の端の外 10° ほどまで弱く残る）・向いている度合い（真後ろは 0）
+    const asp = this.r.canvas ? this.r.canvas.width / Math.max(1, this.r.canvas.height) : 1.8, half = Math.atan(Math.tan((cam.fov || 1.1) / 2) * asp), inView = Math.max(0, Math.min(1, (cs - Math.cos(half + 0.17)) / Math.max(0.02, 1 - Math.cos(half + 0.17))));
+    const k = E.sunV * Math.pow(inView, 1.5), veil = E.sunV * Math.pow(Math.max(0, cs), 6);
+    const e = Math.max(0.86, Math.min(1.42, Math.pow(0.61 / (E.lb + 0.05), 0.5))) * (1 - 0.18 * veil);
+    return { e, g: k > 0.001 || veil > 0.001 ? { k, veil } : null };
+  }
   _localBright(cam) {
     if (this.S.war) return null;
     const w = this.w, b = w._bright; if (!b) return null;
@@ -2374,7 +2436,7 @@ export class Match {
       // 見えている・印のついた相手
       const seenRecently = a.spot > 0 && (!S.pvp || a.spotTeam === p.team);
       // 大規模戦（BF の仕様）: スポットされた敵・撃って見えた敵はミニマップに赤い菱形（壁の向こうでも）
-      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: '#ff3b2f', r: 3.4, dia: true }); continue; }
+      if (S.war && a.alive && !a.down && a.team !== p.team && ((S.m.spots || []).some(q => q.id === a.id && q.team === p.team && q.until > S.t) || (this._reveal && (this._reveal.get(a.id) || {}).until > this.time))) { marks.push({ x: a.x, z: a.z, col: TC.enemy, r: 3.4, dia: true }); continue; }
       const vis = this._visCache(a);
       if (seenRecently || vis) marks.push({ x: a.x, z: a.z, col: a.kind === 'civ' ? '#7be07b' : a.cuffed || a.comply ? '#ffd24a' : '#ff4a3a', r: 3 });
     }
@@ -2496,7 +2558,7 @@ export class Match {
       const d = Math.hypot(a.x - cam.x, a.z - cam.z), hy = a.y + bodyH(a) * 0.85;
       if (!this._spotSeen(a, cam, hy)) continue;
       const pr = proj(a.x, a.y + bodyH(a) + 0.55, a.z); if (!pr || pr[0] < -20 || pr[0] > W + 20 || pr[1] < -20 || pr[1] > H + 20) continue;
-      list.push({ k: 'spot', x: pr[0], y: pr[1], col: '#ff3b2f', d });
+      list.push({ k: 'spot', x: pr[0], y: pr[1], col: TC.enemy, d });
     }
     // 要請（11-27 16:51）: 味方の頭の上に「弾薬」「衛生兵」など（8 秒）。「敵発見」は照準の先の場所に赤い印（分隊・8 秒）
     if (this._reqMarks && this._reqMarks.length) {
@@ -2586,10 +2648,50 @@ export class Match {
     const items = CALLIN_ORDER.filter(k => callinOK(S, k)).map(k => ({
       label: CALLIN[k].name, sub: (k === 'bomb' && cd) ? cd + '秒' : (k === 'supply' && sc) ? sc + '秒' : CALLIN[k].cost + ' pt',
       disabled: pts < CALLIN[k].cost || (k === 'bomb' && cd > 0) || (k === 'supply' && sc > 0),
-      go: () => { this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
+      go: () => { if (CALLIN[k].build) { this._placeStart(k); return; } this.acts.push({ a: 'callin', k }); this.au.ui('radio'); },
     }));
     this.app.input.openRadial('call', items, e.pid, e.x, e.y);
-    if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は目の前）' : '要請';
+    if (this.app.input.radial) this.app.input.radial.title = CALLIN.bomb && items.length > 2 ? '要請（照準の先・建てる物は置く所を決める）' : '要請';
+  }
+  // 建てる物を置く（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く」）:
+  //  選ぶと半透明の形が照準の先（足もとから 0.9〜5m）の地面に出る。緑なら置ける・赤なら置けない（理由を下に）。
+  //  回す（リロードのボタン・R）: 見ている向きに横 ↔ 縦（90°。見回しても見る向きに対して同じ置き方のまま）。置く: 撃つボタン か「置く」。やめる:「やめる」
+  //  分隊ポイントはここでは減らない（置いた時に払う）
+  _placeStart(k) {
+    const p = this.p; if (!p || !p.alive || p.down || p.veh) return;
+    this.place = { k, rel: 0, x: p.x, z: p.z, ok: false, why: '', spec: null };
+    this._plHoldFire = !!this.app.input.hold.has('fire');
+    this.au.ui('tap');
+  }
+  _placeEnd(msg) { this.place = null; if (this.wghost) this.wghost.set(null); this.hud.placeUI(null); if (msg) this.hud.feed(msg, 'warn'); }
+  _placeRot() { if (this.place) { this.place.rel ^= 1; this.au.ui('tap'); } }
+  _placeGo() {
+    const P = this.place; if (!P) return;
+    if (!P.spec) { this.hud.showBanner(`<small>${P.why || 'ここには置けない'}</small>`, 1000, 'bad'); this.au.ui('deny'); return; }
+    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, o: P.o } }); this.au.ui('radio');
+    this._plHoldFire = true; this._placeEnd();
+  }
+  _placeStep() {
+    const P = this.place, p = this.p, S = this.S, m = S.m; if (!P) return;
+    const pts = m && m.sqp ? m.sqp[p.team + ':' + p.squad] || 0 : 0;
+    if (!p.alive || p.down || p.veh || p.sqIdx !== 0) { this._placeEnd(); return; }
+    if (pts < CALLIN[P.k].cost) { this._placeEnd('分隊ポイントが足りない'); return; }
+    // 照準の先の地面（遠すぎ・空を見ている時は 5m 先、近すぎる時は 0.9m 先）
+    const yaw = this.yaw, pitch = this.pitch, eye = eyeOf(S, p), R0 = BUILD_R[0] + 0.05, R1 = BUILD_R[1] - 0.05;
+    const hp = aimPoint(S, this.w, { yaw, pitch }, eye, R1 + 2.5);
+    let d = hp ? Math.hypot(hp[0] - p.x, hp[2] - p.z) : R1;
+    d = Math.max(R0, Math.min(R1, d));
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    P.x = Math.round((p.x + fx * d) * 20) / 20; P.z = Math.round((p.z + fz * d) * 20) / 20;
+    // 長い辺の向き: 見ている向きに横（rel 0）か縦（rel 1）
+    const across = Math.abs(fz) >= Math.abs(fx) ? 0 : 1; P.o = across ^ P.rel;
+    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, o: P.o }, out);
+    P.why = P.spec ? '' : { far: '遠すぎる・近すぎる', slope: '地面が傾いている・段がある', block: '物・人・車と重なる' }[out.why] || 'ここには置けない';
+    // 置けない時も形は出す（どこに出ようとしているか分かるように）
+    let box = P.spec;
+    if (!box) { const D = buildDim(P.k), hx = P.o ? D.T / 2 : D.L / 2, hz = P.o ? D.L / 2 : D.T / 2, g = heightAt(this.w, P.x, P.z); box = { x0: P.x - hx, x1: P.x + hx, z0: P.z - hz, z1: P.z + hz, y0: g - 0.15, y1: g + D.H }; }
+    if (this.wghost) this.wghost.set({ k: P.k, box, alongZ: P.o === 1, ok: !!P.spec });
+    this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec, why: P.why });
   }
   _rallyBtn() {
     const S = this.S, p = this.p, m = S.m;

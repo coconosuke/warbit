@@ -2,7 +2,7 @@
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
-import { CALLIN, callinOK } from '../../src/war/callin.js';
+import { CALLIN, callinOK, buildSpec } from '../../src/war/callin.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
@@ -57,6 +57,25 @@ test('土のう: 分隊長が目の前に建てる（分隊ポイント 100）�
 });
 
 // 12-10 20:25・20:27・20:30: 爆撃は攻撃機が来て落とす。補給は輸送機が箱を落とし、落下傘で降りる。機体も箱も壊せる
+// 12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く仕様がいい」
+test('建てる物の置き場所: 決めた所・向き（長い辺が東西／南北）に建つ。遠すぎ・近すぎ・重なる所は理由を返して建たない', () => {
+  const { G, S, w, me } = setup();
+  const out = {};
+  ok(!buildSpec(S, w, me, 'sandbag', { x: me.x, z: me.z + 6, o: 0 }, out) && out.why === 'far', '6m 先は遠すぎ ' + out.why);
+  ok(!buildSpec(S, w, me, 'sandbag', { x: me.x, z: me.z + 0.5, o: 0 }, out) && out.why === 'far', '0.5m は近すぎ');
+  const n0 = w.boxes.length;
+  act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x + 1.5, z: me.z + 3, o: 1 } });
+  const b = w.boxes.slice(n0).find(q => q.alive && q.built === 'sandbag');
+  ok(b && Math.abs((b.x0 + b.x1) / 2 - (me.x + 1.5)) < 0.01 && Math.abs((b.z0 + b.z1) / 2 - (me.z + 3)) < 0.01, '決めた所に建つ');
+  ok(b && b.z1 - b.z0 > 2 && b.x1 - b.x0 < 1, '長い辺が南北（o: 1）');
+  ok(!buildSpec(S, w, me, 'hesco', { x: me.x + 1.5, z: me.z + 3, o: 0 }, out) && out.why === 'block', '建てた物と重なる所には建たない ' + out.why);
+  act(G, me, { a: 'callin', k: 'hesco', pl: { x: me.x - 1.5, z: me.z + 2.5, o: 0 } });
+  ok(w.boxes.slice(n0).some(q => q.alive && q.built === 'hesco' && Math.abs((q.x0 + q.x1) / 2 - (me.x - 1.5)) < 0.01), 'HESCO も決めた所に');
+  const e2 = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x, z: me.z + 9, o: 0 } });
+  ok(e2.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'place'), '遠い所は建たない');
+  restoreWorld(w);
+});
+
 test('爆撃: 攻撃機が来て 250kg 爆弾 4 発を目標のまわりの列に落とす。チームで 150 秒に 1 回。離れていれば当たらない', () => {
   const { G, S, w, me } = setup();
   me.pitch = -0.35;

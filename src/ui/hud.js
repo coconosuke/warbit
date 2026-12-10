@@ -12,7 +12,7 @@ import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
-import { setTeamCols } from './teamcol.js';
+import { setTeamCols, TC, tcA } from './teamcol.js';
 
 // 移動スティックの既定の場所（左下から。左利きは左右が入れ替わる）
 const STICK_DEF = { name: '移動スティック', ax: 'l', ay: 'b', x: 118, y: 96 };
@@ -286,6 +286,18 @@ export class Hud {
     e.classList.add('on');
   }
 
+  // 建てる物の置き場所（12-10 19:02）: 画面の下のまん中に名前・置けるか（理由）と「回す・置く・やめる」。o: null で隠す
+  placeUI(o) {
+    if (!this.placeEl) { const d = el('div', 'hud-place', '<div class="pl-h"><b></b><span></span></div><div class="pl-s"></div><div class="pl-b"><i data-btn="plRot">回す<small>R</small></i><i data-btn="plOk" class="ok">置く<small>撃つ</small></i><i data-btn="plNo">やめる</i></div>'); this.root.appendChild(d); this.placeEl = d; this._plK = ''; }
+    const e = this.placeEl;
+    if (!o) { if (this._plK) { e.classList.remove('on'); this._plK = ''; } return; }
+    const key = o.name + '|' + o.ok + '|' + o.why;
+    if (key === this._plK) return;
+    this._plK = key;
+    e.querySelector('.pl-h b').textContent = o.name; e.querySelector('.pl-h span').textContent = o.cost + ' pt';
+    e.querySelector('.pl-s').textContent = o.ok ? '置ける' : o.why;
+    e.classList.add('on'); e.classList.toggle('bad', !o.ok);
+  }
   // ---- 円形メニュー
   // 下投げの境目（11-26 22:29）: 投げ物を持って射撃を押している間、指を置いた所に点線の輪。輪の外へ出すと
   //  輪が橙の線になり「離すと下投げ」。輪の中で離すと上投げ。o: null で隠す
@@ -790,10 +802,10 @@ export class Hud {
         if (m.d != null) { c.font = '700 9px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.85)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y - 16); }
       } else if (m.k === 'ping') {
         // 「敵発見」の場所（分隊）: 赤いひし形と距離
-        c.globalAlpha = 0.95; c.strokeStyle = '#ff3b2f'; c.lineWidth = 2;
+        c.globalAlpha = 0.95; c.strokeStyle = TC.enemy; c.lineWidth = 2;
         c.beginPath(); c.moveTo(m.x, m.y - 9); c.lineTo(m.x + 7, m.y); c.lineTo(m.x, m.y + 9); c.lineTo(m.x - 7, m.y); c.closePath();
-        c.fillStyle = 'rgba(255,59,47,0.25)'; c.fill(); c.stroke();
-        c.font = '800 9px "Noto Sans JP", sans-serif'; c.fillStyle = '#ff6a5c'; c.fillText('敵', m.x, m.y + 0.5);
+        c.fillStyle = tcA(TC.enemy, 0.25); c.fill(); c.stroke();
+        c.font = '800 9px "Noto Sans JP", sans-serif'; c.fillStyle = TC.enemy; c.fillText('敵', m.x, m.y + 0.5);
         if (m.d != null) { c.font = '700 10px Inter, sans-serif'; c.fillStyle = 'rgba(235,240,245,0.9)'; c.fillText(Math.round(m.d) + 'm', m.x, m.y + 19); }
       } else if (m.k === 'sign') {
         // 射撃場の距離の札
