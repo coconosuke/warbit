@@ -1,8 +1,8 @@
-HARD ENTRY ソース一式（2026-12-10T08:13:27.710Z）
+HARD ENTRY ソース一式（2026-12-10T09:05:52.030Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 272849
+@@@@ FILE DESIGN.md text 276634
 # WAR BIT 設計メモ（旧 HARD ENTRY）
 
 ## 文脈が消えたら最初に読む
@@ -673,6 +673,13 @@ HARD ENTRY ソース一式（2026-12-10T08:13:27.710Z）
     - カメラ: 入りは目から斜め後ろの横へ 0.3 秒、戻りは肩ごし（頭の後ろ上）を通って目へ 0.34 秒（まっすぐ戻すと体の中を通った）
     - とどめは起こしてもらえない死（ダウンを挟まない）。倒した表示は「テイクダウン」と近接武器の名前（前は手に持っていない銃の名前が出ていた。近接で倒した時はいつも近接武器の名前）
   - 表面の質感（12-04 21:26「ツヤツヤした…もっとマットな質感」・12-10 12:44「表面の細かい模様、質感、傷、風合い、劣化などを細かく描写するように。マットにした分一色だとのっぺりして安っぽさは消えない」）: 23 の層すべてに傷・しみ・劣化を描き足した（render/textures.js の Surf: 引っかき傷・ひび・しみ・欠け・雨だれ・すす・細かい穴。コンクリートは気泡と型枠の跡と水のしみ、れんがは焼きむらと角の欠けと白華、金属は研磨の筋とへこみと錆の流れ、塗装は欠けて下地と錆が出る所、木は節と割れと日焼け、布は織り目と土の汚れ）。明るさの平均はそろえたまま（全体の明るさは変えない）。同じ傷が同じ間隔で並んで見えないよう、目地の無い面は同じ層を左右反転・0.71 倍で読み直して大きなむらで混ぜる（画質「中」以上）
+- 12-10 WAR BIT 0.1.99（指摘の直し: ちらつき・発熱・HUD の設定・土のう・歩き方・曲がった形）:
+  - ちらつき（15:27・17:13「救急箱とかに発生してる」）: 同じ平面で重なった面が描くたびに勝ち負けを入れ替えていた（表面の模様を細かくしてから目立った）。手に持つ救急箱の上の札（袋の上の面と同じ高さ）・マチェーテの刃先・トマホークの柄・Mini-14 の帯・ハンヴィーとティーグルの荷台の床・計器の台・銃座の盾を直した。左右を裏返して作った部品の箱（範囲が逆向き）は面が裏返っていたので、箱を作る所で並べ直す。町（建物・道の白線・看板・屋根の縁）は塊を作るときに、色か材料の違う面が同じ平面で重なっていたら小さい方を 3mm 前へ出す（render/build.js の liftCoplanar。数千の三角形ずつ区切って作るのでこまは止まらない）。重なりを探す試験の道具（diag の zfight）で、手の物・銃・乗り物・町の塊に残っていないことを見た
+  - 発熱・こまの低下（17:12）: 表面の汚れと模様の重ね（テクスチャを 3〜4 回読む）を、繰り返し崩しは近く（20m まで）だけ・自動で解像度を下げている時は省く・さらに重い時は汚れも省く。指の取り消し・外れの回数は fps の表示に出る（指 取消・外れ・残り）
+  - HUD の設定（15:18「乗り物乗ってる時に hud 設定開くと本来の hud が出ずに乗り物乗ってる時のしか出ない」）: 乗っている間の見せ方（歩兵のボタンを隠す組・のぞき窓・乗り物の札）を外して、選んだ組（始めは歩兵）を見せる。閉じたら次のこまで戻す
+  - 土のう（15:20「土のうとかも厚みがあるのに飛び越えちゃう」）: 乗り越えは上の面の奥行きを手前の縁から奥の縁まで測り、0.5m 以上あれば向こうへ越えずに上へよじ登る（土のう 0.7m・HESCO 1.1m。前は調べ始めの点から 0.6m 先だけを見ていて、0.7m の土のうは薄いとみなしていた）。立つのは上の面の真ん中。薄い塀・柵・防護柵の上は今までどおり向こうへ
+  - 歩き方（15:23「上下左右の揺れなどがなく、足も後ろ歩きのような動きで地面をスライドする」）: 足は浮いている間に後ろへ・地面にある間に前へ動いていた（逆）うえ、歩幅が体の進みより短かった。今は 1 周期（2 歩）のうち地面にある間（割合 β: 歩き 0.5〜0.6・走り 0.35・全力 0.2）は体の進みとちょうど同じ速さで後ろへ動き、浮いている間に前へ振り出す（地面の足の滑りは体の進みの 1〜3%）。腰は上下（歩き 2.2cm・走り 4.8cm。歩きは片足で立つ真ん中で高く、走りは宙で高い）・左右（立っている足の側へ ±2cm）・ひねり（前へ出した足の側の腰が前へ）。横歩きの向きが逆だったのも直した。一人称の画面と弾の出所は揺らさない（目は前の高さのまま）。ゆっくり歩く時は歩幅も短く
+  - 曲がった形（12-05 12:08「ハンドルがまっすぐのオブジェクトをつなぎ合わせただけ」）: 点の列にそって 1 本に続く管（render/build.js の sweep。断面の向きは曲がりにそって回す）。ハンドルの縁（10 時と 2 時の握りが少し太い）・皿の形に奥へ曲がる 3 本の腕（前後に平たく、縁との付け根は太く）・縁を丸めた真ん中のふた・縁に巻いた上の印。結束バンドの輪も 1 本に
 - 次: WAR BIT M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -3698,7 +3705,7 @@ export function glintSize(d, px, k = 1, lens = GLINT.lens, pxB = px) {
   return { core, halo };
 }
 
-@@@@ FILE src/app/main.js text 20279
+@@@@ FILE src/app/main.js text 20328
 // アプリ全体: 起動・画面の切り替え・試合の開始と終了・保存・画面の作り直し（WebGLが落ちたとき）
 import { Stage } from '../ui/stage.js';
 import { Input, tapHooks } from '../ui/input.js';
@@ -3762,7 +3769,7 @@ class App {
   _dynReset() { this.dyn = { i: 0, ema: 0, slowT: 0, fastT: 0, cool: 1, cap: 0 }; }
   _resize() {
     if (!this.renderer || !this.stage.w) return;
-    this.renderer.dynLite = DYN[this.dyn.i][1];
+    this.renderer.dynLite = DYN[this.dyn.i][1]; this.renderer.renderScaleK = DYN[this.dyn.i][0];
     const dpr = Math.min(window.devicePixelRatio || 1, 3) * this.renderScale();
     this.renderer.resize(this.stage.w, this.stage.h, dpr);
   }
@@ -8561,7 +8568,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 52431
+@@@@ FILE src/engine/combat.js text 52450
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -8594,7 +8601,7 @@ const _bones = new Float32Array(NBONE * 12);
 // 姿勢の入力（エンジンの人 → pose.js）
 export function poseInput(a, o = {}) {
   o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = a.yaw; o.pitch = a.pitch + (a.ws ? a.ws.rp * Math.PI / 180 : 0); o.h = a.h;
-  o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase;
+  o.stance = a.st; o.lean = a.lean; o.moveX = a.mvx; o.moveZ = a.mvz; o.phase = a.phase; o.stepL = a.stepL;
   o.hold = a.veh && !holdsGun(a.seatK) ? 'none' : holdOf(a); o.ads = a.ads; o.low = Math.max(a.low, a.sprint ? 0 : 0); o.reload = a.ws && a.ws.st === 'reload' && a.ws.rd ? 1 - a.ws.t / a.ws.rd : -1;
   o.fire = a.fireK || 0; o.state = poseState(a); o.stateT = a.stateT; o.fallYaw = a.fallYaw; o.seed = a.look ? a.look.seed : 0; o.throwT = a.throwT;
   o.crawlK = a.down ? (a.crawlK || 0) : 0;
@@ -9724,7 +9731,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 207
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.98';
+export const VERSION = '0.1.99';
 export const COMPAT = 9;
 export const TITLE = 'WAR BIT';
 
@@ -15948,7 +15955,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 43800
+@@@@ FILE src/engine/move.js text 45264
 // 移動: RoN の速さ（歩き2.4・ゆっくり0.96・しゃがみ1.2）、しゃがみ・伏せ・リーン・乗り越え・飛び降り・落下・階段・PvPのダッシュ
 import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
@@ -16262,7 +16269,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 1歩の長さ。大規模戦は速さから（人の走りの歩数: 歩き 1.7m/s で約 1.9 歩/秒・3.3m/s で約 2.7・全力 6.6m/s で約 3.2。
   // 前は走りが 0.95m で 1 秒に 7 歩近く、足音が細かく速すぎた）。伏せは這う動き
   const sp = dist / Math.max(dt, 1e-4);
-  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : Math.max(0.6, Math.min(2.05, 0.42 + 0.24 * sp))) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  //  ゆっくり歩く時は歩幅も短く（1.7m/s より遅いと 0.3+0.31×速さ、0.35m まで。12-10 15:23 足が滑らない歩きの周期は pose.js）
+  const stepLen = w.war ? (a.down ? 0.55 : a.st > 1.5 ? 0.5 : sp < 1.7 ? Math.max(0.35, 0.3 + 0.31 * sp) : Math.min(2.05, 0.42 + 0.24 * sp)) : a.sprint ? 0.95 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 0.55 : 0.72;
+  if (a.ground && !a.air) a.stepL = a.stepL == null ? stepLen : a.stepL + (stepLen - a.stepL) * Math.min(1, dt * 6); // 見た目の歩幅（急に変えない）
   const before = Math.floor(a.phase / Math.PI);
   // 宙にいる間（跳んだ・落ちる）は足を運ばない（足音も出ない。前は走って跳ぶと宙で走る足音が鳴った）
   const onG = a.ground && !a.air;
@@ -16325,6 +16334,17 @@ function overTall(w, x, z, yb) {
   }
   return !above && topY - base >= VAULT.tall;
 }
+// 上の面の奥行き: 線の d の所（高さ g）から手前・奥へ、同じ高さの面がどこまで続くか（低い段や留め具は続きとみなす）。
+//  戻り値は _td = [手前の縁（d からの差・0 以下）, 奥の縁（0 以上）]
+const TOP_MIN = 0.5, _td = [0, 0];
+function topDepth(S, w, sx, sz, fx, fz, d, g) {
+  const on = (e) => { const h = sAt(S, w, sx + fx * (d + e), sz + fz * (d + e), g - STEP + 0.04) - g; return h >= -0.05 && h <= 0.15; };
+  let b = 0, f = 0;
+  for (let e = -0.05; e >= -0.6 - 1e-6 && on(e); e -= 0.05) b = e;
+  for (let e = 0.05; e <= 1.2 + 1e-6 && on(e); e += 0.05) f = e;
+  _td[0] = b - 0.025; _td[1] = f + 0.025;
+  return _td;
+}
 // 線（始まり sx,sz・向き fx,fz）に沿って調べる
 function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
   const y = a.y;
@@ -16354,23 +16374,26 @@ function planAlong(S, w, a, sx, sz, fx, fz, out, o = {}) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
-      const xd = sx + fx * (d + 0.5), zd = sz + fz * (d + 0.5);
-      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い（塀・柵）: 越える
-      if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
-      far = d; y1 = g; onto = 1; hop = 1; ox = x; oz = z;
+      const td = topDepth(S, w, sx, sz, fx, fz, d, g);
+      if (td[1] - td[0] < TOP_MIN) break; // 薄い（塀・柵）: 越える
+      const dc = d + Math.min((td[0] + td[1]) / 2, td[0] + 0.45), xc = sx + fx * dc, zc = sz + fz * dc; // 立つのは上の面の真ん中（深い面は手前の縁から 0.45m）
+      if (ceilAt(w, xc, zc, g) - g < 1.84 || !freeAt(S, w, xc, zc, g + STEP, g + 1.8, RADIUS - 0.04, 6)) break;
+      far = dc; y1 = g; onto = 1; hop = 1; ox = xc; oz = zc;
       break;
     }
   }
-  // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」）: 跳んで届かない高さでも、
-  //  上が奥へ 0.6m 以上続き、上に立てる広さがあれば、向こうへ越えずに上へよじ登る（薄い塀・柵は今までどおり向こうへ）
+  // 厚みのある物（12-04 12:46「厚みのあるオブジェクトに対しても反対側で超えてしまい上に乗るのが難しい」・12-10 15:20「土のうとかも厚みが
+  //  あるのに飛び越えちゃう」）: 跳んで届かない高さでも、上の面が奥へ TOP_MIN（0.5m）以上続き、上に立てる広さがあれば、向こうへ越えずに
+  //  上へよじ登る（土のう 0.7m・HESCO 1.1m は上に乗る。薄い塀・柵・防護柵の上 0.32m は今までどおり向こうへ）
   if (w.war && far < 0 && top > VAULT.hop && !o.noHop) {
     for (let d = d0 + 0.22; d <= d0 + 0.9; d += 0.08) {
       const x = sx + fx * d, z = sz + fz * d, g = sAt(S, w, x, z, y + top - STEP + 0.04);
       if (g < y + VAULT.lo - 0.1 || g > y + top + 0.06) continue;
-      const xd = sx + fx * (d + 0.6), zd = sz + fz * (d + 0.6);
-      if (Math.abs(sAt(S, w, xd, zd, g - STEP + 0.04) - g) > 0.05) break; // 薄い: 越える
-      if (ceilAt(w, x, z, g) - g < 1.84 || !freeAt(S, w, x, z, g + STEP, g + 1.8, RADIUS, 6)) break;
-      far = d; y1 = g; onto = 1; ox = x; oz = z;
+      const td = topDepth(S, w, sx, sz, fx, fz, d, g);
+      if (td[1] - td[0] < TOP_MIN) break; // 薄い: 越える
+      const dc = d + Math.min((td[0] + td[1]) / 2, td[0] + 0.45), xc = sx + fx * dc, zc = sz + fz * dc;
+      if (ceilAt(w, xc, zc, g) - g < 1.84 || !freeAt(S, w, xc, zc, g + STEP, g + 1.8, RADIUS - 0.04, 6)) break;
+      far = dc; y1 = g; onto = 1; ox = xc; oz = zc;
       break;
     }
   }
@@ -16942,7 +16965,7 @@ export function stepBlasts(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/pose.js text 46192
+@@@@ FILE src/engine/pose.js text 49184
 import { tkPlan } from './tkpose.js';
 // 人の骨の位置（手続きアニメ）。当たり判定（エンジン）と描画（レンダラー）で同じものを使う。
 // 体の向き: ローカルで +Z が前、+Y が上、+X が左。世界へは yaw で回す（前 = (sin yaw, 0, cos yaw)）。
@@ -17067,7 +17090,19 @@ export function computePose(p, out) {
   const ph = p.phase || 0;
   const walkAmt = clamp(spd / 1.2, 0, 1) * (1 - prone);
   const runAmt = clamp((spd - 2.6) / 1.8, 0, 1);
-  const bob = -Math.abs(Math.cos(ph)) * 0.025 * walkAmt * s - runAmt * 0.04 * s;
+  const bob0 = -Math.abs(Math.cos(ph)) * 0.025 * walkAmt * s - runAmt * 0.04 * s; // 前の上下（目の高さはこれのまま: 一人称の揺れと弾の出所を変えない）
+  // 歩きの周期（12-10 15:23「移動している姿は上下左右の揺れなどがなく、足も後ろ歩きのような動きで地面をスライドするように動いている」）:
+  //  前は足が浮いている間に後ろへ・地面にある間に前へ動いていた（後ろ歩き）うえ、歩幅が体の進みより短く足が地面を滑っていた。
+  //  今は 1 周期（2 歩）の中で、地面にある間（割合 β）は体の進みとちょうど同じ速さで後ろへ動き（滑らない）、浮いている間に前へ振り出す。
+  //  β は歩幅から（足が地面にある間に足の下を体が通る長さを 0.85m まで: 歩き 0.5〜0.6・走り 0.35・全力 0.2。残りは両足が浮く）
+  const stepL = Math.max(0.3, p.stepL || 0.8), gA = clamp(spd / 0.35, 0, 1) * (1 - prone);
+  const beta = clamp(0.85 * s / (2 * stepL), 0.2, 0.62), Ls = beta * 2 * stepL;
+  const uL = (((ph / (2 * Math.PI)) % 1) + 1) % 1, uR = (uL + 0.5) % 1;
+  // 腰の上下: 歩きは片足で立つ真ん中で高く・両足の時に低い（2.2cm）。走りは逆に着いて沈み、宙で高い（4.8cm）。左右: 立っている足の側へ（±2cm）
+  //  （歩きから走りへは山の位置をずらしてつなぐ: 足し合わせると途中で打ち消して揺れが消えた）
+  const gc = Math.cos(4 * Math.PI * (uL - beta / 2) + Math.PI * runAmt);
+  const bob = -gA * s * (0.022 + 0.026 * runAmt) * (1 - gc) / 2 - runAmt * 0.04 * s;
+  const sway = gA * s * 0.02 * (1 - 0.55 * runAmt) * Math.cos(2 * Math.PI * (uL - beta / 2));
   let pelvisY = D.hip * s * (1 - crouch) + 0.6 * s * crouch + bob;
   let torsoBend = 0.05 + crouch * 0.28 + runAmt * 0.25; // 前かがみ（ラジアン）
   if (hold !== 'none') torsoBend += 0.04;
@@ -17098,6 +17133,8 @@ export function computePose(p, out) {
   const fwd = v3(0, 0, 1), up = v3(0, 1, 0), left = v3(1, 0, 0);
   let P = v3(0, pelvisY, 0);
   if (TP) { P[0] += TP.px || 0; P[2] += TP.pz || 0; }
+  const swayK = sitting || kneel || down ? 0 : 1;
+  P[0] += sway * swayK; // 立っている足の側へ（ローカルの +x は左）
   // 伏せ: 体を前に倒す（腰を支点に）
   let tUp = rotAxis(up, left, torsoBend);
   // 体の傾き（リーン）: 前の軸まわり
@@ -17141,25 +17178,31 @@ export function computePose(p, out) {
   const neckTop = madd(N, norm(lerp3(chestUp, headUp, 0.5)), D.neck * s);
   const Hc = madd(neckTop, headUp, (D.nh - D.neck) * s);
   const eye = madd(madd(Hc, headFwd, 0.085 * s), headUp, 0.025 * s);
+  // 目は前の上下のまま（腰の新しい上下・左右の揺れは体の見た目と当たりだけ。一人称の画面と弾の出所は揺らさない）
+  eye[0] -= sway * swayK; eye[1] -= bob - bob0;
   // 肩・腰
   const chestLeft = norm(cross(chestUp, cross(left, chestUp)));
   const chestFwd = norm(cross(chestLeft, chestUp));
   const shL = madd(madd(N, chestLeft, D.shW * s), chestUp, D.shD * s);
   const shR = madd(madd(N, chestLeft, -D.shW * s), chestUp, D.shD * s);
-  const pelLeft = norm(cross(tUp, cross(left, tUp)));
+  // 腰のひねり: 前へ出した足の側の腰が前へ（歩き ±0.08 rad・走り ±0.12）。進む向きの前後の成分だけ（横歩きはひねらない）。胸は狙いのまま（逆へひねる形）
+  const twist = sitting || down || prone > 0.5 ? 0 : gA * (0.08 + 0.04 * runAmt) * Math.cos(2 * Math.PI * uL) * ((p.moveZ || 0) / Math.max(0.05, spd));
+  const pelLeft = norm(madd(norm(cross(tUp, cross(left, tUp))), fwd, twist));
   const hipL = madd(madd(P, pelLeft, D.hipW * s), tUp, -0.03 * s);
   const hipR = madd(madd(P, pelLeft, -D.hipW * s), tUp, -0.03 * s);
   // ---- 足（IK）
   const legL = D.thigh * s, legS = D.shin * s;
   let ankL, ankR, kneeHintL = v3(0.1, 0, 1), kneeHintR = v3(-0.1, 0, 1);
   const mvx = p.moveX || 0, mvz = p.moveZ || 0;
-  const mdir = spd > 0.05 ? norm(v3(mvx, 0, mvz)) : v3(0, 0, 1);
-  const stride = clamp(0.32 + spd * 0.2, 0.32, 0.85) * s * walkAmt;
+  const mdir = spd > 0.05 ? norm(v3(-mvx, 0, mvz)) : v3(0, 0, 1); // moveX は右が +（move.js）。ここの +x は左
   const footY = D.ankle * s;
+  // 片足の位置（o = 0 左・π 右）: 地面にある間は Ls/2 前から Ls/2 後ろへ一定の速さで（体の進みと同じ）、浮いている間に前へ振り出す（持ち上げは真ん中で最も高い）
   const gait = (o) => {
-    const c = Math.cos(ph + o), sn = Math.sin(ph + o);
-    const lift = Math.max(0, sn) * (0.09 + runAmt * 0.12) * s * walkAmt;
-    return add(mul(mdir, c * stride * 0.5), v3(0, lift, 0));
+    const u = o ? uR : uL;
+    let z, lift = 0;
+    if (u < beta) z = Ls * (0.5 - u / beta);
+    else { const v = (u - beta) / (1 - beta), e = v * v * (3 - 2 * v); z = Ls * (-0.5 + e); lift = Math.sin(Math.PI * v) * (0.08 + runAmt * 0.16) * s; }
+    return add(mul(mdir, z * gA), v3(0, lift * gA, 0));
   };
   if (straddle) {
     // またがる: 足は左右の足台（少し前）。ひざは外と前へ
@@ -17194,8 +17237,10 @@ export function computePose(p, out) {
     kneeHintL = v3(0, -0.4, 1); kneeHintR = v3(0, -0.4, 1);
   } else if (crouch > 0.01) {
     // しゃがみ: 左足を前、右ひざを下げる
-    const cL = add(v3(D.hipW * s * 1.1, footY, 0.34 * s), mul(gait(0), 0.6));
-    const cR = add(v3(-D.hipW * s * 1.2, footY, -0.36 * s), mul(gait(Math.PI), 0.6));
+    // しゃがんで歩く: 前後に開いた足（止まっている時の形）は歩くほど閉じ、足は立って歩く時と同じ周期で運ぶ（滑らない）
+    const stg = 1 - gA;
+    const cL = add(v3(D.hipW * s * 1.1, footY, (0.04 + 0.3 * stg) * s), gait(0));
+    const cR = add(v3(-D.hipW * s * 1.2, footY, (-0.04 - 0.32 * stg) * s), gait(Math.PI));
     const stL = add(v3(D.hipW * s, footY, 0.03 * s), gait(0)), stR = add(v3(-D.hipW * s, footY, -0.03 * s), gait(Math.PI));
     const k = sm(crouch);
     ankL = lerp3(stL, cL, k); ankR = lerp3(stR, cR, k);
@@ -20703,7 +20748,7 @@ function lerp(a, b, k) { return a + (b - a) * k; }
 function lerpA(a, b, k) { let d = b - a; const T = 2000 * Math.PI; d = ((d + T / 2) % T + T) % T - T / 2; return a + d * k; }
 function lerpPhase(a, b, k) { let d = b - a; if (d < -300) d += 628.3; if (d > 300) d -= 628.3; return a + d * k; }
 
-@@@@ FILE src/render/actors.js text 30594
+@@@@ FILE src/render/actors.js text 30650
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
 import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
@@ -21115,10 +21160,8 @@ export class ActorView {
   zipMesh() {
     if (this._zip) return this._zip;
     const B = new MeshBuilder(), Wc = hex('#e9e7df');
-    for (const sx of [-0.05, 0.05]) for (let q = 0; q < 8; q++) {
-      const a0 = q / 8 * Math.PI * 2, a1 = (q + 1) / 8 * Math.PI * 2, r = 0.042;
-      B.tube([sx, Math.cos(a0) * r, Math.sin(a0) * r], [sx, Math.cos(a1) * r, Math.sin(a1) * r], 0.006, 0.006, 4, LAYER.plain, Wc);
-    }
+    // 手首の輪は 1 本の続いた輪（短い柱を並べない。12-05 12:08）
+    for (const sx of [-0.05, 0.05]) { const pts = []; for (let q = 0; q < 20; q++) { const a = q / 20 * Math.PI * 2; pts.push([sx, Math.cos(a) * 0.042, Math.sin(a) * 0.042]); } B.sweep(pts, 0.006, 5, LAYER.plain, Wc, { closed: true, up: [1, 0, 0] }); }
     B.tube([-0.05, 0.04, 0], [0.05, 0.04, 0], 0.007, 0.007, 4, LAYER.plain, Wc);
     B.box(-0.012, 0.035, -0.01, 0.012, 0.06, 0.01, LAYER.plain, hex('#d6d4ca'));
     return (this._zip = makeWorldMesh(this.gl, B));
@@ -21154,7 +21197,7 @@ export function roomOf(w, x, y, z) {
   return r;
 }
 
-@@@@ FILE src/render/build.js text 20020
+@@@@ FILE src/render/build.js text 27712
 // 形を組み立てる道具（静的なメッシュ）。
 // 頂点: pos3 nrm3 uv2 layer1 col3 ao1 room1 emit1 = 15 floats
 // 面はすべて「法線の側から見て反時計回り」。背面は描かない（裏面カリング）。
@@ -21221,6 +21264,9 @@ export class MeshBuilder {
   }
   // 軸にそった箱 [x0..x1, y0..y1, z0..z1]。faces: ビット(+x,-x,+y,-y,+z,-z)。uvは1mあたりs
   box(x0, y0, z0, x1, y1, z1, layer, col, o = {}) {
+    // 逆向きの範囲（x0 > x1 など。左右を sx で裏返した部品で起きる）は並べ直す: そのままだと面が裏返り、
+    //  外から見えない・隣の面と同じ平面で重なってちらつく（12-10 17:13）
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
     const f = o.faces ?? 63, s = o.uv ?? 1, ao0 = o.aoBottom ?? 1, ao1 = o.aoTop ?? 1;
     const cols = o.cols || null; // 面ごとの色
     const c = (k) => (cols && cols[k]) || col;
@@ -21236,6 +21282,7 @@ export class MeshBuilder {
   // 角を落とした箱（面取り）。r = 面取りの幅。ローポリでも縁に光が乗って形が締まる（BattleBit の家具や銃のように）
   // o: box と同じ（faces・uv・cols・aoBottom・aoTop）。faces で省いた面の縁と角は、両側とも省いたときだけ消す
   bbox(x0, y0, z0, x1, y1, z1, r, layer, col, o = {}) {
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
     r = Math.min(r, dx * 0.45, dy * 0.45, dz * 0.45);
     if (!(r > 1e-4)) return this.box(x0, y0, z0, x1, y1, z1, layer, col, o);
@@ -21387,6 +21434,91 @@ export class MeshBuilder {
         for (let k = 0; k <= seg; k++) { const t = (k / seg) * Math.PI * 2 + (o.rot || 0), cc = Math.cos(t), s = Math.sin(t); this.vert([P[0] + (u[0] * cc + w[0] * s) * r, P[1] + (u[1] * cc + w[1] * s) * r, P[2] + (u[2] * cc + w[2] * s) * r], nn, 0, 0, layer, col); }
         for (let k = 0; k < seg; k++) { if (sg > 0) this.i.push(c, c + 1 + k, c + 2 + k); else this.i.push(c, c + 2 + k, c + 1 + k); }
       }
+    }
+  }
+  // 同じ平面で重なった面を少し浮かせる（12-10 15:27・17:13「グラフィックのちらつき」）: 軸にそった面どうしが同じ平面で重なると（壁と看板・
+  //  道と白線・屋根の縁の継ぎ目など）、深さが同じで描くたびに勝ち負けが入れ替わってちらつく。表面の模様を細かくしてから目立っていた。
+  //  色か材料が違う面が重なったら、小さい方の面を法線の向きへ d（既定 3mm）だけ前へ出す（同じ大きさなら後から足した方）。
+  //  i0..: この番号の三角形から後だけを見る（地面など先に足した面は見ない）
+  liftCoplanar(d = 0.003, i0 = 0) { const g = this.liftCoplanarJob(d, i0); let r; do r = g.next(); while (!r.done); return r.value; }
+  // 少しずつ版（町の塊は三角形が数万。描く側の作る仕事の中で、数千ずつ区切って返す: 1 こまが止まらない）
+  *liftCoplanarJob(d = 0.003, i0 = 0) {
+    const V = this.v, I = this.i, groups = new Map(), tris = [];
+    for (let k = i0 - (i0 % 3); k + 2 < I.length; k += 3) {
+      if (k % 9000 === 0 && k > i0) yield;
+      const a = I[k] * WV, b = I[k + 1] * WV, c = I[k + 2] * WV;
+      const nx = V[a + 3], ny = V[a + 4], nz = V[a + 5];
+      const ax = Math.abs(nx) > 0.999 ? 0 : Math.abs(ny) > 0.999 ? 1 : Math.abs(nz) > 0.999 ? 2 : -1;
+      if (ax < 0) continue;
+      const s = (ax === 0 ? nx : ax === 1 ? ny : nz) > 0 ? 1 : 0, pc = V[a + ax];
+      if (Math.abs(V[b + ax] - pc) > 1e-5 || Math.abs(V[c + ax] - pc) > 1e-5) continue;
+      const u = ax === 0 ? 1 : 0, w = ax === 2 ? 1 : 2;
+      const t = { k, a, b, c, u0: Math.min(V[a + u], V[b + u], V[c + u]), u1: Math.max(V[a + u], V[b + u], V[c + u]), w0: Math.min(V[a + w], V[b + w], V[c + w]), w1: Math.max(V[a + w], V[b + w], V[c + w]), col: V[a + 9] * 7 + V[a + 10] * 13 + V[a + 11] * 17 + V[a + 8] * 101, u, w };
+      t.area = (t.u1 - t.u0) * (t.w1 - t.w0);
+      const key = (ax * 2 + s) * 1e9 + Math.round(pc / 0.0003);
+      let g = groups.get(key); if (!g) groups.set(key, g = []); g.push(t); tris.push(t);
+    }
+    const push = new Map(); // 頂点 → 前へ出す量（法線の向き）
+    const inside = (P, A, B, C, u, w) => { const s = (p, q, r) => (V[q + u] - V[p + u]) * (r[1] - V[p + w]) - (V[q + w] - V[p + w]) * (r[0] - V[p + u]); const d1 = s(A, B, P), d2 = s(B, C, P), d3 = s(C, A, P); return (d1 > 1e-9 && d2 > 1e-9 && d3 > 1e-9) || (d1 < -1e-9 && d2 < -1e-9 && d3 < -1e-9); };
+    let gn = 0;
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      if ((gn += g.length) > 3000) { gn = 0; yield; }
+      g.sort((p, q) => p.u0 - q.u0); // u の順に並べ、重なりうる相手だけ見る（掃き出し）
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].u0 < g[i].u1 - 1e-4; j++) {
+        const A = g[i], B = g[j];
+        if (A.col === B.col || A.w1 <= B.w0 + 1e-4 || B.w1 <= A.w0 + 1e-4) continue;
+        const cA = [(V[A.a + A.u] + V[A.b + A.u] + V[A.c + A.u]) / 3, (V[A.a + A.w] + V[A.b + A.w] + V[A.c + A.w]) / 3];
+        const cB = [(V[B.a + B.u] + V[B.b + B.u] + V[B.c + B.u]) / 3, (V[B.a + B.w] + V[B.b + B.w] + V[B.c + B.w]) / 3];
+        if (!inside(cA, B.a, B.b, B.c, B.u, B.w) && !inside(cB, A.a, A.b, A.c, A.u, A.w)) continue;
+        const sm = A.area < B.area - 1e-6 ? A : B.area < A.area - 1e-6 ? B : A.k > B.k ? A : B; // 小さい方（同じなら後から足した方）
+        for (const q of [sm.a, sm.b, sm.c]) push.set(q, d);
+      }
+    }
+    for (const [q, dd] of push) { V[q] += V[q + 3] * dd; V[q + 1] += V[q + 4] * dd; V[q + 2] += V[q + 5] * dd; }
+    return push.size;
+  }
+  // 曲がった管（12-05 12:08「ハンドルがまっすぐのオブジェクトをつなぎ合わせただけのものでクオリティが低い。ハンドルに限らず曲線のものを
+  //  丁寧に作って」）: 点の列にそって 1 本の続いた管を作る（短い柱を並べると、つなぎ目で面が折れて段と隙間が見えた）。断面の向きは
+  //  曲がりにそって少しずつ回す（ねじれない）。法線は断面の外向きで、つなぎ目もなめらか。r は数か点ごとの配列。o.closed で輪（終わりを始めへ）、
+  //  o.caps で両端のふた。o.flat（0〜1）: 断面を w の向き（曲がりの面の外）につぶす（平たい腕など）
+  sweep(pts, r, seg, layer, col, o = {}) {
+    const n = pts.length, closed = !!o.closed; if (n < 2) return;
+    const R = (i) => Array.isArray(r) ? r[Math.min(r.length - 1, i)] : r;
+    const tan = (i) => {
+      const a = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+      return nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    };
+    // 最初の断面の向き: 曲がりの面の法線があればそれ（o.up）、なければ接線に直交するどれか
+    let t0 = tan(0), up = o.up || (Math.abs(t0[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    let u = nrm(cross(t0, up)), w = cross(t0, u);
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      const t = tan(i);
+      if (i > 0) { // 平行移動（前の断面の u を今の接線に直交するよう直す）
+        const d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2];
+        u = nrm([u[0] - t[0] * d, u[1] - t[1] * d, u[2] - t[2] * d]); w = cross(t, u);
+      }
+      frames.push([u, w]);
+    }
+    const rows = closed ? n + 1 : n, base = this.n, fl = 1 - (o.flat || 0);
+    let along = 0;
+    for (let j = 0; j < rows; j++) {
+      const i = j % n, P = pts[i], [fu, fw] = frames[i], rr = R(i);
+      if (j > 0) { const q = pts[(j - 1) % n]; along += Math.hypot(P[0] - q[0], P[1] - q[1], P[2] - q[2]); }
+      for (let k = 0; k <= seg; k++) {
+        const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th);
+        const d = [fu[0] * c + fw[0] * s * fl, fu[1] * c + fw[1] * s * fl, fu[2] * c + fw[2] * s * fl];
+        const nn = nrm([fu[0] * c * fl + fw[0] * s, fu[1] * c * fl + fw[1] * s, fu[2] * c * fl + fw[2] * s]);
+        this.vert([P[0] + d[0] * rr, P[1] + d[1] * rr, P[2] + d[2] * rr], nn, k / seg, along, layer, col);
+      }
+    }
+    for (let j = 0; j + 1 < rows; j++) for (let k = 0; k < seg; k++) { const a = base + j * (seg + 1) + k, b = a + seg + 1; this.i.push(a, a + 1, b + 1, a, b + 1, b); } // 巻きの向きは tube と同じ
+    if (o.caps && !closed) for (const [i, sg] of [[0, -1], [n - 1, 1]]) {
+      const P = pts[i], t = tan(i), [fu, fw] = frames[i], rr = R(i), nn = [t[0] * sg, t[1] * sg, t[2] * sg], c0 = this.n;
+      this.vert(P, nn, 0, 0, layer, col);
+      for (let k = 0; k <= seg; k++) { const th = (k / seg) * Math.PI * 2 + (o.rot || 0), c = Math.cos(th), s = Math.sin(th); this.vert([P[0] + (fu[0] * c + fw[0] * s * fl) * rr, P[1] + (fu[1] * c + fw[1] * s * fl) * rr, P[2] + (fu[2] * c + fw[2] * s * fl) * rr], nn, 0, 0, layer, col); }
+      for (let k = 0; k < seg; k++) { if (sg > 0) this.i.push(c0, c0 + 1 + k, c0 + 2 + k); else this.i.push(c0, c0 + 2 + k, c0 + 1 + k); }
     }
   }
   // 断面をつないだ形（ロフト）: rings = [{y, rx, rz, cx?, cz?}]、seg角形、Y軸にそって
@@ -22076,7 +22208,7 @@ void main(){
 }`;
 export function drawFS(gl) { gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 
-@@@@ FILE src/render/guns.js text 90896
+@@@@ FILE src/render/guns.js text 90972
 // 銃の見た目（ローポリの実銃）。ローカル: X=左、Y=上、Z=前（銃口）。原点は引き金の上の銃身の軸。
 // 部品: 本体・弾倉（リロードで動く）・前の握り（ポンプ）。照準の高さと目の位置（ADS）、手の位置、銃口の位置も返す。
 import { MeshBuilder, hex, mulc, cross, nrm } from './build.js';
@@ -22736,7 +22868,7 @@ const MODELS = {
     sbx(B, 0.023, -0.05, -0.04, 0.012, 0.32, wd, LAYER.wood);
     sbx(B, 0.014, 0.012, 0.12, 0.032, 0.28, wd, LAYER.wood);
     tz(B, 0.1, 0.5, 0.009, 0.0, K.steel);
-    sbx(B, 0.012, -0.015, 0.3, 0.012, 0.33, K.steel);
+    sbx(B, 0.012, -0.015, 0.3, 0.0135, 0.33, K.steel); // 上は木の上の面（0.012）より少し上（面を重ねない）
     stk(B, o, () => grip(B, -0.02, -0.06, -0.06, -0.4, 0.02, 0.034, wd, LAYER.wood));
     sbx(B, 0.004, -0.06, -0.05, -0.055, 0.005, K.steel);
     peep(B, 0.055, -0.1, K.steel, 0.032); post(B, 0.055, 0.48, K.steel, 0.012);
@@ -25852,7 +25984,7 @@ function car(B, G, col, van) {
   }
 }
 
-@@@@ FILE src/render/renderer.js text 60935
+@@@@ FILE src/render/renderer.js text 61300
 // 描画の司令塔: 太陽の影 → 本描画(HDR: 空・世界・扉・人・銃・粒子・ガラス) → 一人称 → 光のにじみ → 仕上げ（トーンマップ・暗視・閃光） → FXAA
 import { createGL, tex2D, fbo, depthTex } from './gl.js';
 import { m4, m4mul, m4persp, m4lookAt, m4invert, frustumPlanes, aabbVisible } from './math.js';
@@ -26342,7 +26474,9 @@ export class Renderer {
     if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, sky.sky);
     if (u.uAmbMin) gl.uniform1f(u.uAmbMin, opts.ambMin || 0);
     if (u.uWar) gl.uniform1f(u.uWar, this.war ? 1 : 0);
-    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 ? 1 : 0);
+    // 汚れと模様の重ね（3 回テクスチャを読む）: 画質「低」と、重くて自動で軽くしている時（dynLite 1 以上）は省く。
+    //  解像度を 1 段下げた時（dynLite 0・0.86 倍）は繰り返し崩しだけ省く（0.7）
+    if (u.uGrime) gl.uniform1f(u.uGrime, this.war && this.q.budget > 0.4e6 && !((this.dynLite || 0) >= 1) ? (this.renderScaleK != null && this.renderScaleK < 0.95 ? 0.7 : 1) : 0);
     if (u.uAlb) { const g = this.war ? (this.albG ?? WAR_ALB) : 1; gl.uniform2f(u.uAlb, g, Math.pow(0.55, 1 - g)); }
     if (u.uOuter) gl.uniform1f(u.uOuter, this.war ? 1 : 0);
     if (u.uFogFar) gl.uniform1f(u.uFogFar, this.war ? this.viewDist : 0);
@@ -26865,7 +26999,7 @@ function wireMesh() {
   return B;
 }
 
-@@@@ FILE src/render/shaders.js text 34165
+@@@@ FILE src/render/shaders.js text 34463
 // シェーダー。照らし方は全部同じ関数（光の格子＋太陽の影＋動く光＋もや）で、壁・人・銃・扉が同じ明るさになる。
 export const MAX_DL = 8;
 
@@ -27099,10 +27233,11 @@ void main(){
     //  並んで見えないよう、模様に向きのない面（無地・コンクリート・しっくい・カーペット・アスファルト・金属・布・生地・ナイロン・塗装・ゴム）は
     //  同じ層を左右反転・0.71 倍で読み直し、大きなむら（g1）で混ぜる（上下は保つ: 雨だれは下へ流れたまま）。れんが・板・タイルなど目地の
     //  ある面は目地がずれるので混ぜない
-    float Ly = vLayer;
-    if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
+    //  （12-10 17:12「発熱、フレームレート低下」: 読み直しは近く（20m まで。そこから 6m で薄れる）だけ。遠くは模様が細かくて繰り返しは見えない）
+    float Ly = vLayer, dcam = distance(uCam, vPos);
+    if (dcam < 26.0 && uGrime > 0.75) if (Ly < 1.5 || abs(Ly - 3.0) < 0.5 || abs(Ly - 6.0) < 0.5 || abs(Ly - 7.0) < 0.5 || abs(Ly - 10.0) < 0.5 || abs(Ly - 12.0) < 0.5 || abs(Ly - 15.0) < 0.5 || (Ly > 17.5 && Ly < 20.5)) {
       vec3 t2 = texture(uTex, vec3(vec2(-vUV.x, vUV.y) * 0.71 + vec2(0.29, 0.47), vLayer)).rgb;
-      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1));
+      alb = mix(alb, t2 * vc * uTint, smoothstep(0.36, 0.64, g1) * smoothstep(26.0, 20.0, dcam));
     }
     float gm = (g1 * 0.62 + g2 * 0.38) / 0.85;
     alb *= mix(1.0, gm, 0.42 * uGrime);
@@ -27675,7 +27810,7 @@ function cutCards(out, N) {
   });
 }
 
-@@@@ FILE src/render/vehicles.js text 39256
+@@@@ FILE src/render/vehicles.js text 40851
 // 乗り物の形と描き方（12-04）。この作品の形（実物の大きさ・つくりに合わせた箱と押し出し。ロゴ・記号なし）
 //  HUMVEE: 低く幅広い。平たいボンネット・ほぼ立った前の窓・4 枚の扉の窓・後ろは荷台（低い囲いと後ろ向きの腰かけ）
 //  ガスタイガー: 背が高い箱。前へ下がるボンネット・寝た前の窓・小さい横の窓・縦の格子・丸い前照灯
@@ -27716,7 +27851,7 @@ function bodyHumvee(B, col, dk) {
     B.box(sx > 0 ? 1.12 : -1.26, 1.36, 0.66, sx > 0 ? 1.26 : -1.12, 1.56, 0.7, LAYER.metal, K);
   }
   // 荷台: 床・低い囲い・後ろの戸・腰かけ（背は車室の側）
-  B.box(-1.0, 0.76, -2.4, 1.0, 0.8, -1.38, LAYER.metal, D);
+  B.box(-1.0, 0.76, -2.4, 1.0, 0.806, -1.38, LAYER.metal, D); // 荷台の床（車台の上の面 0.8 より上: 面を重ねない）
   for (const sx of [1, -1]) B.bbox(sx > 0 ? 0.98 : -1.1, 0.78, -2.45, sx > 0 ? 1.1 : -0.98, 1.24, -1.38, 0.02, LAYER.paint, P);
   B.bbox(-1.0, 0.78, -2.45, 1.0, 1.18, -2.36, 0.02, LAYER.paint, P);
   B.box(-0.9, 0.8, -2.12, 0.9, 1.18, -1.76, LAYER.fabric, hex('#3b3a30'));
@@ -27761,7 +27896,7 @@ function bodyTigr(B, col, dk) {
     B.box(sx > 0 ? 1.0 : -1.22, 0.7, -1.3, sx > 0 ? 1.22 : -1.0, 0.76, 0.95, LAYER.metal, K);
   }
   // 荷台
-  B.box(-1.05, 0.8, -2.6, 1.05, 0.84, -1.5, LAYER.metal, D);
+  B.box(-1.05, 0.8, -2.6, 1.05, 0.846, -1.5, LAYER.metal, D); // 荷台の床（車台の上の面 0.84 より上）
   for (const sx of [1, -1]) B.bbox(sx > 0 ? 1.03 : -1.15, 0.82, -2.65, sx > 0 ? 1.15 : -1.03, 1.3, -1.5, 0.02, LAYER.paint, P);
   B.bbox(-1.05, 0.82, -2.65, 1.05, 1.22, -2.56, 0.02, LAYER.paint, P);
   B.box(-0.92, 0.84, -2.27, 0.92, 1.22, -1.9, LAYER.fabric, hex('#35392c'));
@@ -27794,8 +27929,8 @@ function interior(B, zf, zr, yb, yIn, o = {}) {
     B.tube([x, y, zf + 0.452], [x, y, zf + 0.456], r * 0.2, r * 0.2, 6, LAYER.plain, D);
   }
   // 真ん中のスイッチの板（小さなつまみの列）
-  B.box(-0.16, yb + 0.02, zf + 0.42, 0.16, yb + 0.12, zf + 0.44, LAYER.plain, D);
-  for (let k = 0; k < 5; k++) B.box(-0.13 + k * 0.065, yb + 0.06, zf + 0.405, -0.11 + k * 0.065, yb + 0.09, zf + 0.42, LAYER.metal, M);
+  B.box(-0.16, yb + 0.02, zf + 0.415, 0.16, yb + 0.117, zf + 0.44, LAYER.plain, D); // 上は計器の台の上の面より下（面を重ねない）
+  for (let k = 0; k < 5; k++) B.box(-0.13 + k * 0.06, yb + 0.06, zf + 0.402, -0.11 + k * 0.06, yb + 0.09, zf + 0.416, LAYER.metal, M);
   // ハンドルの柱（輪は別の形 steerWheel。切れに合わせて回る。12-04 03:43）
   const cx = 0.5, cy = yIn + 0.86, cz = zf + 0.4;
   B.tube([cx, cy - 0.02, cz + 0.03], [cx, cy - 0.18, cz + 0.25], 0.028, 0.028, 6, LAYER.metal, K);
@@ -27824,13 +27959,27 @@ function interior(B, zf, zr, yb, yIn, o = {}) {
   // 消火器（後ろの席の間の床。赤い筒）
   B.cyl(0, zr - 0.05, yb, yb + 0.34, 0.06, 0.06, 10, LAYER.metal, hex('#a3241c'));
 }
-// ハンドルの輪（輪の面の座標: x 横・y 上・z 手前向き。原点が真ん中）: 縁・3 本の腕（3 時・9 時・6 時）・真ん中・上の印
+// ハンドルの輪（輪の面の座標: x 横・y 上・z 手前向き。原点が真ん中）。12-05 12:08「まっすぐのオブジェクトをつなぎ合わせただけ…曲線のものを丁寧に」:
+//  縁は 1 本の続いた輪（48 点の曲がった管。10 時と 2 時の握る所は少し太い）。真ん中は運転手から 4.5cm 奥（皿の形）で、3 本の腕（3 時・9 時・6 時）は
+//  真ん中から奥を通って縁へ曲がりながら上がり、前後に平たく・縁との付け根は太くなじむ。真ん中のふたは縁を丸めた円盤。上の印は縁に巻いた帯
 function steerWheel(B, r) {
-  const K = hex('#232422'), M = hex('#4a4c4e');
-  for (let k = 0; k < 14; k++) { const a0 = k / 14 * Math.PI * 2, a1 = (k + 1) / 14 * Math.PI * 2; B.tube([Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0], 0.019, 0.019, 6, LAYER.rubber, K); }
-  for (const a of [0, Math.PI, -Math.PI / 2]) B.tube([0, 0, 0.01], [Math.cos(a) * (r - 0.01), Math.sin(a) * (r - 0.01), 0], 0.012, 0.012, 5, LAYER.metal, M);
-  B.tube([0, 0, -0.03], [0, 0, 0.03], 0.055, 0.05, 10, LAYER.plain, K);
-  B.box(-0.012, r - 0.01, -0.022, 0.012, r + 0.012, 0.022, LAYER.plain, hex('#8a7b52')); // 上の印（真っすぐの位置）
+  const K = hex('#232422'), M = hex('#4a4c4e'), Z = [0, 0, 1];
+  const rim = [], rr = [];
+  for (let k = 0; k < 48; k++) {
+    const a = k / 48 * Math.PI * 2, bump = (c) => { const d = ((a - c + Math.PI) % (Math.PI * 2) - Math.PI) / 0.3; return Math.exp(-d * d); }, g = bump(Math.PI / 6) + bump(5 * Math.PI / 6);
+    rim.push([Math.cos(a) * r, Math.sin(a) * r, 0]); rr.push(0.017 + 0.004 * g);
+  }
+  B.sweep(rim, rr, 10, LAYER.rubber, K, { closed: true, up: Z });
+  for (const a of [0, Math.PI, -Math.PI / 2]) {
+    const c = Math.cos(a), s = Math.sin(a), pts = [], rs = [];
+    for (let k = 0; k <= 8; k++) { const u = k / 8, rad = 0.05 + (r - 0.012 - 0.05) * u, z = -0.045 + 0.045 * (1 - (1 - u) * (1 - u)); pts.push([c * rad, s * rad, z]); rs.push(0.016 - 0.005 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.006 * Math.max(0, (u - 0.8) / 0.2)); }
+    B.sweep(pts, rs, 8, LAYER.metal, M, { up: Z, flat: 0.45 });
+  }
+  B.tube([0, 0, -0.085], [0, 0, -0.04], 0.058, 0.058, 16, LAYER.plain, K, { caps: true });
+  const lip = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; lip.push([Math.cos(a) * 0.052, Math.sin(a) * 0.052, -0.04]); }
+  B.sweep(lip, 0.008, 6, LAYER.plain, K, { closed: true, up: Z });
+  const top = []; for (let k = 0; k <= 4; k++) { const a = Math.PI / 2 + (k / 4 - 0.5) * 0.12; top.push([Math.cos(a) * r, Math.sin(a) * r, 0]); }
+  B.sweep(top, 0.0215, 10, LAYER.plain, hex('#8a7b52'), { up: Z }); // 上の印（真っすぐの位置）
 }
 // 窓のガラス（透ける。描くのは透明の段）: 当たりと同じ 1 枚ずつの窓（VEH の win）。ふつうは窓ごとに別の形（割れた窓だけ消す）で描くので、これは予備
 const glassOf = (W) => (G) => { const C = hex('#9fb2bd'); for (const wn of W) G.quad(wn.p[0], wn.p[1], wn.p[2], wn.p[3], wn.n, [0, 0, 1, 0, 1, 1, 0, 1], LAYER.plain, C); };
@@ -27862,9 +28011,9 @@ function ring(B, T, col, dk) {
 function turretBody(B, col) {
   const P = hex(col), K = hex(DARK);
   for (const b of SHIELD) B.box(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.metal, P);
-  B.box(-0.1, 0.4, 0.6, 0.1, 0.54, 0.63, LAYER.metal, hex('#30343a')); // 盾ののぞき窓（暗い）
+  B.box(-0.1, 0.4, 0.6, 0.1, 0.535, 0.63, LAYER.metal, hex('#30343a')); // 盾ののぞき窓（暗い。上は盾の上の面より下）
   B.cyl(0, 0.5, 0.02, 0.42, 0.05, 0.05, 8, LAYER.metal, K);
-  B.box(-0.12, 0.36, 0.38, 0.12, 0.42, 0.62, LAYER.metal, K);
+  B.box(-0.12, 0.36, 0.38, 0.12, 0.42, 0.615, LAYER.metal, K); // 前は盾の前の面より奥（面を重ねない）
 }
 // 銃（軸が原点・前が +z）: 機関部・長い銃身・銃口・後ろの取っ手・左の弾の箱と帯
 function mgun(B, len, brake) {
@@ -28175,7 +28324,7 @@ export class WarVehicles {
   }
 }
 
-@@@@ FILE src/render/viewmodel.js text 59936
+@@@@ FILE src/render/viewmodel.js text 60249
 // 一人称の腕と銃: 腰だめ↔ADS（照準の線を目に合わせる）、揺れ（向きの慣性・歩き・呼吸）、撃った跳ね、リロード・ポンプ・持ち替え・ローレディ・ダッシュ・投げ物
 import { MeshBuilder, hex, mulc } from './build.js';
 import { LAYER } from './textures.js';
@@ -28288,12 +28437,12 @@ export class ViewModel {
         B.box(-0.014, -0.06, -0.018, 0.014, 0.08, 0.018, LAYER.rubber, grip);
         B.box(-0.016, 0.08, -0.022, 0.016, 0.088, 0.02, LAYER.metal, dark);
         B.box(-0.002, 0.088, -0.016, 0.002, 0.44, 0.026, LAYER.metal, hex('#7d8285'));
-        B.box(-0.0022, 0.25, 0.026, 0.0022, 0.44, 0.034, LAYER.metal, steel); // 先の方が幅広
-        B.box(-0.0024, 0.1, 0.02, 0.0024, 0.44, 0.028, LAYER.metal, hex('#b8bec2')); // 刃の縁
+        B.box(-0.0022, 0.25, 0.026, 0.0022, 0.4395, 0.034, LAYER.metal, steel); // 先の方が幅広（上の端は面を重ねない）
+        B.box(-0.0024, 0.1, 0.02, 0.0024, 0.439, 0.028, LAYER.metal, hex('#b8bec2')); // 刃の縁
         tip(0.44, 0.52, -0.016, 0.034, 0.002, steel);
       } else if (k === 'tomahawk') {
-        B.tube([0, -0.08, 0], [0, 0.4, 0], 0.014, 0.013, 6, LAYER.wood, hex('#2f3130'), { caps: true });
-        B.box(-0.012, 0.3, -0.012, 0.012, 0.4, 0.016, LAYER.metal, dark);
+        B.tube([0, -0.08, 0], [0, 0.397, 0], 0.014, 0.013, 6, LAYER.wood, hex('#2f3130'), { caps: true }); // 上のふたは頭の上の面より下（重ねない）
+        B.box(-0.0135, 0.3, -0.0135, 0.0135, 0.4, 0.016, LAYER.metal, dark); // 柄の六角の面（0.0121）より外
         B.box(-0.004, 0.31, 0.016, 0.004, 0.39, 0.06, LAYER.metal, dark);
         B.box(-0.003, 0.29, 0.06, 0.003, 0.41, 0.09, LAYER.metal, steel); // 刃
         tip(0.33, 0.37, -0.012, -0.075, 0.004, dark); // 後ろの尖り
@@ -28330,9 +28479,10 @@ export class ViewModel {
       B.box(-0.018, -0.018, -0.032, 0.018, 0.018, -0.0305, LAYER.metal, hex('#d9d4c8'));
       B.box(-0.004, -0.012, -0.0335, 0.004, 0.012, -0.032, LAYER.metal, hex('#a3241c'));
       B.box(-0.012, -0.004, -0.0335, 0.012, 0.004, -0.032, LAYER.metal, hex('#a3241c'));
-      B.box(-0.018, 0.0305, -0.018, 0.018, 0.032, 0.018, LAYER.metal, hex('#d9d4c8'));
-      B.box(-0.004, 0.032, -0.012, 0.004, 0.0335, 0.012, LAYER.metal, hex('#a3241c'));
-      B.box(-0.012, 0.032, -0.004, 0.012, 0.0335, 0.004, LAYER.metal, hex('#a3241c'));
+      //  上の札は袋の上の面より 1.5mm 上へ（同じ高さだと面が重なってちらつく。12-10 17:13「救急箱とかに発生してる」）
+      B.box(-0.018, 0.0315, -0.018, 0.018, 0.0335, 0.018, LAYER.metal, hex('#d9d4c8'));
+      B.box(-0.004, 0.0335, -0.012, 0.004, 0.035, 0.012, LAYER.metal, hex('#a3241c'));
+      B.box(-0.012, 0.0335, -0.004, 0.012, 0.035, 0.004, LAYER.metal, hex('#a3241c'));
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
     const col = id === 'flash' ? hex('#3a4a3a') : id === 'stinger' ? hex('#3a3a40') : id === 'cs' ? hex('#5a5a40') : hex('#4a4a4a');
@@ -29470,7 +29620,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 94487
+@@@@ FILE src/ui/hud.js text 95263
 // HUD（CODモバイル／PUBGモバイル風）: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -30376,6 +30526,11 @@ export class Hud {
     // 編集は大規模戦の配置で見せる（タイトルの設定から開いても、作り直す前のモードのボタンを出さない）
     this._modeBak = this.mode; if (!this.mode || !this.mode.war) this.mode = { war: true, edit: true };
     this.root.classList.add('editing');
+    // 乗り物に乗ったまま開いた時（12-10 15:18「乗り物乗ってる時に hud 設定開くと本来の hud が出ずに乗り物乗ってる時のしか出ない」）:
+    //  乗っている間の見せ方（歩兵のボタンを隠す組・のぞき窓・乗り物の札）を外して、選んだ組（始めは歩兵）の HUD を見せる。閉じたら次のこまで戻す
+    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh']) this.root.classList.remove(c);
+    if (this.peri) this.peri.className = 'hud-peri';
+    this.vehEl.classList.remove('on');
     // 編集する HUD の組: 歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物があれば）空・操縦 → 空・同乗（押すたびに次へ）
     const cats = new Set(Object.values(VEH).map(d => d.cat || 'ground'));
     const PROFS = [{ id: 'inf', name: '歩兵' }, ...VEH_PROFILES.filter(q => cats.has(q.cat))];
@@ -30583,6 +30738,7 @@ export class Hud {
     onTap(btns.resetAll, () => { if (!armed) { armed = true; btns.resetAll.textContent = 'もう一度押して初期化'; setTimeout(() => { armed = false; btns.resetAll.textContent = 'すべて初期化'; }, 2500); return; } armed = false; btns.resetAll.textContent = 'すべて初期化'; const H = HH(); for (const k of Object.keys(H)) delete H[k]; if (vehE() && settings.hudVeh) delete settings.hudVeh[VALL]; delete settings.hudBarPos; this.layout(); onSave(settings); });
     onTap(btns.done, () => {
       this.editing = false; this.editProf = 'inf'; this.vehEl.classList.toggle('on', !!this.vehProf); this.cache.seatsT = null;
+      this.cache.vehRoot = null; this.cache.vehOn = null; this.cache.vehT = null; // 乗っている間の見せ方を次のこまで付け直す
       if (this._modeBak) { this.mode = this._modeBak; this._modeBak = null; }
       this.root.classList.remove('editing');
       for (const e of this.root.querySelectorAll('.sel')) e.classList.remove('sel');
@@ -37907,7 +38063,7 @@ export function fuelTank(ww, cx, cz, rot = 0, o = {}) {
 export function trough(ww, cx, cz, rot = 0) { const y = ground(ww, cx, cz, 1.3, 0.4); part(ww, cx, cz, rot, y, -1.3, 0, -0.4, 1.3, 0.6, 0.4, { mat: M.METAL, kind: 'cover', col: '#8a9096', layer: 19, far: true }); }
 export function dungHeap(ww, cx, cz) { const y = ground(ww, cx, cz, 2.5, 2); addBox(ww, { x0: cx - 2.5, z0: cz - 2, x1: cx + 2.5, z1: cz + 2, y0: y - 0.3, y1: y + 0.8, mat: M.FABRIC, kind: 'cover', col: '#4f3f2c', layer: 12, far: true, bev: 0.4 }); addBox(ww, { x0: cx - 1.6, z0: cz - 1.2, x1: cx + 1.4, z1: cz + 1.3, y0: y + 0.8, y1: y + 1.4, mat: M.FABRIC, kind: 'cover', col: '#57452f', layer: 12, far: true, bev: 0.35 }); }
 
-@@@@ FILE src/war/render.js text 71727
+@@@@ FILE src/war/render.js text 72111
 // WAR BIT の世界の形（描く物）。64m の塊ごとに:
 //   遠い形（いつも持つ）: 地形 8m ごと＋すそ（つなぎ目のすき間を隠す）・簡単な木・箱（建物・塀・岩）
 //   近い形（近づいたときだけ作る）: 地形 2m ごと・道の帯（アスファルトと中央線）・細かい木・箱・階段
@@ -38771,10 +38927,13 @@ export function* buildWarNearJob(ww, k, o = {}) {
   const B = new MeshBuilder();
   terrainMesh(B, ww, x0, z0, x1, z1, ww.hs, 1.5);
   yield;
+  const iR = B.i.length;
   roadMesh(B, ww, ww._roadPieces[k] || []);
   xwalkMesh(B, ww, ww._xwalkPieces ? ww._xwalkPieces[k] || [] : []);
   walkMesh(B, ww, ww._walkPieces ? ww._walkPieces[k] || [] : []);
   for (const pr of ww.paved || []) pavedMesh(B, ww, pr, x0, z0, x1, z1);
+  yield;
+  yield* B.liftCoplanarJob(0.003, iR); // 道の白線・歩道の縁など、同じ平面で重なった面を少し浮かせる（ちらつき）
   yield;
   const BX = o.split ? new MeshBuilder() : B;
   yield* nearBoxesJob(ww, k, o, BX);
@@ -38802,7 +38961,7 @@ export function* buildWarNearBoxesJob(ww, k, o = {}) {
   return BX;
 }
 function* nearBoxesJob(ww, k, o, BX) {
-  const tops = bldTops(ww), { it } = sortIn(ww);
+  const tops = bldTops(ww), { it } = sortIn(ww), i0 = BX.i.length;
   let c = 0;
   // near: 2 は画質「中」以上、1 は画質「低」（土のうの段の数など、細かさを少し落とす）
   for (const b of it[k].boxes) { if (b.kind !== 'glass') boxMesh(BX, ww, b, tops, o.lite ? 1 : 2); if (++c % 32 === 0) yield; }
@@ -38810,6 +38969,8 @@ function* nearBoxesJob(ww, k, o, BX) {
   for (const rp of it[k].ramps) rampMesh(BX, rp, rr, tops);
   for (const cy of it[k].cyls) cylMesh(BX, cy);
   for (const d of it[k].decos) if (d.far || !o.lite) decoMesh(BX, d, tops);
+  yield;
+  yield* BX.liftCoplanarJob(0.003, i0); // 壁と看板・屋根の縁の継ぎ目など、同じ平面で重なった面を少し浮かせる（ちらつき。12-10 17:13）
   yield;
 }
 // 窓ガラス（近い形だけ。透ける板は描く側がガラスの描き方で、奥から順に重ねる）
@@ -46015,6 +46176,53 @@ test('爆発（手榴弾・RPG・C4・地雷）は味方を傷つけない・敵
   ok(me.hp < hp0[0] || me.down, '自分も傷つく ' + hp0[0] + '→' + me.hp);
 });
 
+@@@@ FILE tests/unit/war_gait.test.mjs text 3377
+// 歩きの足と腰（12-10 15:23「移動している姿は上下左右の揺れなどがなく、足も後ろ歩きのような動きで地面をスライドするように動いている」）:
+//  地面についている足は世界の中でほとんど動かない（体の進みの 1 割未満）・足は前へ振り出す時に上がる・腰は上下と左右に揺れる
+import { test, ok } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { capsOf } from '../../src/engine/combat.js';
+import { heightAt } from '../../src/war/world.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+function walk(o) {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: false }); step(G, {});
+  const S = G.S, a = S.actors[0];
+  a.x = 300; a.z = 600; a.y = heightAt(G.w, a.x, a.z); a.yaw = Math.PI / 2;
+  for (let i = 0; i < 40; i++) step(G, { [a.id]: idle(a, o) });
+  const rec = [];
+  for (let i = 0; i < 120; i++) {
+    step(G, { [a.id]: idle(a, o) });
+    const c = capsOf(S, a), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    // 腰の左右は体の向きの横（左 = (fz, -fx)）
+    rec.push({ L: c[10].b.slice(), R: c[12].b.slice(), y: a.y, pel: c[4].a[1] - a.y, side: (c[4].a[0] - a.x) * fz - (c[4].a[2] - a.z) * fx, mv: Math.hypot(a.vx || 0, a.vz || 0) / 60 });
+  }
+  let slide = 0, n = 0, swingFwd = 0, swingN = 0;
+  for (const k of ['L', 'R']) {
+    const ys = rec.map(r => r[k][1] - r.y), ymin = Math.min(...ys);
+    for (let i = 1; i < rec.length; i++) {
+      const dx = rec[i][k][0] - rec[i - 1][k][0], dz = rec[i][k][2] - rec[i - 1][k][2];
+      if (ys[i] - ymin < 0.015 && ys[i - 1] - ymin < 0.015) { slide += Math.hypot(dx, dz); n++; }
+      // 足が上がっている間は、体の進む向きへ動く（後ろ歩きでない）
+      if (ys[i] - ymin > 0.04) { swingN++; const vx = a2v(o, rec); if (dx * vx[0] + dz * vx[1] > 0) swingFwd++; }
+    }
+  }
+  const pel = rec.map(r => r.pel), side = rec.map(r => r.side);
+  return { slide: slide / Math.max(1, n), mv: rec[60].mv, swing: swingFwd / Math.max(1, swingN), bob: Math.max(...pel) - Math.min(...pel), sway: Math.max(...side) - Math.min(...side) };
+}
+// 体の進む向き（世界）: 記録の最初と最後の足の真ん中から
+function a2v(o, rec) { const a = rec[0], b = rec[rec.length - 1]; const dx = (b.L[0] + b.R[0] - a.L[0] - a.R[0]) / 2, dz = (b.L[2] + b.R[2] - a.L[2] - a.R[2]) / 2, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
+
+for (const [nm, o] of [['歩き', { mz: 0.5 }], ['速歩き', { mz: 1 }], ['全力', { mz: 1, sprint: true }], ['しゃがみ', { mz: 1, stance: 1 }], ['後ろへ', { mz: -1 }], ['横へ', { mx: 1 }]]) {
+  test('歩きの足と腰: ' + nm + '（地面の足は滑らない・前へ振り出す時に上がる・腰が揺れる）', () => {
+    const r = walk(o);
+    ok(r.slide < r.mv * 0.12, `地面の足の滑り ${(r.slide * 1000).toFixed(1)}mm/こま（体の進み ${(r.mv * 1000).toFixed(1)}）`);
+    ok(r.swing > 0.85, `上がった足は進む向きへ ${(r.swing * 100).toFixed(0)}%`);
+    ok(r.bob > 0.012, `腰の上下 ${(r.bob * 100).toFixed(1)}cm`);
+    if (o.mz) ok(r.sway > 0.015, `腰の左右 ${(r.sway * 100).toFixed(1)}cm`);
+  });
+}
+
 @@@@ FILE tests/unit/war_glass.test.mjs text 3653
 // 11-26: 大規模戦の窓ガラス。外壁の窓にある・透けて見える・弾で割れて弾は通る・爆発で割れる・乗り越えで割る・元に戻せる
 import { test, ok, eq } from '../lib/t.mjs';
@@ -46205,7 +46413,7 @@ test('1.5m 先の敵は 1 回で倒れる（味方は叩かない）', () => {
   ok(!foe.alive || foe.down, '敵は倒れた hp=' + foe.hp);
 });
 
-@@@@ FILE tests/unit/war_hop.test.mjs text 4720
+@@@@ FILE tests/unit/war_hop.test.mjs text 5377
 // 11-26 22:40: ジャンプで上に乗りたいのに乗り越えてしまう → 跳んで届く低い物で上に立てる広さがあれば、越えずに上に乗る（本家も同じボタンで、届く高さは跳ぶ）
 import { test, ok, near } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -46253,6 +46461,20 @@ test('厚みのある高い物（1.1m・奥 1.2m）: 跳んでは届かないが
   const { G, a, b } = setup(1.1, 1.2);
   press(G, a);
   ok(a.y > b.y1 - 0.05 && a.z > b.z0 && a.z < b.z1, '上に乗った z=' + a.z.toFixed(2) + ' y=' + a.y.toFixed(2));
+  done(b);
+});
+
+test('土のう（1.0m・厚さ 0.7m）: 向こうへ越えずに上へよじ登る（12-10 15:20「土のうとかも厚みがあるのに飛び越えちゃう」）', () => {
+  const { G, a, b } = setup(1.0, 0.7);
+  press(G, a);
+  ok(a.y > b.y1 - 0.05 && a.z > b.z0 && a.z < b.z1, '上に乗った z=' + a.z.toFixed(2) + '（' + b.z0.toFixed(2) + '〜' + b.z1.toFixed(2) + '） y=' + a.y.toFixed(2));
+  done(b);
+});
+
+test('防護柵の上くらい（0.9m・厚さ 0.35m）: 上に立てないので向こうへ越える', () => {
+  const { G, a, b } = setup(0.9, 0.35);
+  press(G, a);
+  ok(a.z > b.z1, '向こうへ z=' + a.z.toFixed(2));
   done(b);
 });
 
