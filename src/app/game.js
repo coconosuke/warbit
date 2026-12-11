@@ -2749,7 +2749,7 @@ export class Match {
   _placeGo() {
     const P = this.place; if (!P) return;
     if (!P.spec) { this.au.ui('deny'); return; } // 置けない時は理由を出さない（12-11 00:11）。形が赤いまま、押しても置かれない
-    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, o: P.o } }); this.au.ui('radio');
+    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, yaw: P.th } }); this.au.ui('radio');
     this._plHoldFire = true; this._placeEnd();
   }
   _placeStep() {
@@ -2764,13 +2764,14 @@ export class Match {
     d = Math.max(R0, Math.min(R1, d));
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     P.x = Math.round((p.x + fx * d) * 20) / 20; P.z = Math.round((p.z + fz * d) * 20) / 20;
-    // 長い辺の向き: 見ている向きに横（rel 0）か縦（rel 1）
-    const across = Math.abs(fz) >= Math.abs(fx) ? 0 : 1; P.o = across ^ P.rel;
-    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, o: P.o }, out);
+    // 長い辺の向き（12-11「360° 回転」）: 見ている向きに横（rel 0）か縦（rel 1）。見回すとそのまま回る（どの角度でも。5° 刻み）
+    const tv = Math.atan2(fz, fx), D5 = Math.PI / 36;
+    P.th = Math.round((tv + (P.rel ? 0 : Math.PI / 2)) / D5) * D5;
+    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, yaw: P.th }, out);
     // 置けない時も形は出す（どこに出ようとしているか分かるように）
-    let box = P.spec;
-    if (!box) { const D = buildDim(P.k), hx = P.o ? D.T / 2 : D.L / 2, hz = P.o ? D.L / 2 : D.T / 2, g = heightAt(this.w, P.x, P.z); box = { x0: P.x - hx, x1: P.x + hx, z0: P.z - hz, z1: P.z + hz, y0: g - 0.15, y1: g + D.H }; }
-    if (this.wghost) this.wghost.set({ k: P.k, box, alongZ: P.o === 1, ok: !!P.spec });
+    let box = P.spec, th = P.spec ? P.spec.th : P.th;
+    if (!box) { const D = buildDim(P.k), g = heightAt(this.w, P.x, P.z); box = { x0: P.x, x1: P.x, z0: P.z, z1: P.z, y0: g - 0.15, y1: g + D.H }; }
+    if (this.wghost) this.wghost.set({ k: P.k, box, th, ok: !!P.spec });
     this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec });
   }
   _rallyBtn() {

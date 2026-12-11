@@ -34,7 +34,7 @@ export class GhostRender {
     ghostMesh(B, L, T, H + 0.15);
     return (this.mesh[k] = makeWorldMesh(this.gl, B));
   }
-  // o: { k, box: {x0..z1, y0, y1}, alongZ, ok } か null
+  // o: { k, box: {x0..z1, y0, y1}, th（長い辺の向き。x = cos・z = sin）, ok } か null
   set(o) { this.cur = o; }
   draw(f) {
     const o = this.cur; if (!o || !o.box) return;
@@ -44,8 +44,9 @@ export class GhostRender {
     if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, sy = (b.y1 - b.y0) / (H + 0.15), M = this.M;
     M.fill(0); M[15] = 1;
-    // 長い辺を z へ: y 軸まわりに 90° 回す（x → -z, z → x）
-    if (o.alongZ) { M[2] = -1; M[8] = 1; } else { M[0] = 1; M[10] = 1; }
+    // 長い辺（形の x）を th の向きへ: y 軸まわりに回す（x → (cos, 0, sin)・z → (-sin, 0, cos)）
+    const th = o.th ?? (o.alongZ ? Math.PI / 2 : 0), c = Math.cos(th), s = Math.sin(th);
+    M[0] = c; M[2] = s; M[8] = -s; M[10] = c;
     M[5] = sy; M[12] = cx; M[13] = b.y0; M[14] = cz;
     gl.uniformMatrix4fv(P.u.uModel, false, M);
     const t = o.ok ? [0.55, 1.0, 0.62] : [1.0, 0.38, 0.3];

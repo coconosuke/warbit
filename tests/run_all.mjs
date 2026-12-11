@@ -772,7 +772,7 @@ try {
     await page.evaluate(() => window.__app.toTitle());
     await page.waitForFunction(() => window.__app.screens.cur === 'title', null, { timeout: 30000 });
     const menu = await page.evaluate(() => [...document.querySelectorAll('.screen.title .wt-menu .wm')].map(b => b.dataset.a));
-    rec('メニュー', 'タイトルの項目は PLAY・SHOOTING RANGE・SETTINGS だけ（作戦・対戦・訓練・資料室はない）', JSON.stringify(menu) === JSON.stringify(['play', 'range', 'settings']), menu.join(','));
+    rec('メニュー', 'タイトルの項目は PLAY・LOADOUT・SHOOTING RANGE・SETTINGS だけ（作戦・対戦・訓練・資料室はない）', JSON.stringify(menu) === JSON.stringify(['play', 'lo', 'range', 'settings']), menu.join(','));
     await tapAt(await center('.screen.title.on [data-a="play"]'), 70);
     await page.waitForFunction(() => window.__app.screens.cur === 'play', null, { timeout: 15000 }).catch(() => {});
     const modes = await page.evaluate(() => [...document.querySelectorAll('.screen.play .wp-card')].map(c => c.querySelector('.wp-h b').textContent + ':' + [...c.querySelectorAll('.wp-size b')].map(b => b.textContent).join('/')));
@@ -978,6 +978,8 @@ try {
           for (const c of g.w.cyls || []) { if (c.alive === false) continue; for (let t = 0.2; t <= 1.8; t += 0.1) if (Math.hypot(p.x + fx * t - c.x, p.z + fz * t - c.z) < (c.r || 0.3) + 0.35) return false; }
           for (const v of S.veh || []) if (Math.hypot(p.x + fx * 1.0 - v.x, p.z + fz * 1.0 - v.z) < 4) return false;
           if (g.w.waterAt && g.w.waterAt(p.x + fx * 1.3, p.z + fz * 1.3) != null) return false;
+          // 間に立っている人（本陣のまわりのボット。間にいると手が届かず、脇へよけてもらう間に引きずれない）
+          for (const q of S.actors) { if (q === p || q === b || !q.alive || q.isDrone) continue; for (let t = 0.2; t <= 1.8; t += 0.1) if (Math.hypot(p.x + fx * t - q.x, p.z + fz * t - q.z) < 0.6) return false; }
           return true; };
         for (let k = 0; k < 16; k++) { const yw = p.yaw + k * Math.PI / 8; if (clear(yw)) { p.yaw = yw; g.yaw = yw; break; } }
         const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
@@ -985,8 +987,11 @@ try {
         return b.id;
       });
       const shown = set != null && await page.waitForFunction(() => { const e = document.querySelector('#hud [data-btn="pick"]'); return e && !e.classList.contains('ads-off') && /引きずる/.test(e.textContent); }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+      // 断られた理由（届かない・間に物）を記録する
+      await page.evaluate(() => { const g = window.__app.game, f = g._events.bind(g); g.__deny = []; g._events = (ev) => { for (const e of ev) if (e.e === 'deny' && e.id === g.p.id) g.__deny.push(e.why + ':' + e.op); return f(ev); }; });
       await tapAt(await btn('pick'), 84);
       const on = await page.waitForFunction(() => window.__app.game.p.drag === window.__dragMate, null, { timeout: 15000 }).then(() => true).catch(() => false);
+      const deny = await page.evaluate(() => (window.__app.game.__deny || []).join(','));
       const before = await page.evaluate(() => { const b = window.__app.game.S.byId[window.__dragMate]; return [b.x, b.z]; });
       // 下がる（描画の遅い環境では試合の時間がゆっくり進むので、体が動くまで押し続ける）
       await page.keyboard.down('KeyS');
@@ -997,7 +1002,7 @@ try {
       const off = await page.waitForFunction(() => window.__app.game.p.drag == null, null, { timeout: 15000 }).then(() => true).catch(() => false);
       await shot('WAR-引きずる');
       await page.evaluate(() => { const b = window.__app.game.S.byId[window.__dragMate]; if (b) Object.assign(b, { down: false, hp: b.maxHp, dbno: 0 }); });
-      rec('操作', '倒れた味方の近くでは「拾う」のボタンが「引きずる」になり、押して下がると体がついて来る・「離す」で離す', shown && on && st.moved > 0.5 && /離す/.test(st.lb) && off, JSON.stringify({ shown, on, ...st, off }));
+      rec('操作', '倒れた味方の近くでは「拾う」のボタンが「引きずる」になり、押して下がると体がついて来る・「離す」で離す', shown && on && st.moved > 0.5 && /離す/.test(st.lb) && off, JSON.stringify({ shown, on, ...st, off, deny }));
     }
     // スコア表（上の帯を押す）
     await tapAt(await center('#hud .hud-obj'), 78);

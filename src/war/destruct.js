@@ -263,6 +263,21 @@ export function blastCyls(ww, x, y, z, kind, ev) {
 // 建てた物（war/callin.js の土のう・HESCO）: 世界の箱に足す（次の試合で消える。restoreWorld が base より後ろの箱を消す）。描く塊の番号を返す
 export function addBuilt(ww, spec) {
   mods(ww);
+  // 斜めに置いた物（spec.segs）: 当たりは小さな箱の並び。見た目は 1 つ目の箱（vis）が回した形で描く。ほかは描かない（noDraw）
+  if (spec.segs && spec.segs.length) {
+    const C = ww._chunkItems, ks = new Set(), ids = [];
+    spec.segs.forEach((q, i) => {
+      const b = addBox(ww, { ...spec, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 });
+      reindexBox(ww, b); b.built = spec.built; ids.push(b.id);
+      if (i === 0) b.vis = { th: spec.th, cx: spec.cx, cz: spec.cz, L: spec.L, T: spec.T }; else b.noDraw = true;
+      const k = chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
+      if (C) C.it[k].boxes.push(b);
+      ks.add(k);
+    });
+    for (const id of ids) ww.boxes[id].grp = ids;
+    spec.id = ids[0];
+    return [...ks];
+  }
   const b = addBox(ww, spec);
   reindexBox(ww, b);
   spec.id = b.id; b.built = spec.built;
@@ -271,10 +286,11 @@ export function addBuilt(ww, spec) {
   return [k];
 }
 export function removeBuilt(ww, id) {
-  const b = ww.boxes[id]; if (!b || !b.alive) return [];
-  b.alive = false; mods(ww).dead.push(b);
-  fixItems(ww, [b], [], []);
-  return [chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
+  const b0 = ww.boxes[id]; if (!b0 || !b0.alive) return [];
+  const L = (b0.grp || [id]).map(i => ww.boxes[i]).filter(b => b && b.alive), ks = new Set();
+  for (const b of L) { b.alive = false; mods(ww).dead.push(b); ks.add(chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)); }
+  fixItems(ww, L, [], []);
+  return [...ks];
 }
 // 止めてある車の傷み（12-04 15:36「マップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「現実の物理に忠実に」）:
 //  体力（乗用車 700・小型トラック 900・大型トラック 1400）。弾は薄い鉄板を抜けるだけで 4 分の 1、爆発は近さで大きく。

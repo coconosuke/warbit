@@ -14,7 +14,7 @@ import { vehPush } from '../war/vehicles.js';
 export const SWIM = {
   enter: 1.25, leave: 1.1, eye: 0.08, eyeProne: 0.373,
   vSurf: 1.15, vSprint: 1.6, vUnder: 1.0, vUp: 1.0, vDown: 0.9, drift: 0.02,
-  o2Sec: 32, o2Fast: 1.4, dps0: 4, dpsUp: 3, dpsMax: 25, gasp: 1.0, rec: 7,
+  o2Sec: 20, o2Fast: 1.4, dps0: 4, dpsUp: 3, dpsMax: 25, gasp: 1.0, rec: 7,
 };
 const _po = [0, 0, 0], _vq = [0, 0, 0];
 

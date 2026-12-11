@@ -444,6 +444,7 @@ export default {
       const name = r.name || `${squadName(sq, t)}${sqIdx + 1}`;
       const a = createActor(S, { kind: 'soldier', team: t, pid: r.pid ?? null, name, x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: 100, lo: r.lo || classLoadout('assault'), h: 1.72 + hrand(S.seed, k * 3 + t, 81) * 0.16 });
       a.role = 'soldier'; a.oob = 0; a.squad = sq; a.sqIdx = sqIdx;
+      if (r.me) a.me = r.me;
       // 向き: 敵の本陣の方
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
@@ -489,7 +490,7 @@ export default {
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
     // 分隊長の要請（war/callin.js）: 照準の先はホストが目から決める
-    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; const pl = ac.pl && typeof ac.pl === 'object' ? { x: +ac.pl.x, z: +ac.pl.z, o: ac.pl.o === 1 ? 1 : 0 } : null; callIn(S, w, a, ac.k, T, ev, pl); return true; }
+    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; const pl = ac.pl && typeof ac.pl === 'object' ? { x: +ac.pl.x, z: +ac.pl.z, o: ac.pl.o === 1 ? 1 : 0, yaw: Number.isFinite(+ac.pl.yaw) && ac.pl.yaw != null ? +ac.pl.yaw : undefined } : null; callIn(S, w, a, ac.k, T, ev, pl); return true; }
     // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }

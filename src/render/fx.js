@@ -262,11 +262,14 @@ export class FX {
 
   // ---- 進める
   update(dt) {
-    const w = this.r.w0;
-    for (let i = this.p.length - 1; i >= 0; i--) {
-      const q = this.p[i];
+    const w = this.r.w0, P = this.p;
+    // 消えた粒は詰め直して捨てる（前は 1 つずつ splice していて、爆発のあと粒がいっせいに消える時に 1 こまが重かった）
+    let j = 0;
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i];
       q.t += dt;
-      if (q.t >= q.life) { this.p.splice(i, 1); continue; }
+      if (q.t >= q.life) continue;
+      P[j++] = q;
       if (q.drag) { const k = Math.exp(-q.drag * dt); q.vx *= k; q.vy *= k; q.vz *= k; }
       q.vy -= (q.g || 0) * dt;
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
@@ -275,6 +278,7 @@ export class FX {
         if (q.y < g + 0.005) { q.y = g + 0.005; if (q.vy < -0.5) { q.vy = -q.vy * 0.3; q.vx *= 0.5; q.vz *= 0.5; } else { q.vy = 0; q.vx *= 0.7; q.vz *= 0.7; } if (q.shell && !q.clink) { q.clink = true; if (this.onClink) this.onClink(q.x, q.y, q.z); } }
       }
     }
+    P.length = j;
     for (let i = this.tracers.length - 1; i >= 0; i--) { this.tracers[i].t += dt; if (this.tracers[i].t > 0.03) this.tracers.splice(i, 1); }
     for (let i = this.flashes.length - 1; i >= 0; i--) { this.flashes[i].t -= dt; if (this.flashes[i].t <= 0) this.flashes.splice(i, 1); }
   }

@@ -46,7 +46,7 @@ test('潜る: しゃがむで潜り、見ている向きへ進む。酸素がな
   const hp0 = me.hp;
   let first = null, dmg = [];
   for (let i = 0; i < 60 * 40 && me.alive && dmg.length < 5; i++) for (const e of step(G, { [me.id]: idle(me, { stance: 1 }) })) if (e.e === 'drown' && e.id === me.id) { if (first == null) first = i / 60; dmg.push(e.d); }
-  ok(first != null && first > 26 && first < 34, `酸素がなくなるまで ${first && first.toFixed(1)} 秒`);
+  ok(first != null && first > SWIM.o2Sec - 6 && first < SWIM.o2Sec + 2, `酸素がなくなるまで ${first && first.toFixed(1)} 秒`);
   ok(dmg.length >= 3 && dmg[dmg.length - 1] > dmg[0], `傷が大きくなる ${dmg.join(',')}`);
   ok(me.hp < hp0 && me.alive && !me.down, `傷を受けた（${me.hp.toFixed(0)}）`);
   // 水面へ: 傷は止まる

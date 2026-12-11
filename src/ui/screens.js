@@ -17,9 +17,16 @@ import { QUALITY, GFX_PRESET, gfxOf } from '../render/renderer.js';
 import { WAR_MAPS } from '../war/maps/index.js';
 import { warPlanImage, drawWarMarks } from './warplan.js';
 import { WAR_MODES, WAR_MODE_LIST, sizeLabel } from '../engine/modes/war.js';
+import { CLASSES, CLASS_LIST } from '../war/classes.js';
+import { loData, loApply, warPrefs } from './lodata.js';
+import { loLists, statsHtml } from './deployscreen.js';
+import { FACES_M, FACES_F, FACE_KEYS } from '../render/face.js';
+import { SKINS, HAIRS, IRIS } from '../render/people.js';
 
 // 大規模戦 のロゴ・アイコンの形は brand.js（12-10 18:48 の刷新。前は 5×7 の升目のブロック文字）
 export { warLogo };
+// 顔の形の目盛りの名前（LOADOUT の見た目）
+const FACE_LB = { jaw: 'あごの幅', chin: 'あご先', nose: '鼻', brow: '眉の骨', cheek: '頬', lip: '唇', eye: '目の大きさ' };
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="currentColor"/><path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5z" fill="currentColor"/></svg>';
 export function fmtTime(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 const BACK = `<button class="back" data-back aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>戻る</span></button>`;
@@ -86,12 +93,14 @@ export class Screens {
       <div class="wt-me" data-a="me" role="button"><span>${PERSON}</span><b>${esc(a.profile.name)}</b></div>
       <nav class="wt-menu" aria-label="メニュー">
         <button class="wm main" data-a="play"><b>PLAY</b></button>
+        <button class="wm" data-a="lo"><b>LOADOUT</b></button>
         <button class="wm" data-a="range"><b>SHOOTING RANGE</b></button>
         <button class="wm" data-a="settings"><b>SETTINGS</b></button>
       </nav>
       <div class="t-foot"><span class="ver">互換${COMPAT} · v${VERSION}</span></div>`);
     this._acts(el, {
       play: () => this.open('play'),
+      lo: () => this.open('warlo'),
       range: () => a.startWar({ wmode: 'range' }),
       settings: () => this.open('settings', 'ctrl'),
       me: () => this.open('settings', 'etc'),
@@ -115,6 +124,79 @@ export class Screens {
     this.show('play'); a.scene('menu');
   }
   _warSetup() { this._play(); }
+
+  // ---- LOADOUT（12-11 02:36「メインメニューに LOADOUT を作って、出撃前にロードアウトやアタッチメントを…キャラメイク」）:
+  //  兵科ごとの武器・付属品・道具（出撃の画面と同じ一覧。profile.war）と、自分の見た目（profile.me: 性別・顔の型と形・肌・髪・目）。
+  //  左は背景の兵士（タイトルの場面の分隊長の場所。選んだ物と見た目で描く）
+  _warlo() {
+    const a = this.app, W = warPrefs(a.profile);
+    const st = this.wlo || (this.wlo = { cls: CLASSES[W.cls] ? W.cls : 'assault', tab: 'pri', f: {} });
+    const cls = st.cls, tab = st.tab, d = loData(a.profile, cls, tab);
+    const me = this._me();
+    let body = '';
+    if (tab === 'look') body = this._lookHtml(me);
+    else {
+      const rows = tab === 'pri' ? [d.gunRow, ...d.att] : tab === 'sec' ? [d.secRow, ...d.att2] : [d.gad, d.mel];
+      const lists = loLists(rows, tab === 'sec' ? 'datt2' : 'datt', st.f[tab], tab).replace(/dps-scroll scroller/g, 'scroll');
+      body = `<div class="wlo-pane">${lists}</div>${d.stats ? `<div class="wlo-stats dps-stats on">${statsHtml(d.stats)}</div>` : ''}`;
+    }
+    const TABS = [['pri', 'メイン'], ['sec', 'サブ'], ['gad', '道具'], ['look', '見た目']];
+    const el = this._mk('warlo', `<div class="sc-wrap wlo"><header class="sc-head">${BACK}<h2>LOADOUT</h2><span class="hint">${esc(CLASSES[cls].name)}${tab === 'pri' ? ' · ' + esc(d.gunName) : tab === 'sec' ? ' · ' + esc(d.secName) : ''}</span></header>
+      <div class="wlo-top"><div class="tabs wlo-cls" role="tablist">${CLASS_LIST.map(c => `<button class="tab${c === cls ? ' on' : ''}" data-a="cls" data-v="${c}" role="tab" aria-selected="${c === cls}">${esc(CLASSES[c].name)}</button>`).join('')}</div>
+      <div class="wlo-sub" role="tablist">${TABS.map(([k, lb]) => `<button class="wlo-t${k === tab ? ' on' : ''}" data-a="tab" data-v="${k}" role="tab" aria-selected="${k === tab}">${lb}</button>`).join('')}</div></div>
+      <div class="wlo-body wlo-b-${tab}">${body}</div></div>`, 'wlo-s');
+    this._acts(el, {
+      cls: (b) => { st.cls = b.dataset.v; W.cls = st.cls; a.saveProfile(); this._warlo(); },
+      tab: (b) => { st.tab = b.dataset.v; this._warlo(); },
+    });
+    // 一覧の札: 枠を選ぶ（dattf）・物を選ぶ（出撃の画面と同じ loApply）
+    el.querySelectorAll('.wlo-body [data-btn]').forEach(b => { const k = b.dataset.btn; if (k === 'dscroll') return; onTap(b, () => {
+      a.audio.ui('tap');
+      if (k === 'dattf') { st.f[tab] = b.dataset.sub; this._warlo(); return; }
+      if (loApply(a.profile, cls, k, b.dataset.sub, d)) { a.saveProfile(); this._warlo(); }
+    }); });
+    if (tab === 'look') this._lookBind(el, me);
+    this._wloScene();
+    this.show('warlo'); a.scene('menu');
+  }
+  // 背景の兵士を、いま選んでいる物と見た目に
+  _wloScene() {
+    const a = this.app, st = this.wlo; if (!a.titleScene || !st) return;
+    const W = warPrefs(a.profile), d = loData(a.profile, st.cls, st.tab), me = this._me();
+    a.titleScene.setLo({ cls: st.cls, gun: d.gun, sec: d.sec, att: { [d.gun]: W.att[d.gun] || {}, [d.sec]: W.att[d.sec] || {} }, gad: (W.gad || {})[st.cls], mel: W.mel, me: { ...me, face: { ...me.face } }, slot: st.tab === 'sec' ? 1 : 0, focus: st.tab === 'look' ? 'face' : 'body' });
+  }
+  // 自分の見た目（profile.me）。なければ既定（男性・顔の型 1・肌 2・髪 1・目 1）
+  _me() {
+    const p = this.app.profile;
+    if (!p.me || typeof p.me !== 'object') p.me = { sex: 'm', fi: 0, face: { ...FACES_M[0] }, skin: 1, hair: 0, eye: 0 };
+    const m = p.me; if (!m.face) m.face = { ...(m.sex === 'f' ? FACES_F : FACES_M)[m.fi || 0] };
+    return m;
+  }
+  _lookHtml(me) {
+    const css = (c) => `rgb(${c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(',')})`;
+    const F = me.sex === 'f' ? FACES_F : FACES_M;
+    return `<div class="wlo-look scroll"><div class="wlo-lk">
+      <div class="lk-row"><span>性別</span><div class="lk-c" data-k="sex"></div></div>
+      <div class="lk-row"><span>顔の型</span><div class="lk-c" data-k="fi"></div></div>
+      ${FACE_KEYS.map(k => `<div class="lk-row"><span>${FACE_LB[k] || k}</span><div class="lk-s" data-k="f:${k}"></div></div>`).join('')}
+      <div class="lk-row"><span>肌</span><div class="lk-c" data-k="skin"></div></div>
+      <div class="lk-row"><span>髪</span><div class="lk-c" data-k="hair"></div></div>
+      <div class="lk-row"><span>目</span><div class="lk-c" data-k="eye"></div></div>
+      <input type="hidden" data-css="${esc(JSON.stringify([SKINS.map(css), HAIRS.map(css), IRIS.map(css), F.length]))}">
+    </div></div>`;
+  }
+  _lookBind(el, me) {
+    const a = this.app, save = () => { a.saveProfile(); this._warlo(); };
+    const [sk, hr, ir, nF] = JSON.parse(el.querySelector('[data-css]').dataset.css);
+    const q = (k) => el.querySelector(`[data-k="${k}"]`);
+    chips(q('sex'), [['m', '男性'], ['f', '女性']], me.sex || 'm', (v) => { me.sex = v; me.fi = 0; me.face = { ...(v === 'f' ? FACES_F : FACES_M)[0] }; save(); });
+    chips(q('fi'), Array.from({ length: nF }, (_, i) => [i, `型 ${i + 1}`]), me.fi || 0, (v) => { me.fi = v; me.face = { ...(me.sex === 'f' ? FACES_F : FACES_M)[v] }; save(); });
+    // 顔の形の目盛り: 動かしている間は背景の兵士だけ描き直す（画面を作り直すと指が離れる）
+    for (const k of FACE_KEYS) slider(this.stage, q('f:' + k), { min: -1, max: 1, step: 0.25, value: me.face[k] || 0, label: FACE_LB[k] || k, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v * 4), onInput: (v) => { me.face[k] = v; a.saveProfile(); this._wloScene(); } });
+    chips(q('skin'), sk.map((c, i) => [i, `肌 ${i + 1}`, c]), me.skin ?? 1, (v) => { me.skin = v; save(); }, { swatch: true });
+    chips(q('hair'), hr.map((c, i) => [i, `髪 ${i + 1}`, c]), me.hair ?? 0, (v) => { me.hair = v; save(); }, { swatch: true });
+    chips(q('eye'), ir.map((c, i) => [i, `目 ${i + 1}`, c]), me.eye ?? 0, (v) => { me.eye = v; save(); }, { swatch: true });
+  }
 
   // ---- 作戦の準備（ひとり／ホストのロビーでも使う）
   _mission(opt = {}) {

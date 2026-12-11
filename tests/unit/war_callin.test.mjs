@@ -2,7 +2,7 @@
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
-import { CALLIN, callinOK, buildSpec } from '../../src/war/callin.js';
+import { CALLIN, callinOK, buildSpec, blastBuilt } from '../../src/war/callin.js';
 import { spawnAir } from '../../src/war/air.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
@@ -74,6 +74,27 @@ test('建てる物の置き場所: 決めた所・向き（長い辺が東西／
   ok(w.boxes.slice(n0).some(q => q.alive && q.built === 'hesco' && Math.abs((q.x0 + q.x1) / 2 - (me.x - 1.5)) < 0.01), 'HESCO も決めた所に');
   const e2 = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x, z: me.z + 9, o: 0 } });
   ok(e2.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'place'), '遠い所は建たない');
+  restoreWorld(w);
+});
+
+// 12-11「建築物やアイテムの 360° 回転」: どの角度でも置け、当たりは回した形をなぞる（小さな箱の並び）。壊れる時はまとめて消える
+test('建てる物を斜めに置く: 当たりは回した形の上だけ・まわりは通れる。爆発でまとめて消える', () => {
+  const { G, S, w, me } = setup();
+  const n0 = w.boxes.length, cx = me.x, cz = me.z + 3, th = Math.PI / 4;
+  const e = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: cx, z: cz, yaw: th } });
+  ok(e.some(q => q.e === 'callin' && q.k === 'build'), '建つ');
+  const segs = w.boxes.slice(n0).filter(q => q.alive && q.built === 'sandbag');
+  ok(segs.length >= 8 && segs.filter(q => q.vis).length === 1 && segs.every(q => q.grp && q.grp.length === segs.length), `小さな箱 ${segs.length} 個・見た目は 1 つ`);
+  const hit = (x, z) => segs.some(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
+  const c = Math.cos(th), s = Math.sin(th), at = (u, v) => [cx + c * u - s * v, cz + s * u + c * v];
+  ok([-1, -0.5, 0, 0.5, 1].every(u => hit(...at(u, 0))), '長い辺の真ん中の線の上は当たる');
+  ok(!hit(...at(0, 0.55)) && !hit(...at(0, -0.55)) && !hit(...at(1.35, 0)) && !hit(...at(-1.35, 0)), '形の外（厚さの外・端の先）は当たらない');
+  // 軸の向き（斜めの箱の囲みの角）は空いている
+  ok(!hit(cx + 0.9, cz - 0.9) && !hit(cx - 0.9, cz + 0.9), '囲みの角は空いている');
+  // 端の近く（真ん中から 1.1m）の爆発（RPG 2.2m まで）で、全部まとめて消える
+  const ev = [], [ex, ez] = at(1.1, 0.9);
+  blastBuilt(S, w, ex, heightAt(w, ex, ez) + 0.5, ez, 'rpg', ev);
+  ok(segs.every(q => !q.alive) && ev.some(q => q.e === 'callin' && q.k === 'gone' && Math.abs(q.x - cx) < 0.01), '爆発でまとめて消える（知らせは真ん中）');
   restoreWorld(w);
 });
 

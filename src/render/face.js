@@ -133,6 +133,12 @@ export function sculptHead(B, o, PAL, lod) {
     const zf = cz0 + rz0 * Math.sqrt(1 - t * t) - 0.0095 - 0.001 * f.eye;
     const r = 0.0118 * (1 + 0.06 * f.eye), cz = zf - r + 0.0072;
     B.loft([0, 0.25, 0.5, 0.75, 1].map((q) => { const a = -Math.PI / 2 + Math.PI * q; return { y: eh + Math.sin(a) * r, rx: Math.max(0.0008, Math.cos(a) * r), rz: Math.max(0.0008, Math.cos(a) * r), cx: sx * ex, cz, col: B.c(PAL.eyeW) }; }), 10, LAYER.plain, B.c(PAL.eyeW), { capTop: true, capBot: true });
+    // まぶた（12-11: 白目の玉が丸ごと見えて目が飛び出して見えた）: 玉より少し大きい肌の殻で上と下を覆い、
+    //  見える所を横長の切れ目（上 4.2mm・下 4.6mm）にする。上のまぶたは目の大きさの値で少し開く
+    const R = r + 0.0009, up = 0.0040 + 0.0008 * f.eye, dn = 0.0046 + 0.0005 * f.eye;
+    const lid = (a0, a1, n) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return { y: eh + Math.sin(a) * R, rx: Math.max(0.0008, Math.cos(a) * R), rz: Math.max(0.0008, Math.cos(a) * R), cx: sx * ex, cz }; });
+    B.loft(lid(Math.asin(up / R), Math.PI / 2, 4), 12, LAYER.skin, B.c(PAL.skin), { capTop: true });
+    B.loft(lid(-Math.PI / 2, -Math.asin(dn / R), 3), 12, LAYER.skin, B.c(PAL.skin), { capBot: true });
     // 黒目（前の円板）
     B.tube([sx * ex, eh, cz + r - 0.0009], [sx * ex, eh, cz + r + 0.0006], 0.0052, 0.0049, 10, LAYER.plain, B.c(PAL.iris), { caps: true });
     // 眉（毛の帯: 目の上の骨に沿って内から外へ、少し上がってから下がる）

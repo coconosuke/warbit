@@ -843,3 +843,27 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 潜望鏡のガラス: ふちが少し暗く、わずかに緑がかる（厚いガラスのブロック） */
 .hud-peri .pv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,8,4,.28) 100%), linear-gradient(rgba(40,70,50,.06), rgba(40,70,50,.06)); }
 .hud-peri.three .p1, .hud-peri.one .p3 { display: none; }
+
+/* ---- メニューの LOADOUT（12-11）: 左は背景の兵士（タイトルの場面）、右に一覧の板。上に兵科とメイン・サブ・道具・見た目 */
+.screen.wlo-s { background: linear-gradient(90deg, rgba(8,10,9,0) 0%, rgba(8,10,9,.1) 34%, rgba(8,10,9,.55) 44%, rgba(8,10,9,.82) 100%); }
+.screen.wlo-s::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--st) + 112px); background: linear-gradient(180deg, rgba(8,10,9,.88) 0%, rgba(8,10,9,.7) 65%, rgba(8,10,9,0) 100%); pointer-events: none; }
+.wlo .wlo-top { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.wlo .wlo-cls { flex: 1 1 auto; }
+.wlo .wlo-sub { display: flex; gap: 3px; flex: none; padding: 2px; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 7px; }
+.wlo .wlo-t { height: 34px; padding: 0 12px; border-radius: 5px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.wlo .wlo-t.on { color: var(--text); background: rgba(var(--accent-rgb), .2); box-shadow: inset 0 -2px 0 var(--accent); }
+.wlo .wlo-body { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 36% 1fr; }
+.wlo .wlo-pane, .wlo .wlo-look { grid-column: 2; min-height: 0; display: flex; flex-direction: column; background: rgba(17,21,25,.88); border: 1px solid rgba(255,255,255,.1); padding: 6px 8px 8px; box-sizing: border-box; }
+.wlo .wlo-pane .dps-lw { margin-top: 0; }
+.wlo .wlo-stats { position: absolute; left: 0; bottom: 0; width: min(250px, 34%); display: flex; }
+.wlo .wlo-look { overflow: hidden; touch-action: none; }
+.wlo .wlo-lk { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.wlo .lk-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wlo .lk-row > span { font-size: 12px; font-weight: 700; color: var(--sub); }
+.wlo .lk-row .chips { gap: 4px; }
+.wlo .lk-row .chip { min-height: 34px; padding: 2px 9px; font-size: 12px; }
+.wlo .lk-row .chips.swatches .chip { min-width: 38px; padding: 2px 6px; font-size: 11px; }
+.wlo .lk-row .chips.swatches .chip i { width: 18px; height: 18px; }
+.wlo .lk-row .slider .sb { width: 34px; height: 34px; }
+#stage[data-size="s"] .wlo .wlo-body { grid-template-columns: 30% 1fr; }
+.wlo .lk-row .chips.swatches .chip span { display: none; }

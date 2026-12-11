@@ -5,6 +5,8 @@ import { ActorView } from '../render/actors.js';
 import { FX } from '../render/fx.js';
 import { gfxOf, WAR_GRADE } from '../render/renderer.js';
 import { heightAt } from '../war/world.js';
+import { classLoadout } from '../war/classes.js';
+import { makeInventory, makeArmor } from '../engine/actor.js';
 
 const DEG = Math.PI / 180;
 // 分隊の並び（場所・向き・姿勢・兵科・銃）
@@ -40,6 +42,26 @@ export class TitleScene {
     this.av = new ActorView(r); this.fx = new FX(r);
     this.entered = true;
   }
+  // メニューの LOADOUT（12-11 02:36「メインメニューに LOADOUT を作って…キャラメイク」）: 分隊長の場所の兵士を、選んだ兵科・銃・付属品・
+  //  見た目（o.me）にして、カメラをその兵士へ寄せる（o.focus: 'body' 全身・'face' 顔）。null で元のゆっくり回るカメラ
+  setLo(o) {
+    if (!o) { this.lo = null; return; }
+    if (!this.ready) this.prepare();
+    const a = this.G.S.actors.find(q => !q.dummy); if (!a) return;
+    const key = JSON.stringify([o.cls, o.gun, o.sec, o.att, o.gad, o.mel, o.me, o.slot]);
+    if (key !== this._loKey) {
+      this._loKey = key;
+      a.warCls = o.cls; a.warLo = classLoadout(o.cls, o.gun, o.sec, o.att, o.gad, o.mel);
+      a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
+      a.ws.slot = o.slot ?? 0; a.ws.st = 'ready'; a.ws.gear = null;
+      a.me = o.me || null; a._lookV = (a._lookV || 0) + 1;
+    }
+    this.lo = { focus: o.focus || 'body' };
+    // 見た目を作る間はヘルメットを外す（髪と顔が見える）
+    const bare = this.lo.focus === 'face';
+    if (!!a.lookBare !== bare) { a.lookBare = bare; a._lookV = (a._lookV || 0) + 1; }
+    this.loA = a;
+  }
   // 試合が始まる・描き手が作り直されるとき: タイトルの人と粒子を描くのをやめる
   detach() { if (this.av) this.av.dispose(); if (this.fx) this.fx.dispose(); this.av = this.fx = null; this.entered = false; }
   leave() { this.detach(); }
@@ -57,7 +79,18 @@ export class TitleScene {
     // 分隊が画面の右寄り（左はメニュー）に来るよう、見る所を横へずらす
     const yaw0 = Math.atan2(tx - x, tz - z), off = this.off ?? 2.6;
     const lx = tx + Math.cos(yaw0) * off, lz = tz - Math.sin(yaw0) * off;
-    const cam = { x, y, z, yaw: Math.atan2(lx - x, lz - z), pitch: 0.04, roll: 0, fov: 52 * DEG };
+    let cam = { x, y, z, yaw: Math.atan2(lx - x, lz - z), pitch: 0.04, roll: 0, fov: 52 * DEG };
+    if (this.lo && this.loA) {
+      // LOADOUT の見本: 兵士の前（少し斜め）から。兵士が画面の左寄り（右は一覧の板）に来るよう、見る向きを横へずらす
+      const A = this.loA, face = this.lo.focus === 'face', s = (A.h || 1.8) / 1.8;
+      const K = this._loK = (this._loK ?? (face ? 1 : 0)) + ((face ? 1 : 0) - (this._loK ?? 0)) * Math.min(1, dt * 4);
+      // 全身は上の帯（タブ）の下に収まるよう、体の真ん中より少し上を見る（体は画面の下寄り）。顔は目の高さの少し上
+      const dist = 4.8 + (1.45 - 4.8) * K, ty = A.y + (1.32 + (1.7 - 1.32) * K) * s, fov = (36 + (26 - 36) * K) * DEG;
+      const ang = A.yaw + 0.42 - 0.12 * K, cx = A.x + Math.sin(ang) * dist, cz = A.z + Math.cos(ang) * dist;
+      const cy = A.y + (1.3 + (1.64 - 1.3) * K) * s;
+      const yawC = Math.atan2(A.x - cx, A.z - cz), r0 = this.app.renderer, sh = Math.atan(0.42 * Math.tan(fov / 2) * (r0.w && r0.h ? r0.w / r0.h : 2.1));
+      cam = { x: cx, y: cy, z: cz, yaw: yawC - sh, pitch: Math.atan2(ty - cy, dist), roll: 0, fov };
+    }
     this.av.prepare(S, w);
     this.fx.update(dt);
     this.fx.lights([], () => []);

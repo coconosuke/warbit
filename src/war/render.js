@@ -3,7 +3,7 @@
 //   近い形（近づいたときだけ作る）: 地形 2m ごと・道の帯（アスファルトと中央線）・細かい木・箱・階段
 // 見た目: 地形はなめらかな面に頂点の色（草のむら・乾いた所・土・岩・川床・道）、
 // 物は角ばった低ポリ（木の葉は面ごとの平らな光）。建物の中の面は日が当たらない（頂点の room＝日の当たり方）。
-import { MeshBuilder, hex, mixc, mulc } from '../render/build.js';
+import { MeshBuilder, hex, mixc, mulc, xfYaw } from '../render/build.js';
 import { LAYER } from '../render/textures.js';
 import { M } from '../engine/data/materials.js';
 import { heightAt } from './world.js';
@@ -528,7 +528,18 @@ function rockMesh(B, b0, col, onGround, ww) {
 
 // 箱（建物の壁・床・屋根・塀・コンテナ・岩）。建物の中の面は日が当たらない（room 0）・暗め（ao）
 function boxMesh(B, ww, b, tops, near) {
-  if (b.hide) return;
+  if (b.hide || b.noDraw) return;
+  // 斜めに置いた土のう・HESCO（12-11）: 軸にそろえた形を原点で作り、回して置く（当たりの小さな箱は描かない）
+  if (b.vis) {
+    const V = b.vis, r = mulberry(1000 + b.id * 13), col = jitter(hex(b.col || '#a0a0a0'), r, 0.05);
+    const lb = { ...b, x0: -V.L / 2, x1: V.L / 2, z0: -V.T / 2, z1: V.T / 2, vis: null };
+    const sv = B.xf; B.xf = xfYaw(V.cx, 0, V.cz, -V.th); B.room = 1;
+    if (b.kind === 'sandbag' && near) sandbagMesh(B, lb, r, col, near !== 1);
+    else if (b.kind === 'hesco' && near) hescoMesh(B, lb, r, col);
+    else B.box(lb.x0, lb.y0, lb.z0, lb.x1, lb.y1, lb.z1, b.layer ?? LAYER.fabric, col);
+    B.xf = sv;
+    return;
+  }
   const r = mulberry(1000 + b.id * 13);
   const col = jitter(hex(b.col || MATCOL[b.mat] || '#a0a0a0'), r, b.kind === 'trim' ? 0.02 : 0.05);
   const gy = heightAt(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);

@@ -188,7 +188,7 @@ class App {
       if (this.game) { this.mode = this.game.done ? 'result' : 'pause'; this.game.redraw(); }
     }
   }
-  onScreen() {}
+  onScreen(name) { if (name !== 'warlo' && this.titleScene && this.titleScene.lo) this.titleScene.setLo(null); }
 
   // ---- 設定
   applySettings(persist = true) {
@@ -267,7 +267,7 @@ class App {
     // 入るチーム（陣地）は試合ごとにくじ。
     //  チームで陣地・乗り物・隊の名前が決まる。射撃場は 0（標的が 1）。cfg.team で決められる（テスト）
     const team = range ? 0 : cfg.team === 0 || cfg.team === 1 ? cfg.team : (Math.random() < 0.5 ? 0 : 1);
-    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
+    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls], me: this.profile.me || null }];
     return this._start({ mode: 'war', map: range ? 'range' : (cfg.map || 'riverbend'), wmode: cfg.wmode || 'conquest', size: cfg.size || 'small', roster, predeploy: !range, seed: this._seed() }, range ? '射撃場へ移動中…' : '戦場へ向かっています…');
   }
   startTrain(o) {

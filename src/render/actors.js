@@ -59,6 +59,9 @@ export class ActorView {
     if (a.pvpSide === 'swat') { o.kind = 'swat'; o.armor = 'heavy'; o.helmet = a.pvpArmor === 'light' ? 'none' : 'helmet'; }
     // 大規模戦の兵士: 陣営で服の色が違う（味方側 オリーブ・相手側 砂色）。目出し帽なし
     if (a.kind === 'soldier') { const t = a.team === 1; Object.assign(o, { kind: 'swat', war: true, cls: a.warCls || null, armor: 'heavy', helmet: a.warCls === 'recon' ? 'none' : 'helmet', uniform: t ? '#857350' : '#4f5739', gearCol: t ? '#6b5d42' : '#3f4631', helmetCol: t ? '#77684a' : '#4a5036' }); }
+    // 自分で作った見た目（メニューの LOADOUT。profile.me → 名簿 → a.me）
+    if (a.me) o.me = a.me;
+    if (a.lookBare) o.helmet = 'none';
     const lk = lookFor(o);
     const { key, d } = personMeshData(lk);
     if (!this.people.has(key)) this.people.set(key, vaoSkin(this.gl, d.v, d.i));
