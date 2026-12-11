@@ -1,8 +1,8 @@
-STRONGPOINT ソース一式（2026-12-11T01:53:30.938Z）
+STRONGPOINT ソース一式（2026-12-11T06:05:54.562Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 284490
+@@@@ FILE DESIGN.md text 288123
 # STRONGPOINT 設計メモ
 
 ## 文脈が消えたら最初に読む
@@ -755,6 +755,23 @@ STRONGPOINT ソース一式（2026-12-11T01:53:30.938Z）
   - 潜っていられる長さを 32 秒 → 20 秒に（強くかくと約 14 秒）。尽きてから倒れるまでは約 7 秒のまま。
   - 建てる物（土のう・HESCO）をどの向きにも置ける: 半透明の形は見ている向きに横（回すで縦）のまま、見回すとそのまま回る（5° 刻み）。前は東西か南北の 2 通りだけだった。
   - 当たり（war/callin.js buildSegs）: 当たりは軸にそろった箱しかないので、斜めの時は 0.2m の升を回した物を囲む小さな箱を並べて形をなぞる（すき間なし。面の外へのぎざぎざは最大 10cm ほど）。見た目は 1 つの回した形（war/render.js。土のうの段・HESCO の網もそのまま回る）。爆発ではまとめて崩れる（いちばん近い箱までの距離）。ボットは前のとおり軸の向き。
+- 12-11 0.1.110（11:10〜14:38 の直し）:
+  - 体力 0 のまま生きている（14:44「hp0で生きてる」）: 泳いでいる間に倒れる（溺れの傷・撃たれる）と、倒れたまま体力 0 で泳ぎ続けられた。溺れの傷では倒れずにそのまま死ぬ・泳いでいる間は倒れずに死ぬ・倒れたまま深い水に入ったら泳げず 4 秒で溺れる。
+  - 武器の名前のあとの分類の日本語（個人防衛火器・短機関銃・拳銃など）を消した。名前が日本語だけだった物は型番に（12.7mm 重機関銃 → HMG-127、電撃銃 → ET-1、ソードオフ → SO-12、OC ボールランチャー → OC-68、ビーンバッグ → PA-12L、PM 拳銃 → PM-9）。
+  - 要請・指示のボタンを短くタップした時の音と「ずらすか長押しで選ぶ」を消した。
+  - 移動スティックの上の「ダッシュ」を消した。HUD の設定でスティックを選んでいる時だけ、走る人の絵でダッシュの位置を出す。
+  - ボタンの下の文字（降りる・拾う・視点など）を消した（HUD の設定の間は出す）。投げ物・道具・包帯は名前を丸の中の下に、絵は上に。
+  - 射撃ボタンの絵を弾（弾頭と薬莢）に、色はほかのボタンと同じに（前は照準の丸と十字で、構えのボタンと見分けにくかった）。分隊長の要請の絵を野戦の無線機（箱・アンテナ・電波）に（前は照準の十字）。
+  - オープンドットサイト → リフレックスサイト。形も低い台の前に薄い板の枠が 1 枚立つだけに（前は四角い筒）。
+  - ブースター（3 倍・6 倍）を使っている間: 筒の黒い輪にせず、元のドット・ホロの窓は描いたまま世界だけ倍率で寄せる（目の前のブースターの筒は描かない）。
+  - 装甲車（8 輪の 2 種）の運転・砲の席も、構えのボタンで砲の照準をのぞく（3 倍）。
+  - 銃の艶: 樹脂の本体の銃（G36 型・UMP 型・MP7 型・P90 型・AUG 型・Tavor 型・Vector 型・MP9 型・EVO 型・KSG 型・USP 型・Five-seveN 型・Glock 型）の本体と、すべての銃の銃床・弾倉は樹脂の照り（前は塗装の照りで金属のように見えた）。銃身・遊底など金属の部品は前のまま。
+  - 4 輪の装甲車（ロシア型）の横の小さい窓 4 枚を窓の表に入れた（前は穴の形だけで、弾は車体に当たって割れなかった）。
+  - 橋の上の見えない壁（14:45「透明壁は橋にあった」）: 車の下の水の深さを川床から測っていて、橋の上でも下の深い川の深さになり、渡れる深さより深いので止まっていた（浮く・水が入るも橋の上で起きえた）。車の足もとの物（橋の床）の上から測る。
+  - 理由や案内の文字（「深くて進めない」など）は出さない（14:46「その手のテキストは基本的に今後もいらない」）。
+- 12-11 10:42「出撃したら画面真っ暗」（再起動で直った）: 原因は分からない（画面の作り直しの知らせが来ない・こまごとの例外のどちらか）。
+  - 画面が落ちて 3 秒たっても戻らない時は、こちらから戻すよう頼む（WEBGL_lose_context の restoreContext）。
+  - こまごとに例外が出て描けない時: 1 秒続いたら描き手を作り直し、3 秒続いたら理由と再読み込みの案内を出す（前は黙って真っ暗のままだった）。
 - 次: 大規模戦 M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -909,7 +926,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 280388
+@@@@ FILE src/app/game.js text 280744
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
@@ -1593,7 +1610,7 @@ export class Match {
     ww[0] += ((dt > 0 ? wy / dt : 0) - ww[0]) * kk; ww[1] += ((dt > 0 ? wp / dt : 0) - ww[1]) * kk; this._aimW = ww;
     const o = binocZoom(p) ? BINOC_OPTIC : opticOf(wi);
     const a = Math.max(0, Math.min(1, (p.ads - 0.7) / 0.25)), k = a * a * (3 - 2 * a);
-    if (!o.scope || k <= 0 || this._pipMode) { this._scopeFx = null; return; }
+    if (!o.scope || k <= 0 || this._pipMode || o.flip || o.boost) { this._scopeFx = null; return; }
     const R = Math.min(H, Wd) * (0.3 + 0.13 * k); // 接眼レンズの像の半径（目に寄るほど大きい）
     const m = Math.min(1, (p.spd || 0) / 2.4), ph = p.phase || 0;
     let dx = ww[0] * 0.05 * R + Math.sin(ph) * m * 0.05 * R + (swx / 0.5) * 0.06 * R;
@@ -1783,7 +1800,8 @@ export class Match {
     this.au.veh('scr' + e.v, 'vehScrape', [e.x, e.y, e.z], (metal ? 1.15 : soft ? 0.7 : 0.9) * (0.85 + 0.3 * k), (soft ? 0.25 : 0.45) * (0.35 + 0.65 * k), { ref: 8, maxD: 160 });
   }
   // 円のボタンをタップした: 開き方を短く出す（はじめの 3 回だけ）
-  _radialTip() { this._rtipN = (this._rtipN || 0) + 1; if (this._rtipN <= 3) this.hud.showBanner('<small>ずらすか長押しで選ぶ</small>', 1100, 'tip'); this.au.ui('tap'); }
+  // 要請・指示などのボタンを短くタップした時（12-11 11:46「タップした時の効果音と長押しでずらすのテキストいらない」）: 何も出さず鳴らさない
+  _radialTip() {}
   _commMenu(e) {
     const p = this.p; if (!this.S.war || !p.alive) return;
     const fol = this._follow && this._follow > this.time;
@@ -2219,18 +2237,21 @@ export class Match {
             this.au.veh('wade' + e.v, 'wadeLoop', [e.x, e.y, e.z], 0.8 + Math.min(0.5, s * 0.04), Math.min(1, 0.18 + 0.05 * s + (e.d || 0) * 0.35), { ref: 8, maxD: 140 });
             if (fx.splash) { const k = Math.min(1.5, 0.25 + 0.06 * s + (e.d || 0) * 0.4); for (const sd of [1, -1]) fx.splash(e.x + (e.nz || 0) * sd * 1.1, e.y, e.z - (e.nx || 0) * sd * 1.1, k); }
             if (fx.ripple) fx.ripple(e.x, e.y, e.z, 0.8 + Math.min(1.5, s * 0.12), 1);
-          } else if (e.k === 'stall') { if (fx.splash) fx.splash(e.x, e.y, e.z, 1.2); if (fx.ripple) fx.ripple(e.x, e.y, e.z, 1.3, 2); au.sfx('impWater', [e.x, e.y, e.z], { vol: 0.8, rate: 0.6 }); }
+          } else if (e.k === 'stall') {
+            if (fx.splash) fx.splash(e.x, e.y, e.z, 1.2); if (fx.ripple) fx.ripple(e.x, e.y, e.z, 1.3, 2); au.sfx('impWater', [e.x, e.y, e.z], { vol: 0.8, rate: 0.6 });
+          }
           break;
         }
         // 修理ツール（12-11 03:30）: 道具の先に火花・電動工具の音。熱くなって止まった・冷めた
         case 'repair': {
           if (e.k === 'work') { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 120) { if (fx.impact) fx.impact(e.x, e.y, e.z, 0, 0.6, 0, M.METAL); this.au.veh('rep' + e.id, 'repairLoop', [e.x, e.y, e.z], 1, e.id === me ? 0.5 : 0.4, { ref: 5, maxD: 120 }); } }
-          else if (e.k === 'hot' && e.id === me) { hud.showBanner('<small>修理ツールが熱い（冷めるまで待つ）</small>', 1400, 'tip'); au.ui('deny'); }
+          else if (e.k === 'hot' && e.id === me) au.ui('deny'); // 理由の文字は出さない（12-11 14:46。熱さは照準の下の目盛りで見える）
           else if (e.k === 'cool' && e.id === me) au.ui('ok');
           break;
         }
         // 足回り（対戦車地雷）: 乗っている車が壊れた・直った
-        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) { if (e.k === 'broke') hud.showBanner('<small>足回りが壊れた（工兵の修理ツールで直る）</small>', 2200, 'tip'); else hud.showBanner('<small>足回りが直った</small>', 1200, 'tip'); } break; }
+        // 文字は出さない（12-11 14:46「その手のテキストは基本的に今後もいらない」）: 壊れた・直った音だけ
+        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) au.ui(e.k === 'broke' ? 'deny' : 'ok'); break; }
         case 'vehScrape': { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 160) { fx.vehImpact(e.x, e.y, e.z, e.nx, e.nz, e.tx, e.tz, 0, e.s * 0.55, e.mat, e.kind); this._scrapeSnd(e, dC); } break; }
         case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
         case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
@@ -2611,11 +2632,12 @@ export class Match {
       return { x: P[0], y: P[1], z: P[2], yaw: this.yaw, pitch: this.pitch, roll: 0, fov: (this.adsOn ? 62 / 3 : 64) * DEG };
     }
     // 戦車の砲手の照準をのぞく（構えのボタン）: 砲の横の照準から、砲の向いている向き（砲は回る速さに上限があるので遅れてついてくる）。4 倍
-    if (s && s.gun && D.tank && this.adsOn) {
+    //  装甲車（砲塔の機関砲。運転しながら撃つ席。12-11 11:11「LAV もADSボタンでズームできるように」）も同じく照準をのぞく（3 倍）
+    if (s && s.gun && D.turret && (D.tank || s.drive || s.tps) && this.adsOn) {
       const T = D.turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch));
       const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), tv = this._turretView(v0, dt); // 砲身が映らない高さ（砲の軸より 0.8m 上）
       this._leadClamp(v.yaw + tv.y, tv.p, T.rate);
-      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / 4 * DEG, sight: true };
+      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / (D.tank ? 4 : 3) * DEG, sight: true };
     }
     // 運転しながら上の砲を撃つ（装甲車）・戦車の砲手（外から）: 見る向きが狙う向き。カメラは車の後ろの上から、その向きのまま（照準の真ん中の先を砲が狙う）
     if (s && s.gun && (s.drive || s.tps)) {
@@ -2814,7 +2836,7 @@ export class Match {
       const tm = s && s.gun && D.tank ? (v.gunMode || 'ap') : null, gg = v.gun || {};
       const ammo = !tm ? '' : tm === 'mg' ? '' : `${tm === 'ap' ? '徹甲 APFSDS' : '榴弾 HE'} ・ ${gg.rl > 0 ? '装填中 ' + gg.rl.toFixed(1) + '秒' : '発射可'}`;
       return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p) === 'arms' && !this._fpOn(p) ? 'third' : seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : s && s.cmdr && D.cmg ? (WEAPONS[D.cmg.gun] || {}).name || '' : '',
-        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this._fpOn(p) && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
+        tank: !!D.tank, vads: !!(s && s.gun && D.turret && (D.tank || s.drive || s.tps)), ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this._fpOn(p) && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
         prof: profOf(D.cat || 'ground', !!(s && s.drive)), drive: !!(s && s.drive),
         // 席の見取り図: 車の大きさ・席の場所（+x 左・+z 前）・役割（運転・撃つ・車長・自分の銃・守られる）・乗っている人
         L: D.L, W: D.W, vtype: v.type,
@@ -3989,7 +4011,7 @@ export function glintSize(d, px, k = 1, lens = GLINT.lens, pxB = px) {
   return { core, halo };
 }
 
-@@@@ FILE src/app/main.js text 20318
+@@@@ FILE src/app/main.js text 21485
 // アプリ全体: 起動・画面の切り替え・試合の開始と終了・保存・画面の作り直し（WebGLが落ちたとき）
 import { Stage } from '../ui/stage.js';
 import { Input, tapHooks } from '../ui/input.js';
@@ -4119,9 +4141,12 @@ class App {
     });
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      this.ctxLost = true; this.ctxEl.classList.add('on');
+      this.ctxLost = true; this.ctxEl.textContent = '画面を準備し直しています…'; this.ctxEl.classList.add('on');
       this.lossTimes.push(performance.now());
       if (this.game && this.mode === 'game' && !this.game.net) this.pauseGame();
+      // 12-11 10:42「出撃したら画面真っ暗」: iPhone では戻す知らせ（restored）が来ないことがある。3 秒たっても戻らなければこちらから戻すよう頼む
+      clearTimeout(this._ctxT);
+      this._ctxT = setTimeout(() => { if (!this.ctxLost) return; try { const x = this.renderer && this.renderer.gl && this.renderer.gl.getExtension('WEBGL_lose_context'); if (x) x.restoreContext(); } catch (er) { /* なし */ } }, 3000);
     });
     this.canvas.addEventListener('webglcontextrestored', () => this._rebuildGL());
   }
@@ -4163,7 +4188,15 @@ class App {
       else if (this.mode === 'title' || this.mode === 'menu') this.titleScene.frame(dt, this.mode === 'menu');
       // 1こまの計算の時間（描く命令を出すまで。画面の右上の fps の表示に出す）
       const cpu = performance.now() - tf; this.cpuMs = this.cpuMs ? this.cpuMs + (cpu - this.cpuMs) * 0.1 : cpu;
-    } catch (e) { console.error(e); this._lastErr = String(e && e.stack || e); }
+      if (this._errN >= 90 && !this.ctxLost) this.ctxEl.classList.remove('on');
+      this._errN = 0;
+    } catch (e) {
+      console.error(e); this._lastErr = String(e && e.stack || e);
+      // 毎こま例外が出て描けない（真っ暗・止まったまま）: 1 秒続いたら描き手を作り直し、それでも 3 秒続いたら理由を出して再読み込みを勧める
+      this._errN = (this._errN || 0) + 1;
+      if (this._errN === 30) this._rebuildGL();
+      else if (this._errN === 90) { this.ctxEl.textContent = '表示が止まりました。画面を再読み込みしてください（' + String(e && e.message || e).slice(0, 80) + '）'; this.ctxEl.classList.add('on'); }
+    }
     if (this.settings.showFps) {
       this.fpsN++; this.fpsT += raw;
       if (this.fpsT > 0.5) { const r = this.renderer.stats; this.fpsEl.textContent = `${Math.round(this.fpsN / this.fpsT)}fps · CPU ${(this.cpuMs || 0).toFixed(1)}ms${this._profTxt()} · ${r.draws} · ${(r.tris / 1000).toFixed(0)}k · ${Math.round(DYN[this.dyn.i][0] * 100)}%${DYN[this.dyn.i][1] ? ' 軽' + DYN[this.dyn.i][1] : ''}${this.dyn.cap ? ' · 上限' + this.dyn.cap : ''}${this._touchDiag()}`; this.fpsN = 0; this.fpsT = 0; }
@@ -9040,7 +9073,7 @@ export function applyBarsNet(S, w, BR) {
   return changed;
 }
 
-@@@@ FILE src/engine/combat.js text 54983
+@@@@ FILE src/engine/combat.js text 55201
 // 弾と当たり: 弾丸は速さと重力を持ち、1ステップごとの線分で当たりを調べる。材質を貫通して弱まる（RoNの式）。
 // ダメージは PvE（RoN換算・防具・負傷・出血）と PvP（R6寄り・頭は即死・手足75%・ダウン）の2系統。
 import { raycast, CS, LH, levelOfY, glassPane } from './world.js';
@@ -9866,7 +9899,8 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
   if (a.hp > 0) return;
   if (!a.down) a.fallYaw = Math.atan2(dx || 0, dz || 1) - a.yaw;
   // ダウンできるか（モードの規則）
-  const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
+  // 溺れ（息が切れた傷）は倒れずにそのまま死ぬ（12-11 14:44「hp0で生きてる」: 泳いでいる間に倒れると、体力 0 のまま泳ぎ続けられた）
+  const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && kind !== 'drown' && !a.swim && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
   if (canDown) {
     a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false; a.crawlK = 0;
     a.bleedOut = 0;
@@ -10242,11 +10276,11 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 212
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.109';
+export const VERSION = '0.1.110';
 export const COMPAT = 9;
 export const TITLE = 'STRONGPOINT';
 
-@@@@ FILE src/engine/data/weapons.js text 69849
+@@@@ FILE src/engine/data/weapons.js text 69347
 // 銃のデータ（実銃の諸元＋ゲームの扱い）。資料室はここから作る。
 // rpm: 発射速度（毎分）、vel: 銃口の弾の速さ m/s、kg: 重さ、mag: 装弾数、spare: 予備の弾倉の数
 // ads/draw: 構える・持ち替えの時間（秒）、move: 移動の速さの倍率
@@ -10300,18 +10334,18 @@ export const WEAPONS = {
     ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.05, ads: 0.05, move: 1 }, rl: { tac: 5, fast: 5, empty: 0.6 }, snd: 'r762' }),
   t125: W({ name: '125mm', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 1, spare: 0, chamber: false, modes: ['semi'], rpm: 12, vel: 1700, kg: 2400, len: 6,
     ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.05, ads: 0.05, move: 1 }, rl: { tac: 5, fast: 5, empty: 0.6 }, snd: 'r762' }),
-  kord: W({ name: '12.7mm 重機関銃', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 650, vel: 860, kg: 25, len: 1.62,
+  kord: W({ name: 'HMG-127', cat: 'mg', side: 'sus', mount: true, cal: '50bmg', ammo: ['ap'], mag: 150, spare: 0, chamber: false, modes: ['auto'], rpm: 650, vel: 860, kg: 25, len: 1.62,
     ads: 0.3, draw: 1.0, move: 0.5, rc: { v: 0.4, h: 0.3, bias: 0, first: 1, ctrl: 9, kick: 1 }, sp: { hip: 0.34, ads: 0.34, move: 1 }, rl: { tac: 6, fast: 6, empty: 0.6 }, snd: 'r762' }),
   // ---------- SWAT: 小銃 ----------
   mk18: W({ name: 'Mk18 Mod 0', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 680, kg: 2.9, len: 0.76,
     ads: 0.28, draw: 0.55, move: 0.95, rc: { v: 0.78, h: 0.42, bias: 0.08, first: 1.5, ctrl: 9, kick: 1 }, sp: { hip: 2.4, ads: 0.1, move: 1.8 }, rl: { tac: 2.5, fast: 1.9, empty: 0.45 },
     pvp: { dmg: 39, fall: [22, 38, 0.7] }, model: 'ar15', mdl: { barrel: 0.26, rail: 'long', stock: 'crane' }, snd: 'r556',
     desc: 'M4A1 を短銃身（10.3 インチ）にしたカービン。特殊部隊や多くの SWAT が使う型。軽くて扱いやすく、5.56mm で防弾ベストにも強い。' }),
-  hk416: W({ name: 'PC-5 カービン', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'burst', 'semi'], rpm: 850, vel: 700, kg: 3.3, len: 0.8,
+  hk416: W({ name: 'PC-5', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'burst', 'semi'], rpm: 850, vel: 700, kg: 3.3, len: 0.8,
     ads: 0.3, draw: 0.6, move: 0.94, rc: { v: 0.72, h: 0.38, bias: -0.05, first: 1.4, ctrl: 10, kick: 1 }, sp: { hip: 2.4, ads: 0.09, move: 1.8 }, rl: { tac: 2.6, fast: 2.0, empty: 0.45 },
     pvp: { dmg: 41, fall: [22, 38, 0.7] }, model: 'ar15', mdl: { barrel: 0.28, rail: 'hk', stock: 'hk' }, snd: 'r556',
     desc: 'ガス・ピストン式の 5.56mm カービン（14.5 インチ）。汚れに強く、反動が素直。' }),
-  g36c: W({ name: 'LC-9 カービン', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 750, vel: 660, kg: 2.8, len: 0.72,
+  g36c: W({ name: 'LC-9', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 750, vel: 660, kg: 2.8, len: 0.72,
     ads: 0.27, draw: 0.5, move: 0.96, rc: { v: 0.7, h: 0.48, bias: 0.12, first: 1.6, ctrl: 9, kick: 1 }, sp: { hip: 2.3, ads: 0.12, move: 1.7 }, rl: { tac: 2.7, fast: 2.1, empty: 0.5 },
     pvp: { dmg: 37, fall: [20, 35, 0.68] }, model: 'g36', mdl: {}, snd: 'r556',
     desc: '樹脂の機関部の短いカービン（9 インチ）。軽く、発射速度がおだやかで制御しやすい。' }),
@@ -10319,7 +10353,7 @@ export const WEAPONS = {
     ads: 0.31, draw: 0.6, move: 0.94, rc: { v: 0.82, h: 0.36, bias: 0.03, first: 1.35, ctrl: 10, kick: 1 }, sp: { hip: 2.4, ads: 0.09, move: 1.8 }, rl: { tac: 2.6, fast: 2.0, empty: 0.4 },
     pvp: { dmg: 44, fall: [24, 40, 0.72] }, model: 'scar', mdl: {}, snd: 'r556',
     desc: '特殊部隊向けの 5.56mm 小銃の短銃身型。発射速度は遅めで 1 発が重い。' }),
-  sa58: W({ name: 'BR-11 短小銃', cat: 'rifle', side: 'swat', cal: '762x51', ammo: ['ap', 'jhp'], mag: 20, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 650, vel: 740, kg: 3.9, len: 0.83,
+  sa58: W({ name: 'BR-11', cat: 'rifle', side: 'swat', cal: '762x51', ammo: ['ap', 'jhp'], mag: 20, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 650, vel: 740, kg: 3.9, len: 0.83,
     ads: 0.36, draw: 0.7, move: 0.91, rc: { v: 1.35, h: 0.6, bias: 0.15, first: 1.3, ctrl: 8, kick: 1.35 }, sp: { hip: 2.8, ads: 0.1, move: 2.0 }, rl: { tac: 2.8, fast: 2.2, empty: 0.5 },
     pvp: { dmg: 52, fall: [28, 45, 0.75] }, model: 'fal', mdl: {}, snd: 'r762',
     desc: '7.62mm NATO の短い戦闘小銃（11 インチ）。壁も防具も抜く威力。反動は大きい。' }),
@@ -10331,11 +10365,11 @@ export const WEAPONS = {
     ads: 0.27, draw: 0.5, move: 0.955, rc: { v: 0.76, h: 0.44, bias: 0.05, first: 1.5, ctrl: 9.5, kick: 1 }, sp: { hip: 2.3, ads: 0.1, move: 1.75 }, rl: { tac: 2.4, fast: 1.85, empty: 0.4 },
     pvp: { dmg: 38, fall: [20, 36, 0.68] }, model: 'ar15', mdl: { barrel: 0.24, rail: 'mcx', stock: 'mcx' }, snd: 'r556',
     desc: 'ピストン式の短銃身ライフル。銃床を折りたためて、室内で取り回しやすい。軽くて構えが速い。' }),
-  aug: W({ name: 'BP-3 ブルパップ', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 680, vel: 900, kg: 3.6, len: 0.79,
+  aug: W({ name: 'BP-3', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 680, vel: 900, kg: 3.6, len: 0.79,
     ads: 0.31, draw: 0.6, move: 0.945, rc: { v: 0.66, h: 0.34, bias: 0.02, first: 1.4, ctrl: 10, kick: 0.95 }, sp: { hip: 2.4, ads: 0.08, move: 1.8 }, rl: { tac: 2.8, fast: 2.2, empty: 0.5 },
     pvp: { dmg: 40, fall: [26, 44, 0.72] }, model: 'aug', mdl: {}, snd: 'r556',
     desc: '弾倉が握りより後ろのブルパップ。全長が短いのに銃身は長い。反動は素直だが、弾倉を替えるのに手間がかかる。' }),
-  tavor: W({ name: 'BX-5 ブルパップ', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 820, kg: 3.2, len: 0.69,
+  tavor: W({ name: 'BX-5', cat: 'rifle', side: 'swat', cal: '556', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 820, kg: 3.2, len: 0.69,
     ads: 0.29, draw: 0.55, move: 0.95, rc: { v: 0.72, h: 0.42, bias: -0.04, first: 1.45, ctrl: 9.5, kick: 1 }, sp: { hip: 2.3, ads: 0.09, move: 1.75 }, rl: { tac: 2.7, fast: 2.1, empty: 0.5 },
     pvp: { dmg: 39, fall: [22, 40, 0.7] }, model: 'tavor', mdl: {}, snd: 'r556',
     desc: '短く扱いやすいブルパップ。発射速度が速く、室内の戦いに向く。' }),
@@ -10343,39 +10377,39 @@ export const WEAPONS = {
     ads: 0.34, draw: 0.66, move: 0.92, rc: { v: 1.25, h: 0.55, bias: 0.1, first: 1.3, ctrl: 8.5, kick: 1.3 }, sp: { hip: 2.7, ads: 0.08, move: 2.0 }, rl: { tac: 2.7, fast: 2.1, empty: 0.45 },
     pvp: { dmg: 54, fall: [28, 46, 0.76] }, model: 'scar', mdl: { heavy: true }, snd: 'r762',
     desc: '7.62mm NATO の小銃の短銃身型。1 発が重く、壁の向こうの相手にも届く。反動は大きく、弾倉は 20 発。' }),
-  hk417: W({ name: 'PM-16 マークスマン', cat: 'rifle', side: 'swat', cal: '762x51', ammo: ['ap', 'jhp'], mag: 20, spare: 5, chamber: true, modes: ['semi'], rpm: 600, vel: 1000, kg: 4.4, len: 0.97,
+  hk417: W({ name: 'PM-16', cat: 'rifle', side: 'swat', cal: '762x51', ammo: ['ap', 'jhp'], mag: 20, spare: 5, chamber: true, modes: ['semi'], rpm: 600, vel: 1000, kg: 4.4, len: 0.97,
     ads: 0.38, draw: 0.75, move: 0.9, rc: { v: 1.4, h: 0.5, bias: 0.08, first: 1.2, ctrl: 8, kick: 1.4 }, sp: { hip: 3.0, ads: 0.05, move: 2.2 }, rl: { tac: 2.9, fast: 2.3, empty: 0.5 },
     pvp: { dmg: 62, fall: [35, 55, 0.82] }, model: 'ar15', mdl: { barrel: 0.42, rail: 'hk', stock: 'hk', mag762: true }, snd: 'r762',
     desc: '7.62mm NATO の選抜射手の小銃（16 インチ）。遠くまでとてもよく当たる。重く長いので、室内では振り回しにくい。' }),
   // ---------- SWAT: 狙撃銃（11-12 追加。ボルトアクション: 1発ごとに手でボルトを引いて次の弾を込める） ----------
   // bolt: ボルトを操作する時間（秒）。この間は撃てない（ポンプと同じ扱い。見た目と音はボルト）。sway: 構えたときの照準の揺れ（度。立ち）
   // tdmBoth: 攻守のモード（爆弾・殲滅戦）では SWAT 側だけの銃。両チームが同じ条件で戦う TDM では、両方のチームが使える（11-12 17:50 の要望）
-  at308: W({ name: 'PR-308 狙撃銃', cat: 'sniper', side: 'swat', tdmBoth: true, cal: '762x51', ammo: ['ap', 'jhp'], mag: 10, spare: 4, chamber: true, bolt: true, pump: 0.95, modes: ['semi'], rpm: 60, vel: 1100, kg: 6.4, len: 1.13,
+  at308: W({ name: 'PR-308', cat: 'sniper', side: 'swat', tdmBoth: true, cal: '762x51', ammo: ['ap', 'jhp'], mag: 10, spare: 4, chamber: true, bolt: true, pump: 0.95, modes: ['semi'], rpm: 60, vel: 1100, kg: 6.4, len: 1.13,
     ads: 0.5, draw: 0.85, move: 0.88, sway: 0.2, rc: { v: 3.0, h: 0.45, bias: 0.05, first: 1, ctrl: 7, kick: 2.2 }, sp: { hip: 6.0, ads: 0.012, move: 3.0 }, rl: { tac: 3.1, fast: 2.5, empty: 0.6 },
     pvp: { dmg: 115, fall: [70, 110, 0.9] }, model: 'bolt', mdl: {}, snd: 'r308',
     desc: '7.62mm NATO のボルトアクション狙撃銃（10 発の箱弾倉）。1 発ごとに手でボルトを引く。遠くまで正確に届く。' }),
   // ---------- SWAT: 短機関銃 ----------
-  mp5: W({ name: 'RS-9 短機関銃', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 800, vel: 400, kg: 2.5, len: 0.68,
+  mp5: W({ name: 'RS-9', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 800, vel: 400, kg: 2.5, len: 0.68,
     ads: 0.23, draw: 0.45, move: 0.98, rc: { v: 0.42, h: 0.3, bias: 0.04, first: 1.3, ctrl: 12, kick: 0.75 }, sp: { hip: 2.0, ads: 0.14, move: 1.5 }, rl: { tac: 2.6, fast: 2.2, empty: 0.55 },
     pvp: { dmg: 27, fall: [14, 26, 0.6] }, model: 'mp5', mdl: { sd: false }, snd: 'p9',
     desc: 'ローラー遅延式の 9mm 短機関銃。閉鎖ボルトで命中精度が高い。' }),
-  mp5sd: W({ name: 'RS-9S 消音型', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 700, vel: 285, kg: 3.0, len: 0.78,
+  mp5sd: W({ name: 'RS-9S', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 700, vel: 285, kg: 3.0, len: 0.78,
     ads: 0.25, draw: 0.5, move: 0.97, rc: { v: 0.36, h: 0.26, bias: 0.02, first: 1.2, ctrl: 12, kick: 0.65 }, sp: { hip: 2.1, ads: 0.15, move: 1.5 }, rl: { tac: 2.6, fast: 2.2, empty: 0.55 },
     pvp: { dmg: 25, fall: [12, 24, 0.6] }, model: 'mp5', mdl: { sd: true }, snd: 'sup9', integral: 'supp',
     desc: '消音器が一体になった RS-9。銃声が小さく、気づかれずに近づく作戦に向く。弾が遅く、威力はやや落ちる。' }),
-  ump45: W({ name: 'PS-45 短機関銃', cat: 'smg', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 25, spare: 6, chamber: false, modes: ['auto', 'semi'], rpm: 600, vel: 375, kg: 2.3, len: 0.69,
+  ump45: W({ name: 'PS-45', cat: 'smg', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 25, spare: 6, chamber: false, modes: ['auto', 'semi'], rpm: 600, vel: 375, kg: 2.3, len: 0.69,
     ads: 0.24, draw: 0.45, move: 0.98, rc: { v: 0.55, h: 0.34, bias: -0.06, first: 1.35, ctrl: 11, kick: 0.85 }, sp: { hip: 2.2, ads: 0.16, move: 1.5 }, rl: { tac: 2.5, fast: 2.0, empty: 0.5 },
     pvp: { dmg: 38, fall: [14, 26, 0.6] }, model: 'ump', mdl: {}, snd: 'p45',
     desc: '.45 ACP の樹脂製の短機関銃。重い弾で、発射速度は遅い。' }),
-  mpx: W({ name: 'GP-9 短機関銃', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 400, kg: 2.7, len: 0.67,
+  mpx: W({ name: 'GP-9', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 850, vel: 400, kg: 2.7, len: 0.67,
     ads: 0.24, draw: 0.45, move: 0.97, rc: { v: 0.44, h: 0.32, bias: 0.05, first: 1.3, ctrl: 12, kick: 0.75 }, sp: { hip: 2.0, ads: 0.13, move: 1.5 }, rl: { tac: 2.3, fast: 1.8, empty: 0.4 },
     pvp: { dmg: 29, fall: [14, 26, 0.6] }, model: 'mpx', mdl: {}, snd: 'p9',
     desc: 'ガスピストン式の 9mm 短機関銃。小銃に近い操作で、反動が軽く速い。' }),
-  mp7: W({ name: 'PD-46 個人防衛火器', cat: 'smg', side: 'swat', cal: '46', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 950, vel: 350, kg: 1.9, len: 0.64,
+  mp7: W({ name: 'PD-46', cat: 'smg', side: 'swat', cal: '46', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 950, vel: 350, kg: 1.9, len: 0.64,
     ads: 0.21, draw: 0.4, move: 0.99, rc: { v: 0.4, h: 0.36, bias: 0.06, first: 1.35, ctrl: 13, kick: 0.7 }, sp: { hip: 2.1, ads: 0.15, move: 1.4 }, rl: { tac: 2.2, fast: 1.7, empty: 0.4 },
     pvp: { dmg: 31, fall: [16, 28, 0.62] }, model: 'mp7', mdl: {}, snd: 'p46',
     desc: '4.6mm の小さく速い弾で、短機関銃なのに防弾ベストを抜く。とても軽く、発射速度が速い。' }),
-  vector: W({ name: 'DR-45 短機関銃', cat: 'smg', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 25, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 1100, vel: 400, kg: 2.7, len: 0.62, fold: true,
+  vector: W({ name: 'DR-45', cat: 'smg', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 25, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 1100, vel: 400, kg: 2.7, len: 0.62, fold: true,
     ads: 0.24, draw: 0.45, move: 0.975, rc: { v: 0.34, h: 0.3, bias: 0.02, first: 1.2, ctrl: 13, kick: 0.6 }, sp: { hip: 2.1, ads: 0.15, move: 1.5 }, rl: { tac: 2.4, fast: 1.9, empty: 0.5 },
     pvp: { dmg: 30, fall: [12, 24, 0.58] }, model: 'vector', mdl: {}, snd: 'p45',
     desc: 'ボルトを下へ逃がす仕組みで、.45 ACP なのに縦の反動がとても小さい。毎分 1100 発で弾はすぐ尽きる。' }),
@@ -10383,11 +10417,11 @@ export const WEAPONS = {
     ads: 0.21, draw: 0.38, move: 0.99, rc: { v: 0.5, h: 0.38, bias: 0.05, first: 1.35, ctrl: 12, kick: 0.8 }, sp: { hip: 2.0, ads: 0.17, move: 1.4 }, rl: { tac: 2.5, fast: 2.1, empty: 0.55 },
     pvp: { dmg: 26, fall: [12, 22, 0.58] }, model: 'mp5', mdl: { k: true }, snd: 'p9',
     desc: 'RS-9 を極端に短くし、折りたたみの銃床を付けた型。とても軽く速いが、反動は暴れる。' }),
-  mp9: W({ name: 'CP-9 短機関銃', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 950, vel: 390, kg: 1.4, len: 0.52, fold: true,
+  mp9: W({ name: 'CP-9', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'semi'], rpm: 950, vel: 390, kg: 1.4, len: 0.52, fold: true,
     ads: 0.2, draw: 0.36, move: 0.99, rc: { v: 0.52, h: 0.42, bias: 0.06, first: 1.35, ctrl: 12, kick: 0.75 }, sp: { hip: 2.0, ads: 0.17, move: 1.4 }, rl: { tac: 2.2, fast: 1.7, empty: 0.4 },
     pvp: { dmg: 26, fall: [12, 22, 0.58] }, model: 'mp9', mdl: {}, snd: 'p9',
     desc: '拳銃ほどの大きさの短機関銃。前の握りと折りたたみの銃床で、狭い所で振り回しやすい。' }),
-  evo3: W({ name: 'FX-9 短機関銃', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'burst', 'semi'], rpm: 1150, vel: 370, kg: 2.8, len: 0.67, fold: true,
+  evo3: W({ name: 'FX-9', cat: 'smg', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 30, spare: 6, chamber: true, modes: ['auto', 'burst', 'semi'], rpm: 1150, vel: 370, kg: 2.8, len: 0.67, fold: true,
     ads: 0.23, draw: 0.42, move: 0.98, rc: { v: 0.46, h: 0.4, bias: 0.08, first: 1.3, ctrl: 12, kick: 0.75 }, sp: { hip: 2.1, ads: 0.15, move: 1.5 }, rl: { tac: 2.4, fast: 1.9, empty: 0.45 },
     pvp: { dmg: 25, fall: [14, 26, 0.6] }, model: 'evo', mdl: {}, snd: 'p9',
     desc: '樹脂の機関部で軽く、とても速く撃てる 9mm 短機関銃。近い距離の制圧に強い。' }),
@@ -10400,28 +10434,28 @@ export const WEAPONS = {
     ads: 0.3, draw: 0.55, move: 0.94, rc: { v: 3.6, h: 1.0, bias: 0.1, first: 1, ctrl: 8, kick: 2.4 }, sp: { hip: 3.0, ads: 0.6, move: 1.0 }, rl: { tac: 0, fast: 0, empty: 0.5, shell: 0.5, start: 0.35 },
     pvp: { dmg: 19, pellets: 8, fall: [6, 14, 0.3] }, model: 'r870', mdl: {}, snd: 'sg',
     desc: 'ポンプ式の散弾銃。1 発ごとに前の握りを引いて送る。もっとも普及した警察の散弾銃の型。' }),
-  ksg: W({ name: 'TB-12 ブルパップ散弾銃', cat: 'shotgun', side: 'swat', cal: '12g', ammo: ['buck', 'slug'], mag: 14, spare: 24, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 400, kg: 3.1, len: 0.66,
+  ksg: W({ name: 'TB-12', cat: 'shotgun', side: 'swat', cal: '12g', ammo: ['buck', 'slug'], mag: 14, spare: 24, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 400, kg: 3.1, len: 0.66,
     ads: 0.3, draw: 0.55, move: 0.95, rc: { v: 3.6, h: 1.0, bias: 0.1, first: 1, ctrl: 8, kick: 2.4 }, sp: { hip: 3.0, ads: 0.6, move: 1.0 }, rl: { tac: 0, fast: 0, empty: 0.5, shell: 0.52, start: 0.35 },
     pvp: { dmg: 18, pellets: 8, fall: [6, 14, 0.3] }, model: 'ksg', mdl: {}, snd: 'sg',
     desc: 'ブルパップのポンプ式。筒の弾倉が 2 本あり、14 発入る。短く、廊下や部屋で振り回しやすい。' }),
-  saiga: W({ name: 'AS-12 半自動散弾銃', cat: 'shotgun', side: 'both', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 5, chamber: true, modes: ['semi'], rpm: 300, vel: 400, kg: 3.6, len: 0.9, drum: 20,
+  saiga: W({ name: 'AS-12', cat: 'shotgun', side: 'both', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 5, chamber: true, modes: ['semi'], rpm: 300, vel: 400, kg: 3.6, len: 0.9, drum: 20,
     ads: 0.33, draw: 0.6, move: 0.93, rc: { v: 3.0, h: 0.9, bias: 0.12, first: 1, ctrl: 9, kick: 2.1 }, sp: { hip: 3.0, ads: 0.6, move: 1.0 }, rl: { tac: 2.8, fast: 2.2, empty: 0.6 },
     pvp: { dmg: 16, pellets: 8, fall: [6, 14, 0.3] }, model: 'ak', mdl: { saiga: true }, snd: 'sg',
     desc: '小銃の仕組みの半自動散弾銃。箱の弾倉で替えるのが速く、続けて撃てる。' }),
-  spas12: W({ name: 'DS-12 散弾銃', cat: 'shotgun', side: 'both', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 24, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 400, kg: 4.4, len: 1.04,
+  spas12: W({ name: 'DS-12', cat: 'shotgun', side: 'both', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 24, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 400, kg: 4.4, len: 1.04,
     ads: 0.34, draw: 0.62, move: 0.92, rc: { v: 3.3, h: 0.9, bias: 0.1, first: 1, ctrl: 8.5, kick: 2.3 }, sp: { hip: 3.0, ads: 0.55, move: 1.0 }, rl: { tac: 0, fast: 0, empty: 0.5, shell: 0.5, start: 0.35 },
     pvp: { dmg: 19, pellets: 8, fall: [6, 15, 0.32] }, model: 'r870', mdl: { spas: true, black: true }, snd: 'sg',
     desc: '重くがっしりしたポンプ式。銃身に穴の開いた放熱の覆い。8 発。' }),
-  bean: W({ name: 'PA-12 ビーンバッグ', cat: 'less', side: 'swat', cal: 'bean', ammo: ['bean'], mag: 6, spare: 18, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 90, kg: 3.4, len: 0.8, less: true,
+  bean: W({ name: 'PA-12L', cat: 'less', side: 'swat', cal: 'bean', ammo: ['bean'], mag: 6, spare: 18, chamber: true, tube: true, pump: 0.5, modes: ['semi'], rpm: 75, vel: 90, kg: 3.4, len: 0.8, less: true,
     ads: 0.3, draw: 0.55, move: 0.94, rc: { v: 2.4, h: 0.6, bias: 0, first: 1, ctrl: 8, kick: 1.8 }, sp: { hip: 2.6, ads: 0.4, move: 1.0 }, rl: { tac: 0, fast: 0, empty: 0.5, shell: 0.5, start: 0.35 },
     pvp: null, model: 'r870', mdl: { orange: true }, snd: 'bean',
     desc: '布の袋に詰めた鉛の粒を撃つ非致死の散弾銃（オレンジ色の部品）。相手を倒して投降させやすくする。至近距離の頭は命にかかわる。' }),
-  pepperball: W({ name: 'OC ボールランチャー', cat: 'less', side: 'swat', cal: 'pepper', ammo: ['pepper'], mag: 15, spare: 4, chamber: false, modes: ['semi', 'auto'], rpm: 600, vel: 110, kg: 2.2, len: 0.7, less: true,
+  pepperball: W({ name: 'OC-68', cat: 'less', side: 'swat', cal: 'pepper', ammo: ['pepper'], mag: 15, spare: 4, chamber: false, modes: ['semi', 'auto'], rpm: 600, vel: 110, kg: 2.2, len: 0.7, less: true,
     ads: 0.24, draw: 0.45, move: 0.97, rc: { v: 0.25, h: 0.25, bias: 0, first: 1, ctrl: 14, kick: 0.4 }, sp: { hip: 2.4, ads: 0.5, move: 1.4 }, rl: { tac: 2.2, fast: 1.8, empty: 0 },
     pvp: null, model: 'pepper', mdl: {}, snd: 'air',
     desc: '刺激剤の粉を詰めた玉を撃つ。当たった所に粉が散り、相手の抵抗を弱める。' }),
   // ---------- SWAT: 拳銃 ----------
-  g17: W({ name: 'PF-9 拳銃', cat: 'pistol', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 17, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 375, kg: 0.9, len: 0.2,
+  g17: W({ name: 'PF-9', cat: 'pistol', side: 'swat', cal: '9mm', ammo: ['ap', 'jhp'], mag: 17, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 375, kg: 0.9, len: 0.2,
     ads: 0.17, draw: 0.3, move: 1.0, rc: { v: 2.0, h: 0.6, bias: 0.05, first: 1, ctrl: 22, kick: 1.4 }, sp: { hip: 2.2, ads: 0.25, move: 1.2 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 44, fall: [12, 22, 0.6] }, model: 'glock', mdl: {}, snd: 'h9',
     desc: '樹脂のフレームの 9mm 自動拳銃。世界中の警察で使われている型。17 発と装弾数が多い。' }),
@@ -10429,15 +10463,15 @@ export const WEAPONS = {
     ads: 0.18, draw: 0.32, move: 1.0, rc: { v: 2.6, h: 0.65, bias: 0.05, first: 1, ctrl: 20, kick: 1.7 }, sp: { hip: 2.3, ads: 0.24, move: 1.2 }, rl: { tac: 1.7, fast: 1.3, empty: 0.3 },
     pvp: { dmg: 58, fall: [12, 22, 0.6] }, model: 'm1911', mdl: { rail: true, tan: true }, snd: 'h45',
     desc: '.45 ACP の自動拳銃を現代化した型。1 発が重いが、7 発と少ない。' }),
-  usp: W({ name: 'TP-45 拳銃', cat: 'pistol', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 12, spare: 4, chamber: true, modes: ['semi'], rpm: 480, vel: 260, kg: 0.8, len: 0.2,
+  usp: W({ name: 'TP-45', cat: 'pistol', side: 'swat', cal: '45', ammo: ['ap', 'jhp'], mag: 12, spare: 4, chamber: true, modes: ['semi'], rpm: 480, vel: 260, kg: 0.8, len: 0.2,
     ads: 0.18, draw: 0.31, move: 1.0, rc: { v: 2.4, h: 0.6, bias: 0.03, first: 1, ctrl: 21, kick: 1.6 }, sp: { hip: 2.2, ads: 0.25, move: 1.2 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 52, fall: [12, 22, 0.6] }, model: 'usp', mdl: {}, snd: 'h45',
     desc: '.45 ACP で 12 発の拳銃。じょうぶで、警察や特殊部隊で長く使われている型。' }),
-  fiveseven: W({ name: 'HP-57 拳銃', cat: 'pistol', side: 'both', cal: '57', ammo: ['ap', 'jhp'], mag: 20, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 650, kg: 0.6, len: 0.21,
+  fiveseven: W({ name: 'HP-57', cat: 'pistol', side: 'both', cal: '57', ammo: ['ap', 'jhp'], mag: 20, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 650, kg: 0.6, len: 0.21,
     ads: 0.16, draw: 0.28, move: 1.0, rc: { v: 1.6, h: 0.5, bias: 0.04, first: 1, ctrl: 24, kick: 1.1 }, sp: { hip: 2.1, ads: 0.22, move: 1.1 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 42, fall: [14, 25, 0.62] }, model: 'fiveseven', mdl: {}, snd: 'h57',
     desc: '5.7mm の小さく速い弾の拳銃で、反動が軽い。20 発入る。' }),
-  python: W({ name: 'RV-357 回転式', cat: 'pistol', side: 'both', cal: '357', ammo: ['ap', 'jhp'], mag: 6, spare: 4, chamber: false, revolver: true, modes: ['semi'], rpm: 250, vel: 440, kg: 1.2, len: 0.29,
+  python: W({ name: 'RV-357', cat: 'pistol', side: 'both', cal: '357', ammo: ['ap', 'jhp'], mag: 6, spare: 4, chamber: false, revolver: true, modes: ['semi'], rpm: 250, vel: 440, kg: 1.2, len: 0.29,
     ads: 0.2, draw: 0.34, move: 1.0, rc: { v: 4.2, h: 0.9, bias: 0.1, first: 1, ctrl: 16, kick: 2.6 }, sp: { hip: 2.4, ads: 0.2, move: 1.3 }, rl: { tac: 3.0, fast: 3.0, empty: 0 },
     pvp: { dmg: 64, fall: [14, 26, 0.65] }, model: 'python', mdl: {}, snd: 'h357',
     desc: '.357 マグナムの回転式拳銃（6 発）。威力は大きいが、反動が強く再装填が遅い（スピードローダー）。' }),
@@ -10445,7 +10479,7 @@ export const WEAPONS = {
     ads: 0.17, draw: 0.3, move: 1.0, rc: { v: 1.9, h: 0.6, bias: 0.04, first: 1, ctrl: 22, kick: 1.35 }, sp: { hip: 2.2, ads: 0.24, move: 1.2 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 44, fall: [12, 22, 0.6] }, model: 'glock', mdl: { coyote: true }, snd: 'h9',
     desc: '軍の制式の 9mm 拳銃。コヨーテ色。素直で当てやすい。' }),
-  g19: W({ name: 'PF-9C 拳銃', cat: 'pistol', side: 'both', cal: '9mm', ammo: ['ap', 'jhp'], mag: 15, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 360, kg: 0.85, len: 0.19,
+  g19: W({ name: 'PF-9C', cat: 'pistol', side: 'both', cal: '9mm', ammo: ['ap', 'jhp'], mag: 15, spare: 4, chamber: true, modes: ['semi'], rpm: 600, vel: 360, kg: 0.85, len: 0.19,
     ads: 0.16, draw: 0.28, move: 1.0, rc: { v: 2.1, h: 0.62, bias: 0.05, first: 1, ctrl: 22, kick: 1.45 }, sp: { hip: 2.2, ads: 0.26, move: 1.2 }, rl: { tac: 1.55, fast: 1.2, empty: 0.3 },
     pvp: { dmg: 43, fall: [12, 22, 0.6] }, model: 'glock', mdl: { short: true }, snd: 'h9',
     desc: 'PF-9 をひと回り小さくした型。隠して持ちやすく、抜くのが速い。' }),
@@ -10453,11 +10487,11 @@ export const WEAPONS = {
     ads: 0.17, draw: 0.31, move: 1.0, rc: { v: 1.8, h: 0.55, bias: 0.03, first: 1, ctrl: 23, kick: 1.3 }, sp: { hip: 2.2, ads: 0.23, move: 1.2 }, rl: { tac: 1.65, fast: 1.3, empty: 0.3 },
     pvp: { dmg: 43, fall: [12, 22, 0.6] }, model: 'm92', mdl: {}, snd: 'h9',
     desc: '上が開いたスライドの 9mm 拳銃。重みがあり反動がおだやか。長く軍の制式だった型。' }),
-  deagle: W({ name: 'MP-50 マグナム拳銃', cat: 'pistol', side: 'both', cal: '50ae', ammo: ['ap', 'jhp'], mag: 7, spare: 4, chamber: true, modes: ['semi'], rpm: 240, vel: 470, kg: 2.0, len: 0.27,
+  deagle: W({ name: 'MP-50', cat: 'pistol', side: 'both', cal: '50ae', ammo: ['ap', 'jhp'], mag: 7, spare: 4, chamber: true, modes: ['semi'], rpm: 240, vel: 470, kg: 2.0, len: 0.27,
     ads: 0.22, draw: 0.4, move: 0.99, rc: { v: 5.0, h: 1.1, bias: 0.12, first: 1, ctrl: 14, kick: 3.0 }, sp: { hip: 2.6, ads: 0.22, move: 1.4 }, rl: { tac: 2.0, fast: 1.6, empty: 0.35 },
     pvp: { dmg: 78, fall: [14, 26, 0.65] }, model: 'deagle', mdl: {}, snd: 'h357',
     desc: '.50 AE の大きな自動拳銃。威力は小銃なみだが、反動がとても強く、7 発しか入らない。' }),
-  taser: W({ name: '電撃銃', cat: 'less', side: 'swat', cal: 'taser', ammo: ['taser'], mag: 1, spare: 4, chamber: false, modes: ['semi'], rpm: 60, vel: 55, kg: 0.2, len: 0.2, less: true, range: 7.6,
+  taser: W({ name: 'ET-1', cat: 'less', side: 'swat', cal: 'taser', ammo: ['taser'], mag: 1, spare: 4, chamber: false, modes: ['semi'], rpm: 60, vel: 55, kg: 0.2, len: 0.2, less: true, range: 7.6,
     ads: 0.16, draw: 0.3, move: 1.0, rc: { v: 0.6, h: 0.1, bias: 0, first: 1, ctrl: 20, kick: 0.6 }, sp: { hip: 2.6, ads: 0.6, move: 1.0 }, rl: { tac: 2.0, fast: 2.0, empty: 0 },
     pvp: null, model: 'taser', mdl: {}, snd: 'taser',
     desc: '電極を撃ち出して筋肉を一時的に動けなくする。届くのは約 7.6m。当たった相手はたいてい投降する。' }),
@@ -10478,7 +10512,7 @@ export const WEAPONS = {
     ads: 0.36, draw: 0.7, move: 0.92, rc: { v: 1.5, h: 0.45, bias: 0.06, first: 1.2, ctrl: 8, kick: 1.3 }, sp: { hip: 3.0, ads: 0.07, move: 2.2 }, rl: { tac: 2.8, fast: 2.6, empty: 0.4 },
     pvp: { dmg: 55, fall: [30, 50, 0.78] }, model: 'sks', mdl: {}, snd: 'r762',
     desc: 'ソ連の半自動の小銃。木の銃床で長く、10発を挿弾子で込める。安く出回っている。' }),
-  mini14: W({ name: 'SR-556 半自動小銃', cat: 'rifle', side: 'sus', cal: '556', ammo: ['ap', 'jhp'], mag: 20, spare: 5, chamber: true, modes: ['semi'], rpm: 500, vel: 910, kg: 3.0, len: 0.95,
+  mini14: W({ name: 'SR-556', cat: 'rifle', side: 'sus', cal: '556', ammo: ['ap', 'jhp'], mag: 20, spare: 5, chamber: true, modes: ['semi'], rpm: 500, vel: 910, kg: 3.0, len: 0.95,
     ads: 0.33, draw: 0.62, move: 0.93, rc: { v: 1.0, h: 0.4, bias: 0.05, first: 1.2, ctrl: 9, kick: 1.1 }, sp: { hip: 2.8, ads: 0.07, move: 2.0 }, rl: { tac: 2.6, fast: 2.0, empty: 0.45 },
     pvp: { dmg: 43, fall: [26, 44, 0.72] }, model: 'mini14', mdl: {}, snd: 'r556',
     desc: '木の銃床の狩猟用に見える半自動の小銃。5.56mm で 20 発。' }),
@@ -10504,31 +10538,31 @@ export const WEAPONS = {
     ads: 0.2, draw: 0.35, move: 1.0, rc: { v: 0.5, h: 0.45, bias: 0.08, first: 1.3, ctrl: 12, kick: 0.7 }, sp: { hip: 2.3, ads: 0.25, move: 1.4 }, rl: { tac: 2.0, fast: 1.6, empty: 0.4 },
     pvp: { dmg: 22, fall: [10, 20, 0.55] }, model: 'skorpion', mdl: {}, snd: 'p9',
     desc: '小さな短機関銃。.32 ACP の小さな弾で反動は軽いが、威力は低い。' }),
-  uzi: W({ name: 'OS-9 短機関銃', cat: 'smg', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 32, spare: 4, chamber: false, modes: ['auto', 'semi'], rpm: 600, vel: 400, kg: 3.5, len: 0.65,
+  uzi: W({ name: 'OS-9', cat: 'smg', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 32, spare: 4, chamber: false, modes: ['auto', 'semi'], rpm: 600, vel: 400, kg: 3.5, len: 0.65,
     ads: 0.25, draw: 0.45, move: 0.96, rc: { v: 0.45, h: 0.38, bias: 0.05, first: 1.3, ctrl: 11, kick: 0.8 }, sp: { hip: 2.4, ads: 0.2, move: 1.6 }, rl: { tac: 2.4, fast: 1.9, empty: 0.4 },
     pvp: { dmg: 30, fall: [12, 24, 0.58] }, model: 'uzi', mdl: {}, snd: 'p9',
     desc: '握りに弾倉が入る形の 9mm 短機関銃。重いぶん反動はおだやか。' }),
-  tec9: W({ name: 'IP-9 拳銃', cat: 'smg', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 32, spare: 3, chamber: false, modes: ['semi'], rpm: 480, vel: 360, kg: 1.4, len: 0.32,
+  tec9: W({ name: 'IP-9', cat: 'smg', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 32, spare: 3, chamber: false, modes: ['semi'], rpm: 480, vel: 360, kg: 1.4, len: 0.32,
     ads: 0.2, draw: 0.35, move: 1.0, rc: { v: 1.2, h: 0.6, bias: 0.08, first: 1, ctrl: 18, kick: 1 }, sp: { hip: 2.6, ads: 0.35, move: 1.4 }, rl: { tac: 2.0, fast: 1.6, empty: 0.4 },
     pvp: { dmg: 33, fall: [10, 20, 0.55] }, model: 'tec9', mdl: {}, snd: 'h9',
     desc: '安価な半自動の大型拳銃。犯罪に使われることが多い。' }),
-  mac10: W({ name: 'BX-45 短機関銃', cat: 'smg', side: 'sus', cal: '45', ammo: ['ap', 'jhp'], mag: 30, spare: 4, chamber: false, modes: ['auto', 'semi'], rpm: 1090, vel: 280, kg: 2.8, len: 0.55,
+  mac10: W({ name: 'BX-45', cat: 'smg', side: 'sus', cal: '45', ammo: ['ap', 'jhp'], mag: 30, spare: 4, chamber: false, modes: ['auto', 'semi'], rpm: 1090, vel: 280, kg: 2.8, len: 0.55,
     ads: 0.22, draw: 0.4, move: 0.98, rc: { v: 0.62, h: 0.62, bias: 0.12, first: 1.3, ctrl: 10, kick: 0.9 }, sp: { hip: 2.8, ads: 0.3, move: 1.6 }, rl: { tac: 2.2, fast: 1.7, empty: 0.4 },
     pvp: { dmg: 29, fall: [10, 20, 0.55] }, model: 'mac10', mdl: {}, snd: 'p45',
     desc: '箱のような小さな短機関銃。毎分 1000 発をこえる速さで、すぐに弾が切れる。' }),
-  p90: W({ name: 'PD-57 個人防衛火器', cat: 'smg', side: 'sus', cal: '57', ammo: ['ap', 'jhp'], mag: 50, spare: 3, chamber: true, modes: ['auto', 'semi'], rpm: 900, vel: 390, kg: 2.6, len: 0.5,
+  p90: W({ name: 'PD-57', cat: 'smg', side: 'sus', cal: '57', ammo: ['ap', 'jhp'], mag: 50, spare: 3, chamber: true, modes: ['auto', 'semi'], rpm: 900, vel: 390, kg: 2.6, len: 0.5,
     ads: 0.23, draw: 0.42, move: 0.98, rc: { v: 0.36, h: 0.3, bias: 0.04, first: 1.25, ctrl: 13, kick: 0.65 }, sp: { hip: 2.0, ads: 0.15, move: 1.4 }, rl: { tac: 2.9, fast: 2.4, empty: 0.4 },
     pvp: { dmg: 23, fall: [16, 28, 0.62] }, model: 'p90', mdl: {}, snd: 'p57',
     desc: 'ブルパップ。上に寝かせた 50 発の弾倉。5.7mm で防弾ベストを抜く。' }),
-  sawedoff: W({ name: 'ソードオフ・ショットガン', cat: 'shotgun', side: 'sus', cal: 'saw', ammo: ['buck'], mag: 2, spare: 12, chamber: false, breakAction: true, modes: ['semi'], rpm: 240, vel: 330, kg: 2.4, len: 0.5,
+  sawedoff: W({ name: 'SO-12', cat: 'shotgun', side: 'sus', cal: 'saw', ammo: ['buck'], mag: 2, spare: 12, chamber: false, breakAction: true, modes: ['semi'], rpm: 240, vel: 330, kg: 2.4, len: 0.5,
     ads: 0.24, draw: 0.4, move: 0.98, rc: { v: 4.4, h: 1.2, bias: 0.1, first: 1, ctrl: 9, kick: 2.8 }, sp: { hip: 3.4, ads: 1.2, move: 1.0 }, rl: { tac: 2.4, fast: 2.4, empty: 0 },
     pvp: { dmg: 15, pellets: 8, fall: [4, 10, 0.25] }, model: 'sawedoff', mdl: {}, snd: 'sg',
     desc: '銃身と銃床を切り詰めた2連の散弾銃。至近距離ではとても危険。' }),
-  m590: W({ name: 'PA-12M 散弾銃', cat: 'shotgun', side: 'sus', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 16, chamber: true, tube: true, pump: 0.55, modes: ['semi'], rpm: 75, vel: 400, kg: 3.3, len: 0.95,
+  m590: W({ name: 'PA-12M', cat: 'shotgun', side: 'sus', cal: '12g', ammo: ['buck', 'slug'], mag: 8, spare: 16, chamber: true, tube: true, pump: 0.55, modes: ['semi'], rpm: 75, vel: 400, kg: 3.3, len: 0.95,
     ads: 0.32, draw: 0.6, move: 0.93, rc: { v: 3.6, h: 1.0, bias: 0.1, first: 1, ctrl: 8, kick: 2.4 }, sp: { hip: 3.0, ads: 0.6, move: 1.0 }, rl: { tac: 0, fast: 0, empty: 0.5, shell: 0.52, start: 0.35 },
     pvp: { dmg: 18, pellets: 8, fall: [6, 14, 0.3] }, model: 'r870', mdl: { long: true, black: true }, snd: 'sg',
     desc: '軍用の頑丈なポンプ式散弾銃。8 発入る。' }),
-  g18: W({ name: 'PF-9A 連射拳銃', cat: 'pistol', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 19, spare: 3, chamber: true, modes: ['auto', 'semi'], rpm: 1200, vel: 375, kg: 0.9, len: 0.2,
+  g18: W({ name: 'PF-9A', cat: 'pistol', side: 'sus', cal: '9mm', ammo: ['ap', 'jhp'], mag: 19, spare: 3, chamber: true, modes: ['auto', 'semi'], rpm: 1200, vel: 375, kg: 0.9, len: 0.2,
     ads: 0.17, draw: 0.3, move: 1.0, rc: { v: 0.95, h: 0.75, bias: 0.1, first: 1.2, ctrl: 14, kick: 1.1 }, sp: { hip: 2.6, ads: 0.4, move: 1.3 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 28, fall: [10, 20, 0.55] }, model: 'glock', mdl: { comp: true }, snd: 'h9',
     desc: '連射ができる PF-9。毎分 1200 発で、片手ではほとんど抑えられない。' }),
@@ -10536,7 +10570,7 @@ export const WEAPONS = {
     ads: 0.18, draw: 0.32, move: 1.0, rc: { v: 2.6, h: 0.65, bias: 0.05, first: 1, ctrl: 20, kick: 1.7 }, sp: { hip: 2.4, ads: 0.26, move: 1.2 }, rl: { tac: 1.7, fast: 1.3, empty: 0.3 },
     pvp: { dmg: 55, fall: [12, 22, 0.6] }, model: 'm1911', mdl: {}, snd: 'h45',
     desc: '100年以上前に作られた.45口径の自動拳銃。今も広く出回っている。' }),
-  makarov: W({ name: 'PM 拳銃', cat: 'pistol', side: 'sus', cal: '9x18', ammo: ['ap', 'jhp'], mag: 8, spare: 3, chamber: true, modes: ['semi'], rpm: 480, vel: 315, kg: 0.73, len: 0.16,
+  makarov: W({ name: 'PM-9', cat: 'pistol', side: 'sus', cal: '9x18', ammo: ['ap', 'jhp'], mag: 8, spare: 3, chamber: true, modes: ['semi'], rpm: 480, vel: 315, kg: 0.73, len: 0.16,
     ads: 0.16, draw: 0.28, move: 1.0, rc: { v: 1.9, h: 0.6, bias: 0.05, first: 1, ctrl: 22, kick: 1.3 }, sp: { hip: 2.4, ads: 0.3, move: 1.2 }, rl: { tac: 1.6, fast: 1.25, empty: 0.3 },
     pvp: { dmg: 40, fall: [10, 20, 0.55] }, model: 'makarov', mdl: {}, snd: 'h9',
     desc: '小さな 9x18mm の拳銃。安く手に入り、隠し持ちやすい。' }),
@@ -10552,7 +10586,7 @@ export const WEAPONS = {
 export const ATTACH = {
   sight: {
     iron: { name: 'アイアンサイト', en: 'Iron sights', zoom: 1.0, ads: 0, desc: '銃に元からある金属の照準。いちばん速く構えられ、視野をふさがない。遠くは狙いにくい。' },
-    srs: { name: 'オープンドットサイト', en: 'Open reflex sight', zoom: 1.1, ads: 0.01, desc: '小さな板のガラスに点を映す等倍の照準。軽く速い。窓の枠が細く、まわりがよく見える。' },
+    srs: { name: 'リフレックスサイト', en: 'Open reflex sight', zoom: 1.1, ads: 0.01, desc: '小さな板のガラスに点を映す等倍の照準。軽く速い。窓の枠が細く、まわりがよく見える。' },
     reddot: { name: 'ドットサイト', en: 'Red dot sight', zoom: 1.1, ads: 0.012, desc: '筒の中の赤い点で狙う等倍の照準。点を合わせるだけで当たる。筒の分だけ視野が少しせまい。' },
     holo: { name: 'ホロサイト', en: 'Holographic sight', zoom: 1.1, ads: 0.015, desc: '四角い大きな窓に円と点が浮かぶ等倍の照準。両目を開けて撃ちやすく、動く相手を追いやすい。少し重い。' },
     prism2: { name: '2倍プリズムサイト', en: '2x prism sight', zoom: 2.0, ads: 0.03, scope: true, desc: '小さく軽い 2 倍。近い距離でも見やすく、中くらいの距離まで使える。照準は赤い十字。' },
@@ -16466,7 +16500,7 @@ export default {
   },
 };
 
-@@@@ FILE src/engine/move.js text 51028
+@@@@ FILE src/engine/move.js text 51331
 import { MELEE_W, MELEE_SLOT } from './data/melee.js';
 import { groundAt, standAt, ceilAt, pushOut, raycast, STEP, CS, LH, BH, NB, levelOfY, cellType, C, leafEnd, inMap, isWallish } from './world.js';
 import { hurt, pvpDamage, breakGlass } from './combat.js';
@@ -16504,6 +16538,8 @@ function floorY(S, w, a, x, z, y) {
   VT.v = null; return g;
 }
 
+// 倒れて深い水にいる間の入力（泳げない）
+const SWIM_IDLE = { mx: 0, mz: 0, stance: 0, sprint: false, fire: false, ads: false };
 // 撃つのをやめてから、また走れるまで（秒。続けて撃つ間に銃が下がらないように）
 export const SPRINT_HOLD = 0.4;
 export const SPEED = { walk: 2.4, crouch: 1.2, prone: 0.45, low: 1.2, ads: 0.7, sprint: 4.6, back: 0.8, side: 0.9 };
@@ -16613,7 +16649,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   }
   if (a.dead) { settle(S, w, a, dt); a.stateT += dt; return; }
   // 泳ぐ・潜る（大規模戦。12-11 05:19。swim.js）: 深い水の中は歩きの代わりに泳ぐ（姿勢・走り・リーンも泳ぎの方で決める）
-  if (!a.vault && swimCheck(S, w, a)) { a.trigT = Math.min(9, (a.trigT ?? 9) + dt); stepSwim(S, w, a, inp, dt, ev); a.stateT += dt; return; }
+  // 倒れたまま深い水に入った（12-11 14:44）: 泳げない（流されるだけ。4 秒で溺れる: swim.js breathe）
+  if (!a.vault && swimCheck(S, w, a)) { a.trigT = Math.min(9, (a.trigT ?? 9) + dt); stepSwim(S, w, a, a.down ? SWIM_IDLE : inp, dt, ev); a.stateT += dt; return; }
   // 姿勢（家具の上で天井が低いときは、かがむ・伏せる）
   let want = inp.stance | 0;
   const room = ceilAt(w, a.x, a.z, a.y) - a.y;
@@ -18387,7 +18424,7 @@ export function stepStatus(S, w, dt, ev) {
   }
 }
 
-@@@@ FILE src/engine/swim.js text 9697
+@@@@ FILE src/engine/swim.js text 9709
 // 泳ぐ・潜る（12-11 05:19・05:22「泳ぎと潜りも実装」「泳ぎと潜りの挙動もリアルに」「スティックの倒し加減に合わせて移動速度調整可能に」）
 //  水の深さ（川床から水面まで）が胸（1.25m）より深い所では泳ぐ。体は水平（伏せの形の当たり）で、水面では顔（目）が水の上 8cm に出る。
 //  しゃがむのボタンで潜る（もう一度押すと水面へ上がる）。潜っている間は見ている向き（上下も）へ進む。何も押さなければ深さはそのまま
@@ -18518,7 +18555,7 @@ export function breathe(S, w, a, dt, ev, under, effort) {
     if (a.o2 < 1) { const ramp = Math.min(1, Math.max(0.08, (a.surfT - SWIM.gasp * 0.4) / SWIM.gasp)); a.o2 = Math.min(1, a.o2 + dt / (SWIM.rec - SWIM.gasp) * ramp); }
   }
   // 倒れたまま水の下（深い所）: 4 秒で溺れる
-  if (a.down && a.alive && under) { a._downUnder = (a._downUnder || 0) + dt; if (a._downUnder > 4) killActor(S, a, null, ev || [], 'drown', 'chest'); }
+  if (a.down && a.alive && (under || a.swim)) { a._downUnder = (a._downUnder || 0) + dt; if (a._downUnder > 4) killActor(S, a, null, ev || [], 'drown', 'chest'); }
   else a._downUnder = 0;
 }
 
@@ -22608,7 +22645,7 @@ export function hex(h) {
 export function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 export function mulc(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
 
-@@@@ FILE src/render/face.js text 12067
+@@@@ FILE src/render/face.js text 15532
 // 顔（12-11 02:35「キャラクターの顔をもっとリアル寄りに作り込んで。自キャラは顔をキャラメイクできるように」）:
 //  頭は楕円の輪を重ねた形に、顔の起伏（鼻筋と鼻先・小鼻・目のくぼみ・眉の骨・頬骨・唇・口の線・あご・ほうれい線・こめかみ）を
 //  なめらかな山とくぼみで足して作る。顔の前は細かく（鼻や唇の形が出るように）、後ろは粗く。目は白目と黒目の玉、眉は毛の帯、耳は平たい殻。
@@ -22622,7 +22659,7 @@ const RING = [
   [0.075, 0.074, 0.1, 0.012], [0.105, 0.076, 0.103, 0.008], [0.135, 0.077, 0.104, 0.004], [0.175, 0.07, 0.095, -0.004],
   [0.205, 0.05, 0.07, -0.01], [0.222, 0.012, 0.016, -0.012],
 ];
-function ringAt(y) {
+export function ringAt(y) {
   const R = RING;
   if (y <= R[0][0]) return R[0].slice(1);
   for (let i = 0; i + 1 < R.length; i++) {
@@ -22792,6 +22829,54 @@ export const FACES_F = [
 ];
 export const FACE_KEYS = ['jaw', 'chin', 'nose', 'brow', 'cheek', 'lip', 'eye'];
 export const faceKey = (f) => f ? FACE_KEYS.map(k => Math.round((f[k] || 0) * 4)).join(',') : '';
+
+// 髪（12-11: 前は箱を重ねた形で、近くで見ると角ばった塊だった）: 頭の輪（ringAt）に沿って少し外へ浮かせた殻。
+//  生え際は向きで高さが変わる（額 14cm・こめかみ・耳の上 8.5cm・うなじ 2.5cm）。long: 後ろと横に肩までの髪（顔の前は開ける）
+function hairGrid(B, pos, NJ, NK, col, ao) {
+  const base = B.n, P = (j, k) => { const i = (Math.max(0, Math.min(NJ - 1, j)) * NK + Math.max(0, Math.min(NK - 1, k))) * 3; return [pos[i], pos[i + 1], pos[i + 2]]; };
+  for (let j = 0; j < NJ; j++) for (let k = 0; k < NK; k++) {
+    const a = P(j, k + 1), b = P(j, k - 1), c = P(j + 1, k), d = P(j - 1, k), p = P(j, k);
+    const tu = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tv = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+    let n = [tu[1] * tv[2] - tu[2] * tv[1], tu[2] * tv[0] - tu[0] * tv[2], tu[0] * tv[1] - tu[1] * tv[0]];
+    const out = [p[0], p[1] - 0.09, p[2] + 0.01];
+    if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    B.vert(p, [n[0] / l, n[1] / l, n[2] / l], k / (NK - 1) * 3, p[1] * 6, LAYER.fabric, col, ao ? ao(j, k) : 1);
+  }
+  for (let j = 0; j + 1 < NJ; j++) for (let k = 0; k + 1 < NK; k++) {
+    const a = base + j * NK + k, b = a + NK;
+    B.i.push(a, b, b + 1, a, b + 1, a + 1, a, b + 1, b, a, a + 1, b + 1);
+  }
+}
+export function sculptHair(B, PAL, o = {}) {
+  const fem = o.sex === 'f', kx = fem ? 0.94 : 1, long = !!o.long, col = B.c(PAL.hair);
+  const NK = 25, NJ = 7, top = 0.224, th = long ? 0.011 : 0.0065;
+  // 生え際（s: 前 1・横 0・後ろ -1）
+  const hl = (s) => s >= 0 ? 0.086 + (0.141 - 0.086) * Math.pow(s, 0.8) : 0.086 + (0.026 - 0.086) * Math.pow(-s, 1.1);
+  const at = (phi, y, t) => { const [rx, rz, cz] = ringAt(Math.min(y, top - 0.002)), c = Math.cos(phi), s = Math.sin(phi), X = rx * kx * c, Z = cz + rz * s, nx = c / (rx * kx), nz = s / rz, nl = Math.hypot(nx, nz) || 1; return [X + nx / nl * t, y, Z + nz / nl * t]; };
+  const pos = new Float32Array(NJ * NK * 3);
+  for (let k = 0; k < NK; k++) {
+    const phi = -Math.PI / 2 + 2 * Math.PI * k / (NK - 1), s = Math.sin(phi), h = hl(s);
+    for (let j = 0; j < NJ; j++) {
+      const v = j / (NJ - 1), y = h + (top - h) * (1 - Math.pow(1 - v, 1.6));
+      // 生え際で薄く、上で厚い。頭の上の真ん中で閉じる
+      const t = th * (0.45 + 0.55 * Math.min(1, v * 3)), p = j === NJ - 1 ? [0, top + th * 0.6, ringAt(top)[2]] : at(phi, y, t);
+      pos.set(p, (j * NK + k) * 3);
+    }
+  }
+  hairGrid(B, pos, NJ, NK, col, (j) => 0.85 + 0.15 * j / (NJ - 1));
+  if (!long) return;
+  // 長い髪: 横（顔の脇）から後ろを回って反対の横まで、生え際から下へ垂れる（あごの高さ 〜 後ろは肩）。下ほど少し外へ広がる
+  const NK2 = 15, NJ2 = 6, p0 = Math.PI * 0.62, p1 = Math.PI * 2.38, pos2 = new Float32Array(NJ2 * NK2 * 3);
+  for (let k = 0; k < NK2; k++) {
+    const phi = p0 + (p1 - p0) * k / (NK2 - 1), s = Math.sin(phi), y0 = Math.min(hl(s), 0.11) + 0.012, y1 = -0.01 + (-0.14 + 0.01) * Math.max(0, -s);
+    for (let j = 0; j < NJ2; j++) {
+      const v = j / (NJ2 - 1), y = y0 + (y1 - y0) * v, yr = Math.max(y, 0.085), flare = 0.004 + 0.016 * v;
+      pos2.set(at(phi, yr, th + flare).map((q, i) => i === 1 ? y : q), (j * NK2 + k) * 3);
+    }
+  }
+  hairGrid(B, pos2, NJ2, NK2, col, (j) => 0.95 - 0.25 * j / (NJ2 - 1));
+}
 
 @@@@ FILE src/render/fallen.js text 11935
 // 倒れる電柱と垂れる電線（12-04 16:06「電柱が壊れた時電線が宙に浮いて残り続けるのと電柱は一瞬で消失する…電柱なら折れて倒れる。電線は垂れ下がる」）
@@ -23589,7 +23674,7 @@ void main(){
 }`;
 export function drawFS(gl) { gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 
-@@@@ FILE src/render/guns.js text 88658
+@@@@ FILE src/render/guns.js text 90083
 // 銃の見た目（ローポリの実銃）。ローカル: X=左、Y=上、Z=前（銃口）。原点は引き金の上の銃身の軸。
 // 部品: 本体・弾倉（リロードで動く）・前の握り（ポンプ）。照準の高さと目の位置（ADS）、手の位置、銃口の位置も返す。
 import { MeshBuilder, hex, mulc, cross, nrm } from './build.js';
@@ -23622,13 +23707,18 @@ function withXf(B, m, fn) { const prev = B.xf; B.xf = compose(prev, m); fn(); B.
 const T = (dx, dy, dz) => [1, 0, 0, 0, 1, 0, 0, 0, 1, dx, dy, dz];
 const SY = (k, y0) => [1, 0, 0, 0, k, 0, 0, 0, 1, 0, y0 * (1 - k), 0];
 // 銃床: 縮める（前へ）・重い（後ろへ少し、当て物を厚く）・たたむ（描かない。fold があれば横にたたんだ形）
-function stk(B, o, fn, fold) {
+function stk(B, o, fn0, fold0) {
   const st = o.stock || 'std';
+  // 銃床は樹脂（書いていない部品）
+  const poly = (f) => () => { const sv = B.defL; B.defL = LAYER.rubber; try { f(); } finally { B.defL = sv; } };
+  const fn = poly(fn0), fold = fold0 ? poly(fold0) : null;
   if (st === 'fold') { if (fold) fold(); return; }
   if (st === 'short') return withXf(B, T(0, 0, 0.065), fn);
   if (st === 'heavy') return withXf(B, T(0, 0, -0.012), fn);
   fn();
 }
+// 本体が樹脂の銃（受け・握り・覆いが強化樹脂。銃身・遊底など金属は層を書いてある）
+const POLY_BODY = new Set(['g36', 'ump', 'mp7', 'p90', 'aug', 'tavor', 'vector', 'mp9', 'evo', 'ksg', 'usp', 'fiveseven', 'glock']);
 // 傾いた握り: 上の点 (y0,z0) から下の点 (y1,z1) へ、厚さ x、前後 d
 function grip(B, y0, z0, y1, z1, hx, hd, col, layer = LAYER.rubber) {
   const c = [0, (y0 + y1) / 2, (z0 + z1) / 2];
@@ -23637,7 +23727,9 @@ function grip(B, y0, z0, y1, z1, hx, hd, col, layer = LAYER.rubber) {
   const u = [1, 0, 0], w = cross(u, v);
   obox(B, c, u, v, w, hx, L, hd, layer, col);
 }
-const bx = (B, x0, y0, z0, x1, y1, z1, col, layer = LAYER.paint) => { const a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.min(z0, z1), d = Math.max(x0, x1), e = Math.max(y0, y1), g = Math.max(z0, z1); B.bbox(a, b, c, d, e, g, bev(d - a, e - b, g - c), layer, col); };
+// 層（12-11 11:10「艶感かなりいい塩梅…一部の銃の金属部分でないところも金属のような見た目」）: 書いていない部品は B.defL（樹脂の銃の本体・銃床・弾倉は
+//  LAYER.rubber＝樹脂のにぶい照り）、なければ塗装（LAYER.paint）
+const bx = (B, x0, y0, z0, x1, y1, z1, col, layer) => { layer = layer ?? B.defL ?? LAYER.paint; const a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.min(z0, z1), d = Math.max(x0, x1), e = Math.max(y0, y1), g = Math.max(z0, z1); B.bbox(a, b, c, d, e, g, bev(d - a, e - b, g - c), layer, col); };
 const sbx = (B, hx, y0, z0, y1, z1, col, layer) => bx(B, -hx, y0, z0, hx, y1, z1, col, layer);
 // 色（仕上げ）を変えている間も、銃身などの筒は元の暗い色のまま
 let FINACT = null;
@@ -23684,7 +23776,7 @@ function curvedMag(B, z0, z1, y0, len, curve, hx, col, segs = 3) {
     const c = [0, (ya + yb) / 2, (z0 + z1) / 2 + (off0 + off1) / 2];
     const v = nrm([0, ya - yb, off0 - off1]);
     const u = [1, 0, 0], w = cross(u, v);
-    obox(B, c, u, v, w, hx, Math.hypot(ya - yb, off1 - off0) / 2 + 0.001, (z1 - z0) / 2 * (1 + a * 0.08), LAYER.paint, col);
+    obox(B, c, u, v, w, hx, Math.hypot(ya - yb, off1 - off0) / 2 + 0.001, (z1 - z0) / 2 * (1 + a * 0.08), B.defL ?? LAYER.paint, col);
   }
 }
 
@@ -24339,14 +24431,15 @@ function addSight(B, P, kind) {
     B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 12, LAYER.metal, K.dg, { caps: false, inner: 0.0026 });
     P.sightY = ry + 0.03; P.eyeZ = z - 0.2; P.optic = { kind, z, r: 0.016, y: ry + 0.03 };
   } else if (kind === 'srs') {
-    // 広窓: 長い台に四角い大きな窓（電池が台の中）
+    // リフレックスサイト（12-11 11:18「薄い板にドットがあるタイプのサイトだよね? なのに四角い筒になってる」）: 低い台（電池と光る点の元）の前に、
+    //  薄い板のガラスを囲む細い枠が 1 枚立つだけ（後ろは開いている。筒ではない）。点は台の後ろの小さな窓から前の板へ映す
     const z = (z0 + z1) / 2 - 0.005;
-    sbx(B, 0.016, ry, z - 0.04, ry + 0.012, z + 0.036, K.blk);
-    for (const sx of [1, -1]) bx(B, sx * 0.0195, ry + 0.012, z - 0.032, sx * 0.015, ry + 0.054, z + 0.034, K.blk);
-    sbx(B, 0.0195, ry + 0.05, z - 0.032, ry + 0.056, z + 0.034, K.blk);
-    sbx(B, 0.015, ry + 0.012, z + 0.03, ry + 0.015, z + 0.034, K.dg);
-    bx(B, -0.0195, ry + 0.02, z - 0.012, -0.023, ry + 0.034, z + 0.008, K.dg);  // 右のつまみ
-    P.sightY = ry + 0.033; P.eyeZ = z - 0.2; P.optic = { kind: 'srs', z, r: 0.017, y: ry + 0.033 };
+    sbx(B, 0.0145, ry, z - 0.03, ry + 0.01, z + 0.024, K.blk);                     // 台（電池入り）
+    sbx(B, 0.007, ry + 0.01, z - 0.026, ry + 0.016, z - 0.012, K.dg);              // 点を映す小さな窓
+    for (const sx of [1, -1]) bx(B, sx * 0.0178, ry + 0.008, z + 0.012, sx * 0.0148, ry + 0.043, z + 0.019, K.blk); // 枠の左右
+    sbx(B, 0.0178, ry + 0.04, z + 0.012, ry + 0.045, z + 0.019, K.blk);            // 枠の上
+    bx(B, -0.0145, ry + 0.002, z - 0.012, -0.0182, ry + 0.008, z + 0.004, K.dg);   // 右のボタン
+    P.sightY = ry + 0.027; P.eyeZ = z - 0.2; P.optic = { kind: 'srs', z, r: 0.017, y: ry + 0.027 };
   } else if (kind === 'holo') {
     const z = (z0 + z1) / 2;
     holoBody(B, ry, z);
@@ -24796,6 +24889,7 @@ export function gunModel(wid, att = {}) {
   if (fc) { K.blk = fc[0]; K.dg = fc[1]; K.fde = fc[1]; FINACT = fc; }
   OPTIC = !!att.sight && !['iron', 'pdot', 'pdotw'].includes(att.sight);
   PDOT = W.cat === 'pistol' && (!att.sight || att.sight === 'iron');
+  B.defL = POLY_BODY.has(W.model) ? LAYER.rubber : undefined;
   try { fn(B, P, { mdl: W.mdl || {}, fde: W.mdl && W.mdl.fde, stock: att.stock || 'std' }); }
   finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; PDOT = false; }
   if ((att.sight === 'pdot' || att.sight === 'pdotw') && P.pistol) addPistolDot(B, P, att.sight);
@@ -24818,7 +24912,9 @@ export function gunModel(wid, att = {}) {
   magVariant(P, att.mag, W);
   if (P.extTube) P.extTube(B);
   let mag = null, pump = null, flip = null;
-  if (P.mag) { mag = new MeshBuilder(); P.mag(mag); }
+  B.defL = undefined;
+  // 弾倉は樹脂（鉄の弾倉は層を書く）
+  if (P.mag) { mag = new MeshBuilder(); mag.defL = LAYER.rubber; P.mag(mag); }
   if (P.pump) { pump = new MeshBuilder(); P.pump(pump); }
   if (P.flip) { flip = new MeshBuilder(); P.flip(flip); }
   let legs = null; if (P.legs) { legs = new MeshBuilder(); P.legs(legs); }
@@ -26349,14 +26445,15 @@ function horizon(B, Wm, Dm, T, R, night, lite) {
   }
 }
 
-@@@@ FILE src/render/people.js text 31789
+@@@@ FILE src/render/people.js text 32238
 // 人の見た目: 骨17本（engine/pose.js と同じ）に部品を付けたローポリの体。頭身は実際の人に近く（約7.5頭身）。
 // 部品は骨のローカル座標（Y=骨の向き）で作る。色は12色の色板（palette）で、服・装備を変える。
 // 頂点: pos3 nrm3 uv2 layer1 pal1 joint1 ao1 = 12 floats
 import { MeshBuilder, hex, mulc, mixc } from './build.js';
 import { LAYER } from './textures.js';
 import { BI, NBONE } from '../engine/pose.js';
-import { sculptHead, FACES_M, FACES_F, faceKey } from './face.js';
+import { sculptHead, sculptHair, FACES_M, FACES_F, faceKey } from './face.js';
+const HAIR_SCULPT = false;
 
 export const SV = 12;
 // 12-11: 顔のために白目・黒目・唇を足した（16 色。shaders.js の uPal も 16）
@@ -26654,10 +26751,13 @@ const GEAR = {
   },
   hairShort(B, o) {
     B.joint = BI.head;
+    // 頭に沿った髪の殻（face.js sculptHair）は見た目を作り直してから使う（12-11: 上がとがり、長い髪が頭巾のように見えた）
+    if (!LODB && HAIR_SCULPT) { if (!(o.gear || []).includes('hairLong')) sculptHair(B, PAL, { sex: o.sex, long: false }); return; }
     B.loft([{ y: 0.12, rx: 0.079, rz: 0.107, cz: -0.004 }, { y: 0.18, rx: 0.074, rz: 0.1, cz: -0.008 }, { y: 0.215, rx: 0.052, rz: 0.075, cz: -0.012 }, { y: 0.229, rx: 0.02, rz: 0.03, cz: -0.012 }], S(10), LAYER.fabric, B.c(PAL.hair), { capTop: true, rot: Math.PI / 2 });
     B.box(-0.07, 0.05, -0.11, 0.07, 0.13, -0.08, LAYER.fabric, B.c(PAL.hair));
   },
   hairLong(B, o) {
+    if (!LODB && HAIR_SCULPT) { B.joint = BI.head; sculptHair(B, PAL, { sex: o.sex, long: true }); return; }
     GEAR.hairShort(B, o);
     B.joint = BI.head;
     B.box(-0.075, -0.06, -0.115, 0.075, 0.13, -0.06, LAYER.fabric, B.c(PAL.hair));
@@ -30017,7 +30117,7 @@ export class WarVehicles {
   }
 }
 
-@@@@ FILE src/render/viewmodel.js text 66356
+@@@@ FILE src/render/viewmodel.js text 66904
 // 一人称の腕と銃: 腰だめ↔ADS（照準の線を目に合わせる）、揺れ（向きの慣性・歩き・呼吸）、撃った跳ね、リロード・ポンプ・持ち替え・ローレディ・ダッシュ・投げ物
 import { MeshBuilder, hex, mulc } from './build.js';
 import { LAYER } from './textures.js';
@@ -30233,7 +30333,11 @@ export class ViewModel {
     // スコープの中の像（o.pip。倍率 6 未満）: 銃とスコープは描いたまま、目をレンズに寄せる。レンズの丸の中は renderer が拡大した世界を描く
     const pip = !!(o.pip && os && os.scope && os.zoom < PIP_MAX_ZOOM && P.optic.zb != null);
     this.pip = pip;
-    this.scoped = !!(os && os.scope && a.ads > 0.9 && !pip);
+    // ブースターを使っている（12-11 11:17「ブースター使ってる時の枠がスコープみたくなっていて、もとのサイトの枠がなくなってる」）:
+    //  銃とホロ・ドットの窓は描いたまま（筒の黒い輪にしない）、世界だけ倍率で寄せる。目の前のブースターの筒は描かない（中から外側は見えない）
+    const boosted = !!(os && os.scope && (os.flip || os.boost));
+    this.boostIn = boosted && a.ads > 0.5;
+    this.scoped = !!(os && os.scope && a.ads > 0.9 && !pip && !boosted);
     // ブースター（ホロ＋3倍）: 等倍のときは横へ倒す（0.25秒）
     //  ブースター（11-27 16:22。3倍・6倍）も同じ: 等倍のドット・ホロでのぞく間は倒す
     this.flipK = lerp(this.flipK || 0, os && (P.optic.kind === 'mag3' || P.boost) && !os.scope && !os.cant ? 1 : 0, 1 - Math.exp(-dt * 12));
@@ -30271,7 +30375,7 @@ export class ViewModel {
     //  現実準拠にしつつももう少し視認性をあげて」）: 前は窓が大きすぎないよう目を 9cm 後ろへ下げていた（照準器の真ん中から 29cm）。
     //  小銃は頬づけした実際の距離（照準器の真ん中から 18cm ほど）に。拳銃は腕を伸ばしきらない構え（25cm ほど。実物の伸ばしきりは 55cm ほどで、
     //  スマホでは窓が見えないほど小さい）。窓は前の 1.6 倍ほど。アイアンサイトは前のまま
-    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? -0.14 : -0.02) : 0.04)];
+    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && (!(os && os.scope) || boosted) ? (pistol ? -0.14 : -0.02) : 0.04)];
     // スコープの中の像: 後ろのレンズ（半径 rr）が画面の縦の半分の PIP_LENS になる距離まで目を寄せる
     const tv = Math.tan((o.vmFov || 54 * Math.PI / 180) / 2);
     if (pip) adsP[2] = P.optic.rr / (PIP_LENS * tv) - P.optic.zb;
@@ -30790,7 +30894,7 @@ export class ViewModel {
         drawMesh(gl, this.gm.legs);
       }
       // ブースターの倒し: 左の蝶番（flipPivot）のまわりに、上から左へ 90°
-      if (this.gm.flip) {
+      if (this.gm.flip && !this.boostIn) {
         const M2 = this.Mm, M = this.M, th = -Math.PI / 2 * sm(this.flipK || 0), c = Math.cos(th), sn = Math.sin(th), pv = this.flipP || [0, 0];
         M2.set(M);
         for (let i = 0; i < 3; i++) { const x = M[i], y = M[4 + i]; M2[i] = c * x + sn * y; M2[4 + i] = -sn * x + c * y; }
@@ -31464,7 +31568,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 98027
+@@@@ FILE src/ui/hud.js text 98803
 // HUD: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -31586,7 +31690,9 @@ export class Hud {
     this.mirror = el('div', 'hud-mirror'); r.appendChild(this.mirror);
     // のぞいている間（ミラー・オプティワンド）
     this.peekEl = el('div', 'hud-peek', '<div class="pk-hint">スワイプで見回す・動くと戻る</div><div class="pk-x" data-btn="peekx" role="button">戻る</div>'); r.appendChild(this.peekEl);
-    this.stickEl = el('div', 'hud-stick', '<div class="knob"></div><div class="spr">ダッシュ</div>'); this.stickEl.dataset.edit = 'stick'; r.appendChild(this.stickEl);
+    // ダッシュの印（12-11 12:02「ジョイスティックの上のダッシュは消して。HUD 設定のダッシュの範囲設定のときだけダッシュアイコン」）:
+    //  遊んでいる間は出さず、HUD の設定でスティックを選んでいる時だけ走る人の絵で出す
+    this.stickEl = el('div', 'hud-stick', '<div class="knob"></div><div class="spr" aria-label="ダッシュ"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="14.5" cy="4.2" r="2.1" fill="currentColor"/><path d="M8 21l3.2-5.6 2.6 2.2V22M11.2 15.4l1.4-6.1-3.4 1.4-2 3.3M12.6 9.3l2.4 2.9 3.4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'); this.stickEl.dataset.edit = 'stick'; r.appendChild(this.stickEl);
     // スコア表（対戦）: 画面上部のスコアをタップ（PC は Tab）で開く。表をタップで閉じる
     this.boardEl = el('div', 'hud-board'); this.boardEl.dataset.btn = 'board'; r.appendChild(this.boardEl);
     this.radialEl = el('div', 'hud-radial'); r.appendChild(this.radialEl);
@@ -32037,7 +32143,7 @@ export class Hud {
           const key = o.lb + '|' + o.n + '|' + (o.dis ? 1 : 0) + '|' + (o.on ? 1 : 0);
           if (this.cache['sl_' + id] === key) continue;
           this.cache['sl_' + id] = key;
-          e.querySelector('.lb').textContent = o.lb; e.querySelector('.ct').textContent = o.n == null ? '' : o.n;
+          e.classList.add('hb-item'); e.querySelector('.lb').textContent = o.lb; e.querySelector('.ct').textContent = o.n == null ? '' : o.n;
           e.classList.toggle('dis', !!o.dis); e.classList.toggle('on', !!o.on);
         }
       }
@@ -32050,7 +32156,7 @@ export class Hud {
           // 視点のボタン: 中の席は車の外から・自分の目の切り替え。戦車の車長は熱線の像の切り替え
           if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || (V.view !== 'third' && V.view !== 'cmdr')); this.btn.view.classList.toggle('on', !!(V && V.th)); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? (V.view === 'cmdr' ? '熱線' : '視点') : ''; }
         }
-        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') + (V.arrows ? '+a' : '') + (V.peri ? '+p' + V.peri : '') : '';
+        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.vads ? '+v' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') + (V.arrows ? '+a' : '') + (V.peri ? '+p' + V.peri : '') : '';
         const pk = V && V.state === 'in' ? V.prof : null;
         if (this.vehProf !== pk) { this.vehProf = pk; if (!this.editing) this.layout(); }
         if (this.cache.vehRoot !== rk) {
@@ -32060,6 +32166,7 @@ export class Hud {
           this.root.classList.toggle('tankveh', vw === 'tgun' && !!V.tank); this.root.classList.toggle('cmdrveh', vw === 'cmdr');
           this.root.classList.toggle('arrowveh', !!(V && V.state === 'in' && V.arrows));
           this.root.classList.toggle('sightveh', !!(V && (V.sight || V.zoom)));
+          this.root.classList.toggle('vadsveh', !!(V && V.state === 'in' && V.vads));
           this.peri.className = 'hud-peri' + (V && V.peri ? ' on ' + V.peri : '');
         }
         const on = !!(V && V.state === 'in');
@@ -32403,7 +32510,7 @@ export class Hud {
     this.root.classList.add('editing');
     // 乗り物に乗ったまま開いた時（12-10 15:18「乗り物乗ってる時に hud 設定開くと本来の hud が出ずに乗り物乗ってる時のしか出ない」）:
     //  乗っている間の見せ方（歩兵のボタンを隠す組・のぞき窓・乗り物の札）を外して、選んだ組（始めは歩兵）の HUD を見せる。閉じたら次のこまで戻す
-    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh']) this.root.classList.remove(c);
+    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh', 'vadsveh']) this.root.classList.remove(c);
     if (this.peri) this.peri.className = 'hud-peri';
     this.vehEl.classList.remove('on');
     // 編集する HUD の組: 歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物があれば）空・操縦 → 空・同乗（押すたびに次へ）
@@ -32668,7 +32775,7 @@ export function buildPlan(w, def, s = 4) {
   return { levels, s };
 }
 
-@@@@ FILE src/ui/hudlayout.js text 25446
+@@@@ FILE src/ui/hudlayout.js text 26106
 // HUD のボタンの既定の配置。基準は 844×390 の横画面。
 // ax: 'l'|'r'|'c'（左右の基準）、ay: 't'|'b'|'c'。x, y は基準からの距離（中心まで）、s は直径、o は濃さ。
 // 設定の hud[id] = { x, y, s, o, hide } で上書きする（HUD の編集）。
@@ -32755,7 +32862,7 @@ export const profOf = (cat, drive) => (cat === 'air' ? 'a' : 'g') + (drive ? '.d
 // 運転・操縦の HUD の組で使うボタン（12-04 15:43「乗り物の設定中でも歩兵時しか使わないボタンが表示されていて設定しにくい」）:
 //  運転席は自分の銃を使わないので、投げ物・道具・包帯・射撃モード・倍率・ライト・持ち替え・リロード・構えは出さない
 //  （撃つ・左の射撃は装甲車の運転席の機関砲に使う）。同乗の組は外の席・銃座で自分の銃を使うので全部
-export const DRIVE_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'spot', 'comm', 'pause', 'loadout']);
+export const DRIVE_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'spot', 'comm', 'pause', 'loadout']);
 export const DRIVE_HIDE_INFO = new Set(['ammo']);
 export const VEH_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
 // 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
@@ -32802,7 +32909,8 @@ export const ICONS = {
   zone: '<path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/>',
   board: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16M9 3v19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
-  fire: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/>',
+  // 撃つ（12-11 14:36「射撃ボタンも ADS アイコンに似てる」）: 前は丸と点で、構え（照準の輪と十字）と見分けにくかった。弾（薬莢と弾頭）の形
+  fire: '<path d="M12 2.2c1.9 1.6 2.9 3.9 2.9 6.6V10H9.1V8.8c0-2.7 1-5 2.9-6.6z" fill="currentColor"/><path d="M9.1 11.4h5.8v8.2H9.1z" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.3"/><path d="M8.2 19.9h7.6v2H8.2z" fill="currentColor"/>',
   ads: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4" stroke="currentColor" stroke-width="2"/>',
   // リロード: 弾丸を円の矢印が囲む（主なスマホFPSと同じ形。11-13 14:35）
   reload: '<path d="M19.36 7.75A8.5 8.5 0 1 1 14.2 3.79" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.1 4.5L12.7 6.1 14 1z" fill="currentColor"/><path d="M9.7 11C9.7 9.1 10.85 7.55 12 7 13.15 7.55 14.3 9.1 14.3 11zM9.6 11.7h4.8v4.8H9.6zM9.1 16.9h5.8v1.3H9.1z" fill="currentColor"/>',
@@ -32840,7 +32948,8 @@ export const ICONS = {
   arU: '<path d="M4.5 15.5L12 7l7.5 8.5z" fill="currentColor"/>',
   arD: '<path d="M4.5 8.5L12 17l7.5-8.5z" fill="currentColor"/>',
   seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  call: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  // 分隊長の要請（12-11 14:36「要請のアイコン ADS と似てるからもっとわかりやすいものに」）: 前は照準の十字と同じ形だった。野戦の無線機（箱・アンテナ・電波）
+  call: '<rect x="4" y="9" width="11" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.5 9 15.5 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 13.5h5M7 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M17.6 5.2a3.6 3.6 0 0 1 1.4 4.3M19.8 3.3a6.4 6.4 0 0 1 2.2 7.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね
@@ -33070,7 +33179,7 @@ const GAD_ICON = {
 };
 export function gearIcon(v) { return svg('0 0 24 24', GAD_ICON[v] || fill(R(6, 6, 12, 12))); }
 
-@@@@ FILE src/ui/input.js text 36945
+@@@@ FILE src/ui/input.js text 36955
 // 入力: タッチ（スティック・視点・ボタン、2本指以上の同時操作）、長押し、円形メニュー、ジャイロ、キーボードとマウス
 // タップは pointerup で判定し、続く click は捨てる（iPhoneは2本目の指に click が来ない）
 import { sprintZone } from './stick.js';
@@ -33176,7 +33285,10 @@ export class Input {
     this.edges.push({ b, k: 'down', sub: t.dataset.sub || null });
     if (this.onBtn) this.onBtn(b, 'down', p);
   }
-  _btnOf(e) { let t = e.target; while (t && t !== this.area) { if (t.dataset && t.dataset.btn && !t.classList.contains('hidden')) return t; t = t.parentNode; } return null; }
+  _btnOf(e) {
+    let t = e.target; while (t && t !== this.area) { if (t.dataset && t.dataset.btn && !t.classList.contains('hidden')) return t; t = t.parentNode; }
+    return null;
+  }
   _bind() {
     const a = this.area;
     const unlock = () => this.audio && this.audio.unlock();
@@ -34683,7 +34795,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 105141
+@@@@ FILE src/ui/style.css text 106028
 /* STRONGPOINT — 見た目の決まり（色・枠・書体）。12-10 18:48「作風、グラフィックに合わせて…より硬派かつ洗練されたものに。もちろん利便性と視認性は保ちながら」:
    色は戦場の物から: 暗いスレート（つや消しの鋼・野戦の板）・骨の白（文字）・苔の灰（補足）・カーキ（押す所・選んだ物）・オリーブ（線）。
    味方は水色・敵は橙（12-10 20:51）。押す所のカーキは敵の橙と見分けやすい低い彩度。飾りは面取りした角（ロゴの文字と同じ）を大事な所だけに。
@@ -34961,8 +35073,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* その銃で使えないボタン（倍率を切り替えられない照準器の 倍率）: 出さない。HUD の編集では出す */
 .hb.na { display: none; }
 #hud.editing .hb.na { display: flex; }
-.hb[data-btn="fire"], .hb[data-btn="fireL"] { background: rgba(200,40,30,.28); border-color: rgba(255,140,120,.8); }
-.hb[data-btn="fire"].down, .hb[data-btn="fireL"].down { background: rgba(255,70,50,.55); }
+/* 射撃のボタン（12-11 14:37「色は他のと同じにしてアイコンで差別化」）: 色は他のボタンと同じ。弾の絵で見分ける */
 .hb[data-btn="shout"] { border-color: rgba(255,207,106,.85); }
 .hb[data-btn="use"] .lb, .hb[data-btn="cmd"] .lb { color: var(--accent2); }
 .hb.hb-wpn { border-radius: 6px; background: rgba(14,17,15,.55); border-width: 1px; padding: 0 8px; }
@@ -34981,6 +35092,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* ダッシュの印: 指がここより上へ行くとダッシュ（位置は HUD の設定） */
 .hud-stick .spr { position: absolute; left: 50%; transform: translate(-50%, -50%); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.5); border: 1px dashed rgba(255,255,255,.45); white-space: nowrap; opacity: 0; transition: opacity .12s; }
 .hud-stick.show-spr .spr { opacity: .8; }
+.hud-stick .spr { display: none; padding: 2px 6px; line-height: 0; }
+#hud.editing .hud-stick .spr { display: block; }
 .hud-stick.spr-on .spr { opacity: 1; background: var(--accent); color: #111; border-style: solid; border-color: var(--accent2); }
 .hud-stick.spr-on.spr-wait .spr { opacity: .9; background: rgba(0,0,0,.55); color: var(--accent); border-style: dashed; border-color: var(--accent); }
 #hud.editing .hud-stick { pointer-events: auto; touch-action: none; }
@@ -35190,7 +35303,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 戦車の砲手: 弾の切り替え（射撃の切り替えのボタン）と照準のぞき（構えのボタン）。車長: のぞき・熱線（視点のボタン）・印。車長は撃たない */
 /* 運転の矢印（設定が矢印ボタンの時の運転席） */
 #hud#hud.inveh.arrowveh .hb[data-btn="vL"], #hud#hud.inveh.arrowveh .hb[data-btn="vR"], #hud#hud.inveh.arrowveh .hb[data-btn="vF"], #hud#hud.inveh.arrowveh .hb[data-btn="vB"] { visibility: visible !important; pointer-events: auto !important; }
-#hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
+#hud#hud.inveh.vadsveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.cmdrveh .hud-cross { pointer-events: none !important; }
 #hud#hud.inveh.cmdrveh .hb[data-btn="fire"], #hud#hud.inveh.cmdrveh .hb[data-btn="fireL"] { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.sightveh .hud-cross { visibility: hidden !important; }
@@ -35553,6 +35666,12 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .wlo .lk-row .slider .sb { width: 34px; height: 34px; }
 #stage[data-size="s"] .wlo .wlo-body { grid-template-columns: 30% 1fr; }
 .wlo .lk-row .chips.swatches .chip span { display: none; }
+
+/* ボタンの文字（12-11 14:26「アイコンの下の文字消して。降りるとかはいらない。アイテム名はアイコンの下ではなく中に」）:
+   遊んでいる間はボタンの下の文字を出さない（HUD の設定の間は、どのボタンか分かるように出す）。投げ物・道具・包帯は名前を丸の中の下に */
+#hud:not(.editing) .hb:not(.hb-wpn):not(.hb-item):not([data-btn="zone"]):not([data-btn="team"]) .lb { display: none; }
+#hud .hb.hb-item .lb { display: block; position: absolute; left: 50%; top: 54%; bottom: auto; transform: translateX(-50%); width: 84%; white-space: normal; text-align: center; line-height: 1.02; font-size: 11px; }
+#hud .hb.hb-item > svg { transform: translateY(-24%) scale(.7); }
 
 @@@@ FILE src/ui/teamcol.js text 1245
 // 味方と敵の色
@@ -42037,7 +42156,7 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 98346
+@@@@ FILE src/war/vehicles.js text 99350
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。
 //  第 1 段: 武器のない四輪の車。US は LUV・RU はAMV
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
@@ -42115,6 +42234,9 @@ const WIN_TIGR = [
   { p: [[0.03, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [0.03, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
   { p: [[-1.06, 1.46, 0.95], [-0.03, 1.46, 0.95], [-0.03, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
 ];
+// 横の小さい窓（12-11 10:45「一部車の横のガラス割れないよ?」: 鉄板の窓の穴は描いてあったが、窓の表に入っておらず、弾は車体に当たって割れなかった）:
+//  前の扉（z 0.12〜0.72）と後ろの扉（z -1.0〜-0.2）。高さ 1.58〜1.9（render/vehicles.js bodyTigr の窓の穴）
+for (const sx of [1, -1]) for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) WIN_TIGR.push({ p: [[sx * 1.1, 1.58, z0], [sx * 1.1, 1.58, z1], [sx * 1.1, 1.9, z1], [sx * 1.1, 1.9, z0]], n: [sx, 0, 0] });
 VEH.humvee.win = WIN_HUMVEE; VEH.tigr.win = WIN_TIGR;
 // 防弾ガラスの耐久（12-10 18:51「車の窓ガラスの割れ方、耐久の減り方も細かくこだわってね。スナイパーライフルでも数発撃たないと割れない」）:
 //  前は弾の種類によらず 1 発 1（.50 だけ 3）で、狙撃銃も拳銃も 5 発だった。弾の強さ（重さと速さ・先の硬さ。実物の防弾ガラスの等級の考え方）で
@@ -42747,7 +42869,7 @@ function stepOne(S, w, v, dt, ev) {
   // 渡れる深さより深い所へは進めない（水陸両用のほか。車の前の端で見て、今より深くなるなら止まる。泥と水の抵抗で速さが消える）
   if (!AMPH[v.type] && w.waterAt) {
     const sg = v.spd < -0.3 ? -1 : 1, F = FORD[v.type] || 0.8;
-    waterUnder(w, nx + fx * D.L * 0.5 * sg, nz + fz * D.L * 0.5 * sg, _wf); waterUnder(w, x0 + fx * D.L * 0.5 * sg, z0 + fz * D.L * 0.5 * sg, _wu);
+    waterUnder(w, nx + fx * D.L * 0.5 * sg, nz + fz * D.L * 0.5 * sg, _wf, v.y); waterUnder(w, x0 + fx * D.L * 0.5 * sg, z0 + fz * D.L * 0.5 * sg, _wu, v.y);
     if (_wf[0] > F + 0.25 && _wf[0] > _wu[0] + 1e-3) { nx = x0; nz = z0; v.spd *= 0.2; v.lat *= 0.2; if ((S.t - (v._wbT ?? -1e9)) * S.dt > 0.5) { v._wbT = S.t; ev.push({ e: 'vehWater', v: v.id, k: 'stall', x: x0 + fx * D.L * 0.5 * sg, y: _wf[1], z: z0 + fz * D.L * 0.5 * sg, s: 2 }); } }
   }
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
@@ -42789,7 +42911,7 @@ function stepOne(S, w, v, dt, ev) {
   let tp = Math.atan2((h[0] + h[1]) / 2 - (h[2] + h[3]) / 2, D.wb), tr = Math.atan2((h[0] + h[2]) / 2 - (h[1] + h[3]) / 2, D.tr);
   // 水（12-11）: 車の真ん中の深さ v.wd（濡れ・しぶき・音）。水陸両用は浮く深さより深いと浮いて（水面 − 喫水）、ゆっくり揺れる。
   //  ほかの車は渡れる深さを大きく越えて水に浸かる（押された・落ちた）と 4 秒で機関に水が入って止まる（壊れる）
-  waterUnder(w, nx, nz, _wu); v.wd = _wu[0]; v.wl = _wu[1];
+  waterUnder(w, nx, nz, _wu, v.y); v.wd = _wu[0]; v.wl = _wu[1];
   const AM = AMPH[v.type];
   v.float = !!(AM && v.wd > AM.draft && !v.dead);
   if (v.float) { ty = Math.max(ty, v.wl - AM.draft); tp = 0.02 * Math.sin(S.t * S.dt * 1.3 + v.id); tr = 0.03 * Math.sin(S.t * S.dt * 0.9 + v.id * 2); }
@@ -42854,10 +42976,13 @@ function riderHit(S, v, d, ev, why) {
 export const FORD = { humvee: 0.76, humvee_m2: 0.76, tigr: 1.2, tigr_mg: 1.2, quad: 0.45, lav25: 1.2, btr82: 1.3, m1: 1.22, t90: 1.2 };
 export const AMPH = { lav25: { draft: 1.35, vmax: 2.9 }, btr82: { draft: 1.45, vmax: 2.8 } };
 // 車の真ん中の水の深さ・水面（水がなければ深さ 0）
-export function waterUnder(w, x, z, out) {
+// yRef（車の今の高さ）があれば、その足もとの物の上（橋の床など）から測る（12-11 14:45「透明壁は橋にあった」: 前は川床から測っていて、
+//  橋の上でも下の深い川の深さになり、渡れる深さより深いと止まった。浮く・水が入るも橋の上で起きた）
+export function waterUnder(w, x, z, out, yRef) {
   const wl = w.waterAt ? w.waterAt(x, z) : null;
   if (wl == null) { out[0] = 0; out[1] = -1e9; return out; }
-  out[0] = Math.max(0, wl - heightAt(w, x, z)); out[1] = wl; return out;
+  const g = yRef != null ? Math.max(heightAt(w, x, z), groundAt(w, x, z, yRef + 0.3)) : heightAt(w, x, z);
+  out[0] = Math.max(0, wl - g); out[1] = wl; return out;
 }
 const _wu = [0, 0], _wf = [0, 0];
 const MASS = { humvee: 4.6, humvee_m2: 4.8, tigr: 7.2, tigr_mg: 7.4, quad: 0.45, lav25: 12.8, btr82: 15.4, m1: 62, t90: 46 };
@@ -51504,7 +51629,7 @@ test('構えを変えると音の知らせが 1 回だけ出る（立つ→伏�
   ok(evs[0].pose === 2 && evs[1].pose === 1, `順番 ${evs.map(e => e.pose).join(',')}`);
 });
 
-@@@@ FILE tests/unit/war_swim.test.mjs text 7852
+@@@@ FILE tests/unit/war_swim.test.mjs text 10516
 // 泳ぐ・潜る・酸素・車と水（12-11 05:19・05:22）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -51625,6 +51750,41 @@ test('濡れ: 川を歩くと足もとから濡れ、泳ぐと全身が濡れる
   ok(v.wetK > 0 && v.wetK < 0.6, `乾いていく ${v.wetK.toFixed(2)}`);
   run(G, 60 * 45, () => ({}));
   eq(v.wetK, 0, '乾いた');
+});
+
+// 12-11 14:44「hp0で生きてる」: 泳いでいる間に倒れて、体力 0 のまま泳ぎ続けられた
+test('泳いでいる間は倒れずに死ぬ（体力 0 のまま泳がない）。溺れの傷でも倒れずに死ぬ', async () => {
+  const { pvpDamage } = await import('../../src/engine/combat.js');
+  const G = game(), S = G.S, me = S.actors[0];
+  intoRiver(G, me, 650);
+  run(G, 120, () => ({ [me.id]: idle(me) }));
+  ok(me.swim, '泳いでいる');
+  pvpDamage(S, me, me.hp + 5, S.actors.find(a => a.team !== me.team) || null, 'chest', 0, 1, [], 'bullet');
+  ok(!me.alive && !me.down, '撃たれて体力がなくなると、倒れずに死ぬ');
+});
+
+// 12-11 14:45「透明壁は橋にあった」: 橋の上でも下の川の深さで測っていて、渡れる深さより深いので止まった
+test('橋: 車は橋の上を渡れる（下の川の深さで止まらない・浮かない・水が入らない）', () => {
+  const G = game('medium'), S = G.S, me = S.actors[0], w = G.w;
+  const br = w.bridges[0], zc = (br.z0 + br.z1) / 2;
+  for (const type of ['humvee', 'lav25', 'btr82']) {
+    // だれも乗っていない車を使う（敵の車でも空なら乗れる）
+    const v = S.veh.find(q => q.type === type && !q.dead && q.seats.every(s => s == null)); if (!v) continue;
+    const x = br.x0 - 6; Object.assign(v, { x, z: zc, yaw: Math.PI / 2, spd: 0, lat: 0, spin: 0 }); v.y = heightAt(w, x, zc); v.wh = null;
+    if (me.veh) step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+    me.x = v.x; me.z = v.z; me.y = v.y; step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+    ok(me.veh && me.veh.id === v.id, `${type}: 運転席`);
+    let maxWd = 0, fl = false;
+    for (let i = 0; i < 60 * 14 && v.x < br.x1 + 4; i++) { step(G, { [me.id]: idle(me, { mz: 1 }) }); if (v.x > br.x0 + 2 && v.x < br.x1 - 2) { maxWd = Math.max(maxWd, v.wd || 0); fl = fl || !!v.float; } }
+    ok(v.x > br.x1 + 2 && !v.dead, `${type}: 橋を渡り切った（${(v.x - br.x0).toFixed(0)}m / 橋 ${(br.x1 - br.x0).toFixed(0)}m）`);
+    ok(maxWd < 0.05 && !fl, `${type}: 橋の上は水の中ではない（深さ ${maxWd.toFixed(2)}・浮く ${fl}）`);
+    // 走ったまま飛び降りると怪我をするので、止めてから降りる
+    v.spd = 0; v.lat = 0; v.spin = 0;
+    step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+    ok(!me.down, `${type}: 止めて降りた（${me.hp}）`);
+    // 渡った車は橋の出口から離しておく（次の車がぶつからないように）
+    Object.assign(v, { x: br.x1 + 60, z: zc + 30, spd: 0, lat: 0 }); v.y = heightAt(w, v.x, v.z); v.wh = null;
+  }
 });
 
 @@@@ FILE tests/unit/war_takedown.test.mjs text 10939
