@@ -17,6 +17,7 @@ import { curW } from './actor.js';
 import { startReload, switchTo, m320Next, cancelReload } from './weapon.js';
 import { ACT_POSE, REACH_D, STAND_D, ALIGN_T } from './data/acts.js';
 import { depSpot, placeDep, removeDep, DEP_WHY } from './deploy.js';
+import { repairTarget, repairVeh } from '../war/vehicles.js';
 // 起きた時の体力（最大の割合）。衛生が起こすと多い
 export const REVIVE_HP = { base: 0.5, medic: 0.75 };
 
@@ -845,7 +846,7 @@ function selectGear(S, a, id, ev) {
   if (!g || (g.n <= 0 && !(id === 'c4' && myC4(S, a).length))) { ev.push({ e: 'deny', id: a.id, why: 'nogear' }); return; }
   // 回復の道具は、体力が満タンで血も止まっているときは使えない（11-13 20:50。道具が変わっても同じ）
   if (G.kind === 'heal') { if (a.act) return; if (!needsHeal(a)) { ev.push({ e: 'deny', id: a.id, why: 'fullhp' }); return; } if (g.n > 0) { g.n--; a.act = { k: 'bandage', t: 0, dur: ACT_T.bandage * (S.war && a.warCls === 'medic' ? 0.5 : 1), kind: 'self', id: a.id, still: false, noAds: true, x: a.x, z: a.z, pose: 'bandage', tgt: null }; ev.push({ e: 'act', id: a.id, k: 'bandage', dur: ACT_T.bandage }); } return; }
-  if (G.kind === 'nade' || G.kind === 'spray' || G.kind === 'deploy' || G.kind === 'ammo' || G.kind === 'medkit' || G.kind === 'binoc' || G.kind === 'hammer' || G.kind === 'c4' || G.kind === 'mine') {
+  if (G.kind === 'nade' || G.kind === 'spray' || G.kind === 'deploy' || G.kind === 'ammo' || G.kind === 'medkit' || G.kind === 'binoc' || G.kind === 'hammer' || G.kind === 'c4' || G.kind === 'mine' || G.kind === 'repair') {
     // 手に持つ（slot 2）。引き金で投げる・吹きつける・前に置く
     a.ws.gear = id;
     if (a.ws.slot !== 2) switchTo(S, a, 2, ev);
@@ -869,6 +870,8 @@ function gearInHand(S, w, a, dt, ev) {
   if (GEAR[id].kind === 'binoc') { const pr = !!inp.fire && !ws.gearTrig; ws.gearTrig = !!inp.fire; if (pr) ev.push({ e: 'binocSpot', id: a.id }); return; }
   // 大ハンマー: 押すと振る（振っている間は次を押せない）
   if (GEAR[id].kind === 'hammer') { const pr = !!inp.fire && !ws.gearTrig; ws.gearTrig = !!inp.fire; hammerTick(S, w, a, dt, pr, ev); return; }
+  // 修理ツール: 押している間ずっと（熱くなると止まる）
+  if (GEAR[id].kind === 'repair') { ws.gearTrig = !!inp.fire; repairTick(S, a, dt, !!inp.fire, ev); return; }
   // 医療キット: 押している間ずっと
   if (GEAR[id].kind === 'medkit') { ws.gearTrig = !!inp.fire; if (inp.fire) medkitTick(S, a, dt, ev); else ws.healT = 0; return; }
   const press = !!inp.fire && !ws.gearTrig;
@@ -1022,6 +1025,25 @@ function medkitTick(S, a, dt, ev) {
   }
   // 0.5 秒ごとに知らせる（音と表示）
   if ((ws._healN = (ws._healN || 0) + dt) >= 0.5) { ws._healN = 0; ev.push({ e: 'medkit', id: a.id, tgt: tgt.id, hp: Math.round(tgt.hp) }); }
+}
+// 修理ツール（12-11 03:30「リペアツールの実装を」。工兵）: 押している間、目の前（1.6m）の味方の車を直す（1 秒に最大の体力の 4.5%。
+//  地雷で壊れた足回りは 3 秒）。使っている間は熱がたまり、8 秒で止まる（冷めきるまで 3.5 秒使えない）。使っていない間は冷める
+//  ws.rHeat: 熱（0〜1）・ws.rOver: 熱くて止まっている・ws.repV: 直している車・ws.repT: 続けて直している時間
+function repairTick(S, a, dt, on, ev) {
+  const G = GEAR.repair, ws = a.ws;
+  const el = ws.rLast != null ? Math.max(dt, (S.t - ws.rLast) * S.dt) : dt; ws.rLast = S.t;
+  ws.rHeat = ws.rHeat || 0;
+  const cool = () => { ws.rHeat = Math.max(0, ws.rHeat - el / G.cool); ws.repT = 0; ws.repV = null; };
+  if (ws.rOver) { cool(); if (ws.rHeat <= 0) { ws.rOver = false; ev.push({ e: 'repair', id: a.id, k: 'cool' }); } return; }
+  if (!on) { cool(); return; }
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), dir = [Math.sin(a.yaw) * cp, Math.sin(a.pitch), Math.cos(a.yaw) * cp];
+  const v = repairTarget(S, a, eye, dir, G.reach);
+  if (!v || !repairVeh(S, v, a, G.rate, dt, ev)) { cool(); if (v) ws.repV = v.id; return; }
+  ws.rHeat += dt / G.heat;
+  ws.repT = (ws.repT || 0) + dt; ws.repV = v.id;
+  if (ws.rHeat >= 1) { ws.rHeat = 1; ws.rOver = true; ws.repT = 0; ev.push({ e: 'repair', id: a.id, k: 'hot' }); return; }
+  // 0.2 秒ごとに知らせる（火花・音・HUD）。点は道具の先
+  if ((ws._repN = (ws._repN || 0) + dt) >= 0.2) { ws._repN = 0; const t = 0.9; ev.push({ e: 'repair', id: a.id, k: 'work', v: v.id, hp: Math.round(v.hp), x: eye[0] + dir[0] * t, y: eye[1] + dir[1] * t, z: eye[2] + dir[2] * t }); }
 }
 // 置く（置ける盾・有刺鉄線）: ひざをついて前の床に置く。置ける所でなければ理由を知らせる
 function startDeploy(S, w, a, id, ev) {

@@ -71,9 +71,10 @@ export class ViewModel {
       B.box(-0.012, -0.01, -0.03, 0.012, 0.012, 0.03, LAYER.metal, hex('#3a3c34'));
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
-    if (id === 'apmine' || id === 'clay') {
+    if (id === 'apmine' || id === 'clay' || id === 'atmine') {
       // 手に持った対人地雷（平たい丸）・クレイモア（反った箱）
       if (id === 'apmine') { B.cyl(0, 0, -0.022, 0.022, 0.045, 0.04, 10, LAYER.metal, hex('#4a4d38')); B.cyl(0, 0, 0.022, 0.032, 0.013, 0.013, 8, LAYER.metal, hex('#2c2e26')); }
+      else if (id === 'atmine') { B.cyl(0, 0, -0.04, 0.035, 0.08, 0.078, 14, LAYER.metal, hex('#525a3e')); B.cyl(0, 0, 0.035, 0.05, 0.04, 0.036, 12, LAYER.metal, hex('#3e4430')); }
       else { B.box(-0.055, -0.022, -0.01, 0.055, 0.022, 0.01, LAYER.plain, hex('#55593d')); B.box(-0.04, 0.022, -0.005, 0.04, 0.027, 0.005, LAYER.plain, hex('#3f4230')); }
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
@@ -143,6 +144,16 @@ export class ViewModel {
       B.tube([0, -0.4, 0], [0, -0.22, 0], 0.019, 0.019, 8, LAYER.rubber, hex('#1d1e1c'), { caps: true });
       B.box(-0.1, 0.34, -0.042, 0.1, 0.43, 0.042, LAYER.metal, hex('#3c3f42'));
       B.box(-0.112, 0.35, -0.034, -0.1, 0.42, 0.034, LAYER.metal, hex('#5a5e62')); B.box(0.1, 0.35, -0.034, 0.112, 0.42, 0.034, LAYER.metal, hex('#5a5e62'));
+      const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
+    }
+    if (id === 'repair') {
+      // 修理ツール（12-11 03:30。この作品の形）: 電動工具。前へ長い胴（オリーブの塗装）と先の金具、ゴムの握りと下に電池。原点は握りの上
+      B.tube([0, 0.03, -0.06], [0, 0.03, 0.17], 0.03, 0.028, 12, LAYER.paint, hex('#5d6648'), { caps: true });
+      B.tube([0, 0.03, -0.075], [0, 0.03, -0.06], 0.024, 0.03, 12, LAYER.rubber, hex('#1d1e1c'), { caps: true });
+      B.tube([0, 0.03, 0.17], [0, 0.03, 0.23], 0.012, 0.009, 10, LAYER.metal, hex('#9a9a92'), { caps: true });
+      B.box(-0.015, -0.07, -0.04, 0.015, 0.006, 0.0, LAYER.rubber, hex('#1d1e1c'));
+      B.box(-0.03, -0.1, -0.06, 0.03, -0.07, 0.02, LAYER.rubber, hex('#2a2c26'));
+      B.box(-0.006, 0.058, 0.0, 0.006, 0.064, 0.06, LAYER.metal, hex('#d9a441'));
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
     if (id === 'medkit') {
@@ -235,8 +246,11 @@ export class ViewModel {
     // 腰だめ: 画面の右下に収まり、銃口が画面の中央の少し下へ向く（スマホの小さい画面で大きすぎないよう、少し遠く・低く）
     // RPG-7 は右の肩に載せる（筒は照準の線の右下。腰だめでも筒の先と弾頭が画面の右に見える）
     const hip = P.heavy ? [0.05, -0.25, 0.5] : L3 === 'wand' ? [0.09, -0.2, 0.4] : P.rocket ? [0.1, -0.07, 0.22] : pistol ? [0.1, -0.106, 0.345] : [0.128, -0.128, 0.36];
-    // 照準の窓が画面に対して大きすぎないよう、目を少し後ろに（スマホの小さい画面向け）
-    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? 0.03 : 0.09) : 0.04)];
+    // 等倍の照準器（ドット・ホロ・拳銃用ドット）の目の位置（12-11 04:14「レッドドットやリフレックスなどのフレームが小さくて見にくい。
+    //  現実準拠にしつつももう少し視認性をあげて」）: 前は窓が大きすぎないよう目を 9cm 後ろへ下げていた（照準器の真ん中から 29cm）。
+    //  小銃は頬づけした実際の距離（照準器の真ん中から 18cm ほど）に。拳銃は腕を伸ばしきらない構え（25cm ほど。実物の伸ばしきりは 55cm ほどで、
+    //  スマホでは窓が見えないほど小さい）。窓は前の 1.6 倍ほど。アイアンサイトは前のまま
+    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? -0.14 : -0.02) : 0.04)];
     // スコープの中の像: 後ろのレンズ（半径 rr）が画面の縦の半分の PIP_LENS になる距離まで目を寄せる
     const tv = Math.tan((o.vmFov || 54 * Math.PI / 180) / 2);
     if (pip) adsP[2] = P.optic.rr / (PIP_LENS * tv) - P.optic.zb;
@@ -326,7 +340,7 @@ export class ViewModel {
     // 近接武器（構えている・銃から 1 回振っている）
     const melK = a.inv && a.inv.mel && MELEE_W[a.inv.mel] && (ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) ? a.inv.mel : null;
     // 投げ物を持っている
-    const nade = !!melK || ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
+    const nade = !!melK || ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'repair' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
     // 双眼鏡をのぞききったら、手と双眼鏡は描かない（のぞき窓の絵だけ）
     if (ws.slot === 2 && ws.gear === 'binoc' && a.ads > 0.9) this.scoped = true;
     // C4 は「起爆」の間は起爆の装置を持つ
@@ -419,6 +433,13 @@ export class ViewModel {
           const dn = [-qU[0], -qU[1], -qU[2]];
           handUp = [dn, dn];
         }
+      } else if (kind === 'repair') {
+        // 修理ツール: 右手で握り、左手で胴の前を支えて体の右前に。使っている間（引き金）は前へ差し出して細かく震える
+        this.repK = lerp(this.repK || 0, (ws.repT || 0) > 0 ? 1 : 0, 1 - Math.exp(-dt * 10));
+        const buzz = this.repK * (Math.sin(this.t * 61) * 0.0016 + Math.sin(this.t * 37) * 0.0011);
+        mAt = camP(0.1 + bx + buzz, -0.135 + by + 0.02 * this.repK, 0.33 + 0.07 * this.repK);
+        hR = side(mAt, 1, 0.0, 0.03, 0.02); hL = side(mAt, -1, 0.02, -0.0, -0.13);
+        handUp = [qR, [-qR[0], -qR[1], -qR[2]]];
       } else if (kind === 'binoc') {
         // 双眼鏡: 両手で2本の筒を外から持ち、胸の高さ。構えると目の前へ上げる（0.9 で手と双眼鏡は消え、のぞき窓だけ）
         const k = sm(clamp(a.ads / 0.9, 0, 1));

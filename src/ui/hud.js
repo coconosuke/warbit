@@ -12,6 +12,7 @@ import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
+import { weaponIcon } from './icons.js';
 import { setTeamCols, TC, tcA } from './teamcol.js';
 
 // 移動スティックの既定の場所（左下から。左利きは左右が入れ替わる）
@@ -97,6 +98,8 @@ export class Hud {
     this.breathEl = el('div', 'hud-breath', '<i></i>'); r.appendChild(this.breathEl);
     // バイポッドが立っている印
     this.rfEl = el('div', 'hud-rf'); r.appendChild(this.rfEl);
+    // 修理ツール: 照準の下に、直している車の体力と道具の熱（12-11 03:30）
+    this.repEl = el('div', 'hud-rep', '<b></b><i><em></em></i><small></small>'); r.appendChild(this.repEl);
     // バイポッドを立てている間だけ、残弾の数字の右に小さな印（11-27 20:22「『バイポット』の文字は邪魔。残弾の横に展開時のみ小さいアイコン」）
     this.bipEl = el('i', 'bipi', '<svg viewBox="0 0 24 24"><path d="M2 7.5h20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="12" y="6" width="5" height="4" rx="1" fill="currentColor"/><path d="M14.5 10l-4.5 10M14.5 10l4.5 10M8.5 20h3M18 20h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
     this.info.ammo.querySelector('.row').appendChild(this.bipEl);
@@ -411,6 +414,10 @@ export class Hud {
     }
     { const bo = !!(p && p.alive && p.bip && ads > 0.3); if (this.cache.bip !== bo) { this.cache.bip = bo; this.bipEl.classList.toggle('on', bo); } }
     // レンジファインダー: 照準の下に距離
+    { const R = v.rep, k = R ? [R.hp, R.trk ? 1 : 0, Math.round(R.heat * 20), R.over ? 1 : 0, R.work ? 1 : 0].join('|') : '';
+      if (this.cache.rep !== k) { this.cache.rep = k; this.repEl.classList.toggle('on', !!R);
+        if (R) { this.repEl.firstChild.textContent = R.over ? '冷ましている' : R.hp == null ? '車に向けて押す' : `車 ${R.hp}%${R.trk ? '・足回り 修理中' : R.hp >= 100 ? '・直った' : ''}`;
+          this.repEl.querySelector('em').style.width = (R.heat * 100).toFixed(0) + '%'; this.repEl.classList.toggle('hot', R.over || R.heat > 0.75); this.repEl.querySelector('small').textContent = '熱'; } } }
     { const rm = v.rangeM == null ? '' : v.rangeM + ' m'; if (this.cache.rf !== rm) { this.cache.rf = rm; this.rfEl.textContent = rm; this.rfEl.classList.toggle('on', !!rm); } }
     const retOn = !!(optic && ads > 0.85 && !optic.scope);
     { const rc = 'hud-reticle' + (retOn ? ' on ' + optic.kind : ''); if (this.cache.retC !== rc) { this.cache.retC = rc; this.reticle.className = rc; } }
@@ -522,7 +529,9 @@ export class Hud {
         for (const [i, id] of [[0, 'wpn1'], [1, 'wpn2']]) {
           const w2 = p.inv.w[i];
           const e = this.btn[id];
-          e.querySelector('.lb').textContent = w2 ? WEAPONS[w2.id].name : 'なし';
+          // 12-11 05:30: 名前ではなく銃の絵（名前は読み上げ用に）
+          e.querySelector('.lb').innerHTML = w2 ? weaponIcon(w2.id) : '';
+          e.setAttribute('aria-label', w2 ? WEAPONS[w2.id].name : 'なし');
           e.classList.toggle('cur', p.ws.slot === i || (p.ws.next === i && p.ws.st === 'holster'));
           e.classList.toggle('dis', !w2);
         }
@@ -766,7 +775,8 @@ export class Hud {
         return;
       }
       if (m.k === 'flag') {
-        c.globalAlpha = 0.92;
+        // 照準（画面のまん中）に重なる拠点の印は薄く（12-11: のぞいた照準器の点・窓を隠さない）
+        { const dc = Math.hypot(m.x - this._cx, m.y - this._cy); c.globalAlpha = dc < 56 ? 0.25 + 0.67 * Math.max(0, (dc - 24) / 32) : 0.92; }
         c.beginPath(); c.arc(m.x, m.y, 11, 0, Math.PI * 2); c.fillStyle = 'rgba(8,12,18,0.6)'; c.fill();
         c.lineWidth = 2.5; c.strokeStyle = m.col; c.stroke();
         if (m.prog != null) { c.beginPath(); c.arc(m.x, m.y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.abs(m.prog)); c.strokeStyle = m.pcol || m.col; c.lineWidth = 3.5; c.stroke(); }

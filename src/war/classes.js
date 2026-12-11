@@ -1,7 +1,7 @@
 // 大規模戦の兵科
 // 体力: 突撃・衛生・工兵・分隊長 100、援護 125、偵察 90。
 // 銃は兵科ごとの種類から選ぶ。投げ物と道具は兵科ごと。
-// tools（道具）はまだ使えない（M3 で入れる）。出撃の画面では「準備中」と出す
+// tools（道具）: まだ使えない物があれば出撃の画面で「準備中」と出す（いまはない）
 import { MELEE_W } from '../engine/data/melee.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 import { GEAR } from '../engine/data/equipment.js';
@@ -34,12 +34,12 @@ export const CLASSES = {
   },
   engineer: {
     name: '工兵', en: 'ENGINEER', short: 'ENGINEER', hp: 100,
-    desc: '爆発物の担当。RPG-7 で固まった敵や物陰の敵を吹き飛ばす・乗り物も壊せる。小銃・短機関銃・散弾銃・DMR。',
+    desc: '乗り物の担当。RPG-7 と対戦車地雷で敵の車を止め、修理ツールで味方の車を直す。RPG は固まった敵や物陰の敵も吹き飛ばす。小銃・短機関銃・散弾銃・DMR。',
     guns: ['mk18', 'mp7', 'ump45', 'm4super', 'saiga', 'mini14', 'hk417'],
     sec: ['m17', 'g17', 'm92'],
-    gear: [['frag', 1], ['smoke', 2], ['bandage', 6]],
+    gear: [['frag', 1], ['smoke', 2], ['bandage', 6], ['repair', 1]],
     long: 'rpg',
-    tools: ['修理工具'],
+    tools: [],
   },
   support: {
     name: '援護', en: 'SUPPORT', short: 'SUPPORT', hp: 125,
@@ -69,7 +69,9 @@ export const classSecs = (cls) => (CLASSES[cls] || CLASSES.assault).sec.filter(i
 // 副の道具（出撃の画面の LOADOUT の「道具」で選ぶ。衛生は医療キットで決まり。
 // 既定は C4
 export const GADGETS = ['c4', 'clay', 'apmine', 'none'];
-export function classGadgets(cls) { return cls === 'medic' ? [] : GADGETS; }
+// 工兵は対戦車地雷も選べる（既定。12-11 03:30）
+export const ENG_GADGETS = ['atmine', 'c4', 'clay', 'apmine', 'none'];
+export function classGadgets(cls) { return cls === 'medic' ? [] : cls === 'engineer' ? ENG_GADGETS : GADGETS; }
 // 兵科と銃から装備を作る（engine の makeInventory に渡す形）。gad: 副の道具
 export function classLoadout(cls, gun, sec, att, gad, mel) {
   const C = CLASSES[cls] || CLASSES.assault;

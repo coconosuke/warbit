@@ -81,39 +81,41 @@ export class DeployScreen {
     const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + (d.mel ? d.mel.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
     if (C.card !== k3) {
       C.card = k3;
-      const al0 = this.card.querySelector('.dps-al'), alTop = al0 ? al0.scrollTop : 0;
+      // 送った位置を残す（左の枠の並び・右の一覧。一覧は枠ごと）
+      const sl0 = this.card.querySelector('.dps-sl'), gr0 = this.card.querySelector('.dps-gr');
+      if (sl0) C.slTop = sl0.scrollTop;
+      if (gr0) (C.grTop || (C.grTop = {}))[gr0.dataset.k] = gr0.scrollTop;
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
         // 12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」:
-        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行で銃を選び、その下の行で付属品を付ける
+        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の枠で銃を選び、その下の枠で付属品を付ける
         const tab = d.loTab === 'sec' || d.loTab === 'gad' ? d.loTab : 'pri';
         const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad || d.mel ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
-        // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
-        //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
-        //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
-        const attRows = (rows, btn) => {
-          rows = rows || []; if (!rows.length) return '';
+        // 12-11 03:25「現状左右に一つずつタップして装備を選択しているが面倒くさい。武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示して
+        //  その中から直感的に選べるように」: 左に枠（武器・照準器・銃口…。今の物の絵と名前）、真ん中にその枠の物を全部（絵と名前。押すとすぐ付く）、
+        //  右に選んでいる物の数値と説明（欄の大きさは決まっている。入りきらない時は欄の中をゆっくり流す）。並びは指で上下に送れる
+        const lists = (rows, btn, extra) => {
+          rows = (rows || []).filter(Boolean); if (!rows.length) return '';
           const fr = rows.find(r => r.k === d.attF) || rows[0];
-          // 行ごとのボタン（銃の行は dgunr・dsecr で、sub は銃の id だけ。付属品の行は 種類:物）
-          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v, bb = r.btn || btn, pre = r.btn ? '' : r.k + ':';
-            return `<div class="dps-ar${r === fr ? ' on' : ''}${r.btn ? ' gun' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
-          const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
+          const S = rows.map(r => { const cur = r.list.find(o => o.v === r.sel) || r.list[0];
+            return `<div class="dps-s${r === fr ? ' on' : ''}" data-btn="dattf" data-sub="${r.k}" role="button" aria-label="${esc(r.lb)}: ${esc(cur.name)}"><span>${esc(r.lb)}</span><i class="${cur.wide ? 'w' : ''}">${cur.icon || ''}</i><b>${esc(cur.name)}</b></div>`; }).join('') + (extra || '');
+          const bb = fr.btn || btn, pre = fr.btn ? '' : fr.k + ':', wide = fr.list.some(o => o.wide);
+          const G = fr.list.map(o => `<div class="dps-it${o.v === fr.sel ? ' on' : ''}" data-btn="${bb}" data-sub="${pre}${o.v}" role="button" aria-label="${esc(o.name)}"><i>${o.icon || ''}</i><b>${esc(o.name)}</b></div>`).join('');
+          const c0 = fr.list.find(o => o.v === fr.sel) || fr.list[0];
           const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
-          return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
+          return `<div class="dps-lw"><div class="dps-sl dps-scroll scroller" data-btn="dscroll">${S}</div><div class="dps-gr dps-scroll scroller${wide ? ' w' : ''}" data-btn="dscroll" data-k="${esc(tab + ':' + fr.k)}">${G}</div>${det}</div>`;
         };
         if (tab === 'gad' && (d.gad || d.mel)) {
-          // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
-          const r = d.gad || { lb: '', list: [{ v: 'none', name: '' }], sel: 'none', none: true }, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-          const fixed = (c.long || '').split('・').filter(x => x && !r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0]))).join('・');
+          // 副の道具（C4 など）と近接武器。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり（左の枠の下に出す）
+          const r = d.gad;
+          const fixed = (c.long || '').split('・').filter(x => x && !(r && r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0])))).join('・');
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            (r.none ? '' : `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>`) +
-            (d.mel ? (() => { const m = d.mel, j = Math.max(0, m.list.findIndex(o => o.v === m.sel)), N = m.list.length, mc = m.list[j]; return `<div class="dps-ar"><span>${esc(m.lb)}</span><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + N - 1) % N].v}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(mc.name)}</b><small>${esc(mc.fx || '')}</small></div><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + 1) % N].v}" role="button" aria-label="次">▶</div></div>`; })() : '') +
-            (fixed ? `<div class="dps-kv"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
+            lists([d.gad, d.mel], 'dgad', fixed ? `<div class="dps-s fx"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
         } else {
-          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []).filter(Boolean);
+          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []);
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(sec ? d.secName : d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            attRows(rows, sec ? 'datt2' : 'datt');
+            lists(rows, sec ? 'datt2' : 'datt');
         }
       } else {
         this.card.className = 'dps-card';
@@ -122,14 +124,11 @@ export class DeployScreen {
           <div class="dps-kv"><span>主</span><b>${esc(d.gunName)}</b></div><div class="dps-kv"><span>副</span><b>${esc(d.secName)}</b></div>
           <div class="dps-kv"><span>投げ物</span><b>${esc(d.gear)}</b></div>${c.long ? `<div class="dps-kv"><span>道具</span><b>${esc(c.long)}</b></div>` : ''}${c.tools ? `<div class="dps-kv soon"><span>${c.long ? '' : '道具'}</span><b>${esc(c.tools)}（準備中）</b></div>` : ''}`;
       }
-      // 付属品: 行の並びの送った位置を残し、選んでいる行が見えるように送る。説明が欄より長い（小さい画面）時は、
-      //  欄の中をゆっくり上下に流す（欄の大きさは変えない。指で触れている間は止まる）
-      const al = this.card.querySelector('.dps-al');
-      if (al) {
-        al.scrollTop = alTop;
-        const on = al.querySelector('.dps-ar.on');
-        if (on) { const t = on.offsetTop - al.offsetTop; if (t < al.scrollTop) al.scrollTop = t; else if (t + on.offsetHeight > al.scrollTop + al.clientHeight) al.scrollTop = t + on.offsetHeight - al.clientHeight; }
-      }
+      // 並びの送った位置を戻し、選んでいる物が見えるように送る（一覧は枠を替えたら選んでいる物の所から）
+      const into = (box, on) => { if (!box || !on) return; const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop) box.scrollTop = t; else if (t + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = t + on.offsetHeight - box.clientHeight; };
+      const sl = this.card.querySelector('.dps-sl'), gr = this.card.querySelector('.dps-gr');
+      if (sl) { sl.scrollTop = C.slTop || 0; into(sl, sl.querySelector('.dps-s.on')); }
+      if (gr) { const t0 = C.grTop && C.grTop[gr.dataset.k]; gr.scrollTop = t0 || 0; into(gr, gr.querySelector('.dps-it.on')); }
     }
     // 説明の欄に入りきるかは、見えてから測る（隠れている間は高さが 0）
     const adi = d.lo ? this.card.querySelector('.dps-adi') : null;
@@ -159,7 +158,7 @@ export class DeployScreen {
         this.stats.innerHTML = st ? st.map(r => { const k = Math.max(0, Math.min(1, r.v / r.max)), kb = Math.max(0, Math.min(1, r.base / r.max)), d2 = r.v - r.base, good = Math.abs(d2) < 1e-6 ? '' : (d2 < 0) === r.lo ? ' up' : ' dn';
           return `<div class="sr${good}"><span>${esc(r.lb)}</span><i><b style="width:${(Math.min(k, kb) * 100).toFixed(1)}%"></b><em style="left:${(Math.min(k, kb) * 100).toFixed(1)}%;width:${(Math.abs(k - kb) * 100).toFixed(1)}%"></em></i><small>${esc(r.t)}</small></div>`; }).join('') : '';
       }
-      if (st) { const r = this.previewRect(), R0 = this.root.getBoundingClientRect(); if (r) { const l = Math.round(r.left - R0.left + 4) + 'px', tp = Math.round(r.top - R0.top + 2) + 'px', w = Math.round(Math.min(240, r.width - 8)) + 'px'; if (this.stats.style.left !== l) this.stats.style.left = l; if (this.stats.style.top !== tp) this.stats.style.top = tp; if (this.stats.style.width !== w) this.stats.style.width = w; } } }
+      if (st) { const r = this.previewRect(), R0 = this.root.getBoundingClientRect(); if (r) { const l = Math.round(r.left - R0.left + 4) + 'px', tp = Math.round(r.top - R0.top + 2) + 'px', w = Math.round(Math.min(252, r.width - 8)) + 'px'; if (this.stats.style.left !== l) this.stats.style.left = l; if (this.stats.style.top !== tp) this.stats.style.top = tp; if (this.stats.style.width !== w) this.stats.style.width = w; } } }
     // 予約をやめられた（選んだ場所が使えなくなった）: 地図の上に「場所を選び直す」・印を点滅
     if (C.pick !== d.pick) { C.pick = d.pick; this.mapw.classList.toggle('pick', !!d.pick); }
     this._map(d);

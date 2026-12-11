@@ -157,7 +157,7 @@ export class FX {
     else { lit.t = Math.max(lit.t, 0.04); if (this.rnd() < 0.2) { const k = 0.75 + 0.5 * this.rnd(); lit.col[0] = 3.4 * k; lit.col[1] = 1.55 * k; lit.col[2] = 0.45 * k; } }
     this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
   explosion(x, y, z, r, kind) {
-    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash';
+    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash' || kind === 'atmine';
     this.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: r * 0.35, s1: r * 0.6, c: [20, 14, 8, 1], add: true, sh: SH.soft });
     if (big) for (let i = 0; i < 8; i++) this.add({ x, y, z, vx: this.rs(3), vy: this.rnd() * 3, vz: this.rs(3), life: 0.35, s0: 0.3, s1: 0.6, c: [6, 2.5, 0.8, 0.8], add: true, sh: SH.soft, drag: 4 });
     for (let i = 0; i < (big ? 12 : 5); i++) this.add({ x, y, z, vx: this.rs(4), vy: this.rnd() * 4, vz: this.rs(4), life: 0.8, s0: 0.03, s1: 0.02, c: [0.25, 0.22, 0.2, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });

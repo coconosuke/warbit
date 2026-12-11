@@ -9,7 +9,7 @@ import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
 import { blastAmmo } from './ammobox.js';
 // 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
-const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4], bomb: [3.2, 3], crash: [2.6, 2] };
+const CARVE = { atmine: [1.0, 0.6], rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4], bomb: [3.2, 3], crash: [2.6, 2] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
 import { blastBuilt } from '../war/callin.js';
@@ -325,7 +325,7 @@ export function stepBlasts(S, w, dt, ev) {
     blastRallies(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.6), b.by ?? -1, ev);
     blastAmmo(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.5), b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
-    blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
+    blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), (b.kind === 'mine' || b.kind === 'atmine') && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
     // 貼った C4 の誘爆: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
     if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）・C4・戦車の砲弾は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す

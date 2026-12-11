@@ -799,44 +799,54 @@ try {
     await tapAt(await center('#hud .dps-c[data-sub="support"]'), 72);
     await page.waitForFunction(() => window.__app.game.dcls === 'support', null, { timeout: 15000 }).catch(() => {});
     await tapAt(await center('#hud .dps-lo'), 73);
-    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-ar.gun'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-s[data-sub="gun"]'), null, { timeout: 15000 }).catch(() => {});
     const guns = await page.evaluate(() => window.__app.game._warDeployData().guns.map(g => g.id));
     await shot('WAR-装備');
     // 11-27 15:08: LOADOUT を開くと、地図の代わりに選んだ兵科・銃の兵士の見本。付属品の欄では銃の大写しと、英語の名前
+    // 12-11 03:25「武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示してその中から直感的に選べるように」:
+    //  左に枠（今の物の絵と名前）、真ん中にその枠の物の一覧（絵と名前のタイル。押すとすぐ付く）、右に数値と説明
     { await page.waitForTimeout(400);
+      // 一覧の物は見える所まで送ってから押す（並びは指で送れる。押す所が隠れていると別の物に当たる）
+      const tapEl = async (sel, id) => { await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: 'nearest' }); }, sel); const c = await center(sel); if (c) await tapAt(c, id); return !!c; };
       const pv = await page.evaluate(() => { const g = window.__app.game; return { lo: !!document.querySelector('#hud .hud-deploy.lo'), a: !!g._pvA, draws: g.r.stats.draws, cap: (document.querySelector('#hud .dps-pvcap b') || {}).textContent || '' }; });
       await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 98);
       await page.waitForFunction(() => window.__app.game._loTab() === 'pri', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
-      // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
+      // 1つ目の付属品の枠を選び、一覧の別の物（「なし」以外。「なし」には英語の名前がない）を押す → 見たら戻す
       // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
       const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
+      const slot1 = await page.evaluate(() => { const e = document.querySelector('#hud .dps-s[data-sub]:not([data-sub="gun"])'); return e ? e.dataset.sub : null; });
+      if (slot1) { await tapEl(`#hud .dps-s[data-sub="${slot1}"]`, 97); await page.waitForFunction((k) => (document.querySelector('#hud .dps-it') || { dataset: {} }).dataset.sub && document.querySelector('#hud .dps-it').dataset.sub.startsWith(k + ':'), slot1, { timeout: 5000 }).catch(() => {}); }
       const b0 = await box();
-      const nx = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="次"]');
-      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
+      const was = await page.evaluate(() => { const e = document.querySelector('#hud .dps-it.on'); return e ? e.dataset.sub : null; });
+      const tiles = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-it')].map(e => ({ sub: e.dataset.sub, ic: !!e.querySelector('svg'), nm: (e.querySelector('b') || {}).textContent || '' })));
+      const nx = tiles.find(t => t.sub !== was && !/:none$/.test(t.sub));
+      if (nx) { await tapEl(`#hud .dps-it[data-sub="${nx.sub}"]`, 97); await page.waitForFunction((v) => { const e = document.querySelector('#hud .dps-it.on'); return e && e.dataset.sub === v && document.querySelector('#hud .dps-ad em'); }, nx.sub, { timeout: 5000 }).catch(() => {}); }
       const b1 = await box();
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
-      pv2.box = b0 + '→' + b1;
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent), on: (document.querySelector('#hud .dps-it.on') || { dataset: {} }).dataset.sub }; });
+      pv2.box = b0 + '→' + b1; pv2.tiles = tiles.length; pv2.icons = tiles.every(t => t.ic && t.nm); pv2.pick = nx && nx.sub;
       await shot('WAR-装備-付属品');
-      const pv3 = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
-      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 行目で銃を替え、その下が付属品。サブも同じ
+      if (nx && was) await tapEl(`#hud .dps-it[data-sub="${was}"]`, 96);
+      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 つ目の枠で銃を替え、その下が付属品。サブも同じ
       const tabs = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-tab')].map(e => e.textContent).join('/'));
       const g0 = await page.evaluate(() => window.__app.game._warDeployData().gun);
-      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="次"]'), 95);
+      await tapEl('#hud .dps-s[data-sub="gun"]', 95);
+      const gx = guns.find(id => id !== g0);
+      if (gx) await tapEl(`#hud .dps-it[data-sub="${gx}"]`, 95);
       await page.waitForTimeout(300);
-      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent }));
-      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="前"]'), 94);
+      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-s > span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent, n: document.querySelectorAll('#hud .dps-gr.w .dps-it svg').length }));
+      await tapEl(`#hud .dps-it[data-sub="${g0}"]`, 94);
       await page.waitForTimeout(300);
       const g2 = await page.evaluate(() => window.__app.game._warDeployData().gun);
       await tapAt(await center('#hud .dps-tab[data-sub="sec"]'), 93);
       await page.waitForTimeout(400);
-      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-ar.gun .dps-an b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
+      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-s > span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-s[data-sub="gun"] b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
       await shot('WAR-装備-サブ');
-      rec('大規模戦', 'LOADOUT のタブはメイン・サブ・道具。メインは 1 行目で銃を替え（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun !== g0 && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
-        `${tabs}・${g0}→${g1.gun}→${g2}・行 ${g1.rows}・サブ ${JSON.stringify(s1)}`);
+      rec('大規模戦', 'LOADOUT のタブはメイン・サブ・道具。左の枠の 1 つ目が武器で、一覧（絵と名前）から押して銃を替える（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun === gx && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && g1.n === guns.length && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
+        `${tabs}・${g0}→${g1.gun}→${g2}・枠 ${g1.rows}・銃の絵 ${g1.n}/${guns.length}・サブ ${JSON.stringify(s1)}`);
       await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 99);
       await page.waitForTimeout(200);
-      rec('大規模戦', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと英語の名前・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
+      rec('大規模戦', 'LOADOUT: 地図の代わりに兵士の見本・付属品は絵と名前の一覧から押して付ける・英語の名前・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && pv2.icons && pv2.tiles >= 2 && !!nx && pv2.on === nx.sub && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);

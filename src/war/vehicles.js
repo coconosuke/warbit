@@ -182,7 +182,8 @@ export const MOUNTS = {
   kord: { name: '12.7mm', rpm: 650, vel: 860, cal: '50bmg', spread: 0.34, heat: 0.0213, cool: 0.12 },
 };
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。LUV は RPG 2 発・C4 2 個
-export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360, bomb: 1400, crash: 700 };
+// 対戦車地雷（12-11 03:30）: 車体の下からの爆発。LUV・AMV・バギーは 1 個で壊れ、装甲車は 6 割・戦車は 4 割傷み、足回りが壊れる（ATMINE_TRK）
+export const VDMG = { atmine: 1500, rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360, bomb: 1400, crash: 700 };
 // 機関砲・主砲の弾が当たった時（人へ）: 爆発の半径・中心の強さ・直撃。kinetic: 徹甲（爆発しない。車へ vdmg）
 //  戦車の榴弾（12-04 16:08「戦車の砲弾の攻撃範囲や爆破、爆風をより作り込んで。現状弱いし当たってるのにダメージ判定なしの時がある」）:
 //   実物の 105・125mm の榴弾は破片で 20m 以上まで人を傷つける。遊びやすさのため、倒れる範囲を 5m ほど（立っていて 105mm 5m で 107）・傷つく範囲を
@@ -610,6 +611,10 @@ function stepOne(S, w, v, dt, ev) {
   let thr = 0, st = 0;
   // スティックの横: 斜め前（45°）に倒せばハンドルはいっぱい（12-04 03:45「若干小回りきかなすぎる」: 前は斜めに倒すと 7 割しか切れなかった）
   if (inp) { thr = clamp(inp.mz || 0, -1, 1); st = clamp(inp.mx || 0, -1, 1); if (Math.abs(thr) < 0.15) thr = 0; st = Math.abs(st) < 0.1 ? 0 : Math.sign(st) * Math.min(1, (Math.abs(st) - 0.1) / 0.6); }
+  // 足回りが壊れた車（対戦車地雷。v.trk まで）: 履帯は動けない（その場で回ることもできない）・車輪は 3 割の速さまで
+  const brk = v.trk != null && v.trk > S.t;
+  if (brk && D.tracked) { thr = 0; st = 0; }
+  else if (v.trk != null && !brk) { v.trk = null; ev.push({ e: 'vehTrk', v: v.id, k: 'fixed' }); }
   // ハンドル: 2.6/s で寄せる（離すと戻る）
   v.steer += clamp(st - v.steer, -2.6 * dt, 2.6 * dt);
   v.thr = thr;
@@ -617,7 +622,7 @@ function stepOne(S, w, v, dt, ev) {
   let acc = 0;
   if (!air) {
     // 傷んだ車（体力 25% より下。推測）: 機関が傷み、最高の速さ 3/4・加速 7 割
-    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1), acx = D.acc * (sick ? 0.7 : 1);
+    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1) * (brk ? 0.3 : 1), acx = D.acc * (sick ? 0.7 : 1) * (brk ? 0.5 : 1);
     if (thr > 0) acc = s < -0.3 ? D.brk * thr : acx * thr * Math.max(0, 1 - (s / vmx) ** 2);
     else if (thr < 0) acc = s > 0.3 ? D.brk * thr : D.acc * 0.7 * thr * Math.max(0, 1 - (s / D.vrev) ** 2);
     else acc = -Math.sign(s) * Math.min(Math.abs(s) / dt, drv ? 1.4 : 6);
@@ -922,7 +927,7 @@ export function armorK(v, x, z) {
 }
 export function damageVeh(S, v, d, by, ev, why, hx, hz) {
   if (v.dead || !(d > 0)) return;
-  if (hx != null && why !== 'crash' && why !== 'land') d *= armorK(v, hx, hz);
+  if (hx != null && why !== 'crash' && why !== 'land' && why !== 'atmine') d *= armorK(v, hx, hz); // 地雷は下から（前後の装甲の差はない）
   v.hp -= d;
   if (by >= 0) { v.last = by; v.lastT = S.t; }
   ev.push({ e: 'vehDmg', v: v.id, d: Math.round(d), by, why, hp: Math.max(0, Math.round(v.hp)) });
@@ -1074,6 +1079,7 @@ function vehNormal(v, ax, sg) {
   return p;
 }
 // 爆発が車に届いた（車体の箱からの距離で弱まる）。中の人は車が守る
+export const ATMINE_TRK = 45;
 export function blastVeh(S, b, ev) {
   if (!S.veh) return;
   const base = VDMG[b.kind] ?? b.dmg * 0.3;
@@ -1095,7 +1101,37 @@ export function blastVeh(S, b, ev) {
     if (by && by.team === v.team && S.war && !v.seats.includes(by.id) && b.kind !== 'veh') continue;
     damageVeh(S, v, base * k, b.by ?? -1, ev, b.kind, b.x, b.z);
     blastGlass(S, v, b.x, b.y, b.z, Math.min(R, 3.5), ev);
+    // 対戦車地雷を踏んだ車（真下で爆発）: 足回り（履帯・車輪）が壊れる。履帯は動けず・車輪は 3 割の速さ。修理ツールで直すか、45 秒で応急の修理
+    if (b.kind === 'atmine' && !v.dead && (b.under === v.id || d < 0.6)) { v.trk = S.t + Math.round(ATMINE_TRK / S.dt); ev.push({ e: 'vehTrk', v: v.id, k: 'broke', x: b.x, y: b.y, z: b.z }); }
   }
+}
+// 修理ツール（12-11 03:30）: 目（eye）から見ている向き（dir）へ reach m までの間で、車体の箱に 0.3m まで近づく車。
+//  敵の乗っている車は直せない（空いた車・味方の乗る車）。いちばん手前の物
+export function repairTarget(S, a, eye, dir, reach) {
+  if (!S.veh || a.veh) return null;
+  let best = null, bt = 1e9;
+  for (const v of S.veh) {
+    if (v.dead || Math.abs(v.x - eye[0]) > 9 || Math.abs(v.z - eye[2]) > 9) continue;
+    if (v.seats.some(id => id != null && S.byId[id] && S.byId[id].team !== a.team)) continue;
+    const D = VEH[v.type];
+    for (let t = 0.2; t <= reach + 1e-6 && t < bt; t += 0.1) {
+      toLocal(v, eye[0] + dir[0] * t, eye[1] + dir[1] * t, eye[2] + dir[2] * t, _l0);
+      let near = false;
+      for (const h of D.hull) { const qx = clamp(_l0[0], h[0], h[3]), qy = clamp(_l0[1], h[1], h[4]), qz = clamp(_l0[2], h[2], h[5]); if (Math.hypot(_l0[0] - qx, _l0[1] - qy, _l0[2] - qz) < 0.3) { near = true; break; } }
+      if (near) { bt = t; best = v; break; }
+    }
+  }
+  return best;
+}
+// 直す: 1 秒に最大の体力の rate。壊れた足回り（対戦車地雷）は 3 秒の作業で直る。直した量 100 ごとに点（味方の車）
+export const TRK_FIX = 3;
+export function repairVeh(S, v, a, rate, dt, ev) {
+  const add = Math.min(v.hp0 - v.hp, v.hp0 * rate * dt);
+  if (add > 0) v.hp += add;
+  let fixing = false;
+  if (v.trk != null && v.trk > S.t) { fixing = true; v.trkFix = (v.trkFix || 0) + dt; if (v.trkFix >= TRK_FIX) { v.trk = S.t; v.trkFix = 0; } }
+  if (add > 0 && v.team === a.team) { a._repGot = (a._repGot || 0) + add; if (a._repGot >= 100) { a._repGot -= 100; ev.push({ e: 'repairPts', id: a.id, v: v.id }); } }
+  return add > 0 || fixing;
 }
 // 弾が車に当たった
 export function bulletVeh(S, v, dmg, by, ev, cal, hx, hz) {

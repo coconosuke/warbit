@@ -183,6 +183,8 @@ export class ActorView {
     const box = (x0, y0, z0, x1, y1, z1, col, layer = LAYER.plain) => B.box(x0, y0, z0, x1, y1, z1, layer, hex(col));
     if (id === 'ammobig' || id === 'ammosmall') { const k = id === 'ammobig' ? 1 : 0.75; box(-0.12 * k, -0.2 * k, -0.08 * k, 0.12 * k, 0.0, 0.08 * k, '#4b5a34', LAYER.metal); box(-0.03, 0, -0.01, 0.03, 0.03, 0.01, '#1e2118'); }
     else if (id === 'medkit') { box(-0.1, -0.13, -0.06, 0.1, 0, 0.06, '#3a3d2e', LAYER.cloth); box(-0.035, -0.1, 0.061, 0.035, -0.03, 0.064, '#d9d4c8'); }
+    // 修理ツール（12-11 03:30。この作品の形）: 握りが原点、前へ胴と先の金具、握りの下に電池
+    else if (id === 'repair') { B.tube([0, 0.03, -0.06], [0, 0.03, 0.17], 0.03, 0.028, 10, LAYER.paint, hex('#5d6648'), { caps: true }); B.tube([0, 0.03, 0.17], [0, 0.03, 0.23], 0.012, 0.009, 8, LAYER.metal, hex('#9a9a92'), { caps: true }); box(-0.015, -0.07, -0.04, 0.015, 0.02, 0.0, '#1d1e1c', LAYER.rubber); box(-0.03, -0.1, -0.06, 0.03, -0.07, 0.02, '#2a2c26', LAYER.rubber); }
     else if (id === 'binoc') { for (const x of [-0.035, 0.035]) box(x - 0.022, -0.02, -0.06, x + 0.022, 0.024, 0.06, '#2a2c26', LAYER.rubber); }
     else if (id === 'hammer') { B.tube([0, -0.05, 0], [0, 0.65, 0.15], 0.016, 0.016, 6, LAYER.wood, hex('#7a5a36'), { caps: true }); box(-0.1, 0.62, 0.1, 0.1, 0.72, 0.2, '#3c3f42', LAYER.metal); }
     // 近接武器（12-04 16:38）: 握りが原点、刃は上へ少し前に
@@ -197,6 +199,7 @@ export class ActorView {
     else if (id === 'c4det') box(-0.022, -0.06, -0.014, 0.022, 0.03, 0.014, '#1f2023', LAYER.rubber);
     else if (id === 'clay') box(-0.11, -0.05, -0.02, 0.11, 0.04, 0.02, '#55593d');
     else if (id === 'apmine') B.cyl(0, 0, -0.025, 0.02, 0.09, 0.08, 10, LAYER.metal, hex('#4a4d38'));
+    else if (id === 'atmine') B.cyl(0, 0, -0.04, 0.05, 0.16, 0.155, 14, LAYER.metal, hex('#525a3e'));
     else return (this._hm[id] = this.nadeMesh(id));
     return (this._hm[id] = makeWorldMesh(this.gl, B));
   }

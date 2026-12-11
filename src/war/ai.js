@@ -18,7 +18,7 @@ import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
 import { hrand } from '../engine/rng.js';
 import { smokeBetween, ROCKET } from '../engine/nades.js';
-import { VEH, vehById, seatOf } from './vehicles.js';
+import { VEH, vehById, seatOf, toLocal, vehToWorld } from './vehicles.js';
 
 export const SQUAD = 8; // 分隊の人数
 const SCAN_EVERY = 6;             // 見回す間隔（ステップ）
@@ -317,7 +317,8 @@ function think(S, w, a, dt, ctx) {
     if (a.hp < a.maxHp * 0.5 && S.t - (ai.seenT ?? -1e9) > SEC(S, 3) && a.inv.gear.some(g => g.id === 'bandage' && g.n > 0) && a.ws.st === 'ready' && !ai.reviving) { pushAct(inp, { a: 'gear', id: 'bandage' }); inp.stance = 1; return inp; }
     if (lowMag && a.ws.st === 'ready') pushAct(inp, { a: 'reload' });
     if (S.t - (ai.seenT ?? -1e9) > SEC(S, 3) && toAmmo(S, w, a, inp, ctx, sk, dt)) return inp;
-  }
+    if (S.t - (ai.seenT ?? -1e9) > SEC(S, 4) && toRepair(S, w, a, inp, ctx, sk, dt)) return inp;
+  } else if (ai.repV != null) { ai.repV = null; ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); }
 
   // ---- 撃ち合い
   if (tgt) { if (fight(S, w, a, inp, tgt, ctx, sk, dt, rEff, rMax)) return inp; }
@@ -437,6 +438,39 @@ function toAmmo(S, w, a, inp, ctx, sk, dt) {
   if (d > 1.2) { moveToPoint(S, w, a, inp, [box.x, box.z, box.y], ctx, sk, dt, { sprint: d > 12, face: true }); return true; }
   // 着いた: 走らずに立って、まわりを見る
   inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.stance = 0;
+  return true;
+}
+
+// ---- 工兵のボット: 近く（35m）の止まっている味方の車が傷んでいる（7 割より下・足回りが壊れた）時、そばへ行って修理ツールで直す（12-11 03:30）
+//  車の横（車体の箱から 0.8m の所）へ歩き、車の胸の高さを向いて引き金を押し続ける。直りきったら（か、敵が見えたら）銃へ戻す
+const _rl = [0, 0, 0], _rw = [0, 0, 0];
+function toRepair(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai;
+  if (a.warCls !== 'engineer' || !a.inv.gear.some(g => g.id === 'repair')) return false;
+  const need = (v) => v && !v.dead && v.team === a.team && Math.abs(v.spd) < 0.5 && !v.seats.some(id => id != null && S.byId[id] && S.byId[id].team !== a.team) && (v.hp < v.hp0 * (ai.repV === v.id ? 0.995 : 0.7) || (v.trk != null && v.trk > S.t));
+  let v = ai.repV != null ? vehById(S, ai.repV) : null;
+  if (!need(v)) {
+    v = null;
+    if (S.t % SEC(S, 1) === a.id % SEC(S, 1)) { let bd = 35; for (const q of S.veh || []) { if (!need(q)) continue; const d = Math.hypot(q.x - a.x, q.z - a.z); if (d < bd && Math.abs(q.y - a.y) < 4) { bd = d; v = q; } } }
+    if (!v) { if (ai.repV != null) { ai.repV = null; ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); } return false; }
+  }
+  ai.repV = v.id;
+  // 車の横の立つ所: 自分のいる側の、車体の箱の外 0.8m
+  const D = VEH[v.type]; toLocal(v, a.x, a.y, a.z, _rl);
+  const hx = D.W / 2 + 0.8, hz = D.L / 2 + 0.8;
+  let lx = Math.max(-hx, Math.min(hx, _rl[0])), lz = Math.max(-hz, Math.min(hz, _rl[2]));
+  if (Math.abs(lx) < hx && Math.abs(lz) < hz) { if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz; }
+  vehToWorld(v, lx, 0, lz, _rw);
+  const d = Math.hypot(_rw[0] - a.x, _rw[2] - a.z);
+  if (d > 0.7) { moveToPoint(S, w, a, inp, [_rw[0], _rw[2], v.y], ctx, sk, dt, { sprint: d > 10, face: true }); return true; }
+  // 着いた: 車の真ん中（胸の高さ）を向いて、修理ツールを持って押し続ける
+  inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.stance = 0;
+  const eye = eyeAI(S, a), want = yawTo(v.x - a.x, v.z - a.z);
+  inp.yaw = turnToward(a.yaw, want, sk.turn * Math.PI / 180 * dt);
+  const pt = Math.atan2(v.y + 0.9 - eye[1], Math.max(0.5, Math.hypot(v.x - a.x, v.z - a.z) - D.W / 2));
+  inp.pitch = a.pitch + Math.max(-0.1, Math.min(0.1, pt - a.pitch));
+  if (a.ws.slot !== 2 || a.ws.gear !== 'repair') { if (!ai.selT || S.t - ai.selT > SEC(S, 1)) { ai.selT = S.t; pushAct(inp, { a: 'gear', id: 'repair' }); } return true; }
+  inp.fire = Math.abs(angDiff(a.yaw, want)) < 0.5;
   return true;
 }
 

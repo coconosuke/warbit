@@ -232,7 +232,7 @@ export function fellPole(ww, c, dx = 0, dz = 1) {
 //  ぶつけた車で折れる物は、同じくらいの力の爆発でも折れる。届く距離（柱の軸までの近さ）と折れる太さ（木の幹の半径）:
 //   RPG 1.6m・0.18 / C4 1.6m・0.22 / 戦車の榴弾 3m・0.24（125mm は 3.2m・0.26）/ 機関砲の榴弾 0.6m（電柱だけ）/ 車の爆発 2.2m・0.16
 //   電柱（半径 0.15）はどれでも折れる。木は太さ以下だけ。ドラム缶は飛ぶ（ここでは折らない）。向きは爆発から離れる向き
-export const CYL_BREAK = { rpg: [1.6, 0.18], c4: [1.6, 0.22], he105: [3, 0.24], he125: [3.2, 0.26], he25: [0.6, 0], he30: [0.7, 0], veh: [2.2, 0.16], bomb: [9, 0.32], crash: [7, 0.28] };
+export const CYL_BREAK = { atmine: [1.8, 0.2], rpg: [1.6, 0.18], c4: [1.6, 0.22], he105: [3, 0.24], he125: [3.2, 0.26], he25: [0.6, 0], he30: [0.7, 0], veh: [2.2, 0.16], bomb: [9, 0.32], crash: [7, 0.28] };
 export function cylsNear(ww, x, z, R) {
   const out = new Set(); if (!ww.cellCyl) return [];
   const i0 = Math.max(0, Math.floor((x - R) / G)), i1 = Math.min(ww.GW - 1, Math.floor((x + R) / G));
@@ -291,7 +291,7 @@ export function carDamage(S, ww, ci, dmg, by, ev, x, y, z) {
   S.blasts.push({ x: c.x, y: c.y + 0.8, z: c.z, r: 3.5, dmg: 45, fall: 1.4, kind: 'carfire', by: by ?? -1, t: 0, shock: 9 });
 }
 // 爆発のそばの車: 種類ごとの強さ（中心の傷・届く距離）を近さで弱める。燃えている車の火は隣の車へ燃え移る（carfire）
-const CAR_BLAST = { rpg: [900, 4], c4: [1200, 4.5], he105: [1100, 6], he125: [1200, 6.5], he25: [180, 2], he30: [220, 2.2], frag: [160, 4], nade: [120, 3], mine: [600, 3], clay: [200, 3.5], veh: [500, 5], carfire: [380, 4], apimp: [300, 1.5], bomb: [2600, 14], crash: [1500, 10] };
+const CAR_BLAST = { atmine: [1500, 4], rpg: [900, 4], c4: [1200, 4.5], he105: [1100, 6], he125: [1200, 6.5], he25: [180, 2], he30: [220, 2.2], frag: [160, 4], nade: [120, 3], mine: [600, 3], clay: [200, 3.5], veh: [500, 5], carfire: [380, 4], apimp: [300, 1.5], bomb: [2600, 14], crash: [1500, 10] };
 export function blastCars(S, ww, x, y, z, kind, by, ev) {
   const B = CAR_BLAST[kind]; if (!B || !ww.cars) return;
   for (const c of ww.cars) {

@@ -72,7 +72,7 @@ export function stepAmmo(S, ev, award) {
         const thr = gs.find(g => (g.id === 'frag' || g.id === 'impact' || g.id === 'smoke') && g.n < (g.n0 || 0));
         // 工兵の RPG の予備も
         const rp = a.inv && a.inv.rpg && a.inv.rpg.n + a.inv.rpg.in < (a.inv.rpg.n0 || 0) + 1 ? a.inv.rpg : null;
-        const c4 = gs.find(g => (g.id === 'c4' || g.id === 'apmine' || g.id === 'clay') && g.n < (g.n0 || 0));
+        const c4 = gs.find(g => (g.id === 'c4' || g.id === 'apmine' || g.id === 'clay' || g.id === 'atmine') && g.n < (g.n0 || 0));
         let got = false;
         const give = (g) => { got = true; if (ev) ev.push({ e: 'resupply', id: a.id, box: b.id, g }); };
         if (ban && b.aid >= AIDBOX.cost) { ban.n++; b.aid -= AIDBOX.cost; give('bandage'); }

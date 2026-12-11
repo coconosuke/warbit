@@ -79,6 +79,12 @@ export class WarFlags {
     Cl.box(-0.08, 0.15, -0.01, 0.08, 0.16, 0.01, LAYER.plain, hex('#3f4230'));
     for (const x of [-0.08, 0.08]) { Cl.box(x - 0.006, 0, -0.03, x + 0.006, 0.06, -0.018, LAYER.metal, hex('#2a2b26')); Cl.box(x - 0.006, 0, 0.018, x + 0.006, 0.06, 0.03, LAYER.metal, hex('#2a2b26')); }
     this.clayMesh = makeWorldMesh(this.gl, Cl);
+    // 対戦車地雷（直径 0.32m・高さ 0.1m の丸い鋼の缶。上に圧力の板と持ち手。この作品の形）
+    const At = new MeshBuilder();
+    At.cyl(0, 0, 0, 0.075, 0.16, 0.155, 14, LAYER.metal, hex('#525a3e'));
+    At.cyl(0, 0, 0.075, 0.1, 0.075, 0.07, 12, LAYER.metal, hex('#3e4430'));
+    At.box(-0.012, 0.075, 0.12, 0.012, 0.09, 0.17, LAYER.metal, hex('#2c2e26'));
+    this.atMesh = makeWorldMesh(this.gl, At);
     this.M = new Float32Array(16);
     this.flags = [];
     this.wind = 0;
@@ -87,7 +93,7 @@ export class WarFlags {
   dispose() {
     for (const f of this._off) f(); this._off = [];
     const gl = this.gl;
-    for (const k of ['pole', 'cloth', 'ring', 'rallyBody', 'rallyLamp', 'magMesh', 'mag0Mesh', 'ammoMesh', 'apMesh', 'clayMesh']) { try { delMesh(gl, this[k]); } catch (e) { /* 消えている */ } this[k] = null; }
+    for (const k of ['pole', 'cloth', 'ring', 'rallyBody', 'rallyLamp', 'magMesh', 'mag0Mesh', 'ammoMesh', 'apMesh', 'clayMesh', 'atMesh']) { try { delMesh(gl, this[k]); } catch (e) { /* 消えている */ } this[k] = null; }
   }
   set(flags, ww, myTeam = 0) { this.flags = flags; this.ww = ww; this.my = myTeam; }
   draw(f) {
@@ -198,7 +204,7 @@ WarFlags.prototype._drawMines = function (f, L) {
     const c = Math.cos(q.yaw), s = Math.sin(q.yaw);
     M.fill(0); M[0] = c; M[2] = -s; M[5] = 1; M[8] = s; M[10] = c; M[15] = 1; M[12] = q.x; M[13] = q.y + 0.005; M[14] = q.z;
     gl.uniformMatrix4fv(P.u.uModel, false, M);
-    drawMesh(gl, q.kind === 'clay' ? this.clayMesh : this.apMesh);
+    drawMesh(gl, q.kind === 'clay' ? this.clayMesh : q.kind === 'atmine' ? this.atMesh : this.apMesh);
   }
   M.fill(0); M[0] = M[5] = M[10] = M[15] = 1;
   gl.uniformMatrix4fv(P.u.uModel, false, M);

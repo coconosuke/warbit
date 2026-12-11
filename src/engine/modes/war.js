@@ -447,8 +447,8 @@ export default {
       // 向き: 敵の本陣の方
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
-      // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）
-      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
+      // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）。工兵は対戦車地雷 6 割・クレイモア 2 割・C4 2 割
+      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, c === 'engineer' ? (r < 0.6 ? 'atmine' : r < 0.8 ? 'clay' : 'c4') : r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
       else setClass(a, r.cls || 'assault', r.gun, r.sec);
       a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
       a.ws.slot = a.inv.w[0] ? 0 : 1;
@@ -620,6 +620,7 @@ export default {
       if (m.mode === 'range' || m.over) { if (e.e === 'kill' && m.scd) delete m.scd[e.id]; if (e.e !== 'kill') continue; }
       else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs, e.kind); continue; }
       else if (e.e === 'healPts') { award(S, S.byId[e.id], 10, 'heal', evs, { v: e.v }); continue; }
+      else if (e.e === 'repairPts') { award(S, S.byId[e.id], 10, 'repair', evs, { veh: e.v }); continue; }
       else if (e.e === 'revive') { const v = S.byId[e.id], b = S.byId[e.by]; if (m.scd) delete m.scd[e.id]; if (b && v && b !== v) award(S, b, PTS.revive, 'revive', evs, { v: v.id }); continue; }
       if (e.e !== 'kill') continue;
       const v = S.byId[e.id], k = S.byId[e.by];

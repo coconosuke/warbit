@@ -345,7 +345,7 @@ export const ATTACH = {
     angled: { name: 'アングルドグリップ', en: 'Angled grip', adsK: 0.92, rch: 0.95, desc: '斜めの握り。腕を伸ばして持つので構えが速い。反動はあまり変わらない。' },
     stubby: { name: 'スタビーグリップ', en: 'Stubby grip', rcv: 0.93, rch: 0.93, drawK: 0.95, desc: '短い縦の握り。縦も横も少し抑え、取り出しも少し速い。' },
     handstop: { name: 'ハンドストップ', en: 'Handstop', rcfirst: 0.85, ads: -0.02, ctrl: 1.08, desc: '手を前で止めて押し込む小さな突起。1 発目の跳ねと狙いの揺れが小さく、構えが速い。' },
-    bipod: { name: '二脚', en: 'Bipod', ctrl: 0.11, adsK: 1.7, reload: 1.25, drawK: 1.25, move: 0.8, bipod: true, desc: '構えている時に、伏せるか塀・窓の縁・物の上に銃を載せると自動で立つ。立っている間は揺れがなく反動が小さいが、立てていない時は反動がとても大きく、構え・リロードが遅く、走るのも遅い。' },
+    bipod: { name: 'バイポッド', en: 'Bipod', ctrl: 0.11, adsK: 1.7, reload: 1.25, drawK: 1.25, move: 0.8, bipod: true, desc: '構えている時に、伏せるか塀・窓の縁・物の上に銃を載せると自動で立つ。立っている間は揺れがなく反動が小さいが、立てていない時は反動がとても大きく、構え・リロードが遅く、走るのも遅い。' },
   },
   side: {
     none: { name: 'なし' },

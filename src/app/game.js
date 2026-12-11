@@ -46,6 +46,8 @@ import { GhostRender } from '../render/ghost.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK, buildSpec, buildDim, BUILD_R, aimPoint } from '../war/callin.js';
+import { weaponIcon, attIcon, gearIcon } from '../ui/icons.js';
+import { attFx } from '../ui/attfx.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS, addCrack } from '../war/vehicles.js';
 import { TK } from '../engine/takedown.js';
@@ -548,8 +550,9 @@ export class Match {
         // 銃の行（メイン・サブのいちばん上。12-03 21:09）: ◀ ▶ で銃を替える。行は指で送れるので離した時に決める
         case 'dgunr': case 'dsecr': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (b === 'dgunr' ? W.guns : W.secs)[this.dcls || 'assault'] = e.sub; this.dattF = 'gun'; this._warPickSave(); this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
-        case 'dmel': if (k === 'down' && this.S.war && !p.alive && MELEE_W[e.sub]) { this._warPrefs().mel = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
-        case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
+        //  一覧は指で上下に送れるので、離した時（ほとんど動かさずに）に決める
+        case 'dmel': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive && MELEE_W[e.sub]) { this._warPrefs().mel = e.sub; this.dattF = 'mel'; this._warPickSave(); this.au.ui('tap'); } break;
+        case 'dgad': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this.dattF = 'gad'; this._warPickSave(); this.au.ui('tap'); } break;
         // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
         // 付属品の行は指で上下に送れるので、◀ ▶・名前は離した時（ほとんど動かさずに）に決める
         case 'dattf': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { this.dattF = e.sub; this.au.ui('tap'); } break;
@@ -845,6 +848,13 @@ export class Match {
   // 要請の円（11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで選ぶ。ai もそれに反応するように」）
   //  弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう（requests.js）。倒れている間は衛生兵とありがとうだけ
   // こする音（乗り物ごとのつながった音。0.3 秒こすらなければ止まる）
+  // 修理ツールを持っている間の表示（照準の下）: 直している車の体力・足回り・道具の熱（12-11 03:30）
+  _repUI() {
+    const p = this.p, ws = p && p.ws;
+    if (!p || !p.alive || !ws || ws.slot !== 2 || ws.gear !== 'repair') return null;
+    const v = ws.repV != null ? vehById(this.S, ws.repV) : null;
+    return { hp: v ? Math.round(v.hp / v.hp0 * 100) : null, trk: !!(v && v.trk != null && v.trk > this.S.t), heat: ws.rHeat || 0, over: !!ws.rOver, work: (ws.repT || 0) > 0 };
+  }
   _scrapeSnd(e, dC) {
     const metal = e.mat === M.METAL || e.mat === M.CAR || e.mat === M.METALFURN, soft = e.mat === M.EARTH || e.kind === 'tree' || e.mat === M.WOOD || e.mat === M.FENCE;
     const k = Math.min(1, e.s / 14);
@@ -885,8 +895,8 @@ export class Match {
     const p = this.p, G = p.inv.gear;
     const of = (id) => { const g = G.find(x => x.id === id); return g ? { id, n: g.n, lb: GEAR[id].name.replace(/（.*）/, '') } : null; };
     if (c === 'long') { const L = p.inv.long; if (!L || L === 'none' || !LONG[L]) return null; return { id: '@long', n: L === 'rpg' && p.inv.rpg ? p.inv.rpg.in + p.inv.rpg.n : null, lb: LONG[L].name.replace(/（.*）/, '') }; }
-    if (c === 'tool') { for (const id of ['ammosmall', 'ammobig', 'medkit', 'binoc']) { const r = of(id); if (r) return r; } return null; }
-    if (c === 'gad') { for (const id of ['c4', 'clay', 'apmine']) { const r = of(id); if (r) return r; } return null; }
+    if (c === 'tool') { for (const id of ['ammosmall', 'ammobig', 'medkit', 'repair', 'binoc']) { const r = of(id); if (r) return r; } return null; }
+    if (c === 'gad') { for (const id of ['atmine', 'c4', 'clay', 'apmine']) { const r = of(id); if (r) return r; } return null; }
     return c && GEAR[c] ? of(c) : null;
   }
   _slotIds(kind) { const st = this.app.settings; return (kind === 'nade' ? st.radNade : st.radGad) || []; }
@@ -1248,6 +1258,15 @@ export class Match {
           if (e.e === 'vehHit' && e.mat != null && e.mat >= 0 && dC < 220) { fx.vehImpact(e.x, e.y, e.z, e.nx || 0, e.nz || 0, e.tx || 0, e.tz || 0, e.k, e.s || 0, e.mat, e.kind); if ((e.s || 0) > 3) this._scrapeSnd(e, dC); }
           if (p.veh && p.veh.id === e.v) this.shake = Math.max(this.shake, 0.25 + 0.6 * k); break; }
         // 壁・物をこすって進む（0.07 秒ごと）: 火花・ほこりと、こする音（鉄はきしむ高い音・コンクリートは擦れる低い音）
+        // 修理ツール（12-11 03:30）: 道具の先に火花・電動工具の音。熱くなって止まった・冷めた
+        case 'repair': {
+          if (e.k === 'work') { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 120) { if (fx.impact) fx.impact(e.x, e.y, e.z, 0, 0.6, 0, M.METAL); this.au.veh('rep' + e.id, 'repairLoop', [e.x, e.y, e.z], 1, e.id === me ? 0.5 : 0.4, { ref: 5, maxD: 120 }); } }
+          else if (e.k === 'hot' && e.id === me) { hud.showBanner('<small>修理ツールが熱い（冷めるまで待つ）</small>', 1400, 'tip'); au.ui('deny'); }
+          else if (e.k === 'cool' && e.id === me) au.ui('ok');
+          break;
+        }
+        // 足回り（対戦車地雷）: 乗っている車が壊れた・直った
+        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) { if (e.k === 'broke') hud.showBanner('<small>足回りが壊れた（工兵の修理ツールで直る）</small>', 2200, 'tip'); else hud.showBanner('<small>足回りが直った</small>', 1200, 'tip'); } break; }
         case 'vehScrape': { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 160) { fx.vehImpact(e.x, e.y, e.z, e.nx, e.nz, e.tx, e.tz, 0, e.s * 0.55, e.mat, e.kind); this._scrapeSnd(e, dC); } break; }
         case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
         case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
@@ -1262,7 +1281,7 @@ export class Match {
           if (e.by === me && e.team !== p.team) hud.hit('kill');
           break;
         }
-        case 'boom': case 'c2': { const hv = e.kind === 'he105' || e.kind === 'he125'; fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: hv ? 1.7 : e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / (hv ? 45 : 18))); this._heatUp(0.5 * Math.max(0, 1 - d / (hv ? 70 : 40))); break; }
+        case 'boom': case 'c2': { const hv = e.kind === 'he105' || e.kind === 'he125'; fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: hv ? 1.7 : e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' || e.kind === 'atmine' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / (hv ? 45 : 18))); this._heatUp(0.5 * Math.max(0, 1 - d / (hv ? 70 : 40))); break; }
         // 大きな爆発の爆風（傷の外。12-04 16:08）: 揺れ・耳鳴り・ぼやけ
         case 'shock': if (e.id === me) { this.shake = Math.max(this.shake, 0.35 + 0.5 * e.k); this.blurK = Math.max(this.blurK, 0.5 * e.k); this.suppK = Math.max(this.suppK || 0, e.k); if (au.deafen) au.deafen(1 + 2.5 * e.k); } break;
         case 'flashed': if (e.id === me) { this.flashW = Math.max(this.flashW, Math.min(1, 0.4 + e.k * 1.2)); au.deafen(2 + 4 * e.k); } break;
@@ -2385,7 +2404,7 @@ export class Match {
       c4: !!(p.alive && !p.down && p.ws.slot === 2 && GEAR[p.ws.gear] && GEAR[p.ws.gear].kind === 'c4'), c4left: (p.inv.gear.find(g => g.id === 'c4') || { n: 0 }).n,
       spread: wi ? spreadDeg(S, p, WEAPONS[wi.id], wi) : 2,
       giveup: S.war && S.m.mode !== 'range' && p.alive && p.down ? (this.time - (this._guT ?? -99) < 2.5 ? 2 : 1) : 0,
-      rangeM: this._rangeM(),
+      rangeM: this._rangeM(), rep: this._repUI(),
       downInfo: S.war && S.m.mode !== 'range' && p.alive && p.down ? this._downInfo() : null,
       optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), call: this._callBtn(), rl: this._rlProg(p),
       ctxLabel: c && !tooFar(c) ? (c.def.far ? '回り込む' : (OP_NAME[c.def.op] || c.def.op)) : '',
@@ -2606,11 +2625,11 @@ export class Match {
   // 大規模戦: 兵科と銃の好み（プロフィールに残す）
   // LOADOUT の「道具」の行: 副の道具を「◀ 名前 ▶」で選ぶ
   // 近接武器の行（道具のタブ。12-04 16:38）
-  _melRow(sel) { return { k: 'mel', lb: '近接武器', list: MELEE_IDS.map(v => ({ v, name: MELEE_W[v].name, fx: MELEE_W[v].desc })), sel: MELEE_W[sel] ? sel : 'knife' }; }
+  _melRow(sel) { return { k: 'mel', lb: '近接武器', btn: 'dmel', list: MELEE_IDS.map(v => ({ v, name: MELEE_W[v].name, en: MELEE_W[v].en || '', desc: MELEE_W[v].desc, icon: gearIcon(v) })), sel: MELEE_W[sel] ? sel : 'knife' }; }
   _gadRow(cls, sel) {
     const gs = classGadgets(cls); if (!gs.length) return null;
-    const list = gs.map(v => v === 'none' ? { v, name: 'なし', fx: '' } : { v, name: `${GEAR[v].name} ×${GEAR[v].max || 1}`, fx: GEAR[v].desc || '' });
-    return { k: 'gad', lb: '副の道具', list, sel: gs.includes(sel) ? sel : gs[0] };
+    const list = gs.map(v => v === 'none' ? { v, name: 'なし', desc: '', icon: gearIcon('none') } : { v, name: `${GEAR[v].name} ×${GEAR[v].max || 1}`, en: GEAR[v].en || '', desc: GEAR[v].desc || '', icon: gearIcon(v) });
+    return { k: 'gad', lb: '副の道具', btn: 'dgad', list, sel: gs.includes(sel) ? sel : gs[0] };
   }
   _warPrefs() {
     const P = this.app.profile;
@@ -2717,20 +2736,7 @@ export class Match {
     const L = [['sight', '照準器'], ['boost', 'ブースター'], ['cant', '横・上'], ['muzzle', '銃口'], ['grip', 'グリップ'], ['side', 'ライト類'], ['mag', '弾倉']];
     // ブースターはドット・ホロの時だけ、横・上の照準器は倍率の照準器の時だけ（実物の付け方。合わない時は行を出さない）
     const fit = (k, v) => k === 'boost' ? (v === 'none' || BOOST_OK.has(w.att.sight)) : k === 'cant' ? (v === 'none' || cantOK(w.att.sight)) : true;
-    // 効き目の短い説明（縦・横の反動、初弾、構えの時間、音、腰だめ、倍率）
-    const fx = (x) => { if (!x) return ''; const o = [], pc = (v) => (v < 1 ? '-' : '+') + Math.round(Math.abs(1 - v) * 100) + '%';
-      if (x.zoom && x.zoom > 1.2) o.push(x.zooms ? x.zooms.join('/') + '倍' : x.zoom + '倍');
-      if (x.rcv && x.rcv !== 1) o.push('縦の反動 ' + pc(x.rcv)); if (x.rch && x.rch !== 1) o.push('横の反動 ' + pc(x.rch)); if (x.rcfirst && x.rcfirst !== 1) o.push('初弾 ' + pc(x.rcfirst));
-      if (x.ads) o.push('構え ' + (x.ads > 0 ? '+' : '-') + Math.round(Math.abs(x.ads) * 1000) + 'ms'); if (x.noise && x.noise !== 1) o.push('音 ' + pc(x.noise)); if (x.hip && x.hip !== 1) o.push('腰だめ ' + pc(x.hip)); if (x.light) o.push('ライト');
-      if (x.adsK && x.adsK !== 1) o.push('構え ' + pc(x.adsK)); if (x.reload && x.reload !== 1) o.push('リロード ' + pc(x.reload)); if (x.drawK && x.drawK !== 1) o.push('取り出し ' + pc(x.drawK)); if (x.move && x.move !== 1) o.push('走る ' + pc(x.move));
-      if (x.dmg && x.dmg !== 1) o.push('ダメージ ' + pc(x.dmg)); if (x.vel && x.vel !== 1) o.push('弾速 ' + pc(x.vel));
-      if (x.acc && x.acc !== 1) o.push('散らばり ' + pc(x.acc)); if (x.ctrl && x.ctrl !== 1) o.push('構えの揺れ ' + pc(Math.max(0.6, Math.min(2, 1 + (1 - x.ctrl) * 0.5))));
-      if (x.flash === 0) o.push('炎なし'); else if (x.flash && Math.abs(x.flash - 1) >= 0.05) o.push('炎 ' + pc(x.flash));
-      if (x.bipod) o.push('立てると反動 -40%・揺れなし／立てていないと反動 +40%');
-      if (x.roll) o.push('45° 傾けて等倍'); else if (x.ret === 'reddot' && x.roll === 0) o.push('上で等倍');
-      return o.join('・'); };
-    const short = (nm) => String(nm).replace(/（.*?）/g, '');
-    return L.filter(([k]) => ao[k] && ao[k].filter(v => fit(k, v)).length > 1).map(([k, lb]) => ({ k, lb, sel: w.att[k] || 'none', list: ao[k].filter(v => fit(k, v)).map(v => ({ v, name: short((ATTACH[k][v] || {}).name || v), en: (ATTACH[k][v] || {}).en || '', fx: fx(ATTACH[k][v]), desc: (ATTACH[k][v] || {}).desc || '' })) }));
+    return L.filter(([k]) => ao[k] && ao[k].filter(v => fit(k, v)).length > 1).map(([k, lb]) => ({ k, lb, sel: w.att[k] || 'none', list: ao[k].filter(v => fit(k, v)).map(v => ({ v, name: (ATTACH[k][v] || {}).name || v, en: (ATTACH[k][v] || {}).en || '', fx: attFx(k, v, gun), desc: (ATTACH[k][v] || {}).desc || '', icon: attIcon(k, v) })) }));
   }
   //  地図の代わりに左の空いた所へ、選んだ兵科・銃・付属品の兵士を描く（ゆっくり向きを変える）。付属品の欄では銃を横から大きく
   _renderPreview(dt) {
@@ -2749,13 +2755,7 @@ export class Match {
       this._pvA = fa; this._pvK = key; this._pvT = this._pvT || 0;
     }
     // 指で回す（11-27 16:32「触れたら動かせるように」）: 横に動かすと回り、縦に動かすと上下から見る。触っている間と離して 4 秒は自動で回らない
-    // 付属品の行の並びを指で上下に送る（12-03。行のどこを触ってもよい。押した指が 10px より動いたら、離しても選ばない）
-    { const al = document.querySelector('#hud .dps-al');
-      for (const q of this.app.input.ptr.values()) {
-        if (q.kind !== 'btn' || !q.el || !al || !al.contains(q.el)) continue;
-        if (q._ly != null) al.scrollTop -= q.y - q._ly;
-        q._ly = q.y;
-      } }
+    // 付属品・武器の並びを指で送るのは input.js（.dps-scroll。押した物は離した時に決まる）
     { let dr = null; for (const q of this.app.input.ptr.values()) if (q.kind === 'btn' && q.btn === 'pvdrag') dr = q;
       if (dr) { if (this._pvLX != null) { this._pvU = (this._pvU || 0) + (dr.x - this._pvLX) * 0.011; this._pvV = Math.max(-0.35, Math.min(0.6, (this._pvV || 0) + (dr.y - this._pvLY) * 0.006)); } this._pvLX = dr.x; this._pvLY = dr.y; this._pvDT = this.time; }
       else this._pvLX = null;
@@ -2815,13 +2815,13 @@ export class Match {
     const row = (lb, base, v, max, lo2, fmt) => ({ lb, base, v, max, lo: !!lo2, t: fmt(v) });
     const f0 = (x) => String(Math.round(x)), f2 = (x) => x.toFixed(2);
     return [
-      row('ダメージ', g.dmg, g.dmg * m.dmg, 80, false, f0),
-      row('連射', W.rpm || 0, W.rpm || 0, 1200, false, f0),
+      row('威力', g.dmg, g.dmg * m.dmg, 80, false, f0),
+      row('連射速度', W.rpm || 0, W.rpm || 0, 1200, false, f0),
       row('弾速', W.vel || 0, (W.vel || 0) * m.vel, 1000, false, f0),
-      row('縦の反動', rc.v || 0, (rc.v || 0) * m.rcv, 2, true, f2),
-      row('横の反動', rc.h || 0, (rc.h || 0) * m.rch, 1.2, true, f2),
-      row('構え', W.ads || 0, ((W.ads || 0) + m.ads) * m.adsK, 0.8, true, (x) => x.toFixed(2) + 's'),
-      row('リロード', (W.rl && W.rl.tac) || 0, ((W.rl && W.rl.tac) || 0) * m.reload, 8, true, (x) => x.toFixed(1) + 's'),
+      row('縦反動', rc.v || 0, (rc.v || 0) * m.rcv, 2, true, f2),
+      row('横反動', rc.h || 0, (rc.h || 0) * m.rch, 1.2, true, f2),
+      row('ADS 時間', W.ads || 0, ((W.ads || 0) + m.ads) * m.adsK, 0.8, true, (x) => x.toFixed(2) + 's'),
+      row('リロード時間', (W.rl && W.rl.tac) || 0, ((W.rl && W.rl.tac) || 0) * m.reload, 8, true, (x) => x.toFixed(1) + 's'),
       row('装弾数', W.mag || 0, magCap(wi), 100, false, f0),
     ];
   }
@@ -2875,7 +2875,7 @@ export class Match {
     const gi = (id) => { const x = warW(id); return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
     // 銃の行（メイン・サブのいちばん上）: 右の説明の欄に、種類・口径・連射の速さ・装弾数と説明
     const CAL = { '556': '5.56×45mm', '545': '5.45×39mm', '762x39': '7.62×39mm', '762x51': '7.62×51mm', '9mm': '9×19mm', '45': '.45 ACP', '46': '4.6×30mm', '57': '5.7×28mm', '357': '.357 Magnum', '12g': '12 ゲージ', '50ae': '.50 AE', '9x18': '9×18mm', '32': '.32 ACP', 'saw': '5.56×45mm' };
-    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
+    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾数 ${x.mag}`, desc: x.desc || '', icon: weaponIcon(g.id), wide: true }; }) });
     const guns = classGuns(cls).map(gi), secs = classSecs(cls).map(gi);
     const gun = guns.some(g => g.id === W.guns[cls]) ? W.guns[cls] : guns[0].id, sec = secs.some(g => g.id === W.secs[cls]) ? W.secs[cls] : secs[0].id;
     const GN = { frag: '破片', impact: '衝撃', smoke: '発煙', flash: '閃光', bandage: '包帯' };
@@ -2914,7 +2914,7 @@ export class Match {
   // 点の表示（照準の下）。倒した時は頭への上乗せを別の行に分ける
   _score(e) {
     const S = this.S, hud = this.hud, v = S.byId[e.v];
-    const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした' };
+    const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした', repair: '車を修理した' };
     if (e.why === 'kill') {
       const W = e.mel ? MELEE_W[e.w] : WEAPONS[e.w];
       const line = `${v ? (v.name || '敵') : '敵'} を倒した${W ? '　' + W.name : ''}${e.d ? '　' + e.d + 'm' : ''}`;
