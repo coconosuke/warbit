@@ -106,12 +106,12 @@ export function computePose(p, out) {
   const act = state === 'normal' || state === 'shield' ? (p.act || null) : null;
   const actT = clamp(p.actT || 0, 0, 1);
   const aP = p.actP || null;
-  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek' || !!tkA; // テイクダウンを掛けている間は両手（長い銃は胸の前に吊る）
+  const free = act === 'cuff' || act === 'kneel' || act === 'grab' || act === 'place' || act === 'bandage' || act === 'peek' || act === 'swim' || !!tkA; // テイクダウンを掛けている間は両手（長い銃は胸の前に吊る）
   const hold0 = state === 'normal' || state === 'shield' ? (p.hold || 'none') : 'none';
   const hold = free ? 'none' : hold0;
   const H = HOLD[hold] || null;
   // 動作の始めに手を伸ばし、終わりに戻す（拘束: 寄ってひざをつき、0.2で相手の手を取り、0.9で離す）
-  const reachK = act === 'cuff' ? sm((actT - 0.04) / 0.16) * (1 - sm((actT - 0.9) / 0.1)) : act === 'knob' ? sm(actT / 0.8) : act ? sm(actT / 0.16) * (1 - sm((actT - 0.93) / 0.07)) : 0;
+  const reachK = act === 'swim' ? 1 : act === 'cuff' ? sm((actT - 0.04) / 0.16) * (1 - sm((actT - 0.9) / 0.1)) : act === 'knob' ? sm(actT / 0.8) : act ? sm(actT / 0.16) * (1 - sm((actT - 0.93) / 0.07)) : 0;
   // ひざをつく（片ひざ）: 作業・のぞく・拘束（相手が低い）
   const kneelW = (act === 'kneel' || act === 'peek' || (act === 'cuff' && aP && aP[1] < 0.85 * s)) ? sm(actT / 0.12) : 0;
   // 蹴り: 0〜0.4 ひざを上げる、0.4〜0.6 伸ばす、0.6〜1 戻す
@@ -254,8 +254,15 @@ export function computePose(p, out) {
   } else if (prone > 0.01) {
     ankL = madd(madd(P, tUp, -0.95 * s), pelLeft, 0.16 * s); ankL[1] = 0.1 * s;
     ankR = madd(madd(P, tUp, -0.95 * s), pelLeft, -0.16 * s); ankR[1] = 0.1 * s;
-    const crawl = Math.sin(ph) * 0.12 * s * clamp(spd / 0.4, 0, 1);
+    const crawl = act === 'swim' ? 0 : Math.sin(ph) * 0.12 * s * clamp(spd / 0.4, 0, 1);
     ankL = madd(ankL, tUp, crawl); ankR = madd(ankR, tUp, -crawl);
+    // 泳ぐ（12-11）: 平泳ぎの足。腕を開いてかく間にかかとを腰へ寄せて開き（ひざを曲げる）、腕を前へ伸ばす時に後ろへけってそろえる
+    if (act === 'swim') {
+      const q = actT, rec = sm((q - 0.45) / 0.25) * (1 - sm((q - 0.82) / 0.14));
+      ankL = madd(madd(P, tUp, (-0.95 + 0.34 * rec) * s), pelLeft, (0.11 + 0.2 * rec) * s); ankL[1] = (0.1 + 0.14 * rec) * s;
+      ankR = madd(madd(P, tUp, (-0.95 + 0.34 * rec) * s), pelLeft, (-0.11 - 0.2 * rec) * s); ankR[1] = (0.1 + 0.14 * rec) * s;
+      kneeHintL = v3(0.4, -1, 0); kneeHintR = v3(-0.4, -1, 0);
+    }
     kneeHintL = v3(0, -1, 0); kneeHintR = v3(0, -1, 0);
     const standL = add(v3(D.hipW * s, footY, 0.03 * s), gait(0)), standR = add(v3(-D.hipW * s, footY, -0.03 * s), gait(Math.PI));
     const k = sm(prone);
@@ -450,6 +457,17 @@ export function computePose(p, out) {
       const push = actT > 0.72 ? Math.sin(Math.PI * clamp((actT - 0.72) / 0.22, 0, 1)) * 0.05 * s : 0;
       tL = madd(madd(T0, sideT, 0.13 * s), dirT, push - 0.04 * s); tR = madd(madd(T0, sideT, -0.13 * s), dirT, push - 0.04 * s);
       handDirL = handDirR = dirT;
+    } else if (act === 'swim') {
+      // 泳ぐ（12-11）: 平泳ぎの腕。前へ伸ばし（0〜0.35）、左右へ開いて水をかき（0.35〜0.65）、胸の前へ寄せて（0.65〜1）また前へ
+      const q = actT, L = (a, b, u) => a + (b - a) * u;
+      let fw, sd, dn;
+      if (q < 0.35) { const u = sm(q / 0.35); fw = L(0.14, 0.62, u); sd = L(0.07, 0.05, u); dn = L(0.04, 0, u); }
+      else if (q < 0.65) { const u = sm((q - 0.35) / 0.3); fw = L(0.62, 0.34, u); sd = L(0.05, 0.42, u); dn = L(0, 0.12, u); }
+      else { const u = sm((q - 0.65) / 0.35); fw = L(0.34, 0.14, u); sd = L(0.42, 0.07, u); dn = L(0.12, 0.04, u); }
+      const c = madd(N, chestUp, -0.14 * s);
+      tL = madd(madd(madd(c, chestFwd, fw * s), chestLeft, sd * s), chestUp, -dn * s);
+      tR = madd(madd(madd(c, chestFwd, fw * s), chestLeft, -sd * s), chestUp, -dn * s);
+      handDirL = handDirR = chestFwd;
     } else if (act === 'bandage') {
       // 左の前腕を胸の前に出し、右手で巻く
       const c = madd(madd(N, chestUp, -0.24 * s), chestFwd, 0.3 * s), ang = actT * Math.PI * 8;
@@ -457,7 +475,7 @@ export function computePose(p, out) {
       tR = madd(madd(madd(c, chestLeft, 0.02 * s), chestUp, Math.sin(ang) * 0.06 * s), chestFwd, Math.cos(ang) * 0.05 * s);
       handDirL = norm(v3(-1, 0, 0.3)); handDirR = norm(v3(0.3, -0.5, 1));
     }
-    const rk = act === 'bandage' || act === 'peek' ? Math.max(reachK, act === 'peek' ? 1 : 0) : reachK;
+    const rk = act === 'bandage' || act === 'peek' || act === 'swim' ? Math.max(reachK, act === 'bandage' ? 0 : 1) : reachK;
     wristL = lerp3(restL, tL, rk); wristR = lerp3(restR, tR, rk);
     elbowHintL = v3(1, -0.7, -0.3); elbowHintR = v3(-1, -0.7, -0.3);
     // 長い銃は胸の前に吊る（拳銃はホルスターへ）

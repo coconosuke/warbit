@@ -169,7 +169,12 @@ export class ActorView {
       if (!(me && me.noGun) && a.ws && a.ws.slot === 2 && a.ws.gear && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: a.ws.gear === 'c4' && a.ws.c4m === 'det' ? 'c4det' : a.ws.gear, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
       // 近接武器（構えている・銃から 1 回振っている）は右手に
       else if (!(me && me.noGun) && a.inv && a.inv.mel && a.ws && (a.ws.slot === MELEE_SLOT || (a.melee && a.melee.k) || (a.tk && a.tk.r === 'a')) && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'mel:' + a.inv.mel, x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw, m: res.mel || null }; }
-      this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held });
+      // 包帯を巻いている間: 右手に包帯の巻き（12-11 09:26）
+      if (!held && a.act && a.act.k === 'bandage' && a.alive && !a.down) { const b = this.bones, q = 10 * 12; held = { id: 'bandRoll', x: b[q], y: b[q + 1], z: b[q + 2], yaw: a.yaw }; }
+      // 濡れ（12-11 05:22）: 水から出て 8 秒は濡れたまま、そこから 60 秒で乾く（uWet: 濡れた高さの世界の y・強さ）
+      let wet = null;
+      if (a.wetT != null && a.wetH) { const k = Math.min(1, 1 - ((S.t - a.wetT) * S.dt - 8) / 60); if (k > 0) wet = [a.y + a.wetH, k]; }
+      this.list.push({ a, L, mats, matsV, room, gun, shield: me && me.noGun ? null : res.shield || null, x: a.x, y: a.y, z: a.z, zip: me ? null : zip, held, wet });
     }
     this.items = S.items.filter(it => !it.gone);
     this.nades = S.nades || [];
@@ -184,6 +189,7 @@ export class ActorView {
     if (id === 'ammobig' || id === 'ammosmall') { const k = id === 'ammobig' ? 1 : 0.75; box(-0.12 * k, -0.2 * k, -0.08 * k, 0.12 * k, 0.0, 0.08 * k, '#4b5a34', LAYER.metal); box(-0.03, 0, -0.01, 0.03, 0.03, 0.01, '#1e2118'); }
     else if (id === 'medkit') { box(-0.1, -0.13, -0.06, 0.1, 0, 0.06, '#3a3d2e', LAYER.cloth); box(-0.035, -0.1, 0.061, 0.035, -0.03, 0.064, '#d9d4c8'); }
     // 修理ツール（12-11 03:30。この作品の形）: 握りが原点、前へ胴と先の金具、握りの下に電池
+    else if (id === 'bandRoll') { B.tube([-0.035, 0, 0.02], [0.035, 0, 0.02], 0.024, 0.024, 10, LAYER.fabric, hex('#d9d2bd'), { caps: true }); }
     else if (id === 'repair') { B.tube([0, 0.03, -0.06], [0, 0.03, 0.17], 0.03, 0.028, 10, LAYER.paint, hex('#5d6648'), { caps: true }); B.tube([0, 0.03, 0.17], [0, 0.03, 0.23], 0.012, 0.009, 8, LAYER.metal, hex('#9a9a92'), { caps: true }); box(-0.015, -0.07, -0.04, 0.015, 0.02, 0.0, '#1d1e1c', LAYER.rubber); box(-0.03, -0.1, -0.06, 0.03, -0.07, 0.02, '#2a2c26', LAYER.rubber); }
     else if (id === 'binoc') { for (const x of [-0.035, 0.035]) box(x - 0.022, -0.02, -0.06, x + 0.022, 0.024, 0.06, '#2a2c26', LAYER.rubber); }
     else if (id === 'hammer') { B.tube([0, -0.05, 0], [0, 0.65, 0.15], 0.016, 0.016, 6, LAYER.wood, hex('#7a5a36'), { caps: true }); box(-0.1, 0.62, 0.1, 0.1, 0.72, 0.2, '#3c3f42', LAYER.metal); }
@@ -254,6 +260,7 @@ export class ActorView {
       gl.uniformMatrix4fv(P.u.uBones, false, e.matsV || e.mats);
       gl.uniform3fv(P.u.uPal, e.L.pal);
       gl.uniform1f(P.u.uRoom, Math.max(0, e.room));
+      if (P.u.uWet) { if (e.wet) gl.uniform2f(P.u.uWet, e.wet[0], e.wet[1]); else gl.uniform2f(P.u.uWet, -1e4, 0); }
       gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);
       r.stats.draws++;
     }

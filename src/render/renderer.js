@@ -327,6 +327,13 @@ export class Renderer {
     // 川の水面（1 つの形。透明の所で描く）
     delMesh(gl, this.waterMesh); this.waterMesh = null;
     try { const wb = buildWarWater(ww); if (wb && wb.i.length) this.waterMesh = makeWorldMesh(gl, wb); } catch (e) { console.warn('water', e); }
+    // 川の表（48 点。z ごとの水面・真ん中・幅の半分）: 水の下の物の色と、目が水の下かを決める
+    this.riv = null; this.rivMax = -1e9;
+    if (ww.waterLevel && ww.riverX) {
+      const N = 48, dz = ww.sz / (N - 1), R = new Float32Array(N * 4);
+      for (let k = 0; k < N; k++) { const z = k * dz, wl = ww.waterLevel(z); R[k * 4] = wl; R[k * 4 + 1] = ww.riverX(z); R[k * 4 + 2] = 16 * (ww.riverS ? ww.riverS(z) : 1) + 1; this.rivMax = Math.max(this.rivMax, wl + 0.05); }
+      this.riv = R; this.rivDz = dz;
+    }
     this.roofY = 1e9;
     this.buildMs = performance.now() - t0;
   }
@@ -503,6 +510,13 @@ export class Renderer {
     if (u.uFogCol) gl.uniform3fv(u.uFogCol, sky.fog);
     if (u.uFogD) gl.uniform1f(u.uFogD, sky.fogD * (opts.fogMul ?? 1));
     if (u.uFogIn) gl.uniform1f(u.uFogIn, 0.25);
+    // 水（12-11）: 川の表・目が水の下か・水の色（空の明るさに合わせた濁った緑）
+    if (u.uWat) {
+      gl.uniform4f(u.uWat, this.camUnder ? 1 : 0, this.rivMax ?? -1e9, 0.7, this.war && this.riv ? 1 : 0);
+      if (this.riv) { if (u.uRiv) gl.uniform4fv(u.uRiv, this.riv); if (u.uRivZ) gl.uniform2f(u.uRivZ, 0, this.rivDz); }
+      if (u.uWatL) gl.uniform1f(u.uWatL, this.camWl ?? -1e9);
+      if (u.uWatC) { const c = sky.sky, L = Math.max(0.2, Math.min(1.2, (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) * 1.4)); gl.uniform3f(u.uWatC, 0.115 * L, 0.16 * L, 0.125 * L); }
+    }
     if (u.uTime) gl.uniform1f(u.uTime, this.time);
     if (u.uRoofY) gl.uniform1f(u.uRoofY, this.roofY);
     if (u.uEmitK) gl.uniform1f(u.uEmitK, opts.emitK ?? 1);
@@ -514,6 +528,13 @@ export class Renderer {
       gl.uniform1i(u.uDLn, this.dlN);
       if (this.dlN) { gl.uniform4fv(u.uDLp, this.dlP); gl.uniform4fv(u.uDLc, this.dlC); gl.uniform4fv(u.uDLd, this.dlD); }
     }
+  }
+  // 川の表から、その所の水面（川でなければ -1e9）
+  riverLevel(x, z) {
+    const R = this.riv; if (!R || !this.war) return -1e9;
+    const f = Math.max(0, Math.min(46.999, z / this.rivDz)), i = f | 0, t = f - i, a = i * 4, b = a + 4;
+    const rx = R[a + 1] + (R[b + 1] - R[a + 1]) * t, hw = R[a + 2] + (R[b + 2] - R[a + 2]) * t;
+    return Math.abs(x - rx) < hw ? R[a] + (R[b] - R[a]) * t : -1e9;
   }
   blankDepth() {
     if (!this._bd) { this._bd = depthTex(this.gl, 1, 1, true); }
@@ -560,6 +581,8 @@ export class Renderer {
       ux = rx * sr; uy = cr; uz = rz * sr;
     }
     this.camPos = [c.x, c.y, c.z];
+    // 目が水の下か（川の表から。12-11）
+    this.camWl = this.riverLevel(c.x, c.z); this.camUnder = this.camWl > -1e8 && c.y < this.camWl - 0.02;
     // 見ている向きと横の見える幅（物を描く前に、画面の外の物を飛ばすのに使う）
     this.camFwd = [fx, fy, fz]; this.camTanH = Math.tan(c.fov / 2) * Math.max(0.5, W / Math.max(1, H)); this.camTanV = Math.tan(c.fov / 2);
     // 熱の照準器（FLIR）をのぞいている: 人をとても明るく描く（actors.js。仕上げで白く浮く）
@@ -962,6 +985,7 @@ export class Renderer {
     if (C.u.uPeek) gl.uniform1f(C.u.uPeek, p.peek || 0);
     if (C.u.uSmoke) gl.uniform1f(C.u.uSmoke, p.smoke || 0);
     gl.uniform1f(C.u.uBlur, p.blur || 0);
+    if (C.u.uUW) gl.uniform4f(C.u.uUW, p.uw ?? (this.camUnder ? 1 : 0), p.o2fx || 0, p.drown || 0, 0);
     gl.uniform2f(C.u.uTexel2, 1 / W, 1 / H);
     // 太陽のまぶしさ（12-10 22:14。p.glare = { k: 視野の中の太陽の見え方 0..1, veil: 太陽の方を向いている度合い 0..1 }）: 太陽の画面の位置
     if (C.u.uSunG) {

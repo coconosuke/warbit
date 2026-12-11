@@ -430,7 +430,7 @@ export class WarVehicles {
   _drawOne(v, P, gl, tint) {
     const D = VEH[v.type], m = this.mesh[v.type], M = this._mat(v);
     gl.uniformMatrix4fv(P.u.uModel, false, M);
-    if (tint) { const k = v.dead ? 0.22 : 1; gl.uniform3f(P.u.uTint, k, k * 0.96, k * 0.92); }
+    if (tint) { const k = v.dead ? 0.22 : 1; gl.uniform3f(P.u.uTint, k, k * 0.96, k * 0.92); if (P.u.uWet) gl.uniform2f(P.u.uWet, v.y + (v.wetH || 0), v.wetK || 0); }
     drawMesh(gl, m.body);
     if (D.turret && m.turret) {
       // 銃座: 車の行列 × 輪の中心 × 回り（y）。銃はさらに 軸 × 上下（x）
@@ -478,7 +478,7 @@ export class WarVehicles {
     gl.uniformMatrix4fv(P.u.uVP, false, r.vp);
     if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
     this._each(v => this._drawOne(v, P, gl, true));
-    gl.uniform3f(P.u.uTint, 1, 1, 1);
+    gl.uniform3f(P.u.uTint, 1, 1, 1); if (P.u.uWet) gl.uniform2f(P.u.uWet, -1e4, 0);
     const I = this.M; I.fill(0); I[0] = I[5] = I[10] = I[15] = 1; gl.uniformMatrix4fv(P.u.uModel, false, I);
   }
   // 窓のガラス（透明の段。壊れた車は割れてない）

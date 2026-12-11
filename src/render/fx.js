@@ -49,13 +49,14 @@ export class FX {
   add(o) {
     // 量を減らす設定: 光る物（銃口の炎・火花）以外を間引く
     if (this.amount < 1 && !o.add && this.rnd() > this.amount) return o;
-    if (this.p.length >= MAXP) this.p.shift(); o.t = 0; this.p.push(o); return o;
+    // t が負: その分だけ遅れて出る（波紋を重ねる）
+    if (this.p.length >= MAXP) this.p.shift(); o.t = o.t < 0 ? o.t : 0; this.p.push(o); return o;
   }
 
   // ---- 発生
   impact(x, y, z, nx, ny, nz, mat) {
     // 水面に当たった弾: しぶきだけ（弾痕は残らない）
-    if (mat === M.WATER) { this.splash(x, y, z, 0.75); return; }
+    if (mat === M.WATER) { this.splash(x, y, z, 0.75); this.ripple(x, y, z, 0.45, 1); return; }
     const w = this.r.w0;
     const k = mat === M.METAL || mat === M.METALFURN || mat === M.CAR || mat === M.DOORMETAL || mat === M.REINF ? 'metal'
       : mat === M.WOOD || mat === M.DOORWOOD || mat === M.FURN || mat === M.BARRICADE ? 'wood'
@@ -110,6 +111,18 @@ export class FX {
     for (let i = 0; i < nP; i++) this.add({ x: x + nx * 0.2 + sp(0.4), y: y - 0.2 + this.rnd() * 0.6, z: z + nz * 0.2 + sp(0.4), vx: nx * (0.6 + this.rnd()) + tx * s * 0.08 + sp(0.4), vy: 0.25 + this.rnd() * 0.4, vz: nz * (0.6 + this.rnd()) + tz * s * 0.08 + sp(0.4), life: 1.4 + this.rnd() * 1.2, s0: 0.25, s1: 0.9 + 0.6 * I, c: [pc[0], pc[1], pc[2], metal ? 0.22 : 0.42], sh: SH.soft, g: -0.04, lit: true, drag: 1.4 });
   }
   // 水しぶき（川を歩く足・水面に当たった弾）: k 0.3〜1（強さ）。白っぽい滴が上へ跳ねて落ち、水面に薄い霧
+  // 水面の波紋（12-11 05:19「人の動き、撃つ、爆発、建築物やアイテムを置くなどで波紋や水しぶきが起きるように」）: 広がりながら薄くなる輪。
+  //  強さ k（大きさ・続く時間・濃さ）。n 本を少しずつ遅らせて（輪が重なって広がる）
+  ripple(x, y, z, k = 1, n = 2) {
+    for (let i = 0; i < n; i++) this.add({ x, y: y + 0.012, z, vx: 0, vy: 0, vz: 0, t: -i * 0.18 * Math.sqrt(k), life: 1.1 + 0.9 * k, s0: 0.06 + 0.05 * k, s1: 0.5 + 1.6 * k, c: [0.86, 0.9, 0.88, Math.min(0.5, 0.22 + 0.12 * k)], sh: SH.ring, flat: true, g: 0, lit: true });
+  }
+  // 水の中の爆発・大きな物が落ちた: 白い水柱と、まわりへ散るしぶき・霧・大きな波紋
+  waterBlast(x, y, z, k = 1) {
+    for (let i = 0; i < 14 * k; i++) this.add({ x: x + this.rs(0.4 * k), y, z: z + this.rs(0.4 * k), vx: this.rs(1.6 * k), vy: (4 + this.rnd() * 7) * Math.sqrt(k), vz: this.rs(1.6 * k), life: 0.9 + this.rnd() * 0.7, s0: 0.25 * k, s1: (0.9 + this.rnd()) * k, c: [0.86, 0.9, 0.9, 0.55], sh: SH.soft, g: 9.8, lit: true, drag: 0.6 });
+    for (let i = 0; i < 24 * k; i++) this.add({ x, y, z, vx: this.rs(7 * k), vy: 2 + this.rnd() * 5 * k, vz: this.rs(7 * k), life: 0.7 + this.rnd() * 0.6, s0: 0.03, s1: 0.07, c: [0.82, 0.86, 0.86, 0.75], sh: SH.soft, g: 9.8, lit: true });
+    this.add({ x, y: y + 0.6 * k, z, vx: 0, vy: 0.4, vz: 0, life: 2.2, s0: 1.2 * k, s1: 4 * k, c: [0.8, 0.84, 0.86, 0.28], sh: SH.soft, g: 0, lit: true, drag: 1 });
+    this.ripple(x, y, z, 2.2 * k, 3);
+  }
   splash(x, y, z, k = 1) {
     const n = Math.round(3 + 7 * k);
     for (let i = 0; i < n; i++) this.add({ x: x + this.rs(0.08 * k), y, z: z + this.rs(0.08 * k), vx: this.rs(1.1 * k), vy: (1.2 + this.rnd() * 2.2) * k, vz: this.rs(1.1 * k), life: 0.35 + this.rnd() * 0.3, s0: 0.014 + 0.01 * k, s1: 0.008, c: [0.72, 0.78, 0.76, 0.85], sh: SH.soft, g: 9.8, lit: true });
@@ -295,6 +308,8 @@ export class FX {
       const a = 1 - q.t / q.life, s = q.s0 + (q.s1 - q.s0) * (q.t / q.life);
       const al = q.c[3] * (q.add ? a : Math.min(1, a * 1.5));
       let ax = rx * s, ay = ry * s, az = rz * s, bx = ux * s, by = uy * s, bz = uz * s;
+      // 水面の波紋（12-11）: 水平に寝かせた輪
+      if (q.flat) { ax = s; ay = 0; az = 0; bx = 0; by = 0; bz = s; }
       if (q.sh === SH.streak) {
         // 進む向きに伸ばす
         let dx = q.dir ? q.dir[0] : q.vx, dy = q.dir ? q.dir[1] : q.vy, dz = q.dir ? q.dir[2] : q.vz;
@@ -314,9 +329,9 @@ export class FX {
     // 不透明に近いもの（アルファ）を先に、光るもの（加算）を後に
     // 煙の壁の粒: カメラが粒の中（大きさの1.3倍より近い）なら描かない
     const near = (q) => { if (!q.cull) return false; const s = q.s0 + (q.s1 - q.s0) * (q.t / q.life); return Math.hypot(q.x - cam[0], q.y - cam[1], q.z - cam[2]) < s * 1.3; };
-    for (const q of this.p) if (!q.add && !near(q)) put(q, nA++);
+    for (const q of this.p) if (!q.add && q.t >= 0 && !near(q)) put(q, nA++);
     let nB = nA;
-    for (const q of this.p) if (q.add) put(q, nB++);
+    for (const q of this.p) if (q.add && q.t >= 0) put(q, nB++);
     // 曳光弾
     for (const t of this.tracers) {
       if (nB >= MAXP) break;

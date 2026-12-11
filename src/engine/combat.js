@@ -44,6 +44,9 @@ export function poseInput(a, o = {}) {
   o.actT = x ? Math.min(1, x.t / Math.max(0.05, x.dur)) : a.peek ? 1 : a.dragPt ? 0.5 : 0;
   o.actP = toLocal(a, x ? x.tgt : a.peek ? [a.peek.x, a.peek.y, a.peek.z] : a.dragPt || null, o.actP);
   if (o.act === 'drag') o.low = 1;
+  // 泳ぐ（12-11）: 平泳ぎの腕と足（pose.js の 'swim'）。銃は背中へ回す（手に持たない）。actT はひとかきの進み
+  if (a.swim && !a.down) { o.act = 'swim'; o.actT = ((a.swimPh || 0) / (2 * Math.PI)) % 1; o.hold = 'none'; o.swim = a.swim; }
+  else o.swim = 0;
   // 跳ぶ・乗り越える（ほかの人から見た体）: 乗り越えの進み（0〜1・なければ -1）と手をつく所、跳んでいる強さ
   const v = a.vault || (a.vaultNet ? { net: true } : null);
   o.vaultU = v ? (v.net ? 0.5 : Math.max(0, Math.min(1, (v.t - (v.pre || 0)) / Math.max(0.05, v.dur - (v.pre || 0))))) : -1;

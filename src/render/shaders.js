@@ -173,8 +173,30 @@ vec3 shade(vec3 p, vec3 n, vec3 alb, float room, float ao, out float outdoor){
   vec3 dl = dynLights(p, n, room);
   return alb * ((g + uAmbMin) * occ + sun * mix(0.85, 1.0, occ) + dl);
 }
+// 水（12-11 05:19「水に浸かっている部分や水に潜っている人の見え方…水の中は外から見えにくく、深くなるほど見えにくく浅いほど見えやすく」）:
+//  川の水面と真ん中（z ごとの表 uRiv: 水面・川の真ん中の x・川の幅の半分）。水面より下の所は、水の中を通る光の道のり（深さ ÷ 見下ろす角度）
+//  だけ濁った水の色に沈む（1m あたり uWat.z）。浅い所・真上から見る所はよく見え、深い所・低い角度からはほとんど見えない。
+//  目が水の下（uWat.x）: 水の中の道のりで濁りに沈む（水面より上の物は水面までの分だけ）。uWat.y: いちばん高い水面（それより上は調べない）
+uniform vec4 uWat; uniform vec3 uWatC; uniform vec4 uRiv[48]; uniform vec2 uRivZ; uniform float uWatL;
+float waterAtP(vec3 p){
+  if (uWat.w < 0.5 || p.y > uWat.y) return -1e9;
+  float f = clamp((p.z - uRivZ.x) / uRivZ.y, 0.0, 46.999); int i = int(f); float t = f - float(i);
+  vec4 a = uRiv[i], b = uRiv[i + 1];
+  return abs(p.x - mix(a.y, b.y, t)) < mix(a.z, b.z, t) ? mix(a.x, b.x, t) : -1e9;
+}
 vec3 fog(vec3 col, vec3 p, float outdoor){
   float d = length(p - uCam);
+  if (uWat.w > 0.5) {
+    if (uWat.x > 0.5) {
+      float Lw = p.y < uWatL ? d : d * clamp((uWatL - uCam.y) / max(1e-3, p.y - uCam.y), 0.0, 1.0);
+      return mix(col, uWatC * 0.75, 1.0 - exp(-Lw * uWat.z * 1.3));
+    }
+    float wl = waterAtP(p);
+    if (p.y < wl) {
+      float dep = wl - p.y, L = dep * d / max(0.25, uCam.y - p.y);
+      col = mix(col * vec3(0.78, 0.9, 0.86), uWatC, 1.0 - exp(-L * uWat.z));
+    }
+  }
   float dens = uFogD * mix(uFogIn, 1.0, outdoor);
   float f = 1.0 - exp(-d * dens);
   // 描く距離の端では、もやに溶かす（遠くの形が急に消えないように）
@@ -197,7 +219,7 @@ void main(){
 }`;
 
 export const WORLD_FS = `
-uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack; uniform float uGrime; uniform vec2 uAlb;
+uniform highp sampler2DArray uTex; uniform float uEmitK; uniform vec3 uTint; uniform float uGlass; uniform float uVM; uniform float uCrack; uniform float uGrime; uniform vec2 uAlb; uniform vec2 uWet;
 uniform vec4 uCrk[8];
 uniform int uCrkN;
 uniform vec2 uCrS;
@@ -254,9 +276,15 @@ void main(){
     if (yl < 0.1 && yl > -0.01) alb = vec3(0.8, 0.78, 0.74) * (0.86 + 0.14 * smoothstep(0.085, 0.1, yl));
     else if (yl > 2.745 && yl < 2.81) alb = mix(alb, vec3(0.86, 0.85, 0.82), 0.85) * (0.92 + 0.08 * smoothstep(2.745, 2.76, yl));
   }
+  // 濡れた車（12-11 05:22「乗り物も同様に濡れる」）: 水に浸かった高さ uWet.x（世界の y）より下は暗く（ほこり・泥が濡れる）、つやが出る
+  float wk = 0.0;
+#ifndef GLASS
+  if (uWet.y > 0.0) { float edge = uWet.x + 0.05 * sin(vPos.x * 7.0 + vPos.z * 5.0) - 0.35 * (1.0 - uWet.y); wk = uWet.y * (1.0 - smoothstep(edge - 0.1, edge + 0.03, vPos.y)); alb *= 1.0 - 0.45 * wk; }
+#endif
   float outdoor;
   vec3 col = shade(vPos, n, alb, vRoom, vAO, outdoor);
 #ifndef GLASS
+  if (wk > 0.0) { vec3 v = normalize(uCam - vPos); float nv = max(dot(n, v), 0.0), nh = max(dot(n, normalize(uSunDir + v)), 0.0); col += (uSunCol * (pow(nh, 64.0) * 1.2 + pow(nh, 10.0) * 0.08) * max(dot(n, uSunDir), 0.0) + uSkyCol * (0.04 + pow(1.0 - nv, 3.0) * 0.25)) * wk * vAO; }
   // 金属・塗装・ゴムの艶（12-11 00:21「極端にマットにしすぎかも。特に乗り物や金属のオブジェクトは反射や艶がなさすぎて違和感。
   //  前述した光の作り込みに合わせて」）: 太陽の照り（Blinn–Phong・影のない所だけ）と、空と地面の映り込み（フレネル: 正面は弱く、
   //  かすめる角度ほど強い）。金属（層 10）は照りに下地の色が乗り（鉄・アルミ）、塗装（19: 軍用のつやの少ない塗り）とゴム（20）は白い弱い照り。
@@ -331,7 +359,9 @@ void main(){
     // 水ぎわの薄い泡
     float edge = 1.0 - smoothstep(0.0, 0.06, dk);
     cw = mix(cw, col * 1.25 + vec3(0.03), edge * 0.35 * (0.6 + 0.4 * sin(p.x * 3.1 + p.y * 2.3 + uTime)));
-    float al = clamp(mix(0.4, 0.9, smoothstep(0.0, 0.55, dk)) + F * 0.3 + sp * 0.2, 0.0, 0.96) * (1.0 - edge * 0.55);
+    // 透け具合（12-11 05:19「水の中は外から見えにくく、深くなるほど見えにくく浅いほど見えやすく」）: 水の下の物（川底・人）は fog() が
+    //  水の中を通る道のりの分だけ濁りに沈めるので、水面そのものは半分ほどの濃さ（真上から浅い所の人は見え、斜めや深い所は沈む）
+    float al = clamp(mix(0.35, 0.66, smoothstep(0.0, 0.55, dk)) + F * 0.32 + sp * 0.2, 0.0, 0.96) * (1.0 - edge * 0.55);
     oCol = vec4(fog(cw, vPos, outdoor), al);
     return;
   }
@@ -439,7 +469,7 @@ void main(){
 export const SKIN_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in float aLayer;
 layout(location=4) in float aPal; layout(location=5) in float aJoint; layout(location=6) in float aAO;
-uniform mat4 uVP; uniform mat4 uBones[17]; uniform vec3 uPal[12];
+uniform mat4 uVP; uniform mat4 uBones[17]; uniform vec3 uPal[16];
 out vec3 vPos; out vec3 vNrm; out vec2 vUV; flat out float vLayer; out vec3 vCol; out float vAO;
 void main(){
   mat4 B = uBones[int(aJoint + 0.5)];
@@ -449,17 +479,22 @@ void main(){
   gl_Position = uVP * wp;
 }`;
 export const SKIN_FS = `
-uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash; uniform vec2 uAlb;
+uniform highp sampler2DArray uTex; uniform float uRoom; uniform vec3 uFlash; uniform vec2 uAlb; uniform vec2 uWet;
 in vec3 vPos; in vec3 vNrm; in vec2 vUV; flat in float vLayer; in vec3 vCol; in float vAO;
 layout(location=0) out vec4 oCol;
 void main(){
   vec3 n = normalize(vNrm);
   vec3 vc = vCol; if (uAlb.x != 1.0) { float aL = max(dot(vCol, vec3(0.2126, 0.7152, 0.0722)), 1e-4); vc = vCol * (pow(aL, uAlb.x) * uAlb.y / aL); }
   vec3 alb = texture(uTex, vec3(vUV, vLayer)).rgb * vc;
+  // 濡れ（12-11 05:22）: 濡れた高さ uWet.x（世界の y）より下の服・肌は暗く（布が水を吸う）、つやが出る。境目は少し波打ち、
+  //  乾きかけ（uWet.y が小さい）は境目の近くから乾く
+  float wk = 0.0;
+  if (uWet.y > 0.0) { float edge = uWet.x + 0.035 * sin(vPos.x * 23.0 + vPos.z * 19.0) - 0.25 * (1.0 - uWet.y); wk = uWet.y * (1.0 - smoothstep(edge - 0.06, edge + 0.02, vPos.y)); { float l = dot(alb, vec3(0.2126, 0.7152, 0.0722)); alb = mix(vec3(l), alb, 1.0 + 0.25 * wk) * (1.0 - 0.45 * wk); } }
   float outdoor;
   vec3 col = shade(vPos, n, alb, uRoom, vAO, outdoor);
   // ふちの明るさ（ローポリでも形が分かるように、弱いリムライト）
   vec3 v = normalize(uCam - vPos);
+  if (wk > 0.0) { float nv = max(dot(n, v), 0.0), nh = max(dot(n, normalize(uSunDir + v)), 0.0); col += (uSunCol * (pow(nh, 40.0) * 0.7 + pow(nh, 8.0) * 0.04) * max(dot(n, uSunDir), 0.0) + uSkyCol * pow(1.0 - nv, 4.0) * 0.06) * wk * (0.25 + 0.75 * outdoor); }
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   col += alb * rim * 0.05 * (0.3 + outdoor) + uFlash * alb;
   oCol = vec4(fog(col, vPos, outdoor), 1.0);
@@ -564,12 +599,15 @@ export const COMP_FS = `
 uniform sampler2D uSrc; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExposure; uniform float uVig;
 uniform float uNVG; uniform float uFlashW; uniform float uDamage; uniform float uSupp; uniform float uGas; uniform float uTime2; uniform float uSat; uniform vec4 uGrade; uniform vec3 uLift; uniform vec3 uGain; uniform float uBlur; uniform vec2 uTexel2; uniform float uPeek; uniform float uSmoke;
 uniform sampler2D uPip; uniform vec4 uPipC; uniform float uThermal; uniform vec4 uSunG; uniform vec3 uSunGC;
+uniform vec4 uUW;
 in vec2 vUV; layout(location=0) out vec4 oCol;
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
   // オプティワンド: 小さなカメラの広角のゆがみ
   vec2 uv = vUV;
   if (uPeek > 0.5 && uPeek < 1.5) { vec2 d = uv - 0.5; uv = 0.5 + d * (0.9 + 0.32 * dot(d, d)); }
+  // 水の中（12-11。uUW.x）: 水の揺らぎで像がわずかに波打つ
+  if (uUW.x > 0.0) uv += uUW.x * vec2(sin(uv.y * 23.0 + uTime2 * 1.7), cos(uv.x * 19.0 + uTime2 * 1.3)) * 0.0022;
   vec3 c = texture(uSrc, uv).rgb;
   if (uBlur > 0.0) {
     vec3 b = vec3(0.0); float t = uBlur * 3.0;
@@ -654,6 +692,18 @@ void main(){
     m *= 0.93 + 0.07 * sin(vUV.y * 760.0);
     vec2 e2 = abs(q) * 2.0;
     m *= 1.0 - 0.85 * smoothstep(0.82, 1.0, max(e2.x * 0.96, e2.y));
+  }
+  // 水の中（12-11）: 濁った緑に寄り、明るさのむらと四隅の暗さ。息が苦しい（uUW.y: 酸素が減った 0〜1・uUW.z: 溺れて傷を受けている脈）:
+  //  ふちから暗く色が抜けていき（視野が狭くなる）、溺れている間は脈に合わせて暗くなる
+  if (uUW.x > 0.0) {
+    float l3 = dot(m, vec3(0.3, 0.59, 0.11));
+    m = mix(m, vec3(0.15, 0.24, 0.2) * (0.45 + 1.4 * l3), 0.5 * uUW.x);
+    m *= 1.0 - 0.4 * uUW.x * smoothstep(0.08, 0.8, r2);
+  }
+  if (uUW.y > 0.0) {
+    float e = smoothstep(0.02, 0.62 - 0.38 * uUW.y, r2) * uUW.y;
+    m = mix(m, vec3(dot(m, vec3(0.33))) * 0.3, clamp(e, 0.0, 1.0));
+    m *= 1.0 - 0.18 * uUW.y - 0.35 * uUW.z;
   }
   // 制圧（弾がかすめた）: ふちが暗くなり色が抜ける
   if (uSupp > 0.0) { float e = smoothstep(0.05, 0.6, r2) * uSupp; m = mix(m, vec3(dot(m, vec3(0.33))) * 0.55, e * 0.8); }

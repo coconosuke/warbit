@@ -940,7 +940,7 @@ export function buildWarWater(ww) {
     const rx = ww.riverX(z), s = ww.riverS ? ww.riverS(z) : 1, Wz = ww.waterLevel(z), row = [];
     for (let k = 0; k <= NS; k++) {
       const x = rx + (k / NS * 2 - 1) * HALF * s, dep = Wz - heightAt(ww, x, z);
-      row.push({ i: B.vert([x, Wz, z], nU, Math.max(0, Math.min(1, dep / 1.2)), 0, LAYER.plain, col, 1), dep });
+      row.push({ i: B.vert([x, Wz, z], nU, Math.max(0, Math.min(1, dep / 2.4)), 0, LAYER.plain, col, 1), dep });
     }
     if (prev) for (let k = 0; k < NS; k++) {
       const a = prev[k], b = prev[k + 1], c = row[k], d = row[k + 1];

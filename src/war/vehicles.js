@@ -573,7 +573,11 @@ export function stepVehicles(S, w, dt, ev) {
     }
   }
   for (const a of S.actors) if (a.veh && !vehById(S, a.veh.id)) { a.veh = null; a.seatK = 0; a.mountW = null; }
-  for (const v of S.veh) stepOne(S, w, v, dt, ev);
+  for (const v of S.veh) {
+    stepOne(S, w, v, dt, ev);
+    // 濡れの強さ（描く方の uWet）: 水から出て 10 秒は濡れたまま、そこから 80 秒で乾く
+    v.wetK = v.wetT != null && v.wetH ? Math.max(0, Math.min(1, 1 - ((S.t - v.wetT) * S.dt - 10) / 80)) : 0;
+  }
   vehGrid(S);
   // 車どうし
   for (let i = 0; i < S.veh.length; i++) for (let j = i + 1; j < S.veh.length; j++) bump(S, S.veh[i], S.veh[j], ev);
@@ -622,7 +626,10 @@ function stepOne(S, w, v, dt, ev) {
   let acc = 0;
   if (!air) {
     // 傷んだ車（体力 25% より下。推測）: 機関が傷み、最高の速さ 3/4・加速 7 割
-    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1) * (brk ? 0.3 : 1), acx = D.acc * (sick ? 0.7 : 1) * (brk ? 0.5 : 1);
+    const sick = v.hp < v.hp0 * 0.25;
+    // 水の中（12-11）: 深いほど水の抵抗で遅い（渡れる深さで 4 割）。浮いた水陸両用は水の上の速さ（2.8m/s ほど）
+    const wf = v.wd > 0.12 ? (v.float ? AMPH[v.type].vmax / D.vmax : Math.max(0.25, 1 - 0.6 * v.wd / (FORD[v.type] || 0.8))) : 1;
+    const vmx = D.vmax * (sick ? 0.75 : 1) * (brk ? 0.3 : 1) * wf, acx = D.acc * (sick ? 0.7 : 1) * (brk ? 0.5 : 1) * (v.float ? 0.35 : wf > 0.99 ? 1 : 0.7);
     if (thr > 0) acc = s < -0.3 ? D.brk * thr : acx * thr * Math.max(0, 1 - (s / vmx) ** 2);
     else if (thr < 0) acc = s > 0.3 ? D.brk * thr : D.acc * 0.7 * thr * Math.max(0, 1 - (s / D.vrev) ** 2);
     else acc = -Math.sign(s) * Math.min(Math.abs(s) / dt, drv ? 1.4 : 6);
@@ -642,7 +649,8 @@ function stepOne(S, w, v, dt, ev) {
   //  速さは前後（spd）と横（lat。左が +）を持つ。向きが変わると、今の速さ（世界の向き）を新しい向きで分け直し、
   //  横の分はタイヤ（履帯）の横の摩擦で消える（1 秒に grip m/s まで）。ゆっくり曲がる間は毎こま消えきり、向いた方へ進む（前と同じ）。
   //  限界を超えて曲がる・横から押される・宙にいる間は消しきれず、滑る。回り（spin）はぶつかった所が真ん中から外れると生まれ、タイヤで止まる
-  const grip = air ? 0 : D.lat * (D.tracked ? 1.6 : 1);
+  // 浮いている（水陸両用）: 水は横にもよく流れる（横の摩擦は 2 割）
+  const grip = air ? 0 : D.lat * (D.tracked ? 1.6 : 1) * (v.float ? 0.2 : 1);
   const ox = Math.sin(v.yaw), oz = Math.cos(v.yaw), Vx = ox * v.spd + oz * (v.lat || 0), Vz = oz * v.spd - ox * (v.lat || 0);
   let r = 0;
   // 履帯（戦車）: その場でも回れる。速いほど少し回りにくい。下がる時は向きが逆
@@ -696,6 +704,12 @@ function stepOne(S, w, v, dt, ev) {
     }
   }
   push();
+  // 渡れる深さより深い所へは進めない（水陸両用のほか。車の前の端で見て、今より深くなるなら止まる。泥と水の抵抗で速さが消える）
+  if (!AMPH[v.type] && w.waterAt) {
+    const sg = v.spd < -0.3 ? -1 : 1, F = FORD[v.type] || 0.8;
+    waterUnder(w, nx + fx * D.L * 0.5 * sg, nz + fz * D.L * 0.5 * sg, _wf); waterUnder(w, x0 + fx * D.L * 0.5 * sg, z0 + fz * D.L * 0.5 * sg, _wu);
+    if (_wf[0] > F + 0.25 && _wf[0] > _wu[0] + 1e-3) { nx = x0; nz = z0; v.spd *= 0.2; v.lat *= 0.2; if ((S.t - (v._wbT ?? -1e9)) * S.dt > 0.5) { v._wbT = S.t; ev.push({ e: 'vehWater', v: v.id, k: 'stall', x: x0 + fx * D.L * 0.5 * sg, y: _wf[1], z: z0 + fz * D.L * 0.5 * sg, s: 2 }); } }
+  }
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
   let h = wheelGround(w, v, nx, nz, v.yaw, wh0);
   // 車輪の下が 0.62m より急に高くなった（段・塀の根もと）: 進めない
@@ -727,12 +741,22 @@ function stepOne(S, w, v, dt, ev) {
       hitWall(S, v, -vn, ev, ct, nx + rx, nz + rz, vt);
     }
     // 壁に沿ってこすっている（面へ向かう速さはないが、こする速さがある）: 火花・ほこり（0.07 秒ごと）
-    else { const cs = Math.hypot(cvx, cvz); if (cs > 3 && S.t - (v._scT || -9) > 0.07) { v._scT = S.t; ev.push({ e: 'vehScrape', v: v.id, s: Math.round(cs * 10) / 10, mat: ct.mat, kind: ct.kind, x: nx + rx, y: v.y + 0.5, z: nz + rz, nx: ct.ux, nz: ct.uz, tx: Math.round(cvx / cs * 100) / 100, tz: Math.round(cvz / cs * 100) / 100 }); } }
+    else { const cs = Math.hypot(cvx, cvz); if (cs > 3 && (S.t - (v._scT ?? -1e9)) * S.dt > 0.07) { v._scT = S.t; ev.push({ e: 'vehScrape', v: v.id, s: Math.round(cs * 10) / 10, mat: ct.mat, kind: ct.kind, x: nx + rx, y: v.y + 0.5, z: nz + rz, nx: ct.ux, nz: ct.uz, tx: Math.round(cvx / cs * 100) / 100, tz: Math.round(cvz / cs * 100) / 100 }); } }
   }
   v.x = nx; v.z = nz;
   // 高さと傾き
-  const ty = (h[0] + h[1] + h[2] + h[3]) / 4;
-  const tp = Math.atan2((h[0] + h[1]) / 2 - (h[2] + h[3]) / 2, D.wb), tr = Math.atan2((h[0] + h[2]) / 2 - (h[1] + h[3]) / 2, D.tr);
+  let ty = (h[0] + h[1] + h[2] + h[3]) / 4;
+  let tp = Math.atan2((h[0] + h[1]) / 2 - (h[2] + h[3]) / 2, D.wb), tr = Math.atan2((h[0] + h[2]) / 2 - (h[1] + h[3]) / 2, D.tr);
+  // 水（12-11）: 車の真ん中の深さ v.wd（濡れ・しぶき・音）。水陸両用は浮く深さより深いと浮いて（水面 − 喫水）、ゆっくり揺れる。
+  //  ほかの車は渡れる深さを大きく越えて水に浸かる（押された・落ちた）と 4 秒で機関に水が入って止まる（壊れる）
+  waterUnder(w, nx, nz, _wu); v.wd = _wu[0]; v.wl = _wu[1];
+  const AM = AMPH[v.type];
+  v.float = !!(AM && v.wd > AM.draft && !v.dead);
+  if (v.float) { ty = Math.max(ty, v.wl - AM.draft); tp = 0.02 * Math.sin(S.t * S.dt * 1.3 + v.id); tr = 0.03 * Math.sin(S.t * S.dt * 0.9 + v.id * 2); }
+  if (v.wd > 0.05) { if ((S.t - (v.wetT ?? -1e9)) * S.dt > 90) v.wetH = 0; v.wetH = Math.max(v.wetH || 0, Math.min(D.H, v.wd + (Math.abs(v.spd) > 3 ? 0.4 : 0.05))); v.wetT = S.t; }
+  if (!AM && !v.dead && v.wd > (FORD[v.type] || 0.8) + 0.45) { v.flood = (v.flood || 0) + dt; if (v.flood > 4) damageVeh(S, v, v.hp + 1, -1, ev, 'drown'); } else if (v.flood) v.flood = Math.max(0, v.flood - dt * 0.5);
+  // 水を切って進む（0.12 秒ごと）: しぶき・波（game.js → fx）と音
+  if (v.wd > 0.15 && Math.abs(v.spd) > 0.8 && (S.t - (v._wsT ?? -1e9)) * S.dt > 0.12) { v._wsT = S.t; ev.push({ e: 'vehWater', v: v.id, k: 'move', x: nx + fx * D.L * 0.5 * Math.sign(v.spd), y: v.wl, z: nz + fz * D.L * 0.5 * Math.sign(v.spd), s: Math.round(Math.abs(v.spd) * 10) / 10, d: Math.round(v.wd * 100) / 100, nx: fx * Math.sign(v.spd), nz: fz * Math.sign(v.spd) }); }
   if (v.y > ty + 0.12 || v.vy > 0) {
     // 宙に浮いた（段差・丘の頂）: 落ちる
     v.vy -= G * dt; v.y += v.vy * dt;
@@ -786,6 +810,16 @@ function riderHit(S, v, d, ev, why) {
 //  止まった車の前から当てると相手が前（こちら）へ走り出し、押し合いが続いて跳ね飛んでいた。
 //  今: いちばん深く重なった組 1 つで、ぶつかる向きの速さだけを、重さに応じた衝撃で変える（はね返りは 0.15。勢いは増えない）。
 //  車は前後にしか転がらないので、向きと直角に当たった分は「位置を押し戻す」だけ（重い車ほど動かない）
+// 水（12-11 05:19・05:22）: 渡れる深さ（m。実物の渡渉の深さ）。水陸両用（amph: 浮く深さ draft）は浮いて水の上を進む
+export const FORD = { humvee: 0.76, humvee_m2: 0.76, tigr: 1.2, tigr_mg: 1.2, quad: 0.45, lav25: 1.2, btr82: 1.3, m1: 1.22, t90: 1.2 };
+export const AMPH = { lav25: { draft: 1.35, vmax: 2.9 }, btr82: { draft: 1.45, vmax: 2.8 } };
+// 車の真ん中の水の深さ・水面（水がなければ深さ 0）
+export function waterUnder(w, x, z, out) {
+  const wl = w.waterAt ? w.waterAt(x, z) : null;
+  if (wl == null) { out[0] = 0; out[1] = -1e9; return out; }
+  out[0] = Math.max(0, wl - heightAt(w, x, z)); out[1] = wl; return out;
+}
+const _wu = [0, 0], _wf = [0, 0];
 const MASS = { humvee: 4.6, humvee_m2: 4.8, tigr: 7.2, tigr_mg: 7.4, quad: 0.45, lav25: 12.8, btr82: 15.4, m1: 62, t90: 46 };
 const massOf = (v) => (MASS[v.type] || 5) * (v.dead ? 3 : 1); // 残骸は車輪が回らないので重く
 const BOUNCE = 0.15;

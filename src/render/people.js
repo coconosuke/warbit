@@ -4,9 +4,12 @@
 import { MeshBuilder, hex, mulc, mixc } from './build.js';
 import { LAYER } from './textures.js';
 import { BI, NBONE } from '../engine/pose.js';
+import { sculptHead, FACES_M, FACES_F, faceKey } from './face.js';
 
 export const SV = 12;
-export const PAL = { skin: 0, top: 1, sleeve: 2, bottom: 3, shoes: 4, hands: 5, hair: 6, gear: 7, helmet: 8, faceU: 9, faceL: 10, dark: 11 };
+// 12-11: 顔のために白目・黒目・唇を足した（16 色。shaders.js の uPal も 16）
+export const PAL = { skin: 0, top: 1, sleeve: 2, bottom: 3, shoes: 4, hands: 5, hair: 6, gear: 7, helmet: 8, faceU: 9, faceL: 10, dark: 11, eyeW: 12, iris: 13, lips: 14 };
+export const NPAL = 16;
 
 // 部品を作るときの道具: col に [色板, 骨, 0] を入れておき、最後に並べ替える
 class PartB extends MeshBuilder {
@@ -178,34 +181,8 @@ function bodyParts(B, o) {
   }
 }
 
-function headMesh(B, o) {
-  const fem = o.sex === 'f';
-  const k = fem ? 0.94 : 1;
-  // 輪: y, 横半径, 前後半径, 前後のずれ, 色（顔の上・目の帯・下）
-  const R = [
-    { y: -0.035, rx: 0.035 * k, rz: 0.03, cz: 0.07, col: B.c(PAL.faceL) },   // あご先
-    { y: -0.01, rx: 0.055 * k, rz: 0.06, cz: 0.045, col: B.c(PAL.faceL) },
-    { y: 0.03, rx: 0.068 * k, rz: 0.088, cz: 0.02, col: B.c(PAL.faceL) },
-    { y: 0.075, rx: 0.074 * k, rz: 0.1, cz: 0.012, col: B.c(PAL.faceL) },
-    { y: 0.105, rx: 0.076 * k, rz: 0.103, cz: 0.008, col: B.c(PAL.skin) },   // 目の高さ
-    { y: 0.135, rx: 0.077 * k, rz: 0.104, cz: 0.004, col: B.c(PAL.faceU) },
-    { y: 0.175, rx: 0.07 * k, rz: 0.095, cz: -0.004, col: B.c(PAL.faceU) },
-    { y: 0.205, rx: 0.05 * k, rz: 0.07, cz: -0.01, col: B.c(PAL.faceU) },
-    { y: 0.222, rx: 0.02 * k, rz: 0.03, cz: -0.012, col: B.c(PAL.faceU) },
-  ];
-  B.loft(R, S(14), LAYER.skin, B.c(PAL.skin), { capTop: true, capBot: true, rot: Math.PI / 2 });
-  // 鼻
-  B.tube([0, 0.105, 0.105], [0, 0.06, 0.122], 0.012, 0.018, 4, LAYER.skin, B.c(PAL.faceL), { caps: true });
-  // 眉と目（暗い色）
-  for (const sx of [1, -1]) {
-    B.box(sx * 0.044 - 0.016, 0.108, 0.087, sx * 0.044 + 0.016, 0.118, 0.096, LAYER.plain, B.c(PAL.dark));
-    B.box(sx * 0.046 - 0.02, 0.124, 0.09, sx * 0.046 + 0.02, 0.131, 0.1, LAYER.plain, B.c(PAL.hair));
-  }
-  // 耳
-  for (const sx of [1, -1]) B.box(sx * 0.074 - 0.012, 0.06, -0.01, sx * 0.074 + 0.012, 0.115, 0.022, LAYER.skin, B.c(PAL.skin));
-  // 口
-  B.box(-0.02, 0.028, 0.097, 0.02, 0.034, 0.1, LAYER.plain, B.c(PAL.dark));
-}
+// 頭（12-11 02:35「キャラクターの顔をもっとリアル寄りに」）: face.js の彫った頭（顔の形の値 o.face）
+function headMesh(B, o) { sculptHead(B, o, PAL, LODB); }
 
 // 背嚢の肩ひも: 背嚢の上の前から肩の上を越えて胸の前へ下り（ベストがあれば板の上）、わきの下を通って背嚢の下へ戻る
 function packStraps(B, o, top) {
@@ -396,7 +373,7 @@ const S = (n) => LODB ? Math.max(6, Math.round(n * 0.55)) : n;
 // 1人の見た目の種類から、体＋装備のメッシュを作る（キャッシュ）
 const cache = new Map();
 export function personMeshData(look, lod = 0) {
-  const key = (look.sex || 'm') + '|' + (look.gear || []).join(',') + (lod ? '|L' : '');
+  const key = (look.sex || 'm') + '|' + (look.gear || []).join(',') + '|' + faceKey(look.face) + (lod ? '|L' : '');
   let d = cache.get(key);
   if (d) return { key, d };
   const B = new PartB();
@@ -426,18 +403,25 @@ const HAIRS = ['#1e1611', '#3a2a1e', '#5c4330', '#8a6a46', '#2a2522', '#b8a27a',
 const TOPS = ['#2d3b4f', '#6b2b2b', '#3b4a33', '#7a7468', '#1f1f22', '#8a6a3a', '#5a5f66', '#c9c5bb', '#4a3a5c', '#2f5a5a', '#9a3d2e', '#d8d2c4'].map(hex);
 const BOTTOMS = ['#2a3448', '#3d4a5e', '#1f2024', '#5e5546', '#6b6355', '#33302c', '#4a4f57'].map(hex);
 const SHOES = ['#1b1b1d', '#3a2c22', '#e6e4dd', '#5a4a3a', '#2a2a30'].map(hex);
+// 黒目の色（茶・こげ茶・はしばみ・緑・青・灰）
+export const IRIS = ['#3b2516', '#22150d', '#5d4a2a', '#4a5a3a', '#3d5a78', '#5c6468'].map(hex);
+export { SKINS, HAIRS };
 function rnd(seed, k) { let h = (Math.imul(seed | 0, 0x9E3779B1) ^ Math.imul(k + 1, 0x85EBCA77)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12; return (h >>> 0) / 4294967296; }
 function pk(arr, seed, k) { return arr[Math.floor(rnd(seed, k) * arr.length)]; }
 
 // kind: 'swat' | 'sus' | 'civ' | 'pvpRed' ...; o: { seed, armor, helmet, head, prof, team, sex, hostage }
 export function lookFor(o) {
   const s = o.seed >>> 0;
-  const pal = new Float32Array(12 * 3);
+  const pal = new Float32Array(NPAL * 3);
   const set = (slot, c) => { pal[slot * 3] = c[0]; pal[slot * 3 + 1] = c[1]; pal[slot * 3 + 2] = c[2]; };
-  const skin = pk(SKINS, s, 1), hair = pk(HAIRS, s, 2);
-  const sex = o.sex || (o.kind === 'swat' ? (rnd(s, 3) < 0.12 ? 'f' : 'm') : rnd(s, 3) < (o.kind === 'civ' ? 0.45 : 0.15) ? 'f' : 'm');
+  // 自分で作った顔（o.me: { skin, hair, eye, face, sex }）があればそれ。なければ種から
+  const me = o.me || null;
+  const skin = me && me.skin != null ? SKINS[me.skin % SKINS.length] : pk(SKINS, s, 1), hair = me && me.hair != null ? HAIRS[me.hair % HAIRS.length] : pk(HAIRS, s, 2);
+  const sex = (me && me.sex) || o.sex || (o.kind === 'swat' ? (rnd(s, 3) < 0.12 ? 'f' : 'm') : rnd(s, 3) < (o.kind === 'civ' ? 0.45 : 0.15) ? 'f' : 'm');
   const gear = [];
+  const face = me && me.face ? me.face : sex === 'f' ? FACES_F[Math.floor(rnd(s, 21) * FACES_F.length)] : FACES_M[Math.floor(rnd(s, 21) * FACES_M.length)];
   set(PAL.skin, skin); set(PAL.hair, hair); set(PAL.faceU, skin); set(PAL.faceL, skin); set(PAL.dark, hex('#1a1a1c'));
+  set(PAL.eyeW, hex('#d8d3c9')); set(PAL.iris, me && me.eye != null ? IRIS[me.eye % IRIS.length] : pk(IRIS, s, 22));
   if (o.kind === 'swat') {
     // 紺の制服、黒の手袋、ベスト（陣営の色: 青）
     const uni = o.uniform ? hex(o.uniform) : hex('#232c3b');
@@ -486,7 +470,10 @@ export function lookFor(o) {
     if (rnd(s, 17) < 0.3) gear.push('jacket');
     if (o.prof !== 'staff' && rnd(s, 19) < 0.15) gear.push('cap');
   }
-  return { sex, gear, pal };
+  // 唇: 肌に赤みを少し（目出し帽・バンダナの時はその色）
+  const fl = [pal[PAL.faceL * 3], pal[PAL.faceL * 3 + 1], pal[PAL.faceL * 3 + 2]];
+  set(PAL.lips, fl[0] === skin[0] && fl[1] === skin[1] && fl[2] === skin[2] ? mulc(mixc(skin, hex('#a8574e'), sex === 'f' ? 0.42 : 0.3), 0.94) : fl);
+  return { sex, gear, pal, face };
 }
 
 // 骨の枠（pose.js の出力: 1本12個 = 原点3 + X3 + Y3 + Z3）→ 行列（列優先 mat4 × 17）

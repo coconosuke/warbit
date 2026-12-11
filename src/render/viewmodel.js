@@ -238,9 +238,10 @@ export class ViewModel {
     const act = a.act && !ownAct && !a.act.quick && a.act.pose !== 'knob' ? 1 : 0;
     this.actK = lerp(this.actK || 0, act, 1 - Math.exp(-dt * 8));
     // 両手を使う動作（拘束・作業・拾う・取りつけ・包帯）: 銃は下へ（吊る）、両手が前に出る
-    const ap = a.act && !ownAct ? (a.act.pose || ACT_POSE[a.act.k] || null) : null;
-    const actT = a.act ? clamp(a.act.t / Math.max(0.05, a.act.dur), 0, 1) : 0;
-    const freeOn = !!(ap && FREE_HANDS.has(ap));
+    // 泳いでいる（12-11）: 銃は背中へ。両手で平泳ぎ（ひとかきの進み = swimPh）
+    const ap = a.swim && !a.down ? 'swim' : a.act && !ownAct ? (a.act.pose || ACT_POSE[a.act.k] || null) : null;
+    const actT = ap === 'swim' ? ((a.swimPh || 0) / (2 * Math.PI)) % 1 : a.act ? clamp(a.act.t / Math.max(0.05, a.act.dur), 0, 1) : 0;
+    const freeOn = !!(ap && (FREE_HANDS.has(ap) || ap === 'swim'));
     this.freeK = lerp(this.freeK || 0, freeOn ? 1 : 0, 1 - Math.exp(-dt * 9));
     // 位置（カメラ空間: x右 y上 z前）と回転
     // 腰だめ: 画面の右下に収まり、銃口が画面の中央の少し下へ向く（スマホの小さい画面で大きすぎないよう、少し遠く・低く）
@@ -589,10 +590,28 @@ export class ViewModel {
         const base = tgtW || camP(0, -0.09, 0.5);
         tL = at(base, -0.12, 0, -0.04 + push); tR = at(base, 0.12, 0, -0.04 + push);
         tool = { k: a.act.k === 'c2' ? 'c2' : a.act.k === 'frame' ? 'frame' : 'panel', a: tL, b: tR, f: F, u: U, r: R };
+      } else if (ap === 'swim') {
+        // 平泳ぎ（一人称）: 両手を前へ伸ばし（0〜0.35）、左右へ開いて水をかき（0.35〜0.65）、胸の前へ寄せて（0.65〜1）また前へ。
+        //  手のひらは外向きにかく（手の上の向きを回す）
+        const q = actT, L = (a0, b0, u) => a0 + (b0 - a0) * u;
+        let fw, sd, dn;
+        if (q < 0.35) { const u = sm(q / 0.35); fw = L(0.2, 0.56, u); sd = L(0.05, 0.08, u); dn = L(-0.2, -0.1, u); }
+        else if (q < 0.65) { const u = sm((q - 0.35) / 0.3); fw = L(0.56, 0.36, u); sd = L(0.08, 0.36, u); dn = L(-0.1, -0.18, u); }
+        else { const u = sm((q - 0.65) / 0.35); fw = L(0.36, 0.2, u); sd = L(0.36, 0.05, u); dn = L(-0.18, -0.2, u); }
+        tL = camP(-sd, dn, fw); tR = camP(sd, dn, fw);
       } else if (ap === 'bandage') {
-        const ang = actT * Math.PI * 8;
-        tL = camP(-0.05, -0.16, 0.36); tR = camP(-0.01 + Math.cos(ang) * 0.04, -0.15 + Math.sin(ang) * 0.04, 0.38);
-        tool = { k: 'bandage', at: tL, f: F, u: U, r: R };
+        // 包帯を巻く（12-11 09:26「包帯使用時はちゃんと包帯を巻いている描写をして」）: 左の前腕を胸の前へ横に出し、
+        //  右手の包帯の巻きを前腕のまわりに回しながら、ひじ側から手首側へ巻いていく（巻いた所が太くなる）。最後に端を押さえる
+        const p = clamp((actT - 0.08) / 0.8, 0, 1), turns = 5.5, ang = p * turns * Math.PI * 2;
+        tL = camP(0.07, -0.055, 0.35);
+        // 前腕の軸（ひじの見当 → 手首）と、まわりを回る 2 本の向き
+        const elG = camP(-0.17, -0.25, 0.22), ax = norm3([tL[0] - elG[0], tL[1] - elG[1], tL[2] - elG[2]]);
+        const n1 = norm3([U[1] * ax[2] - U[2] * ax[1], U[2] * ax[0] - U[0] * ax[2], U[0] * ax[1] - U[1] * ax[0]]), n2 = norm3([ax[1] * n1[2] - ax[2] * n1[1], ax[2] * n1[0] - ax[0] * n1[2], ax[0] * n1[1] - ax[1] * n1[0]]);
+        const s = 0.58 + 0.3 * p, wc = lerpV(elG, tL, s), rr = actT > 0.9 ? 0.055 : 0.085;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const roll = [wc[0] + (n1[0] * ca + n2[0] * sa) * rr, wc[1] + (n1[1] * ca + n2[1] * sa) * rr, wc[2] + (n1[2] * ca + n2[2] * sa) * rr];
+        tR = actT > 0.9 ? lerpV(roll, wc, 0.4) : roll;
+        tool = { k: 'bandage', p, ax, wc, roll, n1, n2, f: F, u: U, r: R };
       }
       const kk = this.freeK * (ap === 'peek' ? 1 : reachK);
       hL = lerpV(hL, tL, kk); hR = lerpV(hR, tR, kk);
@@ -615,6 +634,7 @@ export class ViewModel {
   // handUp: 手の甲の向き（右・左）。箱や双眼鏡を横から持つ時は、手のひらを内へ向ける
   _arms(shR, hR, shL, hL, gF, gU, R, U, tool, handUp) {
     const B = new MeshBuilder();
+    let bandageDraw = null;
     // 動作の道具（結束バンド・ピック・ウェッジ・C2・包帯・ブーツ…）
     if (tool) {
       const tb = (c, r, u, f, hx, hy, hz, col, layer = LAYER.plain) => { B.xf = [r[0], r[1], r[2], u[0], u[1], u[2], f[0], f[1], f[2], c[0], c[1], c[2]]; B.box(-hx, -hy, -hz, hx, hy, hz, layer, col); B.xf = null; };
@@ -631,7 +651,8 @@ export class ViewModel {
           }
           B.tube([c[0] - r[0] * 0.045, c[1] - r[1] * 0.045, c[2] - r[2] * 0.045], [c[0] + r[0] * 0.045, c[1] + r[1] * 0.045, c[2] + r[2] * 0.045], 0.007, 0.007, 5, LAYER.plain, hex('#d8d6cc'));
         }
-      } else if (t.at) {
+      } else if (t.k === 'bandage') bandageDraw = t;
+      else if (t.at) {
         const c = t.at, f = t.f, u = t.u, r = t.r;
         const fw = (d) => [c[0] + f[0] * d, c[1] + f[1] * d, c[2] + f[2] * d];
         if (t.k === 'pick') {
@@ -646,7 +667,6 @@ export class ViewModel {
         else if (t.k === 'tool') { tb(fw(0.04), r, u, f, 0.03, 0.015, 0.045, hex('#2f3236')); B.emit = 1.2; tb(fw(0.06), r, u, f, 0.006, 0.017, 0.006, hex('#40ff70')); B.emit = 0; }
         else if (t.k === 'box') { tb(fw(0.05), r, u, f, 0.06, 0.03, 0.05, hex('#3b4048')); B.emit = 1.5; tb(fw(0.05), r, [u[0], u[1], u[2]], f, 0.01, 0.032, 0.01, hex('#ff3a2e')); B.emit = 0; }
         else if (t.k === 'item') tb(fw(0.02), r, u, f, 0.04, 0.025, 0.06, hex('#3a3328'));
-        else if (t.k === 'bandage') B.cyl(c[0], c[2], c[1] - 0.03, c[1] + 0.03, 0.03, 0.03, 8, LAYER.fabric, hex('#efece4'));
         else if (t.k === 'boot') { const leg = [c[0] - u[0] * 0.25 - f[0] * 0.1, c[1] - u[1] * 0.25 - f[1] * 0.1, c[2] - u[2] * 0.25 - f[2] * 0.1]; B.tube(leg, c, 0.06, 0.055, 8, LAYER.cloth, this.sleeve); tb(fw(0.06), r, u, f, 0.05, 0.05, 0.12, hex('#1a1b1d'), LAYER.rubber); }
       }
       if ((t.k === 'c2' || t.k === 'frame' || t.k === 'panel') && t.a) {
@@ -685,14 +705,31 @@ export class ViewModel {
       B.tube(at(0.02, 0.01, -0.034 * side), at(0.07, 0.006, -0.03 * side), 0.012, 0.01, 6, LAYER.rubber, this.glove, { caps: true });
       side = -1;
     }
+    // 包帯: 左の前腕（実際のひじ eL → 手 hL）の巻いた所（太さは袖より少し大きい・巻いた分だけ長く）、右手の巻き、巻きから腕へ伸びる帯
+    if (bandageDraw) {
+      const t = bandageDraw, BC = hex('#d9d2bd'), s0 = 0.58, s1 = s0 + 0.3 * t.p;
+      if (t.p > 0.02) {
+        const a0 = lerpV(eL, hL, s0), a1 = lerpV(eL, hL, s1);
+        B.tube(a0, a1, 0.053, 0.05, 10, LAYER.fabric, BC, { caps: true });
+        // 巻き目（帯の重なりの段）
+        for (let k = 1; k < 4; k++) { const q = s0 + (s1 - s0) * k / 4; B.tube(lerpV(eL, hL, q - 0.004), lerpV(eL, hL, q + 0.004), 0.0545, 0.0545, 10, LAYER.fabric, mulc(BC, 0.86)); }
+      }
+      const fa = norm3([hL[0] - eL[0], hL[1] - eL[1], hL[2] - eL[2]]), rr = 0.03 * (1 - 0.3 * t.p);
+      // 巻き: 右手の指の先（手のひらの外へ少し出す。手に隠れない）
+      const rc = [hR[0] - t.u[0] * 0.035 + t.f[0] * 0.02, hR[1] - t.u[1] * 0.035 + t.f[1] * 0.02, hR[2] - t.u[2] * 0.035 + t.f[2] * 0.02];
+      B.tube([rc[0] - fa[0] * 0.04, rc[1] - fa[1] * 0.04, rc[2] - fa[2] * 0.04], [rc[0] + fa[0] * 0.04, rc[1] + fa[1] * 0.04, rc[2] + fa[2] * 0.04], rr, rr, 10, LAYER.fabric, BC, { caps: true });
+      // 帯: 巻きから前腕の巻いている所の表へ
+      const wp = lerpV(eL, hL, s1), d = norm3([rc[0] - wp[0], rc[1] - wp[1], rc[2] - wp[2]]);
+      B.tube([wp[0] + d[0] * 0.05, wp[1] + d[1] * 0.05, wp[2] + d[2] * 0.05], rc, 0.006, 0.006, 4, LAYER.fabric, BC);
+    }
     const { v, i } = B.arrays();
     const gl = this.gl;
     if (!this.armVB) {
       this.armVAO = gl.createVertexArray(); gl.bindVertexArray(this.armVAO);
-      this.armVB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.armVB); gl.bufferData(gl.ARRAY_BUFFER, 64 * 1024, gl.DYNAMIC_DRAW);
+      this.armVB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.armVB); gl.bufferData(gl.ARRAY_BUFFER, 128 * 1024, gl.DYNAMIC_DRAW);
       const st = WV * 4, at = (l, n, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, o * 4); };
       at(0, 3, 0); at(1, 3, 3); at(2, 2, 6); at(3, 1, 8); at(4, 3, 9); at(5, 1, 12); at(6, 1, 13); at(7, 1, 14);
-      this.armIB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.armIB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, 16 * 1024, gl.DYNAMIC_DRAW);
+      this.armIB = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.armIB); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, 32 * 1024, gl.DYNAMIC_DRAW);
       gl.bindVertexArray(null);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.armVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v);

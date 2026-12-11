@@ -36,6 +36,19 @@ function fitLabels(list) {
   } catch (e) { /* 測れなければ CSS の見積もり（文字数）のまま */ }
 }
 
+// LOADOUT の 3 つの欄（枠・一覧・説明）。出撃の画面とメニューの LOADOUT で同じ（12-11 03:25）
+export function loLists(rows, btn, attF, tab, extra) {
+  rows = (rows || []).filter(Boolean); if (!rows.length) return '';
+  const fr = rows.find(r => r.k === attF) || rows[0];
+  const S = rows.map(r => { const cur = r.list.find(o => o.v === r.sel) || r.list[0];
+      return `<div class="dps-s${r === fr ? ' on' : ''}" data-btn="dattf" data-sub="${r.k}" role="button" aria-label="${esc(r.lb)}: ${esc(cur.name)}"><span>${esc(r.lb)}</span><i class="${cur.wide ? 'w' : ''}">${cur.icon || ''}</i><b>${esc(cur.name)}</b></div>`; }).join('') + (extra || '');
+  const bb = fr.btn || btn, pre = fr.btn ? '' : fr.k + ':', wide = fr.list.some(o => o.wide);
+  const G = fr.list.map(o => `<div class="dps-it${o.v === fr.sel ? ' on' : ''}" data-btn="${bb}" data-sub="${pre}${o.v}" role="button" aria-label="${esc(o.name)}"><i>${o.icon || ''}</i><b>${esc(o.name)}</b></div>`).join('');
+  const c0 = fr.list.find(o => o.v === fr.sel) || fr.list[0];
+  const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
+  return `<div class="dps-lw"><div class="dps-sl dps-scroll scroller" data-btn="dscroll">${S}</div><div class="dps-gr dps-scroll scroller${wide ? ' w' : ''}" data-btn="dscroll" data-k="${esc(tab + ':' + fr.k)}">${G}</div>${det}</div>`;
+}
+
 export class DeployScreen {
   constructor(root) {
     this.root = root; this.cache = {};
@@ -95,17 +108,7 @@ export class DeployScreen {
         // 12-11 03:25「現状左右に一つずつタップして装備を選択しているが面倒くさい。武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示して
         //  その中から直感的に選べるように」: 左に枠（武器・照準器・銃口…。今の物の絵と名前）、真ん中にその枠の物を全部（絵と名前。押すとすぐ付く）、
         //  右に選んでいる物の数値と説明（欄の大きさは決まっている。入りきらない時は欄の中をゆっくり流す）。並びは指で上下に送れる
-        const lists = (rows, btn, extra) => {
-          rows = (rows || []).filter(Boolean); if (!rows.length) return '';
-          const fr = rows.find(r => r.k === d.attF) || rows[0];
-          const S = rows.map(r => { const cur = r.list.find(o => o.v === r.sel) || r.list[0];
-            return `<div class="dps-s${r === fr ? ' on' : ''}" data-btn="dattf" data-sub="${r.k}" role="button" aria-label="${esc(r.lb)}: ${esc(cur.name)}"><span>${esc(r.lb)}</span><i class="${cur.wide ? 'w' : ''}">${cur.icon || ''}</i><b>${esc(cur.name)}</b></div>`; }).join('') + (extra || '');
-          const bb = fr.btn || btn, pre = fr.btn ? '' : fr.k + ':', wide = fr.list.some(o => o.wide);
-          const G = fr.list.map(o => `<div class="dps-it${o.v === fr.sel ? ' on' : ''}" data-btn="${bb}" data-sub="${pre}${o.v}" role="button" aria-label="${esc(o.name)}"><i>${o.icon || ''}</i><b>${esc(o.name)}</b></div>`).join('');
-          const c0 = fr.list.find(o => o.v === fr.sel) || fr.list[0];
-          const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
-          return `<div class="dps-lw"><div class="dps-sl dps-scroll scroller" data-btn="dscroll">${S}</div><div class="dps-gr dps-scroll scroller${wide ? ' w' : ''}" data-btn="dscroll" data-k="${esc(tab + ':' + fr.k)}">${G}</div>${det}</div>`;
-        };
+        const lists = (rows, btn, extra) => loLists(rows, btn, d.attF, tab, extra);
         if (tab === 'gad' && (d.gad || d.mel)) {
           // 副の道具（C4 など）と近接武器。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり（左の枠の下に出す）
           const r = d.gad;

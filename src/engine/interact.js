@@ -573,6 +573,8 @@ export function doAction(S, w, a, ac, ev) {
   if (kind === 'cmd') { S.orders.push({ ...ac, by: a.id, t: S.t, n: ++S.cmdSeq }); ev.push({ e: 'cmd', id: a.id, cmd: ac.cmd, team: ac.team || 'gold' }); return; }
   if (kind === 'det') { detonateMine(S, w, a, ev); return; }
   if (kind === 'reload') return; // 銃の側で処理
+  // 泳いでいる間は、手を使う動作（道具・投げる・置く・包帯・近接）はしない（切り替えはできる）
+  if (a.swim && (kind === 'gear' || kind === 'long' || kind === 'melee' || kind === 'op' || kind === 'deploy')) { ev.push({ e: 'deny', id: a.id, why: 'swim' }); return; }
   // ダッシュを入れ直した（手元が、押し直した・スティックを押し込み直した瞬間に送る）: リロードの最中ならやめる。動くより先なので、そのステップから走る
   if (kind === 'sprint') { cancelReload(a, ev); return; }
   // 近接（12-04 16:38）: 短く押した → 近接武器で 1 回振って元の銃へ。長く押した（hold）→ 近接武器を構える（振らない）。構えている時に短く押すと振る
@@ -859,6 +861,8 @@ function selectGear(S, a, id, ev) {
 
 function gearInHand(S, w, a, dt, ev) {
   const ws = a.ws, inp = a._inp || {};
+  // 泳いでいる間は道具も使えない（12-11）
+  if (a.swim) { ws.gearTrig = !!inp.fire; return; }
   if (ws.st !== 'ready' && ws.st !== 'gear') { ws.gearTrig = !!inp.fire; return; }
   ws.st = 'gear';
   const id = ws.gear;

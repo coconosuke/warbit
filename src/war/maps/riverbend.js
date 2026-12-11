@@ -24,11 +24,16 @@ const riverS = (z) => Math.sqrt(1 + riverDX(z) ** 2);
 //  岸へ向かって浅くなり、11.2m で 0.1m、13.5m で水面より 0.45m 上（ぬれた砂利の岸）。その外は土手: 地面が高い所は 0.55（約 29°）の坂で
 //  元の地面まで切り下げ（丘を横切る所は谷になる）。坂が 18m より長くなる所（曲がりの外側で丘を削る所）は上を 1.0（45°）の崖にする
 //  （川が丘のすそを削った切り立った岸）。低い所は外へ 0.1 の坂で下がる堤（水があふれない）。遊べる範囲の外は 1.1 の急な谷
-const RIV = { deep: 1.1, flat: 4.5, shore: 11.2, top: 13.5, bank: 0.45, cut: 0.55, cutRun: 18, bluff: 1.0, cutOut: 1.1, levee: 0.1 };
+// 川床（12-11 05:19「泳ぎと潜りも実装」）: 真ん中の流れ（幅 9m ほど）は深さ 2.9m（泳ぐ・潜る）。そこから岸へ浅くなり、
+//  深さ 1m の所（mid）からは歩いて入れる。浅瀬（FORDS）は砂利の浅い所（深さ 0.55m）で、車も人も渡れる。橋と浅瀬のほかの深い所は車では渡れない
+const RIV = { deep: 2.9, chan: 4.5, flat: 8.2, mid: 1.0, shore: 11.2, top: 13.5, bank: 0.45, cut: 0.55, cutRun: 18, bluff: 1.0, cutOut: 1.1, levee: 0.1 };
 const cutH = (e, out) => out ? e * RIV.cutOut : RIV.cut * Math.min(e, RIV.cutRun) + RIV.bluff * Math.max(0, e - RIV.cutRun);
 const RS = 4, RN = Math.ceil(SIZE / RS) + 1;
 // 橋（zc: 道の中心の z、hw: 板の幅の半分、span: 川の中心から両端まで）。大通りの橋（C）と、十字路の東西の道の橋
 const BRIDGES = [{ zc: 700, hw: 6, span: 26 }, { zc: 1000, hw: 4.5, span: 24 }];
+// 浅瀬（z の真ん中・平らな幅の半分）。橋から離した所。小（z 450〜950）にも 2 つ
+export const FORDS = [{ z: 410, hw: 7 }, { z: 575, hw: 8 }, { z: 850, hw: 8 }, { z: 1170, hw: 7 }];
+const fordK = (z) => { let k = 0; for (const F of FORDS) k = Math.max(k, 1 - sstep(F.hw, F.hw + 14, Math.abs(z - F.z))); return k; };
 // 水面の高さ（z ごと）: 岸の地面（中心から 24m の両岸の低い方。±20m でならす）より 1m 下を、北（上流）から最小をとって下流ほど低く
 //  （上り坂の川にならない）し、±24m でならす。遊べる範囲の外（z 110 より北・1290 より南）は範囲の端と同じ高さのまま山の谷を抜ける。
 //  run: 切り下げの坂が元の地面に届くまでの幅（両岸。建物・小物を坂に置かない）
@@ -51,7 +56,9 @@ function riverLevels(ww) {
 function riverShape(RL, h, x, z, d) {
   const Wz = RL.level(z), dd = d + 1.3 * fbm(x, z, 23, 2, 83);
   if (dd < RIV.top) {
-    const bed = dd < RIV.flat ? -RIV.deep : dd < RIV.shore ? -RIV.deep + (RIV.deep - 0.1) * sstep(RIV.flat, RIV.shore, dd) : -0.1 + (RIV.bank + 0.1) * sstep(RIV.shore, RIV.top, dd);
+    let bed = dd < RIV.chan ? -RIV.deep : dd < RIV.flat ? -RIV.deep + (RIV.deep - RIV.mid) * sstep(RIV.chan, RIV.flat, dd) : dd < RIV.shore ? -RIV.mid + (RIV.mid - 0.1) * sstep(RIV.flat, RIV.shore, dd) : -0.1 + (RIV.bank + 0.1) * sstep(RIV.shore, RIV.top, dd);
+    // 浅瀬: 砂利の浅い所（深さ 0.55m）へ持ち上げる
+    const fk = fordK(z); if (fk > 0 && bed < -0.55) bed = bed + (-0.55 - bed) * fk;
     // 川底の小さな凹凸（石・砂のうね）
     return Wz + bed + 0.16 * fbm(x, z, 6, 2, 89) * (1 - sstep(10, RIV.top, dd));
   }

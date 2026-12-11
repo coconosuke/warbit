@@ -97,7 +97,7 @@ export function stepWeapon(S, w, a, inp, dt, ev) {
   a.fireK = Math.max(0, a.fireK - dt * 9);
   a.throwT = Math.max(0, a.throwT - dt * 1.8);
   // ADS とローレディ（構えるのはダッシュより先: 構えたい間は走らない。move.js）
-  const busy = ws.st === 'draw' || ws.st === 'holster' || a.sprint || a.vault || (a.act && a.act.noAds);
+  const busy = ws.st === 'draw' || ws.st === 'holster' || a.sprint || a.vault || a.swim || (a.act && a.act.noAds);
   a.adsOn = !!inp.ads && !busy && canAim(a);
   a.lowOn = !!inp.low && !a.adsOn;
   // 突撃は近い照準器（2 倍まで）で構えるのが 20% 速い
@@ -386,7 +386,7 @@ export function startReload(S, a, fast, ev) {
     return true;
   }
   if (!wi || !W || (ws.st !== 'ready' && ws.st !== 'pump')) return false;
-  if (a.vault) return false;
+  if (a.vault || a.swim) return false;
   // 走っていても、リロードが先（走るのをやめる。リロードの間は走らない。ダッシュを入れ直すとやめる。move.js）
   const run = a.sprint;
   if (W.tube) {
@@ -437,7 +437,8 @@ export function m320Next(a, ev) {
 
 function tryFire(S, w, a, W, wi, inp, ev) {
   const ws = a.ws;
-  if (a.sprint || a.vault || a.low > 0.5 || (a.act && !a.act.canFire) || a.comply || a.down && !S.pvp) return;
+  // 泳いでいる間は撃てない（12-11。銃は背中へ回している）
+  if (a.sprint || a.vault || a.swim || a.low > 0.5 || (a.act && !a.act.canFire) || a.comply || a.down && !S.pvp) return;
   if (ws.so > 0) { if (inp.fire && !ws.trigWas) ws.pend = true; return; } // 走るのをやめて銃を上げている間
   if (ws.st === 'shell') { if (wi.ch || wi.mag > 0) { ws.stopShell = true; ws.st = 'ready'; ws.t = 0; } else return; }
   if (ws.st !== 'ready') return;

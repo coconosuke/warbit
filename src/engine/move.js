@@ -13,6 +13,7 @@ import { shatterNear } from '../war/destruct.js';
 import { DEP, wireAt, stepWire } from './deploy.js';
 import { DRAG } from './drag.js';
 import { vehTopAt, VT, vehPush, vehById, toLocal, vehToWorld } from '../war/vehicles.js';
+import { swimCheck, stepSwim, breathe, SWIM } from './swim.js';
 const _vq = [0, 0, 0];
 // 車の上に立っている人（12-04 03:40）: 車が動いた分だけ人も動く（前のステップの、車の中での場所を覚えておく）
 function rideVeh(S, w, a) {
@@ -142,6 +143,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
     a.yaw = ny; a.pitch = Math.max(-1.45, Math.min(1.45, inp.pitch));
   }
   if (a.dead) { settle(S, w, a, dt); a.stateT += dt; return; }
+  // 泳ぐ・潜る（大規模戦。12-11 05:19。swim.js）: 深い水の中は歩きの代わりに泳ぐ（姿勢・走り・リーンも泳ぎの方で決める）
+  if (!a.vault && swimCheck(S, w, a)) { a.trigT = Math.min(9, (a.trigT ?? 9) + dt); stepSwim(S, w, a, inp, dt, ev); a.stateT += dt; return; }
   // 姿勢（家具の上で天井が低いときは、かがむ・伏せる）
   let want = inp.stance | 0;
   const room = ceilAt(w, a.x, a.z, a.y) - a.y;
@@ -150,6 +153,9 @@ export function moveActor(S, w, a, inp, dt, ev) {
   // 川の中（大規模戦。12-10）: 水の深さ a.wet。膝より深いと伏せられない（顔が水に入る）、腰より深いとしゃがめない（立って渡る）
   a.wet = 0;
   if (S.war && w.waterAt && !a.veh) { const wl = w.waterAt(a.x, a.z); if (wl != null) a.wet = Math.max(0, wl - a.y); }
+  // 濡れ（12-11 05:22「水に浸かった後はしばらく濡れたような質感」）: 濡れた高さ a.wetH（足もとから。伏せ・倒れは全身。
+  //  しゃがみ・走りははねて少し上まで）と最後に水に入った時 a.wetT（こま）。描く方（render/actors.js）が乾き方を決める。1 分たてば乾いた扱い
+  if (a.wet > 0.03) { const h = a.st > 1.5 || a.down ? 2 : Math.min(2, a.wet + (a.st > 0.5 ? 0.35 : 0.08) + (a.sprint ? 0.25 : 0)); if ((S.t - (a.wetT ?? -1e9)) * S.dt > 70) a.wetH = 0; a.wetH = Math.max(a.wetH || 0, h); a.wetT = S.t; }
   if (a.wet > 0.3 && want > 1 && !a.down) want = 1;
   if (a.wet > 0.55 && want > 0 && !a.down) want = 0;
   // ひざをついて行う動作（拘束・ピッキング・解除・拾うなど）の間はしゃがむ
@@ -192,6 +198,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   a.lean = Math.abs(ld) <= ls ? lw : a.lean + Math.sign(ld) * ls;
   // 乗り越え中
   if (a.vault) { stepVault(S, w, a, dt); a.stateT += dt; return; }
+  // 歩いている間も、顔が水の下なら息は減る（深い所で倒れた など）。水から出た後は戻る
+  if (S.war) breathe(S, w, a, dt, ev, !!(w.waterAt && a.wet > (a.down ? 0.25 : a.st > 1.5 ? 0.35 : a.st > 0.5 ? 1.25 : 1.6)), 0);
   // 車の上: 車といっしょに動く
   if (S.war) rideVeh(S, w, a);
   const air = a.air ? 1 : 0; // 飛び降りの最中（2階の高さの何もない所を落ちていく）

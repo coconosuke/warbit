@@ -52,7 +52,9 @@ export class AudioSys {
     this.muf = c.createBiquadFilter(); this.muf.type = 'lowpass'; this.muf.frequency.value = 20000; this.muf.Q.value = 0.5;
     // 体力が少ない・倒れた直後: まわりの音を少しこもらせる（画面の音と BGM はそのまま）
     this.hurtF = c.createBiquadFilter(); this.hurtF.type = 'lowpass'; this.hurtF.frequency.value = 20000; this.hurtF.Q.value = 0.4;
-    this.master.connect(this.hurtF); this.hurtF.connect(this.muf); this.muf.connect(this.comp); this.comp.connect(c.destination);
+    // 水の中（12-11）: 外の音は低い所だけがこもって届く
+    this.uwF = c.createBiquadFilter(); this.uwF.type = 'lowpass'; this.uwF.frequency.value = 20000; this.uwF.Q.value = 0.7;
+    this.master.connect(this.hurtF); this.hurtF.connect(this.uwF); this.uwF.connect(this.muf); this.muf.connect(this.comp); this.comp.connect(c.destination);
     this.bus = {};
     for (const k of ['bgm', 'sfx', 'voice', 'ui']) { const g = c.createGain(); g.connect(k === 'ui' || k === 'bgm' ? this.comp : this.master); this.bus[k] = g; }
     // 残響: 屋内（短く濃い）と屋外（長く、こだま）
@@ -311,6 +313,15 @@ export class AudioSys {
     this.hurtF.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.25);
   }
   // 閃光や爆発で耳が遠くなる（sec 秒で戻る）＋耳鳴り
+  // 耳が水の中（0〜1）: 外の音を 380Hz より上を落としてこもらせ、少し小さく。水の中の音（輪）
+  underwater(k) {
+    if (!this.ctx || this._uwK === k) return;
+    this._uwK = k;
+    const t = this.ctx.currentTime;
+    this.uwF.frequency.cancelScheduledValues(t);
+    this.uwF.frequency.setTargetAtTime(k > 0.5 ? 380 : 20000, t, k > 0.5 ? 0.05 : 0.12);
+    this.loop('underLoop', k > 0.5, { vol: 0.32, fade: 0.25 });
+  }
   deafen(sec) {
     if (!this.ctx) return;
     const c = this.ctx, t = c.currentTime;

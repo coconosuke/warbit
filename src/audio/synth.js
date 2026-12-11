@@ -267,6 +267,74 @@ function waterStep(sr, seed) {
   for (let k = 0; k < 6; k++) { const n = S(sr, 0.04); const s = sine(n, sr, 900 + r() * 1600, 600 + r() * 600); mulEnv(s, expEnv(n, sr, 0.0005, 0.008)); mixInto(out, s, S(sr, 0.06 + r() * 0.3), 0.12); }
   return fadeEdges(normalize(out, 0.75), sr);
 }
+// ---- 泳ぐ・潜る（12-11 05:22「泳ぎ潜りやその他水に関わる音も細かくこだわって」「スティックの倒し加減に合わせて…音の種類と大きさを変えて」）
+// 平泳ぎのひとかき（ゆっくり）: 腕で水を押す低いざわっという音と、手が水面を割る小さなしぶき
+function swimStroke(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.9);
+  const m = S(sr, 0.7); const z = noise(m, r); lp(z, 520 + r() * 180, sr); mulEnv(z, env(m, sr, 0.18, 0.5, 2)); mixInto(out, z, 0, 1);
+  const m2 = S(sr, 0.4); const z2 = noise(m2, r); bp(z2, 1600 + r() * 600, 0.9, sr); mulEnv(z2, env(m2, sr, 0.05, 0.33, 3)); mixInto(out, z2, S(sr, 0.12), 0.35);
+  for (let k = 0; k < 4; k++) { const n = S(sr, 0.05); const s = sine(n, sr, 800 + r() * 1400, 500 + r() * 400); mulEnv(s, expEnv(n, sr, 0.0005, 0.01)); mixInto(out, s, S(sr, 0.2 + r() * 0.45), 0.1); }
+  return fadeEdges(normalize(out, 0.6), sr);
+}
+// クロール（速い）: 腕が水面をたたく強いしぶきと、泡立つ音
+function swimFast(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.6);
+  const n = S(sr, 0.04); const c = noise(n, r); bp(c, 1900, 0.7, sr); mulEnv(c, expEnv(n, sr, 0.0008, 0.012)); mixInto(out, c, 0, 0.9);
+  const m = S(sr, 0.45); const z = noise(m, r); bp(z, 900 + r() * 400, 0.7, sr); mulEnv(z, env(m, sr, 0.01, 0.42, 3)); mixInto(out, z, S(sr, 0.01), 0.9);
+  for (let k = 0; k < 9; k++) { const q = S(sr, 0.04); const s = sine(q, sr, 1000 + r() * 2200, 600 + r() * 700); mulEnv(s, expEnv(q, sr, 0.0004, 0.008)); mixInto(out, s, S(sr, 0.04 + r() * 0.4), 0.14); }
+  return fadeEdges(normalize(out, 0.75), sr);
+}
+// 水の中のひとかき: こもった低いうねりと、小さな泡
+function swimUnder(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.9);
+  const m = S(sr, 0.8); const z = noise(m, r); lp(z, 260 + r() * 80, sr); mulEnv(z, env(m, sr, 0.25, 0.55, 2)); mixInto(out, z, 0, 1);
+  for (let k = 0; k < 6; k++) { const q = S(sr, 0.03); const s = sine(q, sr, 380 + r() * 500, 900 + r() * 700); mulEnv(s, expEnv(q, sr, 0.001, 0.012)); mixInto(out, s, S(sr, 0.1 + r() * 0.6), 0.22); }
+  return fadeEdges(normalize(out, 0.55), sr);
+}
+// 潜る（頭から水へ）: 水面を割る音と、ごぼっという泡の音
+function diveIn(sr, seed) {
+  const r = rng(seed), out = buf(sr, 1.1);
+  mixInto(out, waterImp(sr, seed), 0, 0.7);
+  const m = S(sr, 0.6); const z = noise(m, r); lp(z, 420, sr); mulEnv(z, env(m, sr, 0.04, 0.5, 2)); mixInto(out, z, S(sr, 0.05), 0.8);
+  for (let k = 0; k < 14; k++) { const q = S(sr, 0.03); const s = sine(q, sr, 300 + r() * 600, 700 + r() * 900); mulEnv(s, expEnv(q, sr, 0.001, 0.01)); mixInto(out, s, S(sr, 0.08 + r() * 0.8), 0.25); }
+  return fadeEdges(normalize(out, 0.7), sr);
+}
+// 水面へ出る: 水が流れ落ちる音
+function surface(sr, seed) {
+  const r = rng(seed), out = buf(sr, 1.0);
+  const m = S(sr, 0.9); const z = noise(m, r); bp(z, 1300, 0.6, sr); mulEnv(z, env(m, sr, 0.02, 0.85, 2)); mixInto(out, z, 0, 0.8);
+  for (let k = 0; k < 16; k++) { const q = S(sr, 0.03); const s = sine(q, sr, 1100 + r() * 2000, 700 + r() * 600); mulEnv(s, expEnv(q, sr, 0.0004, 0.006)); mixInto(out, s, S(sr, 0.05 + r() * 0.8), 0.12); }
+  return fadeEdges(normalize(out, 0.65), sr);
+}
+// 息を吸う（長く潜った後のあえぎ）: 鋭く吸う息と、続く荒い息
+function gasp(sr, seed) {
+  const r = rng(seed), out = buf(sr, 1.4);
+  const m = S(sr, 0.42); const z = noise(m, r); bp(z, 2400, 1.4, sr); hp(z, 900, sr); mulEnv(z, env(m, sr, 0.06, 0.34, 1.5)); mixInto(out, z, 0, 1);
+  for (let k = 0; k < 2; k++) { const q = S(sr, 0.3); const s = noise(q, r); bp(s, 1500, 1.0, sr); mulEnv(s, env(q, sr, 0.08, 0.2, 2)); mixInto(out, s, S(sr, 0.5 + k * 0.42), 0.55 - k * 0.15); }
+  return fadeEdges(normalize(out, 0.6), sr);
+}
+// 溺れる（息が切れた）: 口から漏れる大きな泡のごぼごぼと、こもったうめき
+function choke(sr, seed) {
+  const r = rng(seed), out = buf(sr, 0.9);
+  for (let k = 0; k < 18; k++) { const q = S(sr, 0.05); const s = sine(q, sr, 180 + r() * 260, 420 + r() * 500); mulEnv(s, expEnv(q, sr, 0.002, 0.02)); mixInto(out, s, S(sr, r() * 0.7), 0.35); }
+  const m = S(sr, 0.5); const v = sine(m, sr, 140 + r() * 30, 110); lp(v, 500, sr); mulEnv(v, env(m, sr, 0.05, 0.4, 2)); mixInto(out, v, S(sr, 0.1), 0.5);
+  return fadeEdges(normalize(out, 0.7), sr);
+}
+// 水の中の音（輪）: 低いうなりと、ときどきの泡
+function underLoop(sr, seed) {
+  const r = rng(seed), L = 2.0, n = S(sr, L), out = new Float32Array(n);
+  const z = noise(n, r); lp(z, 180, sr); for (let i = 0; i < n; i++) out[i] += z[i] * 0.9;
+  for (let k = 0; k < 10; k++) { const q = S(sr, 0.04); const s = sine(q, sr, 400 + r() * 700, 800 + r() * 900); mulEnv(s, expEnv(q, sr, 0.001, 0.015)); mixInto(out, s, S(sr, r() * (L - 0.05)), 0.12); }
+  return loopTidy(normalize(out, 0.5));
+}
+// 車が水を切る（輪）: 水を押し分けるざあっという音（速さで大きさと高さを変える: game.js）
+function wadeLoop(sr, seed) {
+  const r = rng(seed), L = 1.5, n = S(sr, L), out = new Float32Array(n);
+  const z = noise(n, r); bp(z, 700, 0.5, sr); for (let i = 0; i < n; i++) out[i] += z[i] * (0.8 + 0.2 * Math.sin(2 * Math.PI * 2 * i / n));
+  const z2 = noise(n, r); bp(z2, 2600, 0.8, sr); for (let i = 0; i < n; i++) out[i] += z2[i] * 0.35;
+  for (let k = 0; k < 20; k++) { const q = S(sr, 0.035); const s = sine(q, sr, 900 + r() * 1800, 600 + r() * 500); mulEnv(s, expEnv(q, sr, 0.0005, 0.008)); mixInto(out, s, S(sr, r() * (L - 0.04)), 0.1); }
+  return loopTidy(normalize(out, 0.6));
+}
 function waterImp(sr, seed) {
   const r = rng(seed), out = buf(sr, 0.45);
   const n = S(sr, 0.03); const c = noise(n, r); hp(c, 2500, sr); mulEnv(c, expEnv(n, sr, 0.0002, 0.004)); mixInto(out, c, 0, 0.9);
@@ -836,7 +904,7 @@ export const SFX = {
   engLav: [(sr) => engineLoop(sr, 63, { nc: 6, N: 72, lpK: 700, knock: 0.2, ex: 130, rum: 1.0, two: true, whine: [1650, 0.08] }), 1],
   engBtr: [(sr) => engineLoop(sr, 64, { nc: 8, N: 48, lpK: 420, knock: 0.12, ex: 80, rum: 1.2, rumF: 110, whine: [2400, 0.03] }), 1],
   engT90: [(sr) => engineLoop(sr, 65, { nc: 12, N: 96, lpK: 380, knock: 0.1, ex: 70, rum: 1.4, rumF: 100, top: 2000 }), 1],
-  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2], vehScrape: [(sr) => scrapeLoop(sr, 71), 1], repairLoop: [(sr) => repairLoop(sr, 1777), 1],
+  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2], swimStroke: [(sr, i) => swimStroke(sr, 1801 + i), 3], swimFast: [(sr, i) => swimFast(sr, 1811 + i), 3], swimUnder: [(sr, i) => swimUnder(sr, 1821 + i), 3], diveIn: [(sr, i) => diveIn(sr, 1831 + i), 2], surface: [(sr, i) => surface(sr, 1841 + i), 2], airGasp: [(sr, i) => gasp(sr, 1851 + i), 2], choke: [(sr, i) => choke(sr, 1861 + i), 3], underLoop: [(sr) => underLoop(sr, 1871), 1], wadeLoop: [(sr) => wadeLoop(sr, 1881), 1], vehScrape: [(sr) => scrapeLoop(sr, 71), 1], repairLoop: [(sr) => repairLoop(sr, 1777), 1],
 };
 export function renderSfx(name, i, sr) { const d = SFX[name]; if (!d) return new Float32Array(1); return d[0](sr, i); }
 // 銃の音の種類 → 近い音・遠い音・消音器の音
