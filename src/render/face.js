@@ -11,7 +11,7 @@ const RING = [
   [0.075, 0.074, 0.1, 0.012], [0.105, 0.076, 0.103, 0.008], [0.135, 0.077, 0.104, 0.004], [0.175, 0.07, 0.095, -0.004],
   [0.205, 0.05, 0.07, -0.01], [0.222, 0.012, 0.016, -0.012],
 ];
-function ringAt(y) {
+export function ringAt(y) {
   const R = RING;
   if (y <= R[0][0]) return R[0].slice(1);
   for (let i = 0; i + 1 < R.length; i++) {
@@ -181,3 +181,51 @@ export const FACES_F = [
 ];
 export const FACE_KEYS = ['jaw', 'chin', 'nose', 'brow', 'cheek', 'lip', 'eye'];
 export const faceKey = (f) => f ? FACE_KEYS.map(k => Math.round((f[k] || 0) * 4)).join(',') : '';
+
+// 髪（12-11: 前は箱を重ねた形で、近くで見ると角ばった塊だった）: 頭の輪（ringAt）に沿って少し外へ浮かせた殻。
+//  生え際は向きで高さが変わる（額 14cm・こめかみ・耳の上 8.5cm・うなじ 2.5cm）。long: 後ろと横に肩までの髪（顔の前は開ける）
+function hairGrid(B, pos, NJ, NK, col, ao) {
+  const base = B.n, P = (j, k) => { const i = (Math.max(0, Math.min(NJ - 1, j)) * NK + Math.max(0, Math.min(NK - 1, k))) * 3; return [pos[i], pos[i + 1], pos[i + 2]]; };
+  for (let j = 0; j < NJ; j++) for (let k = 0; k < NK; k++) {
+    const a = P(j, k + 1), b = P(j, k - 1), c = P(j + 1, k), d = P(j - 1, k), p = P(j, k);
+    const tu = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tv = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+    let n = [tu[1] * tv[2] - tu[2] * tv[1], tu[2] * tv[0] - tu[0] * tv[2], tu[0] * tv[1] - tu[1] * tv[0]];
+    const out = [p[0], p[1] - 0.09, p[2] + 0.01];
+    if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    B.vert(p, [n[0] / l, n[1] / l, n[2] / l], k / (NK - 1) * 3, p[1] * 6, LAYER.fabric, col, ao ? ao(j, k) : 1);
+  }
+  for (let j = 0; j + 1 < NJ; j++) for (let k = 0; k + 1 < NK; k++) {
+    const a = base + j * NK + k, b = a + NK;
+    B.i.push(a, b, b + 1, a, b + 1, a + 1, a, b + 1, b, a, a + 1, b + 1);
+  }
+}
+export function sculptHair(B, PAL, o = {}) {
+  const fem = o.sex === 'f', kx = fem ? 0.94 : 1, long = !!o.long, col = B.c(PAL.hair);
+  const NK = 25, NJ = 7, top = 0.224, th = long ? 0.011 : 0.0065;
+  // 生え際（s: 前 1・横 0・後ろ -1）
+  const hl = (s) => s >= 0 ? 0.086 + (0.141 - 0.086) * Math.pow(s, 0.8) : 0.086 + (0.026 - 0.086) * Math.pow(-s, 1.1);
+  const at = (phi, y, t) => { const [rx, rz, cz] = ringAt(Math.min(y, top - 0.002)), c = Math.cos(phi), s = Math.sin(phi), X = rx * kx * c, Z = cz + rz * s, nx = c / (rx * kx), nz = s / rz, nl = Math.hypot(nx, nz) || 1; return [X + nx / nl * t, y, Z + nz / nl * t]; };
+  const pos = new Float32Array(NJ * NK * 3);
+  for (let k = 0; k < NK; k++) {
+    const phi = -Math.PI / 2 + 2 * Math.PI * k / (NK - 1), s = Math.sin(phi), h = hl(s);
+    for (let j = 0; j < NJ; j++) {
+      const v = j / (NJ - 1), y = h + (top - h) * (1 - Math.pow(1 - v, 1.6));
+      // 生え際で薄く、上で厚い。頭の上の真ん中で閉じる
+      const t = th * (0.45 + 0.55 * Math.min(1, v * 3)), p = j === NJ - 1 ? [0, top + th * 0.6, ringAt(top)[2]] : at(phi, y, t);
+      pos.set(p, (j * NK + k) * 3);
+    }
+  }
+  hairGrid(B, pos, NJ, NK, col, (j) => 0.85 + 0.15 * j / (NJ - 1));
+  if (!long) return;
+  // 長い髪: 横（顔の脇）から後ろを回って反対の横まで、生え際から下へ垂れる（あごの高さ 〜 後ろは肩）。下ほど少し外へ広がる
+  const NK2 = 15, NJ2 = 6, p0 = Math.PI * 0.62, p1 = Math.PI * 2.38, pos2 = new Float32Array(NJ2 * NK2 * 3);
+  for (let k = 0; k < NK2; k++) {
+    const phi = p0 + (p1 - p0) * k / (NK2 - 1), s = Math.sin(phi), y0 = Math.min(hl(s), 0.11) + 0.012, y1 = -0.01 + (-0.14 + 0.01) * Math.max(0, -s);
+    for (let j = 0; j < NJ2; j++) {
+      const v = j / (NJ2 - 1), y = y0 + (y1 - y0) * v, yr = Math.max(y, 0.085), flare = 0.004 + 0.016 * v;
+      pos2.set(at(phi, yr, th + flare).map((q, i) => i === 1 ? y : q), (j * NK2 + k) * 3);
+    }
+  }
+  hairGrid(B, pos2, NJ2, NK2, col, (j) => 0.95 - 0.25 * j / (NJ2 - 1));
+}

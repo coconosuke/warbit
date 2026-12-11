@@ -35,6 +35,8 @@ function floorY(S, w, a, x, z, y) {
   VT.v = null; return g;
 }
 
+// 倒れて深い水にいる間の入力（泳げない）
+const SWIM_IDLE = { mx: 0, mz: 0, stance: 0, sprint: false, fire: false, ads: false };
 // 撃つのをやめてから、また走れるまで（秒。続けて撃つ間に銃が下がらないように）
 export const SPRINT_HOLD = 0.4;
 export const SPEED = { walk: 2.4, crouch: 1.2, prone: 0.45, low: 1.2, ads: 0.7, sprint: 4.6, back: 0.8, side: 0.9 };
@@ -144,7 +146,8 @@ export function moveActor(S, w, a, inp, dt, ev) {
   }
   if (a.dead) { settle(S, w, a, dt); a.stateT += dt; return; }
   // 泳ぐ・潜る（大規模戦。12-11 05:19。swim.js）: 深い水の中は歩きの代わりに泳ぐ（姿勢・走り・リーンも泳ぎの方で決める）
-  if (!a.vault && swimCheck(S, w, a)) { a.trigT = Math.min(9, (a.trigT ?? 9) + dt); stepSwim(S, w, a, inp, dt, ev); a.stateT += dt; return; }
+  // 倒れたまま深い水に入った（12-11 14:44）: 泳げない（流されるだけ。4 秒で溺れる: swim.js breathe）
+  if (!a.vault && swimCheck(S, w, a)) { a.trigT = Math.min(9, (a.trigT ?? 9) + dt); stepSwim(S, w, a, a.down ? SWIM_IDLE : inp, dt, ev); a.stateT += dt; return; }
   // 姿勢（家具の上で天井が低いときは、かがむ・伏せる）
   let want = inp.stance | 0;
   const room = ceilAt(w, a.x, a.z, a.y) - a.y;

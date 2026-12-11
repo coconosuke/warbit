@@ -213,7 +213,11 @@ export class ViewModel {
     // スコープの中の像（o.pip。倍率 6 未満）: 銃とスコープは描いたまま、目をレンズに寄せる。レンズの丸の中は renderer が拡大した世界を描く
     const pip = !!(o.pip && os && os.scope && os.zoom < PIP_MAX_ZOOM && P.optic.zb != null);
     this.pip = pip;
-    this.scoped = !!(os && os.scope && a.ads > 0.9 && !pip);
+    // ブースターを使っている（12-11 11:17「ブースター使ってる時の枠がスコープみたくなっていて、もとのサイトの枠がなくなってる」）:
+    //  銃とホロ・ドットの窓は描いたまま（筒の黒い輪にしない）、世界だけ倍率で寄せる。目の前のブースターの筒は描かない（中から外側は見えない）
+    const boosted = !!(os && os.scope && (os.flip || os.boost));
+    this.boostIn = boosted && a.ads > 0.5;
+    this.scoped = !!(os && os.scope && a.ads > 0.9 && !pip && !boosted);
     // ブースター（ホロ＋3倍）: 等倍のときは横へ倒す（0.25秒）
     //  ブースター（11-27 16:22。3倍・6倍）も同じ: 等倍のドット・ホロでのぞく間は倒す
     this.flipK = lerp(this.flipK || 0, os && (P.optic.kind === 'mag3' || P.boost) && !os.scope && !os.cant ? 1 : 0, 1 - Math.exp(-dt * 12));
@@ -251,7 +255,7 @@ export class ViewModel {
     //  現実準拠にしつつももう少し視認性をあげて」）: 前は窓が大きすぎないよう目を 9cm 後ろへ下げていた（照準器の真ん中から 29cm）。
     //  小銃は頬づけした実際の距離（照準器の真ん中から 18cm ほど）に。拳銃は腕を伸ばしきらない構え（25cm ほど。実物の伸ばしきりは 55cm ほどで、
     //  スマホでは窓が見えないほど小さい）。窓は前の 1.6 倍ほど。アイアンサイトは前のまま
-    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? -0.14 : -0.02) : 0.04)];
+    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && (!(os && os.scope) || boosted) ? (pistol ? -0.14 : -0.02) : 0.04)];
     // スコープの中の像: 後ろのレンズ（半径 rr）が画面の縦の半分の PIP_LENS になる距離まで目を寄せる
     const tv = Math.tan((o.vmFov || 54 * Math.PI / 180) / 2);
     if (pip) adsP[2] = P.optic.rr / (PIP_LENS * tv) - P.optic.zb;
@@ -770,7 +774,7 @@ export class ViewModel {
         drawMesh(gl, this.gm.legs);
       }
       // ブースターの倒し: 左の蝶番（flipPivot）のまわりに、上から左へ 90°
-      if (this.gm.flip) {
+      if (this.gm.flip && !this.boostIn) {
         const M2 = this.Mm, M = this.M, th = -Math.PI / 2 * sm(this.flipK || 0), c = Math.cos(th), sn = Math.sin(th), pv = this.flipP || [0, 0];
         M2.set(M);
         for (let i = 0; i < 3; i++) { const x = M[i], y = M[4 + i]; M2[i] = c * x + sn * y; M2[4 + i] = -sn * x + c * y; }

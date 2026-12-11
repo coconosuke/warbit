@@ -128,6 +128,6 @@ export function breathe(S, w, a, dt, ev, under, effort) {
     if (a.o2 < 1) { const ramp = Math.min(1, Math.max(0.08, (a.surfT - SWIM.gasp * 0.4) / SWIM.gasp)); a.o2 = Math.min(1, a.o2 + dt / (SWIM.rec - SWIM.gasp) * ramp); }
   }
   // 倒れたまま水の下（深い所）: 4 秒で溺れる
-  if (a.down && a.alive && under) { a._downUnder = (a._downUnder || 0) + dt; if (a._downUnder > 4) killActor(S, a, null, ev || [], 'drown', 'chest'); }
+  if (a.down && a.alive && (under || a.swim)) { a._downUnder = (a._downUnder || 0) + dt; if (a._downUnder > 4) killActor(S, a, null, ev || [], 'drown', 'chest'); }
   else a._downUnder = 0;
 }

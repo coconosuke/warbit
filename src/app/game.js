@@ -681,7 +681,7 @@ export class Match {
     ww[0] += ((dt > 0 ? wy / dt : 0) - ww[0]) * kk; ww[1] += ((dt > 0 ? wp / dt : 0) - ww[1]) * kk; this._aimW = ww;
     const o = binocZoom(p) ? BINOC_OPTIC : opticOf(wi);
     const a = Math.max(0, Math.min(1, (p.ads - 0.7) / 0.25)), k = a * a * (3 - 2 * a);
-    if (!o.scope || k <= 0 || this._pipMode) { this._scopeFx = null; return; }
+    if (!o.scope || k <= 0 || this._pipMode || o.flip || o.boost) { this._scopeFx = null; return; }
     const R = Math.min(H, Wd) * (0.3 + 0.13 * k); // 接眼レンズの像の半径（目に寄るほど大きい）
     const m = Math.min(1, (p.spd || 0) / 2.4), ph = p.phase || 0;
     let dx = ww[0] * 0.05 * R + Math.sin(ph) * m * 0.05 * R + (swx / 0.5) * 0.06 * R;
@@ -871,7 +871,8 @@ export class Match {
     this.au.veh('scr' + e.v, 'vehScrape', [e.x, e.y, e.z], (metal ? 1.15 : soft ? 0.7 : 0.9) * (0.85 + 0.3 * k), (soft ? 0.25 : 0.45) * (0.35 + 0.65 * k), { ref: 8, maxD: 160 });
   }
   // 円のボタンをタップした: 開き方を短く出す（はじめの 3 回だけ）
-  _radialTip() { this._rtipN = (this._rtipN || 0) + 1; if (this._rtipN <= 3) this.hud.showBanner('<small>ずらすか長押しで選ぶ</small>', 1100, 'tip'); this.au.ui('tap'); }
+  // 要請・指示などのボタンを短くタップした時（12-11 11:46「タップした時の効果音と長押しでずらすのテキストいらない」）: 何も出さず鳴らさない
+  _radialTip() {}
   _commMenu(e) {
     const p = this.p; if (!this.S.war || !p.alive) return;
     const fol = this._follow && this._follow > this.time;
@@ -1307,18 +1308,21 @@ export class Match {
             this.au.veh('wade' + e.v, 'wadeLoop', [e.x, e.y, e.z], 0.8 + Math.min(0.5, s * 0.04), Math.min(1, 0.18 + 0.05 * s + (e.d || 0) * 0.35), { ref: 8, maxD: 140 });
             if (fx.splash) { const k = Math.min(1.5, 0.25 + 0.06 * s + (e.d || 0) * 0.4); for (const sd of [1, -1]) fx.splash(e.x + (e.nz || 0) * sd * 1.1, e.y, e.z - (e.nx || 0) * sd * 1.1, k); }
             if (fx.ripple) fx.ripple(e.x, e.y, e.z, 0.8 + Math.min(1.5, s * 0.12), 1);
-          } else if (e.k === 'stall') { if (fx.splash) fx.splash(e.x, e.y, e.z, 1.2); if (fx.ripple) fx.ripple(e.x, e.y, e.z, 1.3, 2); au.sfx('impWater', [e.x, e.y, e.z], { vol: 0.8, rate: 0.6 }); }
+          } else if (e.k === 'stall') {
+            if (fx.splash) fx.splash(e.x, e.y, e.z, 1.2); if (fx.ripple) fx.ripple(e.x, e.y, e.z, 1.3, 2); au.sfx('impWater', [e.x, e.y, e.z], { vol: 0.8, rate: 0.6 });
+          }
           break;
         }
         // 修理ツール（12-11 03:30）: 道具の先に火花・電動工具の音。熱くなって止まった・冷めた
         case 'repair': {
           if (e.k === 'work') { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 120) { if (fx.impact) fx.impact(e.x, e.y, e.z, 0, 0.6, 0, M.METAL); this.au.veh('rep' + e.id, 'repairLoop', [e.x, e.y, e.z], 1, e.id === me ? 0.5 : 0.4, { ref: 5, maxD: 120 }); } }
-          else if (e.k === 'hot' && e.id === me) { hud.showBanner('<small>修理ツールが熱い（冷めるまで待つ）</small>', 1400, 'tip'); au.ui('deny'); }
+          else if (e.k === 'hot' && e.id === me) au.ui('deny'); // 理由の文字は出さない（12-11 14:46。熱さは照準の下の目盛りで見える）
           else if (e.k === 'cool' && e.id === me) au.ui('ok');
           break;
         }
         // 足回り（対戦車地雷）: 乗っている車が壊れた・直った
-        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) { if (e.k === 'broke') hud.showBanner('<small>足回りが壊れた（工兵の修理ツールで直る）</small>', 2200, 'tip'); else hud.showBanner('<small>足回りが直った</small>', 1200, 'tip'); } break; }
+        // 文字は出さない（12-11 14:46「その手のテキストは基本的に今後もいらない」）: 壊れた・直った音だけ
+        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) au.ui(e.k === 'broke' ? 'deny' : 'ok'); break; }
         case 'vehScrape': { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 160) { fx.vehImpact(e.x, e.y, e.z, e.nx, e.nz, e.tx, e.tz, 0, e.s * 0.55, e.mat, e.kind); this._scrapeSnd(e, dC); } break; }
         case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
         case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
@@ -1699,11 +1703,12 @@ export class Match {
       return { x: P[0], y: P[1], z: P[2], yaw: this.yaw, pitch: this.pitch, roll: 0, fov: (this.adsOn ? 62 / 3 : 64) * DEG };
     }
     // 戦車の砲手の照準をのぞく（構えのボタン）: 砲の横の照準から、砲の向いている向き（砲は回る速さに上限があるので遅れてついてくる）。4 倍
-    if (s && s.gun && D.tank && this.adsOn) {
+    //  装甲車（砲塔の機関砲。運転しながら撃つ席。12-11 11:11「LAV もADSボタンでズームできるように」）も同じく照準をのぞく（3 倍）
+    if (s && s.gun && D.turret && (D.tank || s.drive || s.tps) && this.adsOn) {
       const T = D.turret; this.pitch = Math.max(T.pitch[0], Math.min(T.pitch[1], this.pitch));
       const P = this._turretPt(v, 0.35, T.gy + 0.8, 1.0), tv = this._turretView(v0, dt); // 砲身が映らない高さ（砲の軸より 0.8m 上）
       this._leadClamp(v.yaw + tv.y, tv.p, T.rate);
-      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / 4 * DEG, sight: true };
+      return { x: P[0], y: P[1], z: P[2], yaw: v.yaw + tv.y, pitch: tv.p, roll: 0, fov: 62 / (D.tank ? 4 : 3) * DEG, sight: true };
     }
     // 運転しながら上の砲を撃つ（装甲車）・戦車の砲手（外から）: 見る向きが狙う向き。カメラは車の後ろの上から、その向きのまま（照準の真ん中の先を砲が狙う）
     if (s && s.gun && (s.drive || s.tps)) {
@@ -1902,7 +1907,7 @@ export class Match {
       const tm = s && s.gun && D.tank ? (v.gunMode || 'ap') : null, gg = v.gun || {};
       const ammo = !tm ? '' : tm === 'mg' ? '' : `${tm === 'ap' ? '徹甲 APFSDS' : '榴弾 HE'} ・ ${gg.rl > 0 ? '装填中 ' + gg.rl.toFixed(1) + '秒' : '発射可'}`;
       return { state: 'in', lb: '降りる', name: D.name, seat: s ? s.nm : '', kmh: kmh(v), hp: Math.max(0, v.hp / v.hp0), view: seatView(S, p) === 'arms' && !this._fpOn(p) ? 'third' : seatView(S, p), heat: g && (!tm || tm === 'mg') ? g.heat : null, hot: !!(g && g.lock && (!tm || tm === 'mg')), gunName: s && s.gun ? (WEAPONS[tm === 'mg' ? D.turret.coax : D.turret.gun] || {}).name : s && s.cmdr && D.cmg ? (WEAPONS[D.cmg.gun] || {}).name || '' : '',
-        tank: !!D.tank, ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this._fpOn(p) && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
+        tank: !!D.tank, vads: !!(s && s.gun && D.turret && (D.tank || s.drive || s.tps)), ammo, mode: tm, arrows: this._arrowDrive(), sight: !!(this.cam && this.cam.sight), peri: this._fpOn(p) && seatView(S, p) === 'third' ? this._peri || null : null, zoom: !!(s && s.cmdr && this.adsOn), th: !!(s && s.cmdr && this.cmdrTh),
         prof: profOf(D.cat || 'ground', !!(s && s.drive)), drive: !!(s && s.drive),
         // 席の見取り図: 車の大きさ・席の場所（+x 左・+z 前）・役割（運転・撃つ・車長・自分の銃・守られる）・乗っている人
         L: D.L, W: D.W, vtype: v.type,

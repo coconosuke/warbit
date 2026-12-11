@@ -30,13 +30,18 @@ function withXf(B, m, fn) { const prev = B.xf; B.xf = compose(prev, m); fn(); B.
 const T = (dx, dy, dz) => [1, 0, 0, 0, 1, 0, 0, 0, 1, dx, dy, dz];
 const SY = (k, y0) => [1, 0, 0, 0, k, 0, 0, 0, 1, 0, y0 * (1 - k), 0];
 // 銃床: 縮める（前へ）・重い（後ろへ少し、当て物を厚く）・たたむ（描かない。fold があれば横にたたんだ形）
-function stk(B, o, fn, fold) {
+function stk(B, o, fn0, fold0) {
   const st = o.stock || 'std';
+  // 銃床は樹脂（書いていない部品）
+  const poly = (f) => () => { const sv = B.defL; B.defL = LAYER.rubber; try { f(); } finally { B.defL = sv; } };
+  const fn = poly(fn0), fold = fold0 ? poly(fold0) : null;
   if (st === 'fold') { if (fold) fold(); return; }
   if (st === 'short') return withXf(B, T(0, 0, 0.065), fn);
   if (st === 'heavy') return withXf(B, T(0, 0, -0.012), fn);
   fn();
 }
+// 本体が樹脂の銃（受け・握り・覆いが強化樹脂。銃身・遊底など金属は層を書いてある）
+const POLY_BODY = new Set(['g36', 'ump', 'mp7', 'p90', 'aug', 'tavor', 'vector', 'mp9', 'evo', 'ksg', 'usp', 'fiveseven', 'glock']);
 // 傾いた握り: 上の点 (y0,z0) から下の点 (y1,z1) へ、厚さ x、前後 d
 function grip(B, y0, z0, y1, z1, hx, hd, col, layer = LAYER.rubber) {
   const c = [0, (y0 + y1) / 2, (z0 + z1) / 2];
@@ -45,7 +50,9 @@ function grip(B, y0, z0, y1, z1, hx, hd, col, layer = LAYER.rubber) {
   const u = [1, 0, 0], w = cross(u, v);
   obox(B, c, u, v, w, hx, L, hd, layer, col);
 }
-const bx = (B, x0, y0, z0, x1, y1, z1, col, layer = LAYER.paint) => { const a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.min(z0, z1), d = Math.max(x0, x1), e = Math.max(y0, y1), g = Math.max(z0, z1); B.bbox(a, b, c, d, e, g, bev(d - a, e - b, g - c), layer, col); };
+// 層（12-11 11:10「艶感かなりいい塩梅…一部の銃の金属部分でないところも金属のような見た目」）: 書いていない部品は B.defL（樹脂の銃の本体・銃床・弾倉は
+//  LAYER.rubber＝樹脂のにぶい照り）、なければ塗装（LAYER.paint）
+const bx = (B, x0, y0, z0, x1, y1, z1, col, layer) => { layer = layer ?? B.defL ?? LAYER.paint; const a = Math.min(x0, x1), b = Math.min(y0, y1), c = Math.min(z0, z1), d = Math.max(x0, x1), e = Math.max(y0, y1), g = Math.max(z0, z1); B.bbox(a, b, c, d, e, g, bev(d - a, e - b, g - c), layer, col); };
 const sbx = (B, hx, y0, z0, y1, z1, col, layer) => bx(B, -hx, y0, z0, hx, y1, z1, col, layer);
 // 色（仕上げ）を変えている間も、銃身などの筒は元の暗い色のまま
 let FINACT = null;
@@ -92,7 +99,7 @@ function curvedMag(B, z0, z1, y0, len, curve, hx, col, segs = 3) {
     const c = [0, (ya + yb) / 2, (z0 + z1) / 2 + (off0 + off1) / 2];
     const v = nrm([0, ya - yb, off0 - off1]);
     const u = [1, 0, 0], w = cross(u, v);
-    obox(B, c, u, v, w, hx, Math.hypot(ya - yb, off1 - off0) / 2 + 0.001, (z1 - z0) / 2 * (1 + a * 0.08), LAYER.paint, col);
+    obox(B, c, u, v, w, hx, Math.hypot(ya - yb, off1 - off0) / 2 + 0.001, (z1 - z0) / 2 * (1 + a * 0.08), B.defL ?? LAYER.paint, col);
   }
 }
 
@@ -747,14 +754,15 @@ function addSight(B, P, kind) {
     B.tube([0, ry + 0.03, z - 0.024], [0, ry + 0.03, z - 0.02], 0.0185, 0.0185, 12, LAYER.metal, K.dg, { caps: false, inner: 0.0026 });
     P.sightY = ry + 0.03; P.eyeZ = z - 0.2; P.optic = { kind, z, r: 0.016, y: ry + 0.03 };
   } else if (kind === 'srs') {
-    // 広窓: 長い台に四角い大きな窓（電池が台の中）
+    // リフレックスサイト（12-11 11:18「薄い板にドットがあるタイプのサイトだよね? なのに四角い筒になってる」）: 低い台（電池と光る点の元）の前に、
+    //  薄い板のガラスを囲む細い枠が 1 枚立つだけ（後ろは開いている。筒ではない）。点は台の後ろの小さな窓から前の板へ映す
     const z = (z0 + z1) / 2 - 0.005;
-    sbx(B, 0.016, ry, z - 0.04, ry + 0.012, z + 0.036, K.blk);
-    for (const sx of [1, -1]) bx(B, sx * 0.0195, ry + 0.012, z - 0.032, sx * 0.015, ry + 0.054, z + 0.034, K.blk);
-    sbx(B, 0.0195, ry + 0.05, z - 0.032, ry + 0.056, z + 0.034, K.blk);
-    sbx(B, 0.015, ry + 0.012, z + 0.03, ry + 0.015, z + 0.034, K.dg);
-    bx(B, -0.0195, ry + 0.02, z - 0.012, -0.023, ry + 0.034, z + 0.008, K.dg);  // 右のつまみ
-    P.sightY = ry + 0.033; P.eyeZ = z - 0.2; P.optic = { kind: 'srs', z, r: 0.017, y: ry + 0.033 };
+    sbx(B, 0.0145, ry, z - 0.03, ry + 0.01, z + 0.024, K.blk);                     // 台（電池入り）
+    sbx(B, 0.007, ry + 0.01, z - 0.026, ry + 0.016, z - 0.012, K.dg);              // 点を映す小さな窓
+    for (const sx of [1, -1]) bx(B, sx * 0.0178, ry + 0.008, z + 0.012, sx * 0.0148, ry + 0.043, z + 0.019, K.blk); // 枠の左右
+    sbx(B, 0.0178, ry + 0.04, z + 0.012, ry + 0.045, z + 0.019, K.blk);            // 枠の上
+    bx(B, -0.0145, ry + 0.002, z - 0.012, -0.0182, ry + 0.008, z + 0.004, K.dg);   // 右のボタン
+    P.sightY = ry + 0.027; P.eyeZ = z - 0.2; P.optic = { kind: 'srs', z, r: 0.017, y: ry + 0.027 };
   } else if (kind === 'holo') {
     const z = (z0 + z1) / 2;
     holoBody(B, ry, z);
@@ -1204,6 +1212,7 @@ export function gunModel(wid, att = {}) {
   if (fc) { K.blk = fc[0]; K.dg = fc[1]; K.fde = fc[1]; FINACT = fc; }
   OPTIC = !!att.sight && !['iron', 'pdot', 'pdotw'].includes(att.sight);
   PDOT = W.cat === 'pistol' && (!att.sight || att.sight === 'iron');
+  B.defL = POLY_BODY.has(W.model) ? LAYER.rubber : undefined;
   try { fn(B, P, { mdl: W.mdl || {}, fde: W.mdl && W.mdl.fde, stock: att.stock || 'std' }); }
   finally { K.blk = K0.blk; K.dg = K0.dg; K.fde = K0.fde; FINACT = null; OPTIC = false; PDOT = false; }
   if ((att.sight === 'pdot' || att.sight === 'pdotw') && P.pistol) addPistolDot(B, P, att.sight);
@@ -1226,7 +1235,9 @@ export function gunModel(wid, att = {}) {
   magVariant(P, att.mag, W);
   if (P.extTube) P.extTube(B);
   let mag = null, pump = null, flip = null;
-  if (P.mag) { mag = new MeshBuilder(); P.mag(mag); }
+  B.defL = undefined;
+  // 弾倉は樹脂（鉄の弾倉は層を書く）
+  if (P.mag) { mag = new MeshBuilder(); mag.defL = LAYER.rubber; P.mag(mag); }
   if (P.pump) { pump = new MeshBuilder(); P.pump(pump); }
   if (P.flip) { flip = new MeshBuilder(); P.flip(flip); }
   let legs = null; if (P.legs) { legs = new MeshBuilder(); P.legs(legs); }

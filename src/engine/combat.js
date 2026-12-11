@@ -823,7 +823,8 @@ export function pvpDamage(S, a, d, shooter, part, dx, dz, ev, kind) {
   if (a.hp > 0) return;
   if (!a.down) a.fallYaw = Math.atan2(dx || 0, dz || 1) - a.yaw;
   // ダウンできるか（モードの規則）
-  const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
+  // 溺れ（息が切れた傷）は倒れずにそのまま死ぬ（12-11 14:44「hp0で生きてる」: 泳いでいる間に倒れると、体力 0 のまま泳ぎ続けられた）
+  const canDown = !!(S.rules.dbno && kind !== 'head' && kind !== 'blast' && kind !== 'drown' && !a.swim && a.dbnoCount < 1 && hooks.canDown && hooks.canDown(S, a));
   if (canDown) {
     a.hp = 0; a.down = true; a.dbno = 20; a.dbnoCount++; a.downT = 0; a.stateT = 0; a.ads = 0; a.adsOn = false; a.sprint = false; a.crawlK = 0;
     a.bleedOut = 0;

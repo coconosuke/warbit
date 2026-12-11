@@ -275,8 +275,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* その銃で使えないボタン（倍率を切り替えられない照準器の 倍率）: 出さない。HUD の編集では出す */
 .hb.na { display: none; }
 #hud.editing .hb.na { display: flex; }
-.hb[data-btn="fire"], .hb[data-btn="fireL"] { background: rgba(200,40,30,.28); border-color: rgba(255,140,120,.8); }
-.hb[data-btn="fire"].down, .hb[data-btn="fireL"].down { background: rgba(255,70,50,.55); }
+/* 射撃のボタン（12-11 14:37「色は他のと同じにしてアイコンで差別化」）: 色は他のボタンと同じ。弾の絵で見分ける */
 .hb[data-btn="shout"] { border-color: rgba(255,207,106,.85); }
 .hb[data-btn="use"] .lb, .hb[data-btn="cmd"] .lb { color: var(--accent2); }
 .hb.hb-wpn { border-radius: 6px; background: rgba(14,17,15,.55); border-width: 1px; padding: 0 8px; }
@@ -295,6 +294,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* ダッシュの印: 指がここより上へ行くとダッシュ（位置は HUD の設定） */
 .hud-stick .spr { position: absolute; left: 50%; transform: translate(-50%, -50%); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.5); border: 1px dashed rgba(255,255,255,.45); white-space: nowrap; opacity: 0; transition: opacity .12s; }
 .hud-stick.show-spr .spr { opacity: .8; }
+.hud-stick .spr { display: none; padding: 2px 6px; line-height: 0; }
+#hud.editing .hud-stick .spr { display: block; }
 .hud-stick.spr-on .spr { opacity: 1; background: var(--accent); color: #111; border-style: solid; border-color: var(--accent2); }
 .hud-stick.spr-on.spr-wait .spr { opacity: .9; background: rgba(0,0,0,.55); color: var(--accent); border-style: dashed; border-color: var(--accent); }
 #hud.editing .hud-stick { pointer-events: auto; touch-action: none; }
@@ -504,7 +505,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 戦車の砲手: 弾の切り替え（射撃の切り替えのボタン）と照準のぞき（構えのボタン）。車長: のぞき・熱線（視点のボタン）・印。車長は撃たない */
 /* 運転の矢印（設定が矢印ボタンの時の運転席） */
 #hud#hud.inveh.arrowveh .hb[data-btn="vL"], #hud#hud.inveh.arrowveh .hb[data-btn="vR"], #hud#hud.inveh.arrowveh .hb[data-btn="vF"], #hud#hud.inveh.arrowveh .hb[data-btn="vB"] { visibility: visible !important; pointer-events: auto !important; }
-#hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
+#hud#hud.inveh.vadsveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="ads"], #hud#hud.inveh.tankveh .hb[data-btn="fmode"], #hud#hud.inveh.cmdrveh .hb[data-btn="ads"], #hud#hud.inveh.cmdrveh .hud-cross { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.inveh.cmdrveh .hud-cross { pointer-events: none !important; }
 #hud#hud.inveh.cmdrveh .hb[data-btn="fire"], #hud#hud.inveh.cmdrveh .hb[data-btn="fireL"] { visibility: visible !important; pointer-events: auto !important; }
 #hud#hud.sightveh .hud-cross { visibility: hidden !important; }
@@ -867,3 +868,9 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .wlo .lk-row .slider .sb { width: 34px; height: 34px; }
 #stage[data-size="s"] .wlo .wlo-body { grid-template-columns: 30% 1fr; }
 .wlo .lk-row .chips.swatches .chip span { display: none; }
+
+/* ボタンの文字（12-11 14:26「アイコンの下の文字消して。降りるとかはいらない。アイテム名はアイコンの下ではなく中に」）:
+   遊んでいる間はボタンの下の文字を出さない（HUD の設定の間は、どのボタンか分かるように出す）。投げ物・道具・包帯は名前を丸の中の下に */
+#hud:not(.editing) .hb:not(.hb-wpn):not(.hb-item):not([data-btn="zone"]):not([data-btn="team"]) .lb { display: none; }
+#hud .hb.hb-item .lb { display: block; position: absolute; left: 50%; top: 54%; bottom: auto; transform: translateX(-50%); width: 84%; white-space: normal; text-align: center; line-height: 1.02; font-size: 11px; }
+#hud .hb.hb-item > svg { transform: translateY(-24%) scale(.7); }

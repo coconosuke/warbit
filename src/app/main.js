@@ -127,9 +127,12 @@ class App {
     });
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      this.ctxLost = true; this.ctxEl.classList.add('on');
+      this.ctxLost = true; this.ctxEl.textContent = '画面を準備し直しています…'; this.ctxEl.classList.add('on');
       this.lossTimes.push(performance.now());
       if (this.game && this.mode === 'game' && !this.game.net) this.pauseGame();
+      // 12-11 10:42「出撃したら画面真っ暗」: iPhone では戻す知らせ（restored）が来ないことがある。3 秒たっても戻らなければこちらから戻すよう頼む
+      clearTimeout(this._ctxT);
+      this._ctxT = setTimeout(() => { if (!this.ctxLost) return; try { const x = this.renderer && this.renderer.gl && this.renderer.gl.getExtension('WEBGL_lose_context'); if (x) x.restoreContext(); } catch (er) { /* なし */ } }, 3000);
     });
     this.canvas.addEventListener('webglcontextrestored', () => this._rebuildGL());
   }
@@ -171,7 +174,15 @@ class App {
       else if (this.mode === 'title' || this.mode === 'menu') this.titleScene.frame(dt, this.mode === 'menu');
       // 1こまの計算の時間（描く命令を出すまで。画面の右上の fps の表示に出す）
       const cpu = performance.now() - tf; this.cpuMs = this.cpuMs ? this.cpuMs + (cpu - this.cpuMs) * 0.1 : cpu;
-    } catch (e) { console.error(e); this._lastErr = String(e && e.stack || e); }
+      if (this._errN >= 90 && !this.ctxLost) this.ctxEl.classList.remove('on');
+      this._errN = 0;
+    } catch (e) {
+      console.error(e); this._lastErr = String(e && e.stack || e);
+      // 毎こま例外が出て描けない（真っ暗・止まったまま）: 1 秒続いたら描き手を作り直し、それでも 3 秒続いたら理由を出して再読み込みを勧める
+      this._errN = (this._errN || 0) + 1;
+      if (this._errN === 30) this._rebuildGL();
+      else if (this._errN === 90) { this.ctxEl.textContent = '表示が止まりました。画面を再読み込みしてください（' + String(e && e.message || e).slice(0, 80) + '）'; this.ctxEl.classList.add('on'); }
+    }
     if (this.settings.showFps) {
       this.fpsN++; this.fpsT += raw;
       if (this.fpsT > 0.5) { const r = this.renderer.stats; this.fpsEl.textContent = `${Math.round(this.fpsN / this.fpsT)}fps · CPU ${(this.cpuMs || 0).toFixed(1)}ms${this._profTxt()} · ${r.draws} · ${(r.tris / 1000).toFixed(0)}k · ${Math.round(DYN[this.dyn.i][0] * 100)}%${DYN[this.dyn.i][1] ? ' 軽' + DYN[this.dyn.i][1] : ''}${this.dyn.cap ? ' · 上限' + this.dyn.cap : ''}${this._touchDiag()}`; this.fpsN = 0; this.fpsT = 0; }

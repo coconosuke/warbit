@@ -4,7 +4,8 @@
 import { MeshBuilder, hex, mulc, mixc } from './build.js';
 import { LAYER } from './textures.js';
 import { BI, NBONE } from '../engine/pose.js';
-import { sculptHead, FACES_M, FACES_F, faceKey } from './face.js';
+import { sculptHead, sculptHair, FACES_M, FACES_F, faceKey } from './face.js';
+const HAIR_SCULPT = false;
 
 export const SV = 12;
 // 12-11: 顔のために白目・黒目・唇を足した（16 色。shaders.js の uPal も 16）
@@ -302,10 +303,13 @@ const GEAR = {
   },
   hairShort(B, o) {
     B.joint = BI.head;
+    // 頭に沿った髪の殻（face.js sculptHair）は見た目を作り直してから使う（12-11: 上がとがり、長い髪が頭巾のように見えた）
+    if (!LODB && HAIR_SCULPT) { if (!(o.gear || []).includes('hairLong')) sculptHair(B, PAL, { sex: o.sex, long: false }); return; }
     B.loft([{ y: 0.12, rx: 0.079, rz: 0.107, cz: -0.004 }, { y: 0.18, rx: 0.074, rz: 0.1, cz: -0.008 }, { y: 0.215, rx: 0.052, rz: 0.075, cz: -0.012 }, { y: 0.229, rx: 0.02, rz: 0.03, cz: -0.012 }], S(10), LAYER.fabric, B.c(PAL.hair), { capTop: true, rot: Math.PI / 2 });
     B.box(-0.07, 0.05, -0.11, 0.07, 0.13, -0.08, LAYER.fabric, B.c(PAL.hair));
   },
   hairLong(B, o) {
+    if (!LODB && HAIR_SCULPT) { B.joint = BI.head; sculptHair(B, PAL, { sex: o.sex, long: true }); return; }
     GEAR.hairShort(B, o);
     B.joint = BI.head;
     B.box(-0.075, -0.06, -0.115, 0.075, 0.13, -0.06, LAYER.fabric, B.c(PAL.hair));

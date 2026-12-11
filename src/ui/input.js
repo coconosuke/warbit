@@ -103,7 +103,10 @@ export class Input {
     this.edges.push({ b, k: 'down', sub: t.dataset.sub || null });
     if (this.onBtn) this.onBtn(b, 'down', p);
   }
-  _btnOf(e) { let t = e.target; while (t && t !== this.area) { if (t.dataset && t.dataset.btn && !t.classList.contains('hidden')) return t; t = t.parentNode; } return null; }
+  _btnOf(e) {
+    let t = e.target; while (t && t !== this.area) { if (t.dataset && t.dataset.btn && !t.classList.contains('hidden')) return t; t = t.parentNode; }
+    return null;
+  }
   _bind() {
     const a = this.area;
     const unlock = () => this.audio && this.audio.unlock();

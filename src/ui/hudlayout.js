@@ -84,7 +84,7 @@ export const profOf = (cat, drive) => (cat === 'air' ? 'a' : 'g') + (drive ? '.d
 // 運転・操縦の HUD の組で使うボタン（12-04 15:43「乗り物の設定中でも歩兵時しか使わないボタンが表示されていて設定しにくい」）:
 //  運転席は自分の銃を使わないので、投げ物・道具・包帯・射撃モード・倍率・ライト・持ち替え・リロード・構えは出さない
 //  （撃つ・左の射撃は装甲車の運転席の機関砲に使う）。同乗の組は外の席・銃座で自分の銃を使うので全部
-export const DRIVE_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'spot', 'comm', 'pause', 'loadout']);
+export const DRIVE_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'spot', 'comm', 'pause', 'loadout']);
 export const DRIVE_HIDE_INFO = new Set(['ammo']);
 export const VEH_BTNS = new Set(['vL', 'vR', 'vF', 'vB', 'veh', 'view', 'fire', 'fireL', 'ads', 'reload', 'nade', 'gad', 'heal', 'fmode', 'zoom', 'light', 'spot', 'comm', 'pause', 'wpn1', 'wpn2', 'loadout']);
 // 乗り物の HUD の既定の場所（歩兵と違う物だけ。空の組は地上と同じから始める）
@@ -131,7 +131,8 @@ export const ICONS = {
   zone: '<path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.6" fill="currentColor"/>',
   board: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16M9 3v19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
-  fire: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/>',
+  // 撃つ（12-11 14:36「射撃ボタンも ADS アイコンに似てる」）: 前は丸と点で、構え（照準の輪と十字）と見分けにくかった。弾（薬莢と弾頭）の形
+  fire: '<path d="M12 2.2c1.9 1.6 2.9 3.9 2.9 6.6V10H9.1V8.8c0-2.7 1-5 2.9-6.6z" fill="currentColor"/><path d="M9.1 11.4h5.8v8.2H9.1z" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.3"/><path d="M8.2 19.9h7.6v2H8.2z" fill="currentColor"/>',
   ads: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4" stroke="currentColor" stroke-width="2"/>',
   // リロード: 弾丸を円の矢印が囲む（主なスマホFPSと同じ形。11-13 14:35）
   reload: '<path d="M19.36 7.75A8.5 8.5 0 1 1 14.2 3.79" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.1 4.5L12.7 6.1 14 1z" fill="currentColor"/><path d="M9.7 11C9.7 9.1 10.85 7.55 12 7 13.15 7.55 14.3 9.1 14.3 11zM9.6 11.7h4.8v4.8H9.6zM9.1 16.9h5.8v1.3H9.1z" fill="currentColor"/>',
@@ -169,7 +170,8 @@ export const ICONS = {
   arU: '<path d="M4.5 15.5L12 7l7.5 8.5z" fill="currentColor"/>',
   arD: '<path d="M4.5 8.5L12 17l7.5-8.5z" fill="currentColor"/>',
   seatOld: '<path d="M7 4v9h8l2 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 13H4.5M13 9.5l4-2.5 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  call: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  // 分隊長の要請（12-11 14:36「要請のアイコン ADS と似てるからもっとわかりやすいものに」）: 前は照準の十字と同じ形だった。野戦の無線機（箱・アンテナ・電波）
+  call: '<rect x="4" y="9" width="11" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.5 9 15.5 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 13.5h5M7 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M17.6 5.2a3.6 3.6 0 0 1 1.4 4.3M19.8 3.3a6.4 6.4 0 0 1 2.2 7.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   rally: '<rect x="6" y="14" width="12" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V6" stroke="currentColor" stroke-width="2"/><path d="M8.2 7.2a5.4 5.4 0 0 1 7.6 0M5.6 4.6a9 9 0 0 1 12.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   spot: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6l3 3.4-3 3.4-3-3.4z" fill="currentColor"/>',
   // 倍率（11-19 14:03）: 虫めがね

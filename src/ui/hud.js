@@ -119,7 +119,9 @@ export class Hud {
     this.mirror = el('div', 'hud-mirror'); r.appendChild(this.mirror);
     // のぞいている間（ミラー・オプティワンド）
     this.peekEl = el('div', 'hud-peek', '<div class="pk-hint">スワイプで見回す・動くと戻る</div><div class="pk-x" data-btn="peekx" role="button">戻る</div>'); r.appendChild(this.peekEl);
-    this.stickEl = el('div', 'hud-stick', '<div class="knob"></div><div class="spr">ダッシュ</div>'); this.stickEl.dataset.edit = 'stick'; r.appendChild(this.stickEl);
+    // ダッシュの印（12-11 12:02「ジョイスティックの上のダッシュは消して。HUD 設定のダッシュの範囲設定のときだけダッシュアイコン」）:
+    //  遊んでいる間は出さず、HUD の設定でスティックを選んでいる時だけ走る人の絵で出す
+    this.stickEl = el('div', 'hud-stick', '<div class="knob"></div><div class="spr" aria-label="ダッシュ"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="14.5" cy="4.2" r="2.1" fill="currentColor"/><path d="M8 21l3.2-5.6 2.6 2.2V22M11.2 15.4l1.4-6.1-3.4 1.4-2 3.3M12.6 9.3l2.4 2.9 3.4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'); this.stickEl.dataset.edit = 'stick'; r.appendChild(this.stickEl);
     // スコア表（対戦）: 画面上部のスコアをタップ（PC は Tab）で開く。表をタップで閉じる
     this.boardEl = el('div', 'hud-board'); this.boardEl.dataset.btn = 'board'; r.appendChild(this.boardEl);
     this.radialEl = el('div', 'hud-radial'); r.appendChild(this.radialEl);
@@ -570,7 +572,7 @@ export class Hud {
           const key = o.lb + '|' + o.n + '|' + (o.dis ? 1 : 0) + '|' + (o.on ? 1 : 0);
           if (this.cache['sl_' + id] === key) continue;
           this.cache['sl_' + id] = key;
-          e.querySelector('.lb').textContent = o.lb; e.querySelector('.ct').textContent = o.n == null ? '' : o.n;
+          e.classList.add('hb-item'); e.querySelector('.lb').textContent = o.lb; e.querySelector('.ct').textContent = o.n == null ? '' : o.n;
           e.classList.toggle('dis', !!o.dis); e.classList.toggle('on', !!o.on);
         }
       }
@@ -583,7 +585,7 @@ export class Hud {
           // 視点のボタン: 中の席は車の外から・自分の目の切り替え。戦車の車長は熱線の像の切り替え
           if (this.btn.view) { this.btn.view.classList.toggle('na', !V || V.state !== 'in' || (V.view !== 'third' && V.view !== 'cmdr')); this.btn.view.classList.toggle('on', !!(V && V.th)); const lb = this.btn.view.querySelector('.lb'); if (lb) lb.textContent = V && V.state === 'in' ? (V.view === 'cmdr' ? '熱線' : '視点') : ''; }
         }
-        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') + (V.arrows ? '+a' : '') + (V.peri ? '+p' + V.peri : '') : '';
+        const rk = V && V.state === 'in' ? V.view + (V.tank ? '+t' : '') + (V.vads ? '+v' : '') + (V.sight ? '+s' : '') + (V.zoom ? '+z' : '') + (V.arrows ? '+a' : '') + (V.peri ? '+p' + V.peri : '') : '';
         const pk = V && V.state === 'in' ? V.prof : null;
         if (this.vehProf !== pk) { this.vehProf = pk; if (!this.editing) this.layout(); }
         if (this.cache.vehRoot !== rk) {
@@ -593,6 +595,7 @@ export class Hud {
           this.root.classList.toggle('tankveh', vw === 'tgun' && !!V.tank); this.root.classList.toggle('cmdrveh', vw === 'cmdr');
           this.root.classList.toggle('arrowveh', !!(V && V.state === 'in' && V.arrows));
           this.root.classList.toggle('sightveh', !!(V && (V.sight || V.zoom)));
+          this.root.classList.toggle('vadsveh', !!(V && V.state === 'in' && V.vads));
           this.peri.className = 'hud-peri' + (V && V.peri ? ' on ' + V.peri : '');
         }
         const on = !!(V && V.state === 'in');
@@ -936,7 +939,7 @@ export class Hud {
     this.root.classList.add('editing');
     // 乗り物に乗ったまま開いた時（12-10 15:18「乗り物乗ってる時に hud 設定開くと本来の hud が出ずに乗り物乗ってる時のしか出ない」）:
     //  乗っている間の見せ方（歩兵のボタンを隠す組・のぞき窓・乗り物の札）を外して、選んだ組（始めは歩兵）の HUD を見せる。閉じたら次のこまで戻す
-    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh']) this.root.classList.remove(c);
+    for (const c of ['inveh', 'tgunveh', 'openveh', 'gunveh', 'tankveh', 'cmdrveh', 'arrowveh', 'sightveh', 'vadsveh']) this.root.classList.remove(c);
     if (this.peri) this.peri.className = 'hud-peri';
     this.vehEl.classList.remove('on');
     // 編集する HUD の組: 歩兵 → 地上・運転 → 地上・同乗 →（空の乗り物があれば）空・操縦 → 空・同乗（押すたびに次へ）

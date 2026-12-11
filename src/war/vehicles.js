@@ -75,6 +75,9 @@ const WIN_TIGR = [
   { p: [[0.03, 1.46, 0.95], [1.06, 1.46, 0.95], [1.06, 2.03, 0.63], [0.03, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
   { p: [[-1.06, 1.46, 0.95], [-0.03, 1.46, 0.95], [-0.03, 2.03, 0.63], [-1.06, 2.03, 0.63]], n: [0, 0.34 / nfT, 0.6 / nfT] },
 ];
+// 横の小さい窓（12-11 10:45「一部車の横のガラス割れないよ?」: 鉄板の窓の穴は描いてあったが、窓の表に入っておらず、弾は車体に当たって割れなかった）:
+//  前の扉（z 0.12〜0.72）と後ろの扉（z -1.0〜-0.2）。高さ 1.58〜1.9（render/vehicles.js bodyTigr の窓の穴）
+for (const sx of [1, -1]) for (const [z0, z1] of [[0.12, 0.72], [-1.0, -0.2]]) WIN_TIGR.push({ p: [[sx * 1.1, 1.58, z0], [sx * 1.1, 1.58, z1], [sx * 1.1, 1.9, z1], [sx * 1.1, 1.9, z0]], n: [sx, 0, 0] });
 VEH.humvee.win = WIN_HUMVEE; VEH.tigr.win = WIN_TIGR;
 // 防弾ガラスの耐久（12-10 18:51「車の窓ガラスの割れ方、耐久の減り方も細かくこだわってね。スナイパーライフルでも数発撃たないと割れない」）:
 //  前は弾の種類によらず 1 発 1（.50 だけ 3）で、狙撃銃も拳銃も 5 発だった。弾の強さ（重さと速さ・先の硬さ。実物の防弾ガラスの等級の考え方）で
@@ -707,7 +710,7 @@ function stepOne(S, w, v, dt, ev) {
   // 渡れる深さより深い所へは進めない（水陸両用のほか。車の前の端で見て、今より深くなるなら止まる。泥と水の抵抗で速さが消える）
   if (!AMPH[v.type] && w.waterAt) {
     const sg = v.spd < -0.3 ? -1 : 1, F = FORD[v.type] || 0.8;
-    waterUnder(w, nx + fx * D.L * 0.5 * sg, nz + fz * D.L * 0.5 * sg, _wf); waterUnder(w, x0 + fx * D.L * 0.5 * sg, z0 + fz * D.L * 0.5 * sg, _wu);
+    waterUnder(w, nx + fx * D.L * 0.5 * sg, nz + fz * D.L * 0.5 * sg, _wf, v.y); waterUnder(w, x0 + fx * D.L * 0.5 * sg, z0 + fz * D.L * 0.5 * sg, _wu, v.y);
     if (_wf[0] > F + 0.25 && _wf[0] > _wu[0] + 1e-3) { nx = x0; nz = z0; v.spd *= 0.2; v.lat *= 0.2; if ((S.t - (v._wbT ?? -1e9)) * S.dt > 0.5) { v._wbT = S.t; ev.push({ e: 'vehWater', v: v.id, k: 'stall', x: x0 + fx * D.L * 0.5 * sg, y: _wf[1], z: z0 + fz * D.L * 0.5 * sg, s: 2 }); } }
   }
   const wh0 = v.wh || [v.y, v.y, v.y, v.y];
@@ -749,7 +752,7 @@ function stepOne(S, w, v, dt, ev) {
   let tp = Math.atan2((h[0] + h[1]) / 2 - (h[2] + h[3]) / 2, D.wb), tr = Math.atan2((h[0] + h[2]) / 2 - (h[1] + h[3]) / 2, D.tr);
   // 水（12-11）: 車の真ん中の深さ v.wd（濡れ・しぶき・音）。水陸両用は浮く深さより深いと浮いて（水面 − 喫水）、ゆっくり揺れる。
   //  ほかの車は渡れる深さを大きく越えて水に浸かる（押された・落ちた）と 4 秒で機関に水が入って止まる（壊れる）
-  waterUnder(w, nx, nz, _wu); v.wd = _wu[0]; v.wl = _wu[1];
+  waterUnder(w, nx, nz, _wu, v.y); v.wd = _wu[0]; v.wl = _wu[1];
   const AM = AMPH[v.type];
   v.float = !!(AM && v.wd > AM.draft && !v.dead);
   if (v.float) { ty = Math.max(ty, v.wl - AM.draft); tp = 0.02 * Math.sin(S.t * S.dt * 1.3 + v.id); tr = 0.03 * Math.sin(S.t * S.dt * 0.9 + v.id * 2); }
@@ -814,10 +817,13 @@ function riderHit(S, v, d, ev, why) {
 export const FORD = { humvee: 0.76, humvee_m2: 0.76, tigr: 1.2, tigr_mg: 1.2, quad: 0.45, lav25: 1.2, btr82: 1.3, m1: 1.22, t90: 1.2 };
 export const AMPH = { lav25: { draft: 1.35, vmax: 2.9 }, btr82: { draft: 1.45, vmax: 2.8 } };
 // 車の真ん中の水の深さ・水面（水がなければ深さ 0）
-export function waterUnder(w, x, z, out) {
+// yRef（車の今の高さ）があれば、その足もとの物の上（橋の床など）から測る（12-11 14:45「透明壁は橋にあった」: 前は川床から測っていて、
+//  橋の上でも下の深い川の深さになり、渡れる深さより深いと止まった。浮く・水が入るも橋の上で起きた）
+export function waterUnder(w, x, z, out, yRef) {
   const wl = w.waterAt ? w.waterAt(x, z) : null;
   if (wl == null) { out[0] = 0; out[1] = -1e9; return out; }
-  out[0] = Math.max(0, wl - heightAt(w, x, z)); out[1] = wl; return out;
+  const g = yRef != null ? Math.max(heightAt(w, x, z), groundAt(w, x, z, yRef + 0.3)) : heightAt(w, x, z);
+  out[0] = Math.max(0, wl - g); out[1] = wl; return out;
 }
 const _wu = [0, 0], _wf = [0, 0];
 const MASS = { humvee: 4.6, humvee_m2: 4.8, tigr: 7.2, tigr_mg: 7.4, quad: 0.45, lav25: 12.8, btr82: 15.4, m1: 62, t90: 46 };

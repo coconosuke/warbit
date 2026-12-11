@@ -119,3 +119,38 @@ test('濡れ: 川を歩くと足もとから濡れ、泳ぐと全身が濡れる
   run(G, 60 * 45, () => ({}));
   eq(v.wetK, 0, '乾いた');
 });
+
+// 12-11 14:44「hp0で生きてる」: 泳いでいる間に倒れて、体力 0 のまま泳ぎ続けられた
+test('泳いでいる間は倒れずに死ぬ（体力 0 のまま泳がない）。溺れの傷でも倒れずに死ぬ', async () => {
+  const { pvpDamage } = await import('../../src/engine/combat.js');
+  const G = game(), S = G.S, me = S.actors[0];
+  intoRiver(G, me, 650);
+  run(G, 120, () => ({ [me.id]: idle(me) }));
+  ok(me.swim, '泳いでいる');
+  pvpDamage(S, me, me.hp + 5, S.actors.find(a => a.team !== me.team) || null, 'chest', 0, 1, [], 'bullet');
+  ok(!me.alive && !me.down, '撃たれて体力がなくなると、倒れずに死ぬ');
+});
+
+// 12-11 14:45「透明壁は橋にあった」: 橋の上でも下の川の深さで測っていて、渡れる深さより深いので止まった
+test('橋: 車は橋の上を渡れる（下の川の深さで止まらない・浮かない・水が入らない）', () => {
+  const G = game('medium'), S = G.S, me = S.actors[0], w = G.w;
+  const br = w.bridges[0], zc = (br.z0 + br.z1) / 2;
+  for (const type of ['humvee', 'lav25', 'btr82']) {
+    // だれも乗っていない車を使う（敵の車でも空なら乗れる）
+    const v = S.veh.find(q => q.type === type && !q.dead && q.seats.every(s => s == null)); if (!v) continue;
+    const x = br.x0 - 6; Object.assign(v, { x, z: zc, yaw: Math.PI / 2, spd: 0, lat: 0, spin: 0 }); v.y = heightAt(w, x, zc); v.wh = null;
+    if (me.veh) step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+    me.x = v.x; me.z = v.z; me.y = v.y; step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+    ok(me.veh && me.veh.id === v.id, `${type}: 運転席`);
+    let maxWd = 0, fl = false;
+    for (let i = 0; i < 60 * 14 && v.x < br.x1 + 4; i++) { step(G, { [me.id]: idle(me, { mz: 1 }) }); if (v.x > br.x0 + 2 && v.x < br.x1 - 2) { maxWd = Math.max(maxWd, v.wd || 0); fl = fl || !!v.float; } }
+    ok(v.x > br.x1 + 2 && !v.dead, `${type}: 橋を渡り切った（${(v.x - br.x0).toFixed(0)}m / 橋 ${(br.x1 - br.x0).toFixed(0)}m）`);
+    ok(maxWd < 0.05 && !fl, `${type}: 橋の上は水の中ではない（深さ ${maxWd.toFixed(2)}・浮く ${fl}）`);
+    // 走ったまま飛び降りると怪我をするので、止めてから降りる
+    v.spd = 0; v.lat = 0; v.spin = 0;
+    step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+    ok(!me.down, `${type}: 止めて降りた（${me.hp}）`);
+    // 渡った車は橋の出口から離しておく（次の車がぶつからないように）
+    Object.assign(v, { x: br.x1 + 60, z: zc + 30, spd: 0, lat: 0 }); v.y = heightAt(w, v.x, v.z); v.wh = null;
+  }
+});
