@@ -1,5 +1,5 @@
-// ビルド 335572881c
-const CACHE = 'hardentry-335572881c';
+// ビルド e2bf794b3e
+const CACHE = 'hardentry-e2bf794b3e';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
