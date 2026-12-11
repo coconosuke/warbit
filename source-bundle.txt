@@ -1,8 +1,8 @@
-STRONGPOINT ソース一式（2026-12-11T01:18:28.492Z）
+STRONGPOINT ソース一式（2026-12-11T01:53:30.938Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 281655
+@@@@ FILE DESIGN.md text 284490
 # STRONGPOINT 設計メモ
 
 ## 文脈が消えたら最初に読む
@@ -253,6 +253,7 @@ STRONGPOINT ソース一式（2026-12-11T01:18:28.492Z）
 - 2026-10-30: GitHub のリリースから落とした実行ファイル（sherpa-onnx）を動かすのは許可されなかった（外部のコード）。声は ffmpeg 内蔵の flite で作る。聞き取りの確認は tools/asr.py（numpy＋onnxruntime で Whisper base.en の ONNX を自前で推論。モデルは /home/claude/tts/sherpa-onnx-whisper-base.en、GitHub の asr-models リリースから）。
 
 ## バランス変更の記録（1つずつ戻せるように）
+- 12-11 10:34 潜っていられる長さ（`engine/swim.js` SWIM.o2Sec）: 32 → 20 秒（強くかいている間は 1.4 倍の速さで減るので約 14 秒）。「少し長い」。人は動くほど息が早く尽き、潜って隠れるのが強くなりすぎないように。尽きてから倒れるまでは約 7 秒（前と同じ）。
 - 11-12 郊外の家の拡張・ガソリンスタンドの屋上・階段の手すりの当たり・AI の見る目を軽く（0.1.9）: 作戦のAIだけの試合（60こま・シード7・8。ガソリンスタンドと郊外の家）: 完了 17/20 → 15/20（ガソリンスタンド 10 → 8。1つは寝室に隠れた容疑者に隊員が2人倒され、残りの2人が小さい物置の中からの突入をくり返して打ち切り。屋上で部屋の番号がずれ、番号から決まる乱数の選び方が変わるので、1回ごとの結果は大きく動く。郊外の家は 7 → 7）。対戦ボット 4v4（郊外の家・シード11〜・各6試合）: 爆弾の攻撃側 36%（8/22）→ 40%（10/25）、殲滅戦の SWAT 側 42% → 27%（時間切れ 4 → 6。隠れる所が増えた。全マップの殲滅戦は前から守る側に寄っていて、0.1.7 で 25%）、TDM のチーム0 83% → 67%。
 - 11-12 試して戻したもの: ①「見回り済み」を部屋の中に入ってからにする（入口から見ただけで済みにしない）→ 邸の作戦 8/10 → 2/10 に下がったので戻した ②手すりの当たりの最初の形（上の階の床にいる人にも、段の下のほうにも当たる）→ 邸の人質の作戦で 677秒 → 1287秒 かかった。上の階の床にいる人と、段の高さ0.6mまでの所は当たらないようにして 825秒。
 - 11-12 ナイトクラブの2階（吹き抜けとギャラリー・非常階段）: 対戦ボット 4v4（シード11〜・各6試合）: 爆弾の攻撃側 25%（3/12・3試合）→ 38%（10/26。非常階段から2階へ回れる）、殲滅戦の SWAT 側 43% → 38%、TDM は1試合が長くなった（215s → 352s）。作戦のAIだけの試合（60こま・シード7・8）: 完了 9/10 → 6/10。強制捜査（容疑者9〜10人）はシード7〜14で 5/8 → 3/8（正面の前室の両開きの扉が、北と東のギャラリーから見下ろされる。正面以外の入り口を使うと楽）。籠城の1回は、西の路地へ逃げて隠れた容疑者を見つけられず時間切れ（外の隠れ場所を探すのは前からの弱み）。
@@ -744,6 +745,16 @@ STRONGPOINT ソース一式（2026-12-11T01:18:28.492Z）
   - 車と水（war/vehicles.js FORD・AMPH）: 車ごとに渡れる深さ（バギー 0.45m・小型の車 0.76m・大型の車と戦車 1.2m・装甲車 1.2〜1.3m）。それより深い所へは進めず（しぶき）、押されて深みに入ると 4 秒で機関に水が入って壊れる。装甲車 2 種は深い所では浮いて進む（約 2.8m/s。ゆっくり揺れ、曲がりにくい）。
   - 包帯（09:26「包帯使用時はちゃんと包帯を巻いている描写をして」）: 一人称は左の前腕を胸の前へ上げ、右手の巻きを前腕のまわりに回して、巻いた白い帯が肘の側から手首へ太く長くなっていく。ほかの人からも右手に包帯の巻きが見える。
   - 重さの手直し（09:26「タッチ切れ、無反応、フレームレート低下、発熱」）: 車がこすれた・水を切る・深い所で止まった時の知らせが毎こま（1 秒に 60 回）出て、そのたびに破片・しぶきを作っていた（時間を秒でなくこまの数で比べていた）。決めた間隔（0.07・0.12・0.5 秒）にした。
+- 12-11 0.1.109（02:36 のメインメニューの LOADOUT とキャラメイク・09:26 の重さ）:
+  - メインメニューに LOADOUT（PLAY の下）: 兵科のタブ（分隊長〜偵察）と メイン・サブ・道具・見た目。メイン・サブ・道具は出撃の画面と同じ一覧（枠 → 物。付属品・副の道具・近接武器。銃の数値つき）で、選んだ物は兵科ごとに残り、出撃の画面にもそのまま出る（profile.war）。
+  - 左は背景の兵士（タイトルの場面の分隊長の場所）が、選んだ兵科・銃・付属品で立つ。サブではハンドガンを持つ。見た目のタブでは顔へ寄る。
+  - 見た目（profile.me）: 性別・顔の型（男性 8・女性 4）・顔の形の目盛り 7 つ（あごの幅・あご先・鼻・眉の骨・頬・唇・目の大きさ。-4〜+4）・肌 8 色・髪 8 色・目 6 色。大規模戦の自分の兵士に使う（ほかの人から見える顔も同じ）。ボットは種から型と色を選ぶ。
+  - 見た目のタブでは顔へ寄り、ヘルメットを外して見せる（髪と顔が見える）。目にまぶたを付けた（前は白目の玉が丸ごと見えて飛び出して見えた。見える所を横長の切れ目に）。
+  - 粒（煙・破片・しぶき）: 消えた粒を 1 つずつ配列から抜いていた（爆発のあといっせいに消える時に 1 こまが重い）のを、まとめて詰め直す形に。
+- 12-11 0.1.109 の続き（「建築物やアイテムの 360° 回転」・10:34 の酸素）:
+  - 潜っていられる長さを 32 秒 → 20 秒に（強くかくと約 14 秒）。尽きてから倒れるまでは約 7 秒のまま。
+  - 建てる物（土のう・HESCO）をどの向きにも置ける: 半透明の形は見ている向きに横（回すで縦）のまま、見回すとそのまま回る（5° 刻み）。前は東西か南北の 2 通りだけだった。
+  - 当たり（war/callin.js buildSegs）: 当たりは軸にそろった箱しかないので、斜めの時は 0.2m の升を回した物を囲む小さな箱を並べて形をなぞる（すき間なし。面の外へのぎざぎざは最大 10cm ほど）。見た目は 1 つの回した形（war/render.js。土のうの段・HESCO の網もそのまま回る）。爆発ではまとめて崩れる（いちばん近い箱までの距離）。ボットは前のとおり軸の向き。
 - 次: 大規模戦 M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -898,7 +909,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 280304
+@@@@ FILE src/app/game.js text 280388
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
@@ -3650,7 +3661,7 @@ export class Match {
   _placeGo() {
     const P = this.place; if (!P) return;
     if (!P.spec) { this.au.ui('deny'); return; } // 置けない時は理由を出さない（12-11 00:11）。形が赤いまま、押しても置かれない
-    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, o: P.o } }); this.au.ui('radio');
+    this.acts.push({ a: 'callin', k: P.k, pl: { x: P.x, z: P.z, yaw: P.th } }); this.au.ui('radio');
     this._plHoldFire = true; this._placeEnd();
   }
   _placeStep() {
@@ -3665,13 +3676,14 @@ export class Match {
     d = Math.max(R0, Math.min(R1, d));
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     P.x = Math.round((p.x + fx * d) * 20) / 20; P.z = Math.round((p.z + fz * d) * 20) / 20;
-    // 長い辺の向き: 見ている向きに横（rel 0）か縦（rel 1）
-    const across = Math.abs(fz) >= Math.abs(fx) ? 0 : 1; P.o = across ^ P.rel;
-    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, o: P.o }, out);
+    // 長い辺の向き（12-11「360° 回転」）: 見ている向きに横（rel 0）か縦（rel 1）。見回すとそのまま回る（どの角度でも。5° 刻み）
+    const tv = Math.atan2(fz, fx), D5 = Math.PI / 36;
+    P.th = Math.round((tv + (P.rel ? 0 : Math.PI / 2)) / D5) * D5;
+    const out = {}; P.spec = buildSpec(S, this.w, p, P.k, { x: P.x, z: P.z, yaw: P.th }, out);
     // 置けない時も形は出す（どこに出ようとしているか分かるように）
-    let box = P.spec;
-    if (!box) { const D = buildDim(P.k), hx = P.o ? D.T / 2 : D.L / 2, hz = P.o ? D.L / 2 : D.T / 2, g = heightAt(this.w, P.x, P.z); box = { x0: P.x - hx, x1: P.x + hx, z0: P.z - hz, z1: P.z + hz, y0: g - 0.15, y1: g + D.H }; }
-    if (this.wghost) this.wghost.set({ k: P.k, box, alongZ: P.o === 1, ok: !!P.spec });
+    let box = P.spec, th = P.spec ? P.spec.th : P.th;
+    if (!box) { const D = buildDim(P.k), g = heightAt(this.w, P.x, P.z); box = { x0: P.x, x1: P.x, z0: P.z, z1: P.z, y0: g - 0.15, y1: g + D.H }; }
+    if (this.wghost) this.wghost.set({ k: P.k, box, th, ok: !!P.spec });
     this.hud.placeUI({ name: CALLIN[P.k].name, cost: CALLIN[P.k].cost, ok: !!P.spec });
   }
   _rallyBtn() {
@@ -3977,7 +3989,7 @@ export function glintSize(d, px, k = 1, lens = GLINT.lens, pxB = px) {
   return { core, halo };
 }
 
-@@@@ FILE src/app/main.js text 20192
+@@@@ FILE src/app/main.js text 20318
 // アプリ全体: 起動・画面の切り替え・試合の開始と終了・保存・画面の作り直し（WebGLが落ちたとき）
 import { Stage } from '../ui/stage.js';
 import { Input, tapHooks } from '../ui/input.js';
@@ -4168,7 +4180,7 @@ class App {
       if (this.game) { this.mode = this.game.done ? 'result' : 'pause'; this.game.redraw(); }
     }
   }
-  onScreen() {}
+  onScreen(name) { if (name !== 'warlo' && this.titleScene && this.titleScene.lo) this.titleScene.setLo(null); }
 
   // ---- 設定
   applySettings(persist = true) {
@@ -4247,7 +4259,7 @@ class App {
     // 入るチーム（陣地）は試合ごとにくじ。
     //  チームで陣地・乗り物・隊の名前が決まる。射撃場は 0（標的が 1）。cfg.team で決められる（テスト）
     const team = range ? 0 : cfg.team === 0 || cfg.team === 1 ? cfg.team : (Math.random() < 0.5 ? 0 : 1);
-    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls] }];
+    const roster = [{ pid: 0, name: this.profile.name, team, cls, gun: W.guns && W.guns[cls], sec: W.secs && W.secs[cls], me: this.profile.me || null }];
     return this._start({ mode: 'war', map: range ? 'range' : (cfg.map || 'riverbend'), wmode: cfg.wmode || 'conquest', size: cfg.size || 'small', roster, predeploy: !range, seed: this._seed() }, range ? '射撃場へ移動中…' : '戦場へ向かっています…');
   }
   startTrain(o) {
@@ -4792,7 +4804,7 @@ export function importCode(code) {
   } catch (e) { return false; }
 }
 
-@@@@ FILE src/app/scenes.js text 3814
+@@@@ FILE src/app/scenes.js text 6256
 // タイトルとメニューの背景: 射撃場の谷の草地に立つ分隊（分隊長・突撃・衛生・援護）を、ゆっくり回るカメラで写す。
 // 世界は射撃場（小さく、すぐ作れる。射撃場を選んだときにもそのまま使う）
 import { createGame, step } from '../engine/engine.js';
@@ -4800,6 +4812,8 @@ import { ActorView } from '../render/actors.js';
 import { FX } from '../render/fx.js';
 import { gfxOf, WAR_GRADE } from '../render/renderer.js';
 import { heightAt } from '../war/world.js';
+import { classLoadout } from '../war/classes.js';
+import { makeInventory, makeArmor } from '../engine/actor.js';
 
 const DEG = Math.PI / 180;
 // 分隊の並び（場所・向き・姿勢・兵科・銃）
@@ -4835,6 +4849,26 @@ export class TitleScene {
     this.av = new ActorView(r); this.fx = new FX(r);
     this.entered = true;
   }
+  // メニューの LOADOUT（12-11 02:36「メインメニューに LOADOUT を作って…キャラメイク」）: 分隊長の場所の兵士を、選んだ兵科・銃・付属品・
+  //  見た目（o.me）にして、カメラをその兵士へ寄せる（o.focus: 'body' 全身・'face' 顔）。null で元のゆっくり回るカメラ
+  setLo(o) {
+    if (!o) { this.lo = null; return; }
+    if (!this.ready) this.prepare();
+    const a = this.G.S.actors.find(q => !q.dummy); if (!a) return;
+    const key = JSON.stringify([o.cls, o.gun, o.sec, o.att, o.gad, o.mel, o.me, o.slot]);
+    if (key !== this._loKey) {
+      this._loKey = key;
+      a.warCls = o.cls; a.warLo = classLoadout(o.cls, o.gun, o.sec, o.att, o.gad, o.mel);
+      a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
+      a.ws.slot = o.slot ?? 0; a.ws.st = 'ready'; a.ws.gear = null;
+      a.me = o.me || null; a._lookV = (a._lookV || 0) + 1;
+    }
+    this.lo = { focus: o.focus || 'body' };
+    // 見た目を作る間はヘルメットを外す（髪と顔が見える）
+    const bare = this.lo.focus === 'face';
+    if (!!a.lookBare !== bare) { a.lookBare = bare; a._lookV = (a._lookV || 0) + 1; }
+    this.loA = a;
+  }
   // 試合が始まる・描き手が作り直されるとき: タイトルの人と粒子を描くのをやめる
   detach() { if (this.av) this.av.dispose(); if (this.fx) this.fx.dispose(); this.av = this.fx = null; this.entered = false; }
   leave() { this.detach(); }
@@ -4852,7 +4886,18 @@ export class TitleScene {
     // 分隊が画面の右寄り（左はメニュー）に来るよう、見る所を横へずらす
     const yaw0 = Math.atan2(tx - x, tz - z), off = this.off ?? 2.6;
     const lx = tx + Math.cos(yaw0) * off, lz = tz - Math.sin(yaw0) * off;
-    const cam = { x, y, z, yaw: Math.atan2(lx - x, lz - z), pitch: 0.04, roll: 0, fov: 52 * DEG };
+    let cam = { x, y, z, yaw: Math.atan2(lx - x, lz - z), pitch: 0.04, roll: 0, fov: 52 * DEG };
+    if (this.lo && this.loA) {
+      // LOADOUT の見本: 兵士の前（少し斜め）から。兵士が画面の左寄り（右は一覧の板）に来るよう、見る向きを横へずらす
+      const A = this.loA, face = this.lo.focus === 'face', s = (A.h || 1.8) / 1.8;
+      const K = this._loK = (this._loK ?? (face ? 1 : 0)) + ((face ? 1 : 0) - (this._loK ?? 0)) * Math.min(1, dt * 4);
+      // 全身は上の帯（タブ）の下に収まるよう、体の真ん中より少し上を見る（体は画面の下寄り）。顔は目の高さの少し上
+      const dist = 4.8 + (1.45 - 4.8) * K, ty = A.y + (1.32 + (1.7 - 1.32) * K) * s, fov = (36 + (26 - 36) * K) * DEG;
+      const ang = A.yaw + 0.42 - 0.12 * K, cx = A.x + Math.sin(ang) * dist, cz = A.z + Math.cos(ang) * dist;
+      const cy = A.y + (1.3 + (1.64 - 1.3) * K) * s;
+      const yawC = Math.atan2(A.x - cx, A.z - cz), r0 = this.app.renderer, sh = Math.atan(0.42 * Math.tan(fov / 2) * (r0.w && r0.h ? r0.w / r0.h : 2.1));
+      cam = { x: cx, y: cy, z: cz, yaw: yawC - sh, pitch: Math.atan2(ty - cy, dist), roll: 0, fov };
+    }
     this.av.prepare(S, w);
     this.fx.update(dt);
     this.fx.lights([], () => []);
@@ -10197,7 +10242,7 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 212
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.108';
+export const VERSION = '0.1.109';
 export const COMPAT = 9;
 export const TITLE = 'STRONGPOINT';
 
@@ -15781,7 +15826,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 44866
+@@@@ FILE src/engine/modes/war.js text 44975
 // 大規模戦のモード。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -16228,6 +16273,7 @@ export default {
       const name = r.name || `${squadName(sq, t)}${sqIdx + 1}`;
       const a = createActor(S, { kind: 'soldier', team: t, pid: r.pid ?? null, name, x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: 100, lo: r.lo || classLoadout('assault'), h: 1.72 + hrand(S.seed, k * 3 + t, 81) * 0.16 });
       a.role = 'soldier'; a.oob = 0; a.squad = sq; a.sqIdx = sqIdx;
+      if (r.me) a.me = r.me;
       // 向き: 敵の本陣の方
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
@@ -16273,7 +16319,7 @@ export default {
     if (ac.a === 'req') { request(S, w, a, ac.k, ev, spotEnemy); return true; }
     if (ac.a === 'rally') { placeRally(S, w, a, ev); return true; }
     // 分隊長の要請（war/callin.js）: 照準の先はホストが目から決める
-    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; const pl = ac.pl && typeof ac.pl === 'object' ? { x: +ac.pl.x, z: +ac.pl.z, o: ac.pl.o === 1 ? 1 : 0 } : null; callIn(S, w, a, ac.k, T, ev, pl); return true; }
+    if (ac.a === 'callin') { const T = CALLIN[ac.k] && !CALLIN[ac.k].build ? (a.ai && Array.isArray(ac.tgt) ? ac.tgt : aimPoint(S, w, a, eyeOf(S, a))) : null; const pl = ac.pl && typeof ac.pl === 'object' ? { x: +ac.pl.x, z: +ac.pl.z, o: ac.pl.o === 1 ? 1 : 0, yaw: Number.isFinite(+ac.pl.yaw) && ac.pl.yaw != null ? +ac.pl.yaw : undefined } : null; callIn(S, w, a, ac.k, T, ev, pl); return true; }
     // 乗り物（12-04）: 乗る（近くの車の空いた席。運転席が空いていれば運転席）・降りる・席を替える
     if (ac.a === 'vehIn') { if (a.alive && !a.down && !m0over(S)) vehEnter(S, w, a, ev, { id: ac.id, seat: ac.seat }); return true; }
     if (ac.a === 'vehOut') { if (a.veh) vehExit(S, w, a, ev); return true; }
@@ -18358,7 +18404,7 @@ import { vehPush } from '../war/vehicles.js';
 export const SWIM = {
   enter: 1.25, leave: 1.1, eye: 0.08, eyeProne: 0.373,
   vSurf: 1.15, vSprint: 1.6, vUnder: 1.0, vUp: 1.0, vDown: 0.9, drift: 0.02,
-  o2Sec: 32, o2Fast: 1.4, dps0: 4, dpsUp: 3, dpsMax: 25, gasp: 1.0, rec: 7,
+  o2Sec: 20, o2Fast: 1.4, dps0: 4, dpsUp: 3, dpsMax: 25, gasp: 1.0, rec: 7,
 };
 const _po = [0, 0, 0], _vq = [0, 0, 0];
 
@@ -21455,7 +21501,7 @@ function lerp(a, b, k) { return a + (b - a) * k; }
 function lerpA(a, b, k) { let d = b - a; const T = 2000 * Math.PI; d = ((d + T / 2) % T + T) % T - T / 2; return a + d * k; }
 function lerpPhase(a, b, k) { let d = b - a; if (d < -300) d += 628.3; if (d > 300) d -= 628.3; return a + d * k; }
 
-@@@@ FILE src/render/actors.js text 32502
+@@@@ FILE src/render/actors.js text 32665
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
 import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
@@ -21517,6 +21563,9 @@ export class ActorView {
     if (a.pvpSide === 'swat') { o.kind = 'swat'; o.armor = 'heavy'; o.helmet = a.pvpArmor === 'light' ? 'none' : 'helmet'; }
     // 大規模戦の兵士: 陣営で服の色が違う（味方側 オリーブ・相手側 砂色）。目出し帽なし
     if (a.kind === 'soldier') { const t = a.team === 1; Object.assign(o, { kind: 'swat', war: true, cls: a.warCls || null, armor: 'heavy', helmet: a.warCls === 'recon' ? 'none' : 'helmet', uniform: t ? '#857350' : '#4f5739', gearCol: t ? '#6b5d42' : '#3f4631', helmetCol: t ? '#77684a' : '#4a5036' }); }
+    // 自分で作った見た目（メニューの LOADOUT。profile.me → 名簿 → a.me）
+    if (a.me) o.me = a.me;
+    if (a.lookBare) o.helmet = 'none';
     const lk = lookFor(o);
     const { key, d } = personMeshData(lk);
     if (!this.people.has(key)) this.people.set(key, vaoSkin(this.gl, d.v, d.i));
@@ -22559,7 +22608,7 @@ export function hex(h) {
 export function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 export function mulc(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
 
-@@@@ FILE src/render/face.js text 11246
+@@@@ FILE src/render/face.js text 12067
 // 顔（12-11 02:35「キャラクターの顔をもっとリアル寄りに作り込んで。自キャラは顔をキャラメイクできるように」）:
 //  頭は楕円の輪を重ねた形に、顔の起伏（鼻筋と鼻先・小鼻・目のくぼみ・眉の骨・頬骨・唇・口の線・あご・ほうれい線・こめかみ）を
 //  なめらかな山とくぼみで足して作る。顔の前は細かく（鼻や唇の形が出るように）、後ろは粗く。目は白目と黒目の玉、眉は毛の帯、耳は平たい殻。
@@ -22695,6 +22744,12 @@ export function sculptHead(B, o, PAL, lod) {
     const zf = cz0 + rz0 * Math.sqrt(1 - t * t) - 0.0095 - 0.001 * f.eye;
     const r = 0.0118 * (1 + 0.06 * f.eye), cz = zf - r + 0.0072;
     B.loft([0, 0.25, 0.5, 0.75, 1].map((q) => { const a = -Math.PI / 2 + Math.PI * q; return { y: eh + Math.sin(a) * r, rx: Math.max(0.0008, Math.cos(a) * r), rz: Math.max(0.0008, Math.cos(a) * r), cx: sx * ex, cz, col: B.c(PAL.eyeW) }; }), 10, LAYER.plain, B.c(PAL.eyeW), { capTop: true, capBot: true });
+    // まぶた（12-11: 白目の玉が丸ごと見えて目が飛び出して見えた）: 玉より少し大きい肌の殻で上と下を覆い、
+    //  見える所を横長の切れ目（上 4.2mm・下 4.6mm）にする。上のまぶたは目の大きさの値で少し開く
+    const R = r + 0.0009, up = 0.0040 + 0.0008 * f.eye, dn = 0.0046 + 0.0005 * f.eye;
+    const lid = (a0, a1, n) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return { y: eh + Math.sin(a) * R, rx: Math.max(0.0008, Math.cos(a) * R), rz: Math.max(0.0008, Math.cos(a) * R), cx: sx * ex, cz }; });
+    B.loft(lid(Math.asin(up / R), Math.PI / 2, 4), 12, LAYER.skin, B.c(PAL.skin), { capTop: true });
+    B.loft(lid(-Math.PI / 2, -Math.asin(dn / R), 3), 12, LAYER.skin, B.c(PAL.skin), { capBot: true });
     // 黒目（前の円板）
     B.tube([sx * ex, eh, cz + r - 0.0009], [sx * ex, eh, cz + r + 0.0006], 0.0052, 0.0049, 10, LAYER.plain, B.c(PAL.iris), { caps: true });
     // 眉（毛の帯: 目の上の骨に沿って内から外へ、少し上がってから下がる）
@@ -22928,7 +22983,7 @@ export class WarFallen {
   }
 }
 
-@@@@ FILE src/render/fx.js text 35981
+@@@@ FILE src/render/fx.js text 36173
 // 効果: 着弾の粉じん・火花・木くず・ガラス・血、曳光弾、銃口の炎、薬莢、煙とガス、爆発、弾痕と血の跡
 import { groundAt } from '../engine/world.js';
 import { M } from '../engine/data/materials.js';
@@ -23193,11 +23248,14 @@ export class FX {
 
   // ---- 進める
   update(dt) {
-    const w = this.r.w0;
-    for (let i = this.p.length - 1; i >= 0; i--) {
-      const q = this.p[i];
+    const w = this.r.w0, P = this.p;
+    // 消えた粒は詰め直して捨てる（前は 1 つずつ splice していて、爆発のあと粒がいっせいに消える時に 1 こまが重かった）
+    let j = 0;
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i];
       q.t += dt;
-      if (q.t >= q.life) { this.p.splice(i, 1); continue; }
+      if (q.t >= q.life) continue;
+      P[j++] = q;
       if (q.drag) { const k = Math.exp(-q.drag * dt); q.vx *= k; q.vy *= k; q.vz *= k; }
       q.vy -= (q.g || 0) * dt;
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
@@ -23206,6 +23264,7 @@ export class FX {
         if (q.y < g + 0.005) { q.y = g + 0.005; if (q.vy < -0.5) { q.vy = -q.vy * 0.3; q.vx *= 0.5; q.vz *= 0.5; } else { q.vy = 0; q.vx *= 0.7; q.vz *= 0.7; } if (q.shell && !q.clink) { q.clink = true; if (this.onClink) this.onClink(q.x, q.y, q.z); } }
       }
     }
+    P.length = j;
     for (let i = this.tracers.length - 1; i >= 0; i--) { this.tracers[i].t += dt; if (this.tracers[i].t > 0.03) this.tracers.splice(i, 1); }
     for (let i = this.flashes.length - 1; i >= 0; i--) { this.flashes[i].t -= dt; if (this.flashes[i].t <= 0) this.flashes.splice(i, 1); }
   }
@@ -23307,7 +23366,7 @@ export class FX {
   }
 }
 
-@@@@ FILE src/render/ghost.js text 3675
+@@@@ FILE src/render/ghost.js text 3820
 // 建てる物を置く前の半透明の形（12-10 19:02「選択した後半透明の表示が出て置き方（向きなど）置き場所を確認して調整してから決定したら置く仕様がいい」）
 //  ガラスの描き方の中で描く（shaders.js の vEmit 4.5〜: 5 土のうの面・6 HESCO の面・7 縁）。色は uTint（置ける＝緑・置けない＝赤）。
 //  形は長い辺を x に向けた決まった大きさで作り、置く所・向き（90° 回す）・高さ（地面の段で少し変わる）は行列で合わせる
@@ -23344,7 +23403,7 @@ export class GhostRender {
     ghostMesh(B, L, T, H + 0.15);
     return (this.mesh[k] = makeWorldMesh(this.gl, B));
   }
-  // o: { k, box: {x0..z1, y0, y1}, alongZ, ok } か null
+  // o: { k, box: {x0..z1, y0, y1}, th（長い辺の向き。x = cos・z = sin）, ok } か null
   set(o) { this.cur = o; }
   draw(f) {
     const o = this.cur; if (!o || !o.box) return;
@@ -23354,8 +23413,9 @@ export class GhostRender {
     if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, 1);
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, sy = (b.y1 - b.y0) / (H + 0.15), M = this.M;
     M.fill(0); M[15] = 1;
-    // 長い辺を z へ: y 軸まわりに 90° 回す（x → -z, z → x）
-    if (o.alongZ) { M[2] = -1; M[8] = 1; } else { M[0] = 1; M[10] = 1; }
+    // 長い辺（形の x）を th の向きへ: y 軸まわりに回す（x → (cos, 0, sin)・z → (-sin, 0, cos)）
+    const th = o.th ?? (o.alongZ ? Math.PI / 2 : 0), c = Math.cos(th), s = Math.sin(th);
+    M[0] = c; M[2] = s; M[8] = -s; M[10] = c;
     M[5] = sy; M[12] = cx; M[13] = b.y0; M[14] = cz;
     gl.uniformMatrix4fv(P.u.uModel, false, M);
     const t = o.ok ? [0.55, 1.0, 0.62] : [1.0, 0.38, 0.3];
@@ -31158,7 +31218,7 @@ export function iconSvg(S = 512, maskable = false) {
     '</svg>';
 }
 
-@@@@ FILE src/ui/deployscreen.js text 23598
+@@@@ FILE src/ui/deployscreen.js text 23794
 // 大規模戦の出撃の画面
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -31198,6 +31258,11 @@ function fitLabels(list) {
 }
 
 // LOADOUT の 3 つの欄（枠・一覧・説明）。出撃の画面とメニューの LOADOUT で同じ（12-11 03:25）
+// 銃の数値の行（出撃の画面とメニューの LOADOUT で同じ）: 付属品で良くなった分は緑、悪くなった分は赤
+export function statsHtml(st) {
+  return st.map(r => { const k = Math.max(0, Math.min(1, r.v / r.max)), kb = Math.max(0, Math.min(1, r.base / r.max)), d2 = r.v - r.base, good = Math.abs(d2) < 1e-6 ? '' : (d2 < 0) === r.lo ? ' up' : ' dn';
+    return `<div class="sr${good}"><span>${esc(r.lb)}</span><i><b style="width:${(Math.min(k, kb) * 100).toFixed(1)}%"></b><em style="left:${(Math.min(k, kb) * 100).toFixed(1)}%;width:${(Math.abs(k - kb) * 100).toFixed(1)}%"></em></i><small>${esc(r.t)}</small></div>`; }).join('');
+}
 export function loLists(rows, btn, attF, tab, extra) {
   rows = (rows || []).filter(Boolean); if (!rows.length) return '';
   const fr = rows.find(r => r.k === attF) || rows[0];
@@ -31319,8 +31384,7 @@ export class DeployScreen {
     { const st = d.lo && d.stats ? d.stats : null, k5 = st ? st.map(r => r.t + (r.base !== r.v ? '*' : '')).join('|') : '';
       if (C.st !== k5) {
         C.st = k5; this.stats.classList.toggle('on', !!st);
-        this.stats.innerHTML = st ? st.map(r => { const k = Math.max(0, Math.min(1, r.v / r.max)), kb = Math.max(0, Math.min(1, r.base / r.max)), d2 = r.v - r.base, good = Math.abs(d2) < 1e-6 ? '' : (d2 < 0) === r.lo ? ' up' : ' dn';
-          return `<div class="sr${good}"><span>${esc(r.lb)}</span><i><b style="width:${(Math.min(k, kb) * 100).toFixed(1)}%"></b><em style="left:${(Math.min(k, kb) * 100).toFixed(1)}%;width:${(Math.abs(k - kb) * 100).toFixed(1)}%"></em></i><small>${esc(r.t)}</small></div>`; }).join('') : '';
+        this.stats.innerHTML = st ? statsHtml(st) : '';
       }
       if (st) { const r = this.previewRect(), R0 = this.root.getBoundingClientRect(); if (r) { const l = Math.round(r.left - R0.left + 4) + 'px', tp = Math.round(r.top - R0.top + 2) + 'px', w = Math.round(Math.min(252, r.width - 8)) + 'px'; if (this.stats.style.left !== l) this.stats.style.left = l; if (this.stats.style.top !== tp) this.stats.style.top = tp; if (this.stats.style.width !== w) this.stats.style.width = w; } } }
     // 予約をやめられた（選んだ場所が使えなくなった）: 地図の上に「場所を選び直す」・印を点滅
@@ -33787,7 +33851,7 @@ export class LookResampler {
   pending() { return [this.cx - this.ox, this.cy - this.oy]; }
 }
 
-@@@@ FILE src/ui/screens.js text 61704
+@@@@ FILE src/ui/screens.js text 68384
 // 画面: 読み込み・タイトル・PLAY（モードと人数）・一時停止・地図（タブレット）・結果・設定。
 // 旧 HARD ENTRY の画面（作戦・対戦・訓練・ロビー・資料室）はメニューから外した（11-13 03:10・03:15 の要望）。中身は後で消す
 import { onTap } from './input.js';
@@ -33807,9 +33871,16 @@ import { QUALITY, GFX_PRESET, gfxOf } from '../render/renderer.js';
 import { WAR_MAPS } from '../war/maps/index.js';
 import { warPlanImage, drawWarMarks } from './warplan.js';
 import { WAR_MODES, WAR_MODE_LIST, sizeLabel } from '../engine/modes/war.js';
+import { CLASSES, CLASS_LIST } from '../war/classes.js';
+import { loData, loApply, warPrefs } from './lodata.js';
+import { loLists, statsHtml } from './deployscreen.js';
+import { FACES_M, FACES_F, FACE_KEYS } from '../render/face.js';
+import { SKINS, HAIRS, IRIS } from '../render/people.js';
 
 // 大規模戦 のロゴ・アイコンの形は brand.js（12-10 18:48 の刷新。前は 5×7 の升目のブロック文字）
 export { warLogo };
+// 顔の形の目盛りの名前（LOADOUT の見た目）
+const FACE_LB = { jaw: 'あごの幅', chin: 'あご先', nose: '鼻', brow: '眉の骨', cheek: '頬', lip: '唇', eye: '目の大きさ' };
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" fill="currentColor"/><path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5z" fill="currentColor"/></svg>';
 export function fmtTime(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 const BACK = `<button class="back" data-back aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>戻る</span></button>`;
@@ -33876,12 +33947,14 @@ export class Screens {
       <div class="wt-me" data-a="me" role="button"><span>${PERSON}</span><b>${esc(a.profile.name)}</b></div>
       <nav class="wt-menu" aria-label="メニュー">
         <button class="wm main" data-a="play"><b>PLAY</b></button>
+        <button class="wm" data-a="lo"><b>LOADOUT</b></button>
         <button class="wm" data-a="range"><b>SHOOTING RANGE</b></button>
         <button class="wm" data-a="settings"><b>SETTINGS</b></button>
       </nav>
       <div class="t-foot"><span class="ver">互換${COMPAT} · v${VERSION}</span></div>`);
     this._acts(el, {
       play: () => this.open('play'),
+      lo: () => this.open('warlo'),
       range: () => a.startWar({ wmode: 'range' }),
       settings: () => this.open('settings', 'ctrl'),
       me: () => this.open('settings', 'etc'),
@@ -33905,6 +33978,79 @@ export class Screens {
     this.show('play'); a.scene('menu');
   }
   _warSetup() { this._play(); }
+
+  // ---- LOADOUT（12-11 02:36「メインメニューに LOADOUT を作って、出撃前にロードアウトやアタッチメントを…キャラメイク」）:
+  //  兵科ごとの武器・付属品・道具（出撃の画面と同じ一覧。profile.war）と、自分の見た目（profile.me: 性別・顔の型と形・肌・髪・目）。
+  //  左は背景の兵士（タイトルの場面の分隊長の場所。選んだ物と見た目で描く）
+  _warlo() {
+    const a = this.app, W = warPrefs(a.profile);
+    const st = this.wlo || (this.wlo = { cls: CLASSES[W.cls] ? W.cls : 'assault', tab: 'pri', f: {} });
+    const cls = st.cls, tab = st.tab, d = loData(a.profile, cls, tab);
+    const me = this._me();
+    let body = '';
+    if (tab === 'look') body = this._lookHtml(me);
+    else {
+      const rows = tab === 'pri' ? [d.gunRow, ...d.att] : tab === 'sec' ? [d.secRow, ...d.att2] : [d.gad, d.mel];
+      const lists = loLists(rows, tab === 'sec' ? 'datt2' : 'datt', st.f[tab], tab).replace(/dps-scroll scroller/g, 'scroll');
+      body = `<div class="wlo-pane">${lists}</div>${d.stats ? `<div class="wlo-stats dps-stats on">${statsHtml(d.stats)}</div>` : ''}`;
+    }
+    const TABS = [['pri', 'メイン'], ['sec', 'サブ'], ['gad', '道具'], ['look', '見た目']];
+    const el = this._mk('warlo', `<div class="sc-wrap wlo"><header class="sc-head">${BACK}<h2>LOADOUT</h2><span class="hint">${esc(CLASSES[cls].name)}${tab === 'pri' ? ' · ' + esc(d.gunName) : tab === 'sec' ? ' · ' + esc(d.secName) : ''}</span></header>
+      <div class="wlo-top"><div class="tabs wlo-cls" role="tablist">${CLASS_LIST.map(c => `<button class="tab${c === cls ? ' on' : ''}" data-a="cls" data-v="${c}" role="tab" aria-selected="${c === cls}">${esc(CLASSES[c].name)}</button>`).join('')}</div>
+      <div class="wlo-sub" role="tablist">${TABS.map(([k, lb]) => `<button class="wlo-t${k === tab ? ' on' : ''}" data-a="tab" data-v="${k}" role="tab" aria-selected="${k === tab}">${lb}</button>`).join('')}</div></div>
+      <div class="wlo-body wlo-b-${tab}">${body}</div></div>`, 'wlo-s');
+    this._acts(el, {
+      cls: (b) => { st.cls = b.dataset.v; W.cls = st.cls; a.saveProfile(); this._warlo(); },
+      tab: (b) => { st.tab = b.dataset.v; this._warlo(); },
+    });
+    // 一覧の札: 枠を選ぶ（dattf）・物を選ぶ（出撃の画面と同じ loApply）
+    el.querySelectorAll('.wlo-body [data-btn]').forEach(b => { const k = b.dataset.btn; if (k === 'dscroll') return; onTap(b, () => {
+      a.audio.ui('tap');
+      if (k === 'dattf') { st.f[tab] = b.dataset.sub; this._warlo(); return; }
+      if (loApply(a.profile, cls, k, b.dataset.sub, d)) { a.saveProfile(); this._warlo(); }
+    }); });
+    if (tab === 'look') this._lookBind(el, me);
+    this._wloScene();
+    this.show('warlo'); a.scene('menu');
+  }
+  // 背景の兵士を、いま選んでいる物と見た目に
+  _wloScene() {
+    const a = this.app, st = this.wlo; if (!a.titleScene || !st) return;
+    const W = warPrefs(a.profile), d = loData(a.profile, st.cls, st.tab), me = this._me();
+    a.titleScene.setLo({ cls: st.cls, gun: d.gun, sec: d.sec, att: { [d.gun]: W.att[d.gun] || {}, [d.sec]: W.att[d.sec] || {} }, gad: (W.gad || {})[st.cls], mel: W.mel, me: { ...me, face: { ...me.face } }, slot: st.tab === 'sec' ? 1 : 0, focus: st.tab === 'look' ? 'face' : 'body' });
+  }
+  // 自分の見た目（profile.me）。なければ既定（男性・顔の型 1・肌 2・髪 1・目 1）
+  _me() {
+    const p = this.app.profile;
+    if (!p.me || typeof p.me !== 'object') p.me = { sex: 'm', fi: 0, face: { ...FACES_M[0] }, skin: 1, hair: 0, eye: 0 };
+    const m = p.me; if (!m.face) m.face = { ...(m.sex === 'f' ? FACES_F : FACES_M)[m.fi || 0] };
+    return m;
+  }
+  _lookHtml(me) {
+    const css = (c) => `rgb(${c.map(v => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(',')})`;
+    const F = me.sex === 'f' ? FACES_F : FACES_M;
+    return `<div class="wlo-look scroll"><div class="wlo-lk">
+      <div class="lk-row"><span>性別</span><div class="lk-c" data-k="sex"></div></div>
+      <div class="lk-row"><span>顔の型</span><div class="lk-c" data-k="fi"></div></div>
+      ${FACE_KEYS.map(k => `<div class="lk-row"><span>${FACE_LB[k] || k}</span><div class="lk-s" data-k="f:${k}"></div></div>`).join('')}
+      <div class="lk-row"><span>肌</span><div class="lk-c" data-k="skin"></div></div>
+      <div class="lk-row"><span>髪</span><div class="lk-c" data-k="hair"></div></div>
+      <div class="lk-row"><span>目</span><div class="lk-c" data-k="eye"></div></div>
+      <input type="hidden" data-css="${esc(JSON.stringify([SKINS.map(css), HAIRS.map(css), IRIS.map(css), F.length]))}">
+    </div></div>`;
+  }
+  _lookBind(el, me) {
+    const a = this.app, save = () => { a.saveProfile(); this._warlo(); };
+    const [sk, hr, ir, nF] = JSON.parse(el.querySelector('[data-css]').dataset.css);
+    const q = (k) => el.querySelector(`[data-k="${k}"]`);
+    chips(q('sex'), [['m', '男性'], ['f', '女性']], me.sex || 'm', (v) => { me.sex = v; me.fi = 0; me.face = { ...(v === 'f' ? FACES_F : FACES_M)[0] }; save(); });
+    chips(q('fi'), Array.from({ length: nF }, (_, i) => [i, `型 ${i + 1}`]), me.fi || 0, (v) => { me.fi = v; me.face = { ...(me.sex === 'f' ? FACES_F : FACES_M)[v] }; save(); });
+    // 顔の形の目盛り: 動かしている間は背景の兵士だけ描き直す（画面を作り直すと指が離れる）
+    for (const k of FACE_KEYS) slider(this.stage, q('f:' + k), { min: -1, max: 1, step: 0.25, value: me.face[k] || 0, label: FACE_LB[k] || k, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v * 4), onInput: (v) => { me.face[k] = v; a.saveProfile(); this._wloScene(); } });
+    chips(q('skin'), sk.map((c, i) => [i, `肌 ${i + 1}`, c]), me.skin ?? 1, (v) => { me.skin = v; save(); }, { swatch: true });
+    chips(q('hair'), hr.map((c, i) => [i, `髪 ${i + 1}`, c]), me.hair ?? 0, (v) => { me.hair = v; save(); }, { swatch: true });
+    chips(q('eye'), ir.map((c, i) => [i, `目 ${i + 1}`, c]), me.eye ?? 0, (v) => { me.eye = v; save(); }, { swatch: true });
+  }
 
   // ---- 作戦の準備（ひとり／ホストのロビーでも使う）
   _mission(opt = {}) {
@@ -34537,7 +34683,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 102795
+@@@@ FILE src/ui/style.css text 105141
 /* STRONGPOINT — 見た目の決まり（色・枠・書体）。12-10 18:48「作風、グラフィックに合わせて…より硬派かつ洗練されたものに。もちろん利便性と視認性は保ちながら」:
    色は戦場の物から: 暗いスレート（つや消しの鋼・野戦の板）・骨の白（文字）・苔の灰（補足）・カーキ（押す所・選んだ物）・オリーブ（線）。
    味方は水色・敵は橙（12-10 20:51）。押す所のカーキは敵の橙と見分けやすい低い彩度。飾りは面取りした角（ロゴの文字と同じ）を大事な所だけに。
@@ -35383,6 +35529,30 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* 潜望鏡のガラス: ふちが少し暗く、わずかに緑がかる（厚いガラスのブロック） */
 .hud-peri .pv { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(0,8,4,.28) 100%), linear-gradient(rgba(40,70,50,.06), rgba(40,70,50,.06)); }
 .hud-peri.three .p1, .hud-peri.one .p3 { display: none; }
+
+/* ---- メニューの LOADOUT（12-11）: 左は背景の兵士（タイトルの場面）、右に一覧の板。上に兵科とメイン・サブ・道具・見た目 */
+.screen.wlo-s { background: linear-gradient(90deg, rgba(8,10,9,0) 0%, rgba(8,10,9,.1) 34%, rgba(8,10,9,.55) 44%, rgba(8,10,9,.82) 100%); }
+.screen.wlo-s::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--st) + 112px); background: linear-gradient(180deg, rgba(8,10,9,.88) 0%, rgba(8,10,9,.7) 65%, rgba(8,10,9,0) 100%); pointer-events: none; }
+.wlo .wlo-top { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.wlo .wlo-cls { flex: 1 1 auto; }
+.wlo .wlo-sub { display: flex; gap: 3px; flex: none; padding: 2px; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 7px; }
+.wlo .wlo-t { height: 34px; padding: 0 12px; border-radius: 5px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.wlo .wlo-t.on { color: var(--text); background: rgba(var(--accent-rgb), .2); box-shadow: inset 0 -2px 0 var(--accent); }
+.wlo .wlo-body { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 36% 1fr; }
+.wlo .wlo-pane, .wlo .wlo-look { grid-column: 2; min-height: 0; display: flex; flex-direction: column; background: rgba(17,21,25,.88); border: 1px solid rgba(255,255,255,.1); padding: 6px 8px 8px; box-sizing: border-box; }
+.wlo .wlo-pane .dps-lw { margin-top: 0; }
+.wlo .wlo-stats { position: absolute; left: 0; bottom: 0; width: min(250px, 34%); display: flex; }
+.wlo .wlo-look { overflow: hidden; touch-action: none; }
+.wlo .wlo-lk { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.wlo .lk-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wlo .lk-row > span { font-size: 12px; font-weight: 700; color: var(--sub); }
+.wlo .lk-row .chips { gap: 4px; }
+.wlo .lk-row .chip { min-height: 34px; padding: 2px 9px; font-size: 12px; }
+.wlo .lk-row .chips.swatches .chip { min-width: 38px; padding: 2px 6px; font-size: 11px; }
+.wlo .lk-row .chips.swatches .chip i { width: 18px; height: 18px; }
+.wlo .lk-row .slider .sb { width: 34px; height: 34px; }
+#stage[data-size="s"] .wlo .wlo-body { grid-template-columns: 30% 1fr; }
+.wlo .lk-row .chips.swatches .chip span { display: none; }
 
 @@@@ FILE src/ui/teamcol.js text 1245
 // 味方と敵の色
@@ -37965,7 +38135,7 @@ export function container(ww, x, z, rot = 0, y = 0, col = '#3f6f8f') {
   return addBox(ww, { x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y0: y, y1: y + 2.6, mat: M.METAL, kind: 'container', col });
 }
 
-@@@@ FILE src/war/callin.js text 9480
+@@@@ FILE src/war/callin.js text 12053
 //  チームデスマッチには確実にいらない。ドミネーションは乗り物ないから爆撃はいらないが他はゲームバランスみて任せる」。
 //  ここでは分隊長が分隊ポイントで:
 //   ・土のう（100）: 目の前 1.6m に長さ 2.4m・高さ 1.0m・厚さ 0.6m の土のうの壁（土が詰まっていて小銃の弾を止める）。向きは 90° ごとにそろえる
@@ -38044,26 +38214,57 @@ export function callIn(S, w, a, k, tgt, ev, pl) {
 //  out: 置けない理由（'far' 遠い・近い / 'slope' 傾き・段 / 'block' 物・人・車と重なる）
 export const BUILD_R = [0.9, 5];
 export const buildDim = (k) => k === 'hesco' ? { L: 1.1, T: 1.1, H: 1.35 } : { L: 2.4, T: 0.6, H: 1.0 };
+// 向き（12-11「建築物やアイテムの 360° 回転」）: pl.yaw は長い辺の向き（x = cos・z = sin。0 で東西、π/2 で南北）。どの角度でも置ける。
+//  当たりは軸にそろった箱なので、斜めの時は 0.2m ほどの小さな箱を並べて形をなぞる（segs。見た目は 1 つの回した形: war/render.js）。
+//  小さな箱は回した升を囲む箱（すき間なく覆う。面の外へは最大 10cm ほどのぎざぎざ）
+//  軸にそろった向き（0°・90°。ボット・pl.o）は前と同じ 1 つの箱
+const SEG = 0.2;
+export function buildSegs(L, T, cx, cz, th) {
+  const c = Math.cos(th), s = Math.sin(th), nL = Math.max(1, Math.ceil(L / SEG - 1e-6)), nT = Math.max(1, Math.ceil(T / SEG - 1e-6)), cl = L / nL, ct = T / nT;
+  // ひとつの小さな升（cl × ct を th 回した物）を囲む箱（縮めると升の角が集まる所にすき間が開き、弾が抜ける）
+  const ex = (Math.abs(c) * cl + Math.abs(s) * ct) / 2, ez = (Math.abs(s) * cl + Math.abs(c) * ct) / 2;
+  const out = [];
+  for (let i = 0; i < nL; i++) for (let j = 0; j < nT; j++) {
+    const u = -L / 2 + cl * (i + 0.5), v = -T / 2 + ct * (j + 0.5), x = cx + c * u - s * v, z = cz + s * u + c * v;
+    out.push({ x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez });
+  }
+  return out;
+}
 export function buildSpec(S, w, a, k, pl, out) {
   const { L, T, H } = buildDim(k), why = (r) => { if (out) out.why = r; return null; };
-  let cx, cz, alongZ;
+  let cx, cz, th;
   if (pl && Number.isFinite(pl.x) && Number.isFinite(pl.z)) {
-    cx = pl.x; cz = pl.z; alongZ = pl.o === 1;
+    cx = pl.x; cz = pl.z; th = Number.isFinite(pl.yaw) ? pl.yaw : pl.o === 1 ? Math.PI / 2 : 0;
     const d = Math.hypot(cx - a.x, cz - a.z); if (d < BUILD_R[0] || d > BUILD_R[1]) return why('far');
   } else {
     const q = Math.round(a.yaw / (Math.PI / 2)) & 3, fx = [0, 1, 0, -1][q], fz = [1, 0, -1, 0][q];
-    cx = a.x + fx * 1.6; cz = a.z + fz * 1.6; alongZ = !!fx;
+    cx = a.x + fx * 1.6; cz = a.z + fz * 1.6; th = fx ? Math.PI / 2 : 0;
   }
-  const hx = alongZ ? T / 2 : L / 2, hz = alongZ ? L / 2 : T / 2;
+  // 向きは 0〜π（反対向きは同じ形）。軸から 1° 以内は軸にそろえる
+  th = ((th % Math.PI) + Math.PI) % Math.PI; th = Math.round(th / (Math.PI / 180)) * (Math.PI / 180);
+  const q90 = Math.round(th / (Math.PI / 2)), axis = Math.abs(th - q90 * Math.PI / 2) < 0.018;
+  if (axis) th = (q90 & 1) * Math.PI / 2;
+  const c = Math.cos(th), s = Math.sin(th);
+  const hx = (Math.abs(c) * L + Math.abs(s) * T) / 2, hz = (Math.abs(s) * L + Math.abs(c) * T) / 2;
   let lo = 1e9, hi = -1e9;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const g = heightAt(w, cx + sx * hx, cz + sz * hz); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+  for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0]]) { const u = su * L / 2, v = sv * T / 2, g = heightAt(w, cx + c * u - s * v, cz + s * u + c * v); lo = Math.min(lo, g); hi = Math.max(hi, g); }
   if (hi - lo > 0.45 || Math.abs(lo - a.y) > 1.2) return why('slope');
   const box = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y0: lo - 0.15, y1: hi + H };
-  // 物・人・車と重ならない
-  for (const b of w.boxes) if (b.alive && b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3) return why('block');
-  for (const b of S.actors) if (b.alive && b.x > box.x0 - 0.35 && b.x < box.x1 + 0.35 && b.z > box.z0 - 0.35 && b.z < box.z1 + 0.35 && Math.abs(b.y - lo) < 2) return why('block');
+  const segs = axis ? null : buildSegs(L, T, cx, cz, th), parts = segs || [box];
+  // 物・人・車と重ならない（まず全体の箱で絞ってから、小さな箱ごとに）
+  for (const b of w.boxes) {
+    if (!b.alive || !(b.x0 < box.x1 && b.x1 > box.x0 && b.z0 < box.z1 && b.z1 > box.z0 && b.y0 < box.y1 - 0.1 && b.y1 > box.y0 + 0.3)) continue;
+    for (const q of parts) if (b.x0 < q.x1 && b.x1 > q.x0 && b.z0 < q.z1 && b.z1 > q.z0) return why('block');
+  }
+  for (const b of S.actors) {
+    if (!b.alive || Math.abs(b.y - lo) >= 2) continue;
+    const dx = b.x - cx, dz = b.z - cz, u = dx * c + dz * s, v = -dx * s + dz * c;
+    if (Math.abs(u) < L / 2 + 0.35 && Math.abs(v) < T / 2 + 0.35) return why('block');
+  }
   for (const v of S.veh || []) if (Math.hypot(v.x - cx, v.z - cz) < 4) return why('block');
-  return { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true };
+  const sp = { ...box, mat: M.EARTH, kind: k === 'hesco' ? 'hesco' : 'sandbag', col: k === 'hesco' ? '#b4a37a' : '#a28f68', layer: 12, built: k, opaque: true, th, cx, cz, L, T };
+  if (segs) sp.segs = segs;
+  return sp;
 }
 
 // 要請の進み（毎こま）: 補給の箱が降りる・煙の弾・砲弾
@@ -38090,13 +38291,16 @@ export function blastBuilt(S, w, x, y, z, kind, ev) {
   const R = BREAK[kind]; if (!R || !S.built || !S.built.length) return;
   for (const q of S.built.slice()) {
     const b = w.boxes[q.id]; if (!b || !b.alive) continue;
-    const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1), dy = Math.max(b.y0 - y, 0, y - b.y1);
-    if (Math.hypot(dx, dy, dz) > R) continue;
+    // 爆発からいちばん近い当たりの箱までの距離（斜めに置いた物は小さな箱の並び）
+    let dm = 1e9;
+    for (const id of b.grp || [q.id]) { const c = w.boxes[id]; if (!c || !c.alive) continue; const dx = Math.max(c.x0 - x, 0, x - c.x1), dz = Math.max(c.z0 - z, 0, z - c.z1), dy = Math.max(c.y0 - y, 0, y - c.y1); dm = Math.min(dm, Math.hypot(dx, dy, dz)); }
+    if (dm > R) continue;
     if (q.k === 'hesco' && kind === 'rpg') continue;
     if (--q.hp > 0) continue;
     const ks = removeBuilt(w, q.id);
     S.built.splice(S.built.indexOf(q), 1);
-    ev.push({ e: 'callin', k: 'gone', id: q.id, what: q.k, ks, x: (b.x0 + b.x1) / 2, y: b.y1, z: (b.z0 + b.z1) / 2 });
+    const V = b.vis;
+    ev.push({ e: 'callin', k: 'gone', id: q.id, what: q.k, ks, x: V ? V.cx : (b.x0 + b.x1) / 2, y: b.y1, z: V ? V.cz : (b.z0 + b.z1) / 2 });
   }
 }
 
@@ -38196,7 +38400,7 @@ export function classLoadout(cls, gun, sec, att, gad, mel) {
   return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, melee: mel && MELEE_W[mel] ? mel : 'knife', vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
 }
 
-@@@@ FILE src/war/destruct.js text 26994
+@@@@ FILE src/war/destruct.js text 27914
 // 大規模戦の壁と床を壊す。
 // 爆発の点のまわり（R）にある薄い壁（kind 'wall'・厚み 0.5m まで）と床（kind 'floor'）に、四角い穴を開ける。
 //   壁: 幅 1.5m・高さ 1.6m（爆発の高さが中心）。床: 1.4m 四方。穴は箱を最大4つに分けて作る（元の箱は alive=false で残す）。
@@ -38462,6 +38666,21 @@ export function blastCyls(ww, x, y, z, kind, ev) {
 // 建てた物（war/callin.js の土のう・HESCO）: 世界の箱に足す（次の試合で消える。restoreWorld が base より後ろの箱を消す）。描く塊の番号を返す
 export function addBuilt(ww, spec) {
   mods(ww);
+  // 斜めに置いた物（spec.segs）: 当たりは小さな箱の並び。見た目は 1 つ目の箱（vis）が回した形で描く。ほかは描かない（noDraw）
+  if (spec.segs && spec.segs.length) {
+    const C = ww._chunkItems, ks = new Set(), ids = [];
+    spec.segs.forEach((q, i) => {
+      const b = addBox(ww, { ...spec, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 });
+      reindexBox(ww, b); b.built = spec.built; ids.push(b.id);
+      if (i === 0) b.vis = { th: spec.th, cx: spec.cx, cz: spec.cz, L: spec.L, T: spec.T }; else b.noDraw = true;
+      const k = chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
+      if (C) C.it[k].boxes.push(b);
+      ks.add(k);
+    });
+    for (const id of ids) ww.boxes[id].grp = ids;
+    spec.id = ids[0];
+    return [...ks];
+  }
   const b = addBox(ww, spec);
   reindexBox(ww, b);
   spec.id = b.id; b.built = spec.built;
@@ -38470,10 +38689,11 @@ export function addBuilt(ww, spec) {
   return [k];
 }
 export function removeBuilt(ww, id) {
-  const b = ww.boxes[id]; if (!b || !b.alive) return [];
-  b.alive = false; mods(ww).dead.push(b);
-  fixItems(ww, [b], [], []);
-  return [chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)];
+  const b0 = ww.boxes[id]; if (!b0 || !b0.alive) return [];
+  const L = (b0.grp || [id]).map(i => ww.boxes[i]).filter(b => b && b.alive), ks = new Set();
+  for (const b of L) { b.alive = false; mods(ww).dead.push(b); ks.add(chunkOf(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)); }
+  fixItems(ww, L, [], []);
+  return [...ks];
 }
 // 止めてある車の傷み（12-04 15:36「マップに置いてある乗り物の破壊や爆破の仕様は?」・16:06「現実の物理に忠実に」）:
 //  体力（乗用車 700・小型トラック 900・大型トラック 1400）。弾は薄い鉄板を抜けるだけで 4 分の 1、爆発は近さで大きく。
@@ -40686,13 +40906,13 @@ export function fuelTank(ww, cx, cz, rot = 0, o = {}) {
 export function trough(ww, cx, cz, rot = 0) { const y = ground(ww, cx, cz, 1.3, 0.4); part(ww, cx, cz, rot, y, -1.3, 0, -0.4, 1.3, 0.6, 0.4, { mat: M.METAL, kind: 'cover', col: '#8a9096', layer: 19, far: true }); }
 export function dungHeap(ww, cx, cz) { const y = ground(ww, cx, cz, 2.5, 2); addBox(ww, { x0: cx - 2.5, z0: cz - 2, x1: cx + 2.5, z1: cz + 2, y0: y - 0.3, y1: y + 0.8, mat: M.FABRIC, kind: 'cover', col: '#4f3f2c', layer: 12, far: true, bev: 0.4 }); addBox(ww, { x0: cx - 1.6, z0: cz - 1.2, x1: cx + 1.4, z1: cz + 1.3, y0: y + 0.8, y1: y + 1.4, mat: M.FABRIC, kind: 'cover', col: '#57452f', layer: 12, far: true, bev: 0.35 }); }
 
-@@@@ FILE src/war/render.js text 73978
+@@@@ FILE src/war/render.js text 74692
 // 大規模戦 の世界の形（描く物）。64m の塊ごとに:
 //   遠い形（いつも持つ）: 地形 8m ごと＋すそ（つなぎ目のすき間を隠す）・簡単な木・箱（建物・塀・岩）
 //   近い形（近づいたときだけ作る）: 地形 2m ごと・道の帯（アスファルトと中央線）・細かい木・箱・階段
 // 見た目: 地形はなめらかな面に頂点の色（草のむら・乾いた所・土・岩・川床・道）、
 // 物は角ばった低ポリ（木の葉は面ごとの平らな光）。建物の中の面は日が当たらない（頂点の room＝日の当たり方）。
-import { MeshBuilder, hex, mixc, mulc } from '../render/build.js';
+import { MeshBuilder, hex, mixc, mulc, xfYaw } from '../render/build.js';
 import { LAYER } from '../render/textures.js';
 import { M } from '../engine/data/materials.js';
 import { heightAt } from './world.js';
@@ -41217,7 +41437,18 @@ function rockMesh(B, b0, col, onGround, ww) {
 
 // 箱（建物の壁・床・屋根・塀・コンテナ・岩）。建物の中の面は日が当たらない（room 0）・暗め（ao）
 function boxMesh(B, ww, b, tops, near) {
-  if (b.hide) return;
+  if (b.hide || b.noDraw) return;
+  // 斜めに置いた土のう・HESCO（12-11）: 軸にそろえた形を原点で作り、回して置く（当たりの小さな箱は描かない）
+  if (b.vis) {
+    const V = b.vis, r = mulberry(1000 + b.id * 13), col = jitter(hex(b.col || '#a0a0a0'), r, 0.05);
+    const lb = { ...b, x0: -V.L / 2, x1: V.L / 2, z0: -V.T / 2, z1: V.T / 2, vis: null };
+    const sv = B.xf; B.xf = xfYaw(V.cx, 0, V.cz, -V.th); B.room = 1;
+    if (b.kind === 'sandbag' && near) sandbagMesh(B, lb, r, col, near !== 1);
+    else if (b.kind === 'hesco' && near) hescoMesh(B, lb, r, col);
+    else B.box(lb.x0, lb.y0, lb.z0, lb.x1, lb.y1, lb.z1, b.layer ?? LAYER.fabric, col);
+    B.xf = sv;
+    return;
+  }
   const r = mulberry(1000 + b.id * 13);
   const col = jitter(hex(b.col || MATCOL[b.mat] || '#a0a0a0'), r, b.kind === 'trim' ? 0.02 : 0.05);
   const gy = heightAt(ww, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
@@ -43815,7 +44046,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 130903
+@@@@ FILE tests/run_all.mjs text 131697
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（大規模戦: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -44590,7 +44821,7 @@ try {
     await page.evaluate(() => window.__app.toTitle());
     await page.waitForFunction(() => window.__app.screens.cur === 'title', null, { timeout: 30000 });
     const menu = await page.evaluate(() => [...document.querySelectorAll('.screen.title .wt-menu .wm')].map(b => b.dataset.a));
-    rec('メニュー', 'タイトルの項目は PLAY・SHOOTING RANGE・SETTINGS だけ（作戦・対戦・訓練・資料室はない）', JSON.stringify(menu) === JSON.stringify(['play', 'range', 'settings']), menu.join(','));
+    rec('メニュー', 'タイトルの項目は PLAY・LOADOUT・SHOOTING RANGE・SETTINGS だけ（作戦・対戦・訓練・資料室はない）', JSON.stringify(menu) === JSON.stringify(['play', 'lo', 'range', 'settings']), menu.join(','));
     await tapAt(await center('.screen.title.on [data-a="play"]'), 70);
     await page.waitForFunction(() => window.__app.screens.cur === 'play', null, { timeout: 15000 }).catch(() => {});
     const modes = await page.evaluate(() => [...document.querySelectorAll('.screen.play .wp-card')].map(c => c.querySelector('.wp-h b').textContent + ':' + [...c.querySelectorAll('.wp-size b')].map(b => b.textContent).join('/')));
@@ -44796,6 +45027,8 @@ try {
           for (const c of g.w.cyls || []) { if (c.alive === false) continue; for (let t = 0.2; t <= 1.8; t += 0.1) if (Math.hypot(p.x + fx * t - c.x, p.z + fz * t - c.z) < (c.r || 0.3) + 0.35) return false; }
           for (const v of S.veh || []) if (Math.hypot(p.x + fx * 1.0 - v.x, p.z + fz * 1.0 - v.z) < 4) return false;
           if (g.w.waterAt && g.w.waterAt(p.x + fx * 1.3, p.z + fz * 1.3) != null) return false;
+          // 間に立っている人（本陣のまわりのボット。間にいると手が届かず、脇へよけてもらう間に引きずれない）
+          for (const q of S.actors) { if (q === p || q === b || !q.alive || q.isDrone) continue; for (let t = 0.2; t <= 1.8; t += 0.1) if (Math.hypot(p.x + fx * t - q.x, p.z + fz * t - q.z) < 0.6) return false; }
           return true; };
         for (let k = 0; k < 16; k++) { const yw = p.yaw + k * Math.PI / 8; if (clear(yw)) { p.yaw = yw; g.yaw = yw; break; } }
         const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
@@ -44803,8 +45036,11 @@ try {
         return b.id;
       });
       const shown = set != null && await page.waitForFunction(() => { const e = document.querySelector('#hud [data-btn="pick"]'); return e && !e.classList.contains('ads-off') && /引きずる/.test(e.textContent); }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+      // 断られた理由（届かない・間に物）を記録する
+      await page.evaluate(() => { const g = window.__app.game, f = g._events.bind(g); g.__deny = []; g._events = (ev) => { for (const e of ev) if (e.e === 'deny' && e.id === g.p.id) g.__deny.push(e.why + ':' + e.op); return f(ev); }; });
       await tapAt(await btn('pick'), 84);
       const on = await page.waitForFunction(() => window.__app.game.p.drag === window.__dragMate, null, { timeout: 15000 }).then(() => true).catch(() => false);
+      const deny = await page.evaluate(() => (window.__app.game.__deny || []).join(','));
       const before = await page.evaluate(() => { const b = window.__app.game.S.byId[window.__dragMate]; return [b.x, b.z]; });
       // 下がる（描画の遅い環境では試合の時間がゆっくり進むので、体が動くまで押し続ける）
       await page.keyboard.down('KeyS');
@@ -44815,7 +45051,7 @@ try {
       const off = await page.waitForFunction(() => window.__app.game.p.drag == null, null, { timeout: 15000 }).then(() => true).catch(() => false);
       await shot('WAR-引きずる');
       await page.evaluate(() => { const b = window.__app.game.S.byId[window.__dragMate]; if (b) Object.assign(b, { down: false, hp: b.maxHp, dbno: 0 }); });
-      rec('操作', '倒れた味方の近くでは「拾う」のボタンが「引きずる」になり、押して下がると体がついて来る・「離す」で離す', shown && on && st.moved > 0.5 && /離す/.test(st.lb) && off, JSON.stringify({ shown, on, ...st, off }));
+      rec('操作', '倒れた味方の近くでは「拾う」のボタンが「引きずる」になり、押して下がると体がついて来る・「離す」で離す', shown && on && st.moved > 0.5 && /離す/.test(st.lb) && off, JSON.stringify({ shown, on, ...st, off, deny }));
     }
     // スコア表（上の帯を押す）
     await tapAt(await center('#hud .hud-obj'), 78);
@@ -48063,12 +48299,12 @@ test('死ぬと自分の C4 は消える（クレイモアは残る。倒れて�
   ok(!m || S.mines.includes(m), 'クレイモアは残る');
 });
 
-@@@@ FILE tests/unit/war_callin.test.mjs text 14094
+@@@@ FILE tests/unit/war_callin.test.mjs text 15986
 // 分隊長の要請
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
 import { heightAt } from '../../src/war/world.js';
-import { CALLIN, callinOK, buildSpec } from '../../src/war/callin.js';
+import { CALLIN, callinOK, buildSpec, blastBuilt } from '../../src/war/callin.js';
 import { spawnAir } from '../../src/war/air.js';
 import { restoreWorld } from '../../src/war/destruct.js';
 
@@ -48140,6 +48376,27 @@ test('建てる物の置き場所: 決めた所・向き（長い辺が東西／
   ok(w.boxes.slice(n0).some(q => q.alive && q.built === 'hesco' && Math.abs((q.x0 + q.x1) / 2 - (me.x - 1.5)) < 0.01), 'HESCO も決めた所に');
   const e2 = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: me.x, z: me.z + 9, o: 0 } });
   ok(e2.some(e => e.e === 'callin' && e.k === 'no' && e.why === 'place'), '遠い所は建たない');
+  restoreWorld(w);
+});
+
+// 12-11「建築物やアイテムの 360° 回転」: どの角度でも置け、当たりは回した形をなぞる（小さな箱の並び）。壊れる時はまとめて消える
+test('建てる物を斜めに置く: 当たりは回した形の上だけ・まわりは通れる。爆発でまとめて消える', () => {
+  const { G, S, w, me } = setup();
+  const n0 = w.boxes.length, cx = me.x, cz = me.z + 3, th = Math.PI / 4;
+  const e = act(G, me, { a: 'callin', k: 'sandbag', pl: { x: cx, z: cz, yaw: th } });
+  ok(e.some(q => q.e === 'callin' && q.k === 'build'), '建つ');
+  const segs = w.boxes.slice(n0).filter(q => q.alive && q.built === 'sandbag');
+  ok(segs.length >= 8 && segs.filter(q => q.vis).length === 1 && segs.every(q => q.grp && q.grp.length === segs.length), `小さな箱 ${segs.length} 個・見た目は 1 つ`);
+  const hit = (x, z) => segs.some(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
+  const c = Math.cos(th), s = Math.sin(th), at = (u, v) => [cx + c * u - s * v, cz + s * u + c * v];
+  ok([-1, -0.5, 0, 0.5, 1].every(u => hit(...at(u, 0))), '長い辺の真ん中の線の上は当たる');
+  ok(!hit(...at(0, 0.55)) && !hit(...at(0, -0.55)) && !hit(...at(1.35, 0)) && !hit(...at(-1.35, 0)), '形の外（厚さの外・端の先）は当たらない');
+  // 軸の向き（斜めの箱の囲みの角）は空いている
+  ok(!hit(cx + 0.9, cz - 0.9) && !hit(cx - 0.9, cz + 0.9), '囲みの角は空いている');
+  // 端の近く（真ん中から 1.1m）の爆発（RPG 2.2m まで）で、全部まとめて消える
+  const ev = [], [ex, ez] = at(1.1, 0.9);
+  blastBuilt(S, w, ex, heightAt(w, ex, ez) + 0.5, ez, 'rpg', ev);
+  ok(segs.every(q => !q.alive) && ev.some(q => q.e === 'callin' && q.k === 'gone' && Math.abs(q.x - cx) < 0.01), '爆発でまとめて消える（知らせは真ん中）');
   restoreWorld(w);
 });
 
@@ -49709,6 +49966,24 @@ test('M249 は撃ち続けるほど 1 発の反動が小さくなる', () => {
   ok(late < early, `後の方が小さい ${early.toFixed(3)} → ${late.toFixed(3)}`);
 });
 
+@@@@ FILE tests/unit/war_me.test.mjs text 1152
+// 自分の見た目（メニューの LOADOUT → profile.me → 名簿 → 兵士）
+import { test, ok } from '../lib/t.mjs';
+import { createGame } from '../../src/engine/engine.js';
+import { lookFor, personMeshData } from '../../src/render/people.js';
+
+test('見た目: 名簿の me が自分の兵士に付き、顔の形と色が描く形に入る', () => {
+  const me = { sex: 'f', fi: 1, face: { jaw: -0.5, chin: 0.25, nose: 1, brow: -1, cheek: 0.5, lip: 0.75, eye: 0.5 }, skin: 5, hair: 3, eye: 4 };
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'small', seed: 3, bots: true, per: 2, roster: [{ pid: 0, name: 'P', team: 0, cls: 'assault', me }] });
+  const p = G.S.actors.find(a => a.pid === 0);
+  ok(p && p.me === me, '自分の兵士に付く');
+  ok(G.S.actors.filter(a => a !== p).every(a => !a.me), 'ボットには付かない');
+  const o = { seed: 5, kind: 'swat', war: true, cls: 'assault', armor: 'heavy', helmet: 'helmet' };
+  const A = personMeshData(lookFor({ ...o, me })), B = personMeshData(lookFor(o));
+  ok(A.key !== B.key, '形が変わる');
+  ok(![...A.d.v].some(Number.isNaN), '形に NaN がない');
+});
+
 @@@@ FILE tests/unit/war_medkit.test.mjs text 3009
 // 医療キット（衛生）: 押している間、前の傷ついた仲間（いなければ自分）の体力を戻し、血を止める。仲間を治すと点
 import { test, ok, eq } from '../lib/t.mjs';
@@ -51229,7 +51504,7 @@ test('構えを変えると音の知らせが 1 回だけ出る（立つ→伏�
   ok(evs[0].pose === 2 && evs[1].pose === 1, `順番 ${evs.map(e => e.pose).join(',')}`);
 });
 
-@@@@ FILE tests/unit/war_swim.test.mjs text 7828
+@@@@ FILE tests/unit/war_swim.test.mjs text 7852
 // 泳ぐ・潜る・酸素・車と水（12-11 05:19・05:22）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -51278,7 +51553,7 @@ test('潜る: しゃがむで潜り、見ている向きへ進む。酸素がな
   const hp0 = me.hp;
   let first = null, dmg = [];
   for (let i = 0; i < 60 * 40 && me.alive && dmg.length < 5; i++) for (const e of step(G, { [me.id]: idle(me, { stance: 1 }) })) if (e.e === 'drown' && e.id === me.id) { if (first == null) first = i / 60; dmg.push(e.d); }
-  ok(first != null && first > 26 && first < 34, `酸素がなくなるまで ${first && first.toFixed(1)} 秒`);
+  ok(first != null && first > SWIM.o2Sec - 6 && first < SWIM.o2Sec + 2, `酸素がなくなるまで ${first && first.toFixed(1)} 秒`);
   ok(dmg.length >= 3 && dmg[dmg.length - 1] > dmg[0], `傷が大きくなる ${dmg.join(',')}`);
   ok(me.hp < hp0 && me.alive && !me.down, `傷を受けた（${me.hp.toFixed(0)}）`);
   // 水面へ: 傷は止まる
