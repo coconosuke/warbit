@@ -1,8 +1,8 @@
-STRONGPOINT ソース一式（2026-12-10T19:21:30.135Z）
+STRONGPOINT ソース一式（2026-12-11T00:54:51.633Z）
 復元: node tools/unbundle.mjs source-bundle.txt <出力先>
 （tools/unbundle.mjs がない場合は、下の "@@@@ FILE " の区切りごとにファイルへ書き出す。base64 と書かれたものはデコードする）
 
-@@@@ FILE DESIGN.md text 273864
+@@@@ FILE DESIGN.md text 277487
 # STRONGPOINT 設計メモ
 
 ## 文脈が消えたら最初に読む
@@ -723,6 +723,15 @@ STRONGPOINT ソース一式（2026-12-10T19:21:30.135Z）
   - 銃と車の名前: 実在の会社の商品名をやめ、記号と種類の名前に（例: PC-5 カービン・RS-9 短機関銃・PF-9 拳銃・DR-45 短機関銃・PA-12 CQB・MP-50 マグナム拳銃・電撃銃・OC ボールランチャー、車は LUV（小型汎用車）・AMV（装甲機動車）・M1 MBT）。軍の制式の呼び方（M4A1・M249・M9・M17・AKM・LAV-25A1・BTR-82・T-90A など）はそのまま。内部の識別子（hk416 など）はコードの中だけ
   - 大規模戦の数字（weapons.js warW・war/guns.js dmgOf）: 自前の決め方にした。構え・リロードは種類ごとの倍率（小銃 0.68・1.34、短機関銃 0.87・1.47、拳銃 0.46・1.68）。走る速さは種類と重さ（runK）。威力は口径の基準 ×（銃口の速さ ÷ 口径の基準の速さ）の平方根（0.88〜1.1）× 連射の速さの補正（速い物ほど 1 発が軽い。0.78〜1.12）。小銃は 4 発・0.21〜0.29 秒、短機関銃は 0.16〜0.30 秒で倒れる（war_handling の検査）
   - 他の作品の名前・比べる記述をコード・設計メモ・検査から消した。調べた資料のフォルダはリポジトリから外した
+- 12-11 0.1.107（03:25 の装備の画面・03:30 の対乗り物の道具と修理・04:14 と 04:15 の照準器の見やすさ）:
+  - LOADOUT の選び方（03:25「現状左右に一つずつタップして装備を選択しているが面倒くさい。武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示してその中から直感的に選べるように」）: ◀ ▶ をやめた。左に枠（武器・照準器・銃口…。今の物の絵と名前）、真ん中にその枠の物を全部（絵と名前のタイル。押すとすぐ付く）、右に選んでいる物の数値と説明。枠の並びと一覧は指で送れる（input.js の .dps-scroll。指を動かさずに離すと押したことになる）。道具のタブも同じ（副の道具・近接武器。兵科の道具は左の下に）
+  - 絵（ui/icons.js）: 銃は横向きの影絵（種類・弾倉・銃床・ブルパップなどの形から作る。長さは実物の全長）、付属品・道具は 24×24 の絵。どれもこの作品の形
+  - 付属品の数値の書き方を装備の画面と同じ言葉に（ui/attfx.js。縦反動・横反動・ADS 時間・マズルフラッシュ など）。名前の（短）（長）（赤）（緑）を切らない（同じ名前が並ばない）
+  - 対戦車地雷（工兵の副の道具・既定。2 個）: 置いて 3 秒で使えるようになり、敵の車の車輪・履帯の幅の下に入ると爆発（人の重さでは作動しない・弾では爆発しない・近くの爆発で誘爆）。車へ 1500（装甲を問わない。LUV・AMV・バギーは壊れ、装甲車は 6 割・戦車は 4 割傷む）、人へ半径 6m。真上の車は足回りが壊れる（履帯は動けずその場でも回れない・車輪は 3 割の速さ。45 秒で応急の修理）
+  - 修理ツール（工兵）: 手に持って引き金を押している間、目の前（1.6m）の味方の車（空いた車も。敵の乗る車は不可）を 1 秒に最大の体力の 4.5% 直す。壊れた足回りは 3 秒。続けて 8 秒で熱くなって止まり、3.5 秒冷ます。直した量 100 ごとに 10 点。照準の下に車の体力と熱。道具の先に火花と電動工具の音。工兵のボットは近く（35m）の止まった味方の車が 7 割より下か足回りが壊れていると、横へ行って直す
+  - 拳銃用ドットサイトの点（04:14「ハンドガンのサイトなどでドットが表示されていないものがまだある」）: 小さい窓の型（pdot）の点がなかった。点を少し大きく・淡い光（小銃用 5px・拳銃用 6px。拳銃用は実物でも大きい点）
+  - 等倍の照準器の窓（04:14「フレームが小さくて見にくい。現実準拠にしつつももう少し視認性をあげて」）: 小銃は頬づけした実際の距離（照準器の真ん中から 18cm。前は 29cm）、拳銃は腕を伸ばしきらない構え（25cm。前は 40cm）。窓は前の 1.6 倍ほどに見える。照準に重なる拠点の印は薄く。ブースターの像に出ていた縦の線と余分な点を消した
+  - ブースターのドット（04:15「ドットが大きくて狙いにくいがこれは現実でも一緒？」）: 実物でもドットは倍率の分だけ大きく見える（2 MOA が 3 倍で 6 MOA）が、覆う的の広さは等倍と同じ。前は等倍の点の 3.5 倍の大きさで等倍より広く的を隠していたので、小さくくっきり（直径 1.9%・淡い光 3.4%）
 - 次: 大規模戦 M3（兵科の道具: 医療キットと蘇生・弾薬箱・RPG・双眼鏡の印・ラリーポイント、分隊の指示）→ M4（ボットの建物の中・中と大の重さ）→ オンライン（人どうし＋ボット）。オフィスの拡張（研究棟と渡り廊下）は途中まで作ってある（offx）。AI の弱いところ（後で）: 隊長役の AI は「移動の空振り」を続けての回数でなく通った回数で数えていて、何度も通る部屋（港の倉庫）をふさぐ（入れた部屋で数え直すやり方は、途中まで比べたところ、ほかのマップで終わるのが遅くなり完了も増えなかったので、別のやり方を試す）。小さい部屋の中から外へ突入すると、入った隊員が向こう側にいる味方に詰まり、突入した扉を自分で閉めて戻る、をくり返す（ガソリンスタンドの2階の物置）。
 @@@@ FILE dev/kitworld.mjs text 2163
 // 建物と小物の見本の世界（見た目の確認用。400×400m の平らな草地に並べる）
@@ -877,7 +886,7 @@ export async function getAssetURL(name, type) {
   return URL.createObjectURL(new Blob([buf], { type }));
 }
 
-@@@@ FILE src/app/game.js text 277612
+@@@@ FILE src/app/game.js text 277648
 // 1回の試合: エンジンを進め、入力を命令にし、出来事を音・効果・HUDへ。カメラ（一人称）と描画。
 import { createGame, step, load } from '../engine/engine.js';
 import { eyeOf, capsOf, meleeTakeable } from '../engine/combat.js';
@@ -926,6 +935,8 @@ import { GhostRender } from '../render/ghost.js';
 import { WarVehicles } from '../render/vehicles.js';
 import { WarFallen } from '../render/fallen.js';
 import { CALLIN, CALLIN_ORDER, callinOK, buildSpec, buildDim, BUILD_R, aimPoint } from '../war/callin.js';
+import { weaponIcon, attIcon, gearIcon } from '../ui/icons.js';
+import { attFx } from '../ui/attfx.js';
 import { MELEE_W, MELEE_SLOT, MELEE_IDS } from '../engine/data/melee.js';
 import { VEH, vehById, vehNear, seatOf, seatView, kmh, vehToWorld, toLocal, rayVeh, turretMuzzle, cmgMuzzle, MAIN, MOUNTS, addCrack } from '../war/vehicles.js';
 import { TK } from '../engine/takedown.js';
@@ -1428,8 +1439,9 @@ export class Match {
         // 銃の行（メイン・サブのいちばん上。12-03 21:09）: ◀ ▶ で銃を替える。行は指で送れるので離した時に決める
         case 'dgunr': case 'dsecr': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (b === 'dgunr' ? W.guns : W.secs)[this.dcls || 'assault'] = e.sub; this.dattF = 'gun'; this._warPickSave(); this.au.ui('tap'); } break;
         // 副の道具（LOADOUT の「道具」）
-        case 'dmel': if (k === 'down' && this.S.war && !p.alive && MELEE_W[e.sub]) { this._warPrefs().mel = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
-        case 'dgad': if (k === 'down' && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this._warPickSave(); this.au.ui('tap'); } break;
+        //  一覧は指で上下に送れるので、離した時（ほとんど動かさずに）に決める
+        case 'dmel': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive && MELEE_W[e.sub]) { this._warPrefs().mel = e.sub; this.dattF = 'mel'; this._warPickSave(); this.au.ui('tap'); } break;
+        case 'dgad': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { const W = this._warPrefs(); (W.gad || (W.gad = {}))[this.dcls || 'assault'] = e.sub; this.dattF = 'gad'; this._warPickSave(); this.au.ui('tap'); } break;
         // 付属品の行の名前をタップ: その行の説明を右の欄に出す（12-03「説明文が見切れる・枠の大きさがコロコロ変わる」）
         // 付属品の行は指で上下に送れるので、◀ ▶・名前は離した時（ほとんど動かさずに）に決める
         case 'dattf': if (k === 'tap' && !(e.moved > 10) && this.S.war && !p.alive) { this.dattF = e.sub; this.au.ui('tap'); } break;
@@ -1725,6 +1737,13 @@ export class Match {
   // 要請の円（11-27 16:51「弾薬箱をくれ等の指示や要請ができるボタン。アイテム選択同様ホイールで選ぶ。ai もそれに反応するように」）
   //  弾薬をくれ・衛生兵・ついて来い・ここを守れ・敵発見・ありがとう（requests.js）。倒れている間は衛生兵とありがとうだけ
   // こする音（乗り物ごとのつながった音。0.3 秒こすらなければ止まる）
+  // 修理ツールを持っている間の表示（照準の下）: 直している車の体力・足回り・道具の熱（12-11 03:30）
+  _repUI() {
+    const p = this.p, ws = p && p.ws;
+    if (!p || !p.alive || !ws || ws.slot !== 2 || ws.gear !== 'repair') return null;
+    const v = ws.repV != null ? vehById(this.S, ws.repV) : null;
+    return { hp: v ? Math.round(v.hp / v.hp0 * 100) : null, trk: !!(v && v.trk != null && v.trk > this.S.t), heat: ws.rHeat || 0, over: !!ws.rOver, work: (ws.repT || 0) > 0 };
+  }
   _scrapeSnd(e, dC) {
     const metal = e.mat === M.METAL || e.mat === M.CAR || e.mat === M.METALFURN, soft = e.mat === M.EARTH || e.kind === 'tree' || e.mat === M.WOOD || e.mat === M.FENCE;
     const k = Math.min(1, e.s / 14);
@@ -1765,8 +1784,8 @@ export class Match {
     const p = this.p, G = p.inv.gear;
     const of = (id) => { const g = G.find(x => x.id === id); return g ? { id, n: g.n, lb: GEAR[id].name.replace(/（.*）/, '') } : null; };
     if (c === 'long') { const L = p.inv.long; if (!L || L === 'none' || !LONG[L]) return null; return { id: '@long', n: L === 'rpg' && p.inv.rpg ? p.inv.rpg.in + p.inv.rpg.n : null, lb: LONG[L].name.replace(/（.*）/, '') }; }
-    if (c === 'tool') { for (const id of ['ammosmall', 'ammobig', 'medkit', 'binoc']) { const r = of(id); if (r) return r; } return null; }
-    if (c === 'gad') { for (const id of ['c4', 'clay', 'apmine']) { const r = of(id); if (r) return r; } return null; }
+    if (c === 'tool') { for (const id of ['ammosmall', 'ammobig', 'medkit', 'repair', 'binoc']) { const r = of(id); if (r) return r; } return null; }
+    if (c === 'gad') { for (const id of ['atmine', 'c4', 'clay', 'apmine']) { const r = of(id); if (r) return r; } return null; }
     return c && GEAR[c] ? of(c) : null;
   }
   _slotIds(kind) { const st = this.app.settings; return (kind === 'nade' ? st.radNade : st.radGad) || []; }
@@ -2128,6 +2147,15 @@ export class Match {
           if (e.e === 'vehHit' && e.mat != null && e.mat >= 0 && dC < 220) { fx.vehImpact(e.x, e.y, e.z, e.nx || 0, e.nz || 0, e.tx || 0, e.tz || 0, e.k, e.s || 0, e.mat, e.kind); if ((e.s || 0) > 3) this._scrapeSnd(e, dC); }
           if (p.veh && p.veh.id === e.v) this.shake = Math.max(this.shake, 0.25 + 0.6 * k); break; }
         // 壁・物をこすって進む（0.07 秒ごと）: 火花・ほこりと、こする音（鉄はきしむ高い音・コンクリートは擦れる低い音）
+        // 修理ツール（12-11 03:30）: 道具の先に火花・電動工具の音。熱くなって止まった・冷めた
+        case 'repair': {
+          if (e.k === 'work') { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 120) { if (fx.impact) fx.impact(e.x, e.y, e.z, 0, 0.6, 0, M.METAL); this.au.veh('rep' + e.id, 'repairLoop', [e.x, e.y, e.z], 1, e.id === me ? 0.5 : 0.4, { ref: 5, maxD: 120 }); } }
+          else if (e.k === 'hot' && e.id === me) { hud.showBanner('<small>修理ツールが熱い（冷めるまで待つ）</small>', 1400, 'tip'); au.ui('deny'); }
+          else if (e.k === 'cool' && e.id === me) au.ui('ok');
+          break;
+        }
+        // 足回り（対戦車地雷）: 乗っている車が壊れた・直った
+        case 'vehTrk': { const v = vehById(S, e.v); if (v && p.veh === v.id) { if (e.k === 'broke') hud.showBanner('<small>足回りが壊れた（工兵の修理ツールで直る）</small>', 2200, 'tip'); else hud.showBanner('<small>足回りが直った</small>', 1200, 'tip'); } break; }
         case 'vehScrape': { const dC = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); if (dC < 160) { fx.vehImpact(e.x, e.y, e.z, e.nx, e.nz, e.tx, e.tz, 0, e.s * 0.55, e.mat, e.kind); this._scrapeSnd(e, dC); } break; }
         case 'runOver': { au.sfx('fleshHit', [e.x, e.y, e.z], { vol: 0.9 }); au.sfx('vehCrash', [e.x, e.y, e.z], { vol: 0.3, rate: 1.2 }); break; }
         case 'vehDmg': { if (e.by === me && e.why !== 'crash' && e.why !== 'land') hud.hit(''); if (p.veh && p.veh.id === e.v && e.d >= 40) this.shake = Math.max(this.shake, Math.min(1, e.d / 400)); break; }
@@ -2142,7 +2170,7 @@ export class Match {
           if (e.by === me && e.team !== p.team) hud.hit('kill');
           break;
         }
-        case 'boom': case 'c2': { const hv = e.kind === 'he105' || e.kind === 'he125'; fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: hv ? 1.7 : e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / (hv ? 45 : 18))); this._heatUp(0.5 * Math.max(0, 1 - d / (hv ? 70 : 40))); break; }
+        case 'boom': case 'c2': { const hv = e.kind === 'he105' || e.kind === 'he125'; fx.explosion(e.x, e.y, e.z, Math.min(5, e.r || 3), e.kind || 'c2'); au.boom([e.x, e.y, e.z], { size: hv ? 1.7 : e.kind === 'frag' ? 1 : e.kind === 'rpg' ? 1.2 : e.kind === 'c4' || e.kind === 'atmine' ? 1.35 : 1.1 }); const d = Math.hypot(e.x - this.cam.x, e.z - this.cam.z); this.shake = Math.max(this.shake, Math.max(0, 1 - d / (hv ? 45 : 18))); this._heatUp(0.5 * Math.max(0, 1 - d / (hv ? 70 : 40))); break; }
         // 大きな爆発の爆風（傷の外。12-04 16:08）: 揺れ・耳鳴り・ぼやけ
         case 'shock': if (e.id === me) { this.shake = Math.max(this.shake, 0.35 + 0.5 * e.k); this.blurK = Math.max(this.blurK, 0.5 * e.k); this.suppK = Math.max(this.suppK || 0, e.k); if (au.deafen) au.deafen(1 + 2.5 * e.k); } break;
         case 'flashed': if (e.id === me) { this.flashW = Math.max(this.flashW, Math.min(1, 0.4 + e.k * 1.2)); au.deafen(2 + 4 * e.k); } break;
@@ -3265,7 +3293,7 @@ export class Match {
       c4: !!(p.alive && !p.down && p.ws.slot === 2 && GEAR[p.ws.gear] && GEAR[p.ws.gear].kind === 'c4'), c4left: (p.inv.gear.find(g => g.id === 'c4') || { n: 0 }).n,
       spread: wi ? spreadDeg(S, p, WEAPONS[wi.id], wi) : 2,
       giveup: S.war && S.m.mode !== 'range' && p.alive && p.down ? (this.time - (this._guT ?? -99) < 2.5 ? 2 : 1) : 0,
-      rangeM: this._rangeM(),
+      rangeM: this._rangeM(), rep: this._repUI(),
       downInfo: S.war && S.m.mode !== 'range' && p.alive && p.down ? this._downInfo() : null,
       optic: p.ws && p.ws.slot === 2 && p.ws.gear === 'binoc' ? BINOC_OPTIC : null, canVault: this.vaultOK !== false, rally: this._rallyBtn(), call: this._callBtn(), rl: this._rlProg(p),
       ctxLabel: c && !tooFar(c) ? (c.def.far ? '回り込む' : (OP_NAME[c.def.op] || c.def.op)) : '',
@@ -3486,11 +3514,11 @@ export class Match {
   // 大規模戦: 兵科と銃の好み（プロフィールに残す）
   // LOADOUT の「道具」の行: 副の道具を「◀ 名前 ▶」で選ぶ
   // 近接武器の行（道具のタブ。12-04 16:38）
-  _melRow(sel) { return { k: 'mel', lb: '近接武器', list: MELEE_IDS.map(v => ({ v, name: MELEE_W[v].name, fx: MELEE_W[v].desc })), sel: MELEE_W[sel] ? sel : 'knife' }; }
+  _melRow(sel) { return { k: 'mel', lb: '近接武器', btn: 'dmel', list: MELEE_IDS.map(v => ({ v, name: MELEE_W[v].name, en: MELEE_W[v].en || '', desc: MELEE_W[v].desc, icon: gearIcon(v) })), sel: MELEE_W[sel] ? sel : 'knife' }; }
   _gadRow(cls, sel) {
     const gs = classGadgets(cls); if (!gs.length) return null;
-    const list = gs.map(v => v === 'none' ? { v, name: 'なし', fx: '' } : { v, name: `${GEAR[v].name} ×${GEAR[v].max || 1}`, fx: GEAR[v].desc || '' });
-    return { k: 'gad', lb: '副の道具', list, sel: gs.includes(sel) ? sel : gs[0] };
+    const list = gs.map(v => v === 'none' ? { v, name: 'なし', desc: '', icon: gearIcon('none') } : { v, name: `${GEAR[v].name} ×${GEAR[v].max || 1}`, en: GEAR[v].en || '', desc: GEAR[v].desc || '', icon: gearIcon(v) });
+    return { k: 'gad', lb: '副の道具', btn: 'dgad', list, sel: gs.includes(sel) ? sel : gs[0] };
   }
   _warPrefs() {
     const P = this.app.profile;
@@ -3597,20 +3625,7 @@ export class Match {
     const L = [['sight', '照準器'], ['boost', 'ブースター'], ['cant', '横・上'], ['muzzle', '銃口'], ['grip', 'グリップ'], ['side', 'ライト類'], ['mag', '弾倉']];
     // ブースターはドット・ホロの時だけ、横・上の照準器は倍率の照準器の時だけ（実物の付け方。合わない時は行を出さない）
     const fit = (k, v) => k === 'boost' ? (v === 'none' || BOOST_OK.has(w.att.sight)) : k === 'cant' ? (v === 'none' || cantOK(w.att.sight)) : true;
-    // 効き目の短い説明（縦・横の反動、初弾、構えの時間、音、腰だめ、倍率）
-    const fx = (x) => { if (!x) return ''; const o = [], pc = (v) => (v < 1 ? '-' : '+') + Math.round(Math.abs(1 - v) * 100) + '%';
-      if (x.zoom && x.zoom > 1.2) o.push(x.zooms ? x.zooms.join('/') + '倍' : x.zoom + '倍');
-      if (x.rcv && x.rcv !== 1) o.push('縦の反動 ' + pc(x.rcv)); if (x.rch && x.rch !== 1) o.push('横の反動 ' + pc(x.rch)); if (x.rcfirst && x.rcfirst !== 1) o.push('初弾 ' + pc(x.rcfirst));
-      if (x.ads) o.push('構え ' + (x.ads > 0 ? '+' : '-') + Math.round(Math.abs(x.ads) * 1000) + 'ms'); if (x.noise && x.noise !== 1) o.push('音 ' + pc(x.noise)); if (x.hip && x.hip !== 1) o.push('腰だめ ' + pc(x.hip)); if (x.light) o.push('ライト');
-      if (x.adsK && x.adsK !== 1) o.push('構え ' + pc(x.adsK)); if (x.reload && x.reload !== 1) o.push('リロード ' + pc(x.reload)); if (x.drawK && x.drawK !== 1) o.push('取り出し ' + pc(x.drawK)); if (x.move && x.move !== 1) o.push('走る ' + pc(x.move));
-      if (x.dmg && x.dmg !== 1) o.push('ダメージ ' + pc(x.dmg)); if (x.vel && x.vel !== 1) o.push('弾速 ' + pc(x.vel));
-      if (x.acc && x.acc !== 1) o.push('散らばり ' + pc(x.acc)); if (x.ctrl && x.ctrl !== 1) o.push('構えの揺れ ' + pc(Math.max(0.6, Math.min(2, 1 + (1 - x.ctrl) * 0.5))));
-      if (x.flash === 0) o.push('炎なし'); else if (x.flash && Math.abs(x.flash - 1) >= 0.05) o.push('炎 ' + pc(x.flash));
-      if (x.bipod) o.push('立てると反動 -40%・揺れなし／立てていないと反動 +40%');
-      if (x.roll) o.push('45° 傾けて等倍'); else if (x.ret === 'reddot' && x.roll === 0) o.push('上で等倍');
-      return o.join('・'); };
-    const short = (nm) => String(nm).replace(/（.*?）/g, '');
-    return L.filter(([k]) => ao[k] && ao[k].filter(v => fit(k, v)).length > 1).map(([k, lb]) => ({ k, lb, sel: w.att[k] || 'none', list: ao[k].filter(v => fit(k, v)).map(v => ({ v, name: short((ATTACH[k][v] || {}).name || v), en: (ATTACH[k][v] || {}).en || '', fx: fx(ATTACH[k][v]), desc: (ATTACH[k][v] || {}).desc || '' })) }));
+    return L.filter(([k]) => ao[k] && ao[k].filter(v => fit(k, v)).length > 1).map(([k, lb]) => ({ k, lb, sel: w.att[k] || 'none', list: ao[k].filter(v => fit(k, v)).map(v => ({ v, name: (ATTACH[k][v] || {}).name || v, en: (ATTACH[k][v] || {}).en || '', fx: attFx(k, v, gun), desc: (ATTACH[k][v] || {}).desc || '', icon: attIcon(k, v) })) }));
   }
   //  地図の代わりに左の空いた所へ、選んだ兵科・銃・付属品の兵士を描く（ゆっくり向きを変える）。付属品の欄では銃を横から大きく
   _renderPreview(dt) {
@@ -3629,13 +3644,7 @@ export class Match {
       this._pvA = fa; this._pvK = key; this._pvT = this._pvT || 0;
     }
     // 指で回す（11-27 16:32「触れたら動かせるように」）: 横に動かすと回り、縦に動かすと上下から見る。触っている間と離して 4 秒は自動で回らない
-    // 付属品の行の並びを指で上下に送る（12-03。行のどこを触ってもよい。押した指が 10px より動いたら、離しても選ばない）
-    { const al = document.querySelector('#hud .dps-al');
-      for (const q of this.app.input.ptr.values()) {
-        if (q.kind !== 'btn' || !q.el || !al || !al.contains(q.el)) continue;
-        if (q._ly != null) al.scrollTop -= q.y - q._ly;
-        q._ly = q.y;
-      } }
+    // 付属品・武器の並びを指で送るのは input.js（.dps-scroll。押した物は離した時に決まる）
     { let dr = null; for (const q of this.app.input.ptr.values()) if (q.kind === 'btn' && q.btn === 'pvdrag') dr = q;
       if (dr) { if (this._pvLX != null) { this._pvU = (this._pvU || 0) + (dr.x - this._pvLX) * 0.011; this._pvV = Math.max(-0.35, Math.min(0.6, (this._pvV || 0) + (dr.y - this._pvLY) * 0.006)); } this._pvLX = dr.x; this._pvLY = dr.y; this._pvDT = this.time; }
       else this._pvLX = null;
@@ -3695,13 +3704,13 @@ export class Match {
     const row = (lb, base, v, max, lo2, fmt) => ({ lb, base, v, max, lo: !!lo2, t: fmt(v) });
     const f0 = (x) => String(Math.round(x)), f2 = (x) => x.toFixed(2);
     return [
-      row('ダメージ', g.dmg, g.dmg * m.dmg, 80, false, f0),
-      row('連射', W.rpm || 0, W.rpm || 0, 1200, false, f0),
+      row('威力', g.dmg, g.dmg * m.dmg, 80, false, f0),
+      row('連射速度', W.rpm || 0, W.rpm || 0, 1200, false, f0),
       row('弾速', W.vel || 0, (W.vel || 0) * m.vel, 1000, false, f0),
-      row('縦の反動', rc.v || 0, (rc.v || 0) * m.rcv, 2, true, f2),
-      row('横の反動', rc.h || 0, (rc.h || 0) * m.rch, 1.2, true, f2),
-      row('構え', W.ads || 0, ((W.ads || 0) + m.ads) * m.adsK, 0.8, true, (x) => x.toFixed(2) + 's'),
-      row('リロード', (W.rl && W.rl.tac) || 0, ((W.rl && W.rl.tac) || 0) * m.reload, 8, true, (x) => x.toFixed(1) + 's'),
+      row('縦反動', rc.v || 0, (rc.v || 0) * m.rcv, 2, true, f2),
+      row('横反動', rc.h || 0, (rc.h || 0) * m.rch, 1.2, true, f2),
+      row('ADS 時間', W.ads || 0, ((W.ads || 0) + m.ads) * m.adsK, 0.8, true, (x) => x.toFixed(2) + 's'),
+      row('リロード時間', (W.rl && W.rl.tac) || 0, ((W.rl && W.rl.tac) || 0) * m.reload, 8, true, (x) => x.toFixed(1) + 's'),
       row('装弾数', W.mag || 0, magCap(wi), 100, false, f0),
     ];
   }
@@ -3755,7 +3764,7 @@ export class Match {
     const gi = (id) => { const x = warW(id); return { id, name: x.name, info: `${CAT[x.cat] || ''} · ${x.rpm} RPM · ${x.mag}` }; };
     // 銃の行（メイン・サブのいちばん上）: 右の説明の欄に、種類・口径・連射の速さ・装弾数と説明
     const CAL = { '556': '5.56×45mm', '545': '5.45×39mm', '762x39': '7.62×39mm', '762x51': '7.62×51mm', '9mm': '9×19mm', '45': '.45 ACP', '46': '4.6×30mm', '57': '5.7×28mm', '357': '.357 Magnum', '12g': '12 ゲージ', '50ae': '.50 AE', '9x18': '9×18mm', '32': '.32 ACP', 'saw': '5.56×45mm' };
-    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾 ${x.mag}`, desc: x.desc || '' }; }) });
+    const gunRow = (ids, sel, btn) => ({ k: 'gun', lb: '武器', sel, btn, list: ids.map(g => { const x = warW(g.id); return { v: g.id, name: x.name, en: [CAT[x.cat] || '', CAL[x.cal] || ''].filter(Boolean).join(' · '), fx: `${x.rpm} RPM · 装弾数 ${x.mag}`, desc: x.desc || '', icon: weaponIcon(g.id), wide: true }; }) });
     const guns = classGuns(cls).map(gi), secs = classSecs(cls).map(gi);
     const gun = guns.some(g => g.id === W.guns[cls]) ? W.guns[cls] : guns[0].id, sec = secs.some(g => g.id === W.secs[cls]) ? W.secs[cls] : secs[0].id;
     const GN = { frag: '破片', impact: '衝撃', smoke: '発煙', flash: '閃光', bandage: '包帯' };
@@ -3794,7 +3803,7 @@ export class Match {
   // 点の表示（照準の下）。倒した時は頭への上乗せを別の行に分ける
   _score(e) {
     const S = this.S, hud = this.hud, v = S.byId[e.v];
-    const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした' };
+    const LB = { assist: '倒すのを支援', revive: '仲間を起こした', cap: '拠点を奪った', neut: '拠点を中立に戻した', resupply: '弾を補給した', heal: '仲間を手当てした', repair: '車を修理した' };
     if (e.why === 'kill') {
       const W = e.mel ? MELEE_W[e.w] : WEAPONS[e.w];
       const line = `${v ? (v.name || '敵') : '敵'} を倒した${W ? '　' + W.name : ''}${e.d ? '　' + e.d + 'm' : ''}`;
@@ -5382,7 +5391,7 @@ export const SPEAKERS = {
   s0: { who: 'sus' }, s1: { who: 'sus' }, s2: { who: 'sus' }, c0: { who: 'civ' }, c1: { who: 'civ' }, c2: { who: 'civ' }, toc: { who: 'toc' },
 };
 
-@@@@ FILE src/audio/synth.js text 87886
+@@@@ FILE src/audio/synth.js text 88775
 // 効果音を手続きで作る（外部の音素材は使わない）。DOMを使わないので Node でも書き出して検査できる。
 // 銃声は「銃口の爆風（広い帯域の破裂）」「胴の響き（低い山）」「超音速の弾のクラック（小銃）」「機関部の金属音」の重ね合わせ。
 // 残響（屋内・屋外）は再生側（audio.js）で付ける。
@@ -5707,6 +5716,14 @@ function scrapeLoop(sr, seed) {
   { const z = noise(n, r); lp(z, 180, sr); for (let i = 0; i < n; i++) out[i] += z[i] * 1.6 * (0.6 + 0.4 * mod[i]); }
   for (let k = 0; k < 26; k++) mixInto(out, clack(sr, r, 1800 + r() * 3000, 0.015, 0.15 + r() * 0.25), S(sr, r() * (L - 0.03)), 1);
   return loopTidy(normalize(sat(out, 1.2), 0.75));
+}
+// 修理ツール（12-11 03:30）: 電動工具のモーターのうなり（220Hz と倍音・回転のゆらぎ）と、金属を削るシャーという音・はぜる火花。1 秒で輪
+function repairLoop(sr, seed) {
+  const r = rng(seed), L = 1.0, n = S(sr, L), out = new Float32Array(n);
+  for (const [f, g] of [[220, 0.42], [440, 0.26], [660, 0.15], [1320, 0.07]]) for (let i = 0; i < n; i++) out[i] += Math.sin(2 * Math.PI * f * i / sr) * g * (0.85 + 0.15 * Math.sin(2 * Math.PI * 6 * i / sr));
+  { const z = noise(n, r); bp(z, 4200, 1.6, sr); for (let i = 0; i < n; i++) out[i] += z[i] * 0.8 * (0.75 + 0.25 * Math.sin(2 * Math.PI * 3 * i / sr)); }
+  for (let k = 0; k < 30; k++) mixInto(out, clack(sr, r, 2500 + r() * 4000, 0.01, 0.1 + r() * 0.2), S(sr, r() * (L - 0.02)), 1);
+  return loopTidy(normalize(sat(out, 1.1), 0.7));
 }
 // ---- 乗り物（12-04）
 // ディーゼルの V8（LUV の 6.5L・AMVも同じ大きさのディーゼル）のアイドリング 750 回転: 爆発は 1 秒に 50 回。
@@ -6213,7 +6230,7 @@ export const SFX = {
   engLav: [(sr) => engineLoop(sr, 63, { nc: 6, N: 72, lpK: 700, knock: 0.2, ex: 130, rum: 1.0, two: true, whine: [1650, 0.08] }), 1],
   engBtr: [(sr) => engineLoop(sr, 64, { nc: 8, N: 48, lpK: 420, knock: 0.12, ex: 80, rum: 1.2, rumF: 110, whine: [2400, 0.03] }), 1],
   engT90: [(sr) => engineLoop(sr, 65, { nc: 12, N: 96, lpK: 380, knock: 0.1, ex: 70, rum: 1.4, rumF: 100, top: 2000 }), 1],
-  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2], vehScrape: [(sr) => scrapeLoop(sr, 71), 1],
+  engTurbine: [(sr) => turbineLoop(sr, 66), 1], vehTracks: [(sr) => trackLoop(sr, 67), 1], vehTurret: [(sr) => turretLoop(sr, 68), 1], vehHatch: [(sr, i) => vehHatch(sr, 69 + i), 2], vehDoor: [(sr, i) => vehDoor(sr, 40 + i), 2], vehCrash: [(sr, i) => vehCrash(sr, 50 + i), 2], vehScrape: [(sr) => scrapeLoop(sr, 71), 1], repairLoop: [(sr) => repairLoop(sr, 1777), 1],
 };
 export function renderSfx(name, i, sr) { const d = SFX[name]; if (!d) return new Float32Array(1); return d[0](sr, i); }
 // 銃の音の種類 → 近い音・遠い音・消音器の音
@@ -8607,7 +8624,7 @@ function search(S, w, a, inp, dt, o, people) {
   return true;
 }
 
-@@@@ FILE src/engine/ammobox.js text 6616
+@@@@ FILE src/engine/ammobox.js text 6637
 // 弾薬箱（大規模戦）: 援護は大きい弾薬箱 ×2、突撃は小さい弾薬箱 ×1。手に持って引き金で足もとの前へ置く（拾えない）。
 // 味方（人）が近く（2m）に立っていると、0.8 秒ごとに弾倉を1本ずつ補給する（スマホ向けに、見て押すのではなく近くにいれば補給）。
 // 主の銃と拳銃はかわるがわる。包帯・投げ物・道具は 4 秒ごとに枠ごと1つ。
@@ -8682,7 +8699,7 @@ export function stepAmmo(S, ev, award) {
         const thr = gs.find(g => (g.id === 'frag' || g.id === 'impact' || g.id === 'smoke') && g.n < (g.n0 || 0));
         // 工兵の RPG の予備も
         const rp = a.inv && a.inv.rpg && a.inv.rpg.n + a.inv.rpg.in < (a.inv.rpg.n0 || 0) + 1 ? a.inv.rpg : null;
-        const c4 = gs.find(g => (g.id === 'c4' || g.id === 'apmine' || g.id === 'clay') && g.n < (g.n0 || 0));
+        const c4 = gs.find(g => (g.id === 'c4' || g.id === 'apmine' || g.id === 'clay' || g.id === 'atmine') && g.n < (g.n0 || 0));
         let got = false;
         const give = (g) => { got = true; if (ev) ev.push({ e: 'resupply', id: a.id, box: b.id, g }); };
         if (ban && b.aid >= AIDBOX.cost) { ban.n++; b.aid -= AIDBOX.cost; give('bandage'); }
@@ -9742,7 +9759,7 @@ export const ALIGN_T = { restrain: 0.45, def: 0.3 };
 // 拘束の段取り（動作の進み 0..1）: 寄る・ひざをつく → 相手の手を取る → 背中へ回す → 結束バンドを締める → 離す
 export const CUFF_PH = { grab: 0.2, back: 0.5, tie: 0.62, pull: 0.82, rel: 0.9 };
 
-@@@@ FILE src/engine/data/equipment.js text 10519
+@@@@ FILE src/engine/data/equipment.js text 11813
 // 装備: 防具・ヘルメット・頭の装備・投げ物・戦術装備
 export const VEST = {
   none: { name: 'なし', cover: [] },
@@ -9796,6 +9813,11 @@ export const GEAR = {
   // 対人地雷・クレイモア（大規模戦の副の道具。engine/mines.js）
   apmine: { name: '対人地雷', kind: 'mine', max: 2, war: true, desc: '足もとの前に置く。1.5 秒後から、敵が 1m 以内に入ると爆発する（2m までは倒れる）。' },
   clay: { name: 'クレイモア', kind: 'mine', max: 2, war: true, desc: '向いている方へ置く。1.5 秒後から、前の 3m に敵が入ると前へ向けて爆発する（前の扇の中だけ）。' },
+  // 対戦車地雷（12-11 03:30「対乗り物ようのアイテム（対戦車地雷など）とリペアツールの実装を」。engine/mines.js）:
+  //  圧力で作動する（人の重さでは作動しない）。敵の車の車輪・履帯が上に乗ると爆発。弾では爆発せず、近くの爆発で誘爆する
+  atmine: { name: '対戦車地雷', en: 'AT MINE', kind: 'mine', max: 2, war: true, desc: '足もとの前に置く。3 秒後から、敵の車が上を通ると爆発する（人の重さでは作動しない）。軽い車は 1 個で壊れ、装甲車と戦車は大きく傷んで足回りが壊れる。弾では爆発せず、近くの爆発で誘爆する。' },
+  // 修理ツール（工兵）: 押している間、目の前の味方の車（空いた車も）を直す。続けて使うと熱くなって止まる（engine/interact.js repairTick）
+  repair: { name: '修理ツール', en: 'REPAIR TOOL', kind: 'repair', max: 1, war: true, rate: 0.045, heat: 8, cool: 3.5, reach: 1.6, desc: '手に持って引き金を押している間、目の前の味方の車を直す（1 秒に最大の体力の 4.5%）。地雷で壊れた足回りも 3 秒で直す。続けて 8 秒使うと熱くなって止まり、冷めるまで使えない。' },
   ammobig: { name: '大きい弾薬箱', kind: 'ammo', max: 2, desc: '足もとの前に置く。近くに立った味方に、主の銃と拳銃の弾・包帯・投げ物・道具を補給する（弾 244 発分）。置いたら拾えない。' },
   ammosmall: { name: '小さい弾薬箱', kind: 'ammo', max: 1, desc: '足もとの前に置く。近くに立った味方に、主の銃と拳銃の弾・包帯を補給する（弾 150 発分）。' },
   bandage: { name: '包帯', kind: 'heal', max: 3, use: 3.5, desc: '止血して体力を40回復する（対戦）。作戦では止血のみ（50%まで回復）。' },
@@ -10056,11 +10078,11 @@ export const PROPS = {
 
 @@@@ FILE src/engine/data/version.js text 212
 // 版番号: 互換（セーブ・オンラインの相性。上げたら古いセーブは捨てる）と表示用
-export const VERSION = '0.1.106';
+export const VERSION = '0.1.107';
 export const COMPAT = 9;
 export const TITLE = 'STRONGPOINT';
 
-@@@@ FILE src/engine/data/weapons.js text 69840
+@@@@ FILE src/engine/data/weapons.js text 69849
 // 銃のデータ（実銃の諸元＋ゲームの扱い）。資料室はここから作る。
 // rpm: 発射速度（毎分）、vel: 銃口の弾の速さ m/s、kg: 重さ、mag: 装弾数、spare: 予備の弾倉の数
 // ads/draw: 構える・持ち替えの時間（秒）、move: 移動の速さの倍率
@@ -10408,7 +10430,7 @@ export const ATTACH = {
     angled: { name: 'アングルドグリップ', en: 'Angled grip', adsK: 0.92, rch: 0.95, desc: '斜めの握り。腕を伸ばして持つので構えが速い。反動はあまり変わらない。' },
     stubby: { name: 'スタビーグリップ', en: 'Stubby grip', rcv: 0.93, rch: 0.93, drawK: 0.95, desc: '短い縦の握り。縦も横も少し抑え、取り出しも少し速い。' },
     handstop: { name: 'ハンドストップ', en: 'Handstop', rcfirst: 0.85, ads: -0.02, ctrl: 1.08, desc: '手を前で止めて押し込む小さな突起。1 発目の跳ねと狙いの揺れが小さく、構えが速い。' },
-    bipod: { name: '二脚', en: 'Bipod', ctrl: 0.11, adsK: 1.7, reload: 1.25, drawK: 1.25, move: 0.8, bipod: true, desc: '構えている時に、伏せるか塀・窓の縁・物の上に銃を載せると自動で立つ。立っている間は揺れがなく反動が小さいが、立てていない時は反動がとても大きく、構え・リロードが遅く、走るのも遅い。' },
+    bipod: { name: 'バイポッド', en: 'Bipod', ctrl: 0.11, adsK: 1.7, reload: 1.25, drawK: 1.25, move: 0.8, bipod: true, desc: '構えている時に、伏せるか塀・窓の縁・物の上に銃を載せると自動で立つ。立っている間は揺れがなく反動が小さいが、立てていない時は反動がとても大きく、構え・リロードが遅く、走るのも遅い。' },
   },
   side: {
     none: { name: 'なし' },
@@ -11308,7 +11330,7 @@ export function load(o) {
 }
 export { CS, LH };
 
-@@@@ FILE src/engine/interact.js text 69698
+@@@@ FILE src/engine/interact.js text 71711
 // 調べる・使う: 見ている物（扉・人・落ちている物・爆弾・壁）と、そのときできる操作。時間のかかる動作の進み。
 import { placeAmmo } from './ammobox.js';
 import { placeMine } from './mines.js';
@@ -11328,6 +11350,7 @@ import { curW } from './actor.js';
 import { startReload, switchTo, m320Next, cancelReload } from './weapon.js';
 import { ACT_POSE, REACH_D, STAND_D, ALIGN_T } from './data/acts.js';
 import { depSpot, placeDep, removeDep, DEP_WHY } from './deploy.js';
+import { repairTarget, repairVeh } from '../war/vehicles.js';
 // 起きた時の体力（最大の割合）。衛生が起こすと多い
 export const REVIVE_HP = { base: 0.5, medic: 0.75 };
 
@@ -12156,7 +12179,7 @@ function selectGear(S, a, id, ev) {
   if (!g || (g.n <= 0 && !(id === 'c4' && myC4(S, a).length))) { ev.push({ e: 'deny', id: a.id, why: 'nogear' }); return; }
   // 回復の道具は、体力が満タンで血も止まっているときは使えない（11-13 20:50。道具が変わっても同じ）
   if (G.kind === 'heal') { if (a.act) return; if (!needsHeal(a)) { ev.push({ e: 'deny', id: a.id, why: 'fullhp' }); return; } if (g.n > 0) { g.n--; a.act = { k: 'bandage', t: 0, dur: ACT_T.bandage * (S.war && a.warCls === 'medic' ? 0.5 : 1), kind: 'self', id: a.id, still: false, noAds: true, x: a.x, z: a.z, pose: 'bandage', tgt: null }; ev.push({ e: 'act', id: a.id, k: 'bandage', dur: ACT_T.bandage }); } return; }
-  if (G.kind === 'nade' || G.kind === 'spray' || G.kind === 'deploy' || G.kind === 'ammo' || G.kind === 'medkit' || G.kind === 'binoc' || G.kind === 'hammer' || G.kind === 'c4' || G.kind === 'mine') {
+  if (G.kind === 'nade' || G.kind === 'spray' || G.kind === 'deploy' || G.kind === 'ammo' || G.kind === 'medkit' || G.kind === 'binoc' || G.kind === 'hammer' || G.kind === 'c4' || G.kind === 'mine' || G.kind === 'repair') {
     // 手に持つ（slot 2）。引き金で投げる・吹きつける・前に置く
     a.ws.gear = id;
     if (a.ws.slot !== 2) switchTo(S, a, 2, ev);
@@ -12180,6 +12203,8 @@ function gearInHand(S, w, a, dt, ev) {
   if (GEAR[id].kind === 'binoc') { const pr = !!inp.fire && !ws.gearTrig; ws.gearTrig = !!inp.fire; if (pr) ev.push({ e: 'binocSpot', id: a.id }); return; }
   // 大ハンマー: 押すと振る（振っている間は次を押せない）
   if (GEAR[id].kind === 'hammer') { const pr = !!inp.fire && !ws.gearTrig; ws.gearTrig = !!inp.fire; hammerTick(S, w, a, dt, pr, ev); return; }
+  // 修理ツール: 押している間ずっと（熱くなると止まる）
+  if (GEAR[id].kind === 'repair') { ws.gearTrig = !!inp.fire; repairTick(S, a, dt, !!inp.fire, ev); return; }
   // 医療キット: 押している間ずっと
   if (GEAR[id].kind === 'medkit') { ws.gearTrig = !!inp.fire; if (inp.fire) medkitTick(S, a, dt, ev); else ws.healT = 0; return; }
   const press = !!inp.fire && !ws.gearTrig;
@@ -12333,6 +12358,25 @@ function medkitTick(S, a, dt, ev) {
   }
   // 0.5 秒ごとに知らせる（音と表示）
   if ((ws._healN = (ws._healN || 0) + dt) >= 0.5) { ws._healN = 0; ev.push({ e: 'medkit', id: a.id, tgt: tgt.id, hp: Math.round(tgt.hp) }); }
+}
+// 修理ツール（12-11 03:30「リペアツールの実装を」。工兵）: 押している間、目の前（1.6m）の味方の車を直す（1 秒に最大の体力の 4.5%。
+//  地雷で壊れた足回りは 3 秒）。使っている間は熱がたまり、8 秒で止まる（冷めきるまで 3.5 秒使えない）。使っていない間は冷める
+//  ws.rHeat: 熱（0〜1）・ws.rOver: 熱くて止まっている・ws.repV: 直している車・ws.repT: 続けて直している時間
+function repairTick(S, a, dt, on, ev) {
+  const G = GEAR.repair, ws = a.ws;
+  const el = ws.rLast != null ? Math.max(dt, (S.t - ws.rLast) * S.dt) : dt; ws.rLast = S.t;
+  ws.rHeat = ws.rHeat || 0;
+  const cool = () => { ws.rHeat = Math.max(0, ws.rHeat - el / G.cool); ws.repT = 0; ws.repV = null; };
+  if (ws.rOver) { cool(); if (ws.rHeat <= 0) { ws.rOver = false; ev.push({ e: 'repair', id: a.id, k: 'cool' }); } return; }
+  if (!on) { cool(); return; }
+  const eye = eyeOf(S, a), cp = Math.cos(a.pitch), dir = [Math.sin(a.yaw) * cp, Math.sin(a.pitch), Math.cos(a.yaw) * cp];
+  const v = repairTarget(S, a, eye, dir, G.reach);
+  if (!v || !repairVeh(S, v, a, G.rate, dt, ev)) { cool(); if (v) ws.repV = v.id; return; }
+  ws.rHeat += dt / G.heat;
+  ws.repT = (ws.repT || 0) + dt; ws.repV = v.id;
+  if (ws.rHeat >= 1) { ws.rHeat = 1; ws.rOver = true; ws.repT = 0; ev.push({ e: 'repair', id: a.id, k: 'hot' }); return; }
+  // 0.2 秒ごとに知らせる（火花・音・HUD）。点は道具の先
+  if ((ws._repN = (ws._repN || 0) + dt) >= 0.2) { ws._repN = 0; const t = 0.9; ev.push({ e: 'repair', id: a.id, k: 'work', v: v.id, hp: Math.round(v.hp), x: eye[0] + dir[0] * t, y: eye[1] + dir[1] * t, z: eye[2] + dir[2] * t }); }
 }
 // 置く（置ける盾・有刺鉄線）: ひざをついて前の床に置く。置ける所でなければ理由を知らせる
 function startDeploy(S, w, a, id, ev) {
@@ -14606,7 +14650,7 @@ export default {
   modes: ['train'],
 };
 
-@@@@ FILE src/engine/mines.js text 4651
+@@@@ FILE src/engine/mines.js text 6046
 // 対人地雷とクレイモア（大規模戦の副の道具。対人地雷 人 400・クレイモア 人 200（線に触れると）。
 // 手に持って引き金で足もとの前に置く（拾えない）。置いて 1.5 秒で使えるようになる。
 //   対人地雷: 敵が 1m 以内に入ると爆発（半径 4m・2m までは倒れる）
@@ -14615,11 +14659,14 @@ export default {
 // 11-27: 撃たれると爆発する（どちらの側の弾でも）。爆発の届く距離 対人地雷 人 5m・クレイモア 人 4m、
 //  まわりの爆発物を誘爆させる距離（Triggerable）対人地雷 8m・クレイモア 4m・C4 5m。置いておけるのは 1 人 4 つまで（5 つ目で古い物が消える）。
 //  クレイモアのダメージは人 200。置いた人が死んでも残る。作動までの時間・扇の角度は推測
-import { vehPlace } from '../war/vehicles.js';
+import { vehPlace, toLocal, VEH } from '../war/vehicles.js';
 const D = Math.PI / 180;
 export const MINE = {
   apmine: { arm: 1.5, r: 1.0, trig: 8, blast: { r: 5, dmg: 400, fall: 2.0 } },
   clay: { arm: 1.5, reach: 3.0, cos: Math.cos(35 * D), trig: 4, blast: { r: 4, dmg: 200, fall: 0.5, cone: Math.cos(35 * D) } },
+  // 対戦車地雷（12-11 03:30）: 置いて 3 秒で使えるようになる。敵の車の車体の下（車輪・履帯の幅）に入ると爆発。人では作動しない。
+  //  人へ 半径 6m（2.5m ほどまでは倒れる）。車へは vehicles.js の VDMG.atmine（装甲を問わない）。弾では爆発しない（誘爆はする）
+  atmine: { arm: 3, veh: true, trig: 5, blast: { r: 6, dmg: 320, fall: 1.5 } },
   life: 600, max: 4,
 };
 // 爆発物ごとの、まわりの爆発物を誘爆させる距離（wiki の Triggerable）。ほかの爆発（手榴弾・RPG）は推測で届く距離の半分（3m まで）
@@ -14640,6 +14687,9 @@ export function placeMine(S, w, a, id, ev, groundY) {
   return m;
 }
 
+const _ml = [0, 0, 0];
+// 車の側: 運転している人のチーム（空いた車は持ち主のチーム）
+const vehTeam = (S, v) => { const d = v.seats && v.seats[0] != null ? S.byId[v.seats[0]] : null; return d ? d.team : v.team; };
 // 作動を見る（毎ステップ）
 export function stepMines(S, ev) {
   const L = S.mines; if (!L || !L.length) return;
@@ -14650,6 +14700,16 @@ export function stepMines(S, ev) {
     if (S.t < m.armAt) continue;
     const P = MINE[m.kind], fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
     let hit = !!m.chain;
+    // 対戦車地雷: 敵の車（壊れていない・地面にある）の車体の下（車輪・履帯の幅の中）に入ると
+    if (!hit && P.veh) {
+      for (const v of S.veh || []) {
+        if (v.dead || vehTeam(S, v) === m.team) continue;
+        if (Math.abs(v.x - m.x) > 6 || Math.abs(v.z - m.z) > 6) continue;
+        const D = VEH[v.type]; toLocal(v, m.x, m.y, m.z, _ml);
+        if (Math.abs(_ml[0]) < D.W / 2 + 0.05 && Math.abs(_ml[2]) < D.L / 2 - 0.1 && _ml[1] > -0.9 && _ml[1] < 0.6) { hit = true; m.under = v.id; break; }
+      }
+      if (!hit) continue;
+    }
     if (!hit) for (const b of S.actors) {
       if (!b.alive || b.down || b.isDrone || b.team === m.team || b.dummy) continue;
       const dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz);
@@ -14662,7 +14722,7 @@ export function stepMines(S, ev) {
     const B = P.blast;
     // 撃って爆発させた: 当てた人の手柄（敵の地雷を撃って敵を倒したら、撃った人の）
     const by = m.shotBy != null && m.shotTeam !== m.team ? m.shotBy : m.by;
-    S.blasts.push({ x: m.x + fx * (m.kind === 'clay' ? 0.15 : 0), y: m.y + 0.25, z: m.z + fz * (m.kind === 'clay' ? 0.15 : 0), r: B.r, dmg: B.dmg, fall: B.fall, kind: 'mine', mk: m.kind, by, t: 0, dir: m.kind === 'clay' ? [fx, fz] : null, cone: B.cone });
+    S.blasts.push({ x: m.x + fx * (m.kind === 'clay' ? 0.15 : 0), y: m.y + 0.25, z: m.z + fz * (m.kind === 'clay' ? 0.15 : 0), r: B.r, dmg: B.dmg, fall: B.fall, kind: m.kind === 'atmine' ? 'atmine' : 'mine', mk: m.kind, by, t: 0, dir: m.kind === 'clay' ? [fx, fz] : null, cone: B.cone, under: m.under });
     if (ev) ev.push({ e: 'mine', k: 'boom', id: m.id, kind: m.kind, x: m.x, y: m.y, z: m.z });
   }
 }
@@ -14674,7 +14734,7 @@ export function blastMines(S, x, y, z, R, trig) {
 }
 // 弾が当たった: 次のステップで爆発する（作動前でも）
 export function shootMine(S, m, b) {
-  if (!m.kind || !MINE[m.kind]) return;
+  if (!m.kind || !MINE[m.kind] || MINE[m.kind].veh) return; // 対戦車地雷は弾では爆発しない
   m.armAt = -1; m.chain = true; m.shotBy = b.owner; m.shotTeam = b.team;
 }
 
@@ -15598,7 +15658,7 @@ export function placeActors(S, w, def) {
   for (let i = 0; i < Math.min(2, civ.length); i++) { const [x, z] = civ[(i + S.m.resets) % civ.length]; spawnCivilian(S, w, x, z, 0, i ? 'adult' : 'staff'); }
 }
 
-@@@@ FILE src/engine/modes/war.js text 44623
+@@@@ FILE src/engine/modes/war.js text 44866
 // 大規模戦のモード。足りない人数はボット（src/war/ai.js）
 // - CONQUEST: 拠点を奪い合い、相手のチケットを 0 にする。人数で範囲が変わる（16・32・64 対）。チケットは出撃のたびに1減り、
 //   拠点を過半数持つ側が相手を（拠点の差×0.3）/秒 減らす
@@ -16048,8 +16108,8 @@ export default {
       // 向き: 敵の本陣の方
       { const eh = S.m.hq[1 - t]; a.yaw = Math.atan2(eh[0] - a.x, eh[1] - a.z); }
       if (r.lo) { a.warCls = r.cls || 'assault'; a.warLo = r.lo; }
-      // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）
-      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
+      // ボットの副の道具: クレイモア 4 割・対人地雷 3 割・C4 3 割（守る拠点に地雷を置く。C4 はまだ使わない）。工兵は対戦車地雷 6 割・クレイモア 2 割・C4 2 割
+      else if (isBot) { const c = botClass(S, t, k), r = hrand(S.seed, t * 100 + k, 91); setClass(a, c, botGun(S, c, t, k), null, null, c === 'engineer' ? (r < 0.6 ? 'atmine' : r < 0.8 ? 'clay' : 'c4') : r < 0.4 ? 'clay' : r < 0.7 ? 'apmine' : 'c4', ['knife', 'knife', 'machete', 'tomahawk', 'shovel', 'axe'][Math.floor(hrand(S.seed, t * 100 + k, 93) * 6)]); }
       else setClass(a, r.cls || 'assault', r.gun, r.sec);
       a.inv = makeInventory(a.warLo); a.armor = makeArmor(a.warLo);
       a.ws.slot = a.inv.w[0] ? 0 : 1;
@@ -16221,6 +16281,7 @@ export default {
       if (m.mode === 'range' || m.over) { if (e.e === 'kill' && m.scd) delete m.scd[e.id]; if (e.e !== 'kill') continue; }
       else if (e.e === 'down') { const v = S.byId[e.id]; if (v) creditKill(S, v, S.byId[e.by], e.part, evs, e.kind); continue; }
       else if (e.e === 'healPts') { award(S, S.byId[e.id], 10, 'heal', evs, { v: e.v }); continue; }
+      else if (e.e === 'repairPts') { award(S, S.byId[e.id], 10, 'repair', evs, { veh: e.v }); continue; }
       else if (e.e === 'revive') { const v = S.byId[e.id], b = S.byId[e.by]; if (m.scd) delete m.scd[e.id]; if (b && v && b !== v) award(S, b, PTS.revive, 'revive', evs, { v: v.id }); continue; }
       if (e.e !== 'kill') continue;
       const v = S.byId[e.id], k = S.byId[e.by];
@@ -16940,7 +17001,7 @@ function pushLeaves(S, w, a, vx, vz, dt) {
   }
 }
 
-@@@@ FILE src/engine/nades.js text 26349
+@@@@ FILE src/engine/nades.js text 26394
 // 投げ物と爆発: 閃光・スティンガー・CSガス・罠（破片）・C2・壁用の爆破薬。ガスの雲。
 import { raycast, los, CS, LH, levelOfY, NB } from './world.js';
 import { hrand } from './rng.js';
@@ -16952,7 +17013,7 @@ import { blastDeps } from './deploy.js';
 import { blastRallies } from './rally.js';
 import { blastAmmo } from './ammobox.js';
 // 壁に穴を開ける爆発: [穴の大きさ m, 建物の構造の傷み]
-const CARVE = { rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4], bomb: [3.2, 3], crash: [2.6, 2] };
+const CARVE = { atmine: [1.0, 0.6], rpg: [1.3, 0.7], c4: [1.0, 1], he105: [1.6, 1], he125: [1.7, 1], apimp: [0.8, 0.4], bomb: [3.2, 3], crash: [2.6, 2] };
 import { GEAR } from './data/equipment.js';
 import { carve, shatterNear, structHit, collapseBld, bldTop, blastCyls, blastCars } from '../war/destruct.js';
 import { blastBuilt } from '../war/callin.js';
@@ -17268,7 +17329,7 @@ export function stepBlasts(S, w, dt, ev) {
     blastRallies(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.6), b.by ?? -1, ev);
     blastAmmo(S, b.x, b.y, b.z, Math.min(5, (b.r || 4) * 0.5), b.by ?? -1, ev);
     // 地雷・クレイモアの誘爆
-    blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), b.kind === 'mine' && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
+    blastMines(S, b.x, b.y, b.z, Math.min(6, b.r || 4), (b.kind === 'mine' || b.kind === 'atmine') && MINE[b.mk] ? MINE[b.mk].trig : TRIG[b.kind]);
     // 貼った C4 の誘爆: 爆発の届く距離の半分まで。0.1 秒あとに続けて爆発。持ち主はそのまま
     if (S.war && S.nades.length) for (const q of S.nades) if (q.type === 'c4' && q.rest && q.t < q.fuse && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (b.r || 4) * 0.5) q.t = Math.max(q.t, q.fuse - 0.1);
     // 大規模戦: RPG（HEAT）・C4・戦車の砲弾は壁と床に穴を開ける（war/destruct.js）。描く側は 'carve' の出来事で塊を作り直す
@@ -21109,7 +21170,7 @@ function lerp(a, b, k) { return a + (b - a) * k; }
 function lerpA(a, b, k) { let d = b - a; const T = 2000 * Math.PI; d = ((d + T / 2) % T + T) % T - T / 2; return a + d * k; }
 function lerpPhase(a, b, k) { let d = b - a; if (d < -300) d += 628.3; if (d > 300) d -= 628.3; return a + d * k; }
 
-@@@@ FILE src/render/actors.js text 31042
+@@@@ FILE src/render/actors.js text 31655
 // 人・持っている銃・落ちている物を描く（renderer のフックに入れる）
 import { MELEE_SLOT } from '../engine/data/melee.js';
 import { personMeshData, lookFor, boneMatrices, SV } from './people.js';
@@ -21295,6 +21356,8 @@ export class ActorView {
     const box = (x0, y0, z0, x1, y1, z1, col, layer = LAYER.plain) => B.box(x0, y0, z0, x1, y1, z1, layer, hex(col));
     if (id === 'ammobig' || id === 'ammosmall') { const k = id === 'ammobig' ? 1 : 0.75; box(-0.12 * k, -0.2 * k, -0.08 * k, 0.12 * k, 0.0, 0.08 * k, '#4b5a34', LAYER.metal); box(-0.03, 0, -0.01, 0.03, 0.03, 0.01, '#1e2118'); }
     else if (id === 'medkit') { box(-0.1, -0.13, -0.06, 0.1, 0, 0.06, '#3a3d2e', LAYER.cloth); box(-0.035, -0.1, 0.061, 0.035, -0.03, 0.064, '#d9d4c8'); }
+    // 修理ツール（12-11 03:30。この作品の形）: 握りが原点、前へ胴と先の金具、握りの下に電池
+    else if (id === 'repair') { B.tube([0, 0.03, -0.06], [0, 0.03, 0.17], 0.03, 0.028, 10, LAYER.paint, hex('#5d6648'), { caps: true }); B.tube([0, 0.03, 0.17], [0, 0.03, 0.23], 0.012, 0.009, 8, LAYER.metal, hex('#9a9a92'), { caps: true }); box(-0.015, -0.07, -0.04, 0.015, 0.02, 0.0, '#1d1e1c', LAYER.rubber); box(-0.03, -0.1, -0.06, 0.03, -0.07, 0.02, '#2a2c26', LAYER.rubber); }
     else if (id === 'binoc') { for (const x of [-0.035, 0.035]) box(x - 0.022, -0.02, -0.06, x + 0.022, 0.024, 0.06, '#2a2c26', LAYER.rubber); }
     else if (id === 'hammer') { B.tube([0, -0.05, 0], [0, 0.65, 0.15], 0.016, 0.016, 6, LAYER.wood, hex('#7a5a36'), { caps: true }); box(-0.1, 0.62, 0.1, 0.1, 0.72, 0.2, '#3c3f42', LAYER.metal); }
     // 近接武器（12-04 16:38）: 握りが原点、刃は上へ少し前に
@@ -21309,6 +21372,7 @@ export class ActorView {
     else if (id === 'c4det') box(-0.022, -0.06, -0.014, 0.022, 0.03, 0.014, '#1f2023', LAYER.rubber);
     else if (id === 'clay') box(-0.11, -0.05, -0.02, 0.11, 0.04, 0.02, '#55593d');
     else if (id === 'apmine') B.cyl(0, 0, -0.025, 0.02, 0.09, 0.08, 10, LAYER.metal, hex('#4a4d38'));
+    else if (id === 'atmine') B.cyl(0, 0, -0.04, 0.05, 0.16, 0.155, 14, LAYER.metal, hex('#525a3e'));
     else return (this._hm[id] = this.nadeMesh(id));
     return (this._hm[id] = makeWorldMesh(this.gl, B));
   }
@@ -22393,7 +22457,7 @@ export class WarFallen {
   }
 }
 
-@@@@ FILE src/render/fx.js text 34123
+@@@@ FILE src/render/fx.js text 34144
 // 効果: 着弾の粉じん・火花・木くず・ガラス・血、曳光弾、銃口の炎、薬莢、煙とガス、爆発、弾痕と血の跡
 import { groundAt } from '../engine/world.js';
 import { M } from '../engine/data/materials.js';
@@ -22553,7 +22617,7 @@ export class FX {
     else { lit.t = Math.max(lit.t, 0.04); if (this.rnd() < 0.2) { const k = 0.75 + 0.5 * this.rnd(); lit.col[0] = 3.4 * k; lit.col[1] = 1.55 * k; lit.col[2] = 0.45 * k; } }
     this.add({ x: x + this.rs(r * 0.5), y, z: z + this.rs(r * 0.5), vx: this.rs(0.25), vy: 1.1 + this.rnd() * 0.9, vz: this.rs(0.25), life: 0.4 + this.rnd() * 0.35, s0: r * 0.55, s1: r * 0.12, c: [9, 3.4, 0.8, 1], add: true, sh: SH.soft }); }
   explosion(x, y, z, r, kind) {
-    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash';
+    const big = kind === 'c2' || kind === 'frame' || kind === 'frag' || kind === 'rpg' || kind === 'c4' || kind === 'bomb' || kind === 'crash' || kind === 'atmine';
     this.add({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, s0: r * 0.35, s1: r * 0.6, c: [20, 14, 8, 1], add: true, sh: SH.soft });
     if (big) for (let i = 0; i < 8; i++) this.add({ x, y, z, vx: this.rs(3), vy: this.rnd() * 3, vz: this.rs(3), life: 0.35, s0: 0.3, s1: 0.6, c: [6, 2.5, 0.8, 0.8], add: true, sh: SH.soft, drag: 4 });
     for (let i = 0; i < (big ? 12 : 5); i++) this.add({ x, y, z, vx: this.rs(4), vy: this.rnd() * 4, vz: this.rs(4), life: 0.8, s0: 0.03, s1: 0.02, c: [0.25, 0.22, 0.2, 1], sh: SH.square, g: 9.8, lit: true, bounce: true });
@@ -29346,7 +29410,7 @@ export class WarVehicles {
   }
 }
 
-@@@@ FILE src/render/viewmodel.js text 60423
+@@@@ FILE src/render/viewmodel.js text 62762
 // 一人称の腕と銃: 腰だめ↔ADS（照準の線を目に合わせる）、揺れ（向きの慣性・歩き・呼吸）、撃った跳ね、リロード・ポンプ・持ち替え・ローレディ・ダッシュ・投げ物
 import { MeshBuilder, hex, mulc } from './build.js';
 import { LAYER } from './textures.js';
@@ -29420,9 +29484,10 @@ export class ViewModel {
       B.box(-0.012, -0.01, -0.03, 0.012, 0.012, 0.03, LAYER.metal, hex('#3a3c34'));
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
-    if (id === 'apmine' || id === 'clay') {
+    if (id === 'apmine' || id === 'clay' || id === 'atmine') {
       // 手に持った対人地雷（平たい丸）・クレイモア（反った箱）
       if (id === 'apmine') { B.cyl(0, 0, -0.022, 0.022, 0.045, 0.04, 10, LAYER.metal, hex('#4a4d38')); B.cyl(0, 0, 0.022, 0.032, 0.013, 0.013, 8, LAYER.metal, hex('#2c2e26')); }
+      else if (id === 'atmine') { B.cyl(0, 0, -0.04, 0.035, 0.08, 0.078, 14, LAYER.metal, hex('#525a3e')); B.cyl(0, 0, 0.035, 0.05, 0.04, 0.036, 12, LAYER.metal, hex('#3e4430')); }
       else { B.box(-0.055, -0.022, -0.01, 0.055, 0.022, 0.01, LAYER.plain, hex('#55593d')); B.box(-0.04, 0.022, -0.005, 0.04, 0.027, 0.005, LAYER.plain, hex('#3f4230')); }
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
@@ -29492,6 +29557,16 @@ export class ViewModel {
       B.tube([0, -0.4, 0], [0, -0.22, 0], 0.019, 0.019, 8, LAYER.rubber, hex('#1d1e1c'), { caps: true });
       B.box(-0.1, 0.34, -0.042, 0.1, 0.43, 0.042, LAYER.metal, hex('#3c3f42'));
       B.box(-0.112, 0.35, -0.034, -0.1, 0.42, 0.034, LAYER.metal, hex('#5a5e62')); B.box(0.1, 0.35, -0.034, 0.112, 0.42, 0.034, LAYER.metal, hex('#5a5e62'));
+      const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
+    }
+    if (id === 'repair') {
+      // 修理ツール（12-11 03:30。この作品の形）: 電動工具。前へ長い胴（オリーブの塗装）と先の金具、ゴムの握りと下に電池。原点は握りの上
+      B.tube([0, 0.03, -0.06], [0, 0.03, 0.17], 0.03, 0.028, 12, LAYER.paint, hex('#5d6648'), { caps: true });
+      B.tube([0, 0.03, -0.075], [0, 0.03, -0.06], 0.024, 0.03, 12, LAYER.rubber, hex('#1d1e1c'), { caps: true });
+      B.tube([0, 0.03, 0.17], [0, 0.03, 0.23], 0.012, 0.009, 10, LAYER.metal, hex('#9a9a92'), { caps: true });
+      B.box(-0.015, -0.07, -0.04, 0.015, 0.006, 0.0, LAYER.rubber, hex('#1d1e1c'));
+      B.box(-0.03, -0.1, -0.06, 0.03, -0.07, 0.02, LAYER.rubber, hex('#2a2c26'));
+      B.box(-0.006, 0.058, 0.0, 0.006, 0.064, 0.06, LAYER.metal, hex('#d9a441'));
       const m = makeWorldMesh(this.gl, B); this.nadeMeshes[id] = m; return m;
     }
     if (id === 'medkit') {
@@ -29584,8 +29659,11 @@ export class ViewModel {
     // 腰だめ: 画面の右下に収まり、銃口が画面の中央の少し下へ向く（スマホの小さい画面で大きすぎないよう、少し遠く・低く）
     // RPG-7 は右の肩に載せる（筒は照準の線の右下。腰だめでも筒の先と弾頭が画面の右に見える）
     const hip = P.heavy ? [0.05, -0.25, 0.5] : L3 === 'wand' ? [0.09, -0.2, 0.4] : P.rocket ? [0.1, -0.07, 0.22] : pistol ? [0.1, -0.106, 0.345] : [0.128, -0.128, 0.36];
-    // 照準の窓が画面に対して大きすぎないよう、目を少し後ろに（スマホの小さい画面向け）
-    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? 0.03 : 0.09) : 0.04)];
+    // 等倍の照準器（ドット・ホロ・拳銃用ドット）の目の位置（12-11 04:14「レッドドットやリフレックスなどのフレームが小さくて見にくい。
+    //  現実準拠にしつつももう少し視認性をあげて」）: 前は窓が大きすぎないよう目を 9cm 後ろへ下げていた（照準器の真ん中から 29cm）。
+    //  小銃は頬づけした実際の距離（照準器の真ん中から 18cm ほど）に。拳銃は腕を伸ばしきらない構え（25cm ほど。実物の伸ばしきりは 55cm ほどで、
+    //  スマホでは窓が見えないほど小さい）。窓は前の 1.6 倍ほど。アイアンサイトは前のまま
+    const adsP = [0, -P.sightY, -P.eyeZ + (P.optic && !(os && os.scope) ? (pistol ? -0.14 : -0.02) : 0.04)];
     // スコープの中の像: 後ろのレンズ（半径 rr）が画面の縦の半分の PIP_LENS になる距離まで目を寄せる
     const tv = Math.tan((o.vmFov || 54 * Math.PI / 180) / 2);
     if (pip) adsP[2] = P.optic.rr / (PIP_LENS * tv) - P.optic.zb;
@@ -29675,7 +29753,7 @@ export class ViewModel {
     // 近接武器（構えている・銃から 1 回振っている）
     const melK = a.inv && a.inv.mel && MELEE_W[a.inv.mel] && (ws.slot === MELEE_SLOT || (a.melee && a.melee.k)) ? a.inv.mel : null;
     // 投げ物を持っている
-    const nade = !!melK || ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
+    const nade = !!melK || ws.slot === 2 && ws.gear && GEAR[ws.gear] && (GEAR[ws.gear].kind === 'nade' || GEAR[ws.gear].kind === 'ammo' || GEAR[ws.gear].kind === 'medkit' || GEAR[ws.gear].kind === 'repair' || GEAR[ws.gear].kind === 'binoc' || GEAR[ws.gear].kind === 'hammer' || GEAR[ws.gear].kind === 'c4' || GEAR[ws.gear].kind === 'mine');
     // 双眼鏡をのぞききったら、手と双眼鏡は描かない（のぞき窓の絵だけ）
     if (ws.slot === 2 && ws.gear === 'binoc' && a.ads > 0.9) this.scoped = true;
     // C4 は「起爆」の間は起爆の装置を持つ
@@ -29768,6 +29846,13 @@ export class ViewModel {
           const dn = [-qU[0], -qU[1], -qU[2]];
           handUp = [dn, dn];
         }
+      } else if (kind === 'repair') {
+        // 修理ツール: 右手で握り、左手で胴の前を支えて体の右前に。使っている間（引き金）は前へ差し出して細かく震える
+        this.repK = lerp(this.repK || 0, (ws.repT || 0) > 0 ? 1 : 0, 1 - Math.exp(-dt * 10));
+        const buzz = this.repK * (Math.sin(this.t * 61) * 0.0016 + Math.sin(this.t * 37) * 0.0011);
+        mAt = camP(0.1 + bx + buzz, -0.135 + by + 0.02 * this.repK, 0.33 + 0.07 * this.repK);
+        hR = side(mAt, 1, 0.0, 0.03, 0.02); hL = side(mAt, -1, 0.02, -0.0, -0.13);
+        handUp = [qR, [-qR[0], -qR[1], -qR[2]]];
       } else if (kind === 'binoc') {
         // 双眼鏡: 両手で2本の筒を外から持ち、胸の高さ。構えると目の前へ上げる（0.9 で手と双眼鏡は消え、のぞき窓だけ）
         const k = sm(clamp(a.ads / 0.9, 0, 1));
@@ -30094,7 +30179,7 @@ export class ViewModel {
 function lerpV(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 function norm3(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 
-@@@@ FILE src/render/warflags.js text 12183
+@@@@ FILE src/render/warflags.js text 12668
 // 大規模戦の拠点の旗: 竿と、持ち主の色の布。地面に範囲の輪
 // 色は見る人から見て 味方 青・敵 赤・中立 白
 import { MeshBuilder, hex } from './build.js';
@@ -30176,6 +30261,12 @@ export class WarFlags {
     Cl.box(-0.08, 0.15, -0.01, 0.08, 0.16, 0.01, LAYER.plain, hex('#3f4230'));
     for (const x of [-0.08, 0.08]) { Cl.box(x - 0.006, 0, -0.03, x + 0.006, 0.06, -0.018, LAYER.metal, hex('#2a2b26')); Cl.box(x - 0.006, 0, 0.018, x + 0.006, 0.06, 0.03, LAYER.metal, hex('#2a2b26')); }
     this.clayMesh = makeWorldMesh(this.gl, Cl);
+    // 対戦車地雷（直径 0.32m・高さ 0.1m の丸い鋼の缶。上に圧力の板と持ち手。この作品の形）
+    const At = new MeshBuilder();
+    At.cyl(0, 0, 0, 0.075, 0.16, 0.155, 14, LAYER.metal, hex('#525a3e'));
+    At.cyl(0, 0, 0.075, 0.1, 0.075, 0.07, 12, LAYER.metal, hex('#3e4430'));
+    At.box(-0.012, 0.075, 0.12, 0.012, 0.09, 0.17, LAYER.metal, hex('#2c2e26'));
+    this.atMesh = makeWorldMesh(this.gl, At);
     this.M = new Float32Array(16);
     this.flags = [];
     this.wind = 0;
@@ -30184,7 +30275,7 @@ export class WarFlags {
   dispose() {
     for (const f of this._off) f(); this._off = [];
     const gl = this.gl;
-    for (const k of ['pole', 'cloth', 'ring', 'rallyBody', 'rallyLamp', 'magMesh', 'mag0Mesh', 'ammoMesh', 'apMesh', 'clayMesh']) { try { delMesh(gl, this[k]); } catch (e) { /* 消えている */ } this[k] = null; }
+    for (const k of ['pole', 'cloth', 'ring', 'rallyBody', 'rallyLamp', 'magMesh', 'mag0Mesh', 'ammoMesh', 'apMesh', 'clayMesh', 'atMesh']) { try { delMesh(gl, this[k]); } catch (e) { /* 消えている */ } this[k] = null; }
   }
   set(flags, ww, myTeam = 0) { this.flags = flags; this.ww = ww; this.my = myTeam; }
   draw(f) {
@@ -30295,13 +30386,38 @@ WarFlags.prototype._drawMines = function (f, L) {
     const c = Math.cos(q.yaw), s = Math.sin(q.yaw);
     M.fill(0); M[0] = c; M[2] = -s; M[5] = 1; M[8] = s; M[10] = c; M[15] = 1; M[12] = q.x; M[13] = q.y + 0.005; M[14] = q.z;
     gl.uniformMatrix4fv(P.u.uModel, false, M);
-    drawMesh(gl, q.kind === 'clay' ? this.clayMesh : this.apMesh);
+    drawMesh(gl, q.kind === 'clay' ? this.clayMesh : q.kind === 'atmine' ? this.atMesh : this.apMesh);
   }
   M.fill(0); M[0] = M[5] = M[10] = M[15] = 1;
   gl.uniformMatrix4fv(P.u.uModel, false, M);
   if (P.u.uRoomOverride) gl.uniform1f(P.u.uRoomOverride, -1);
 };
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+@@@@ FILE src/ui/attfx.js text 2168
+// 付属品の数値の短い説明（12-11 03:35「普通にあらゆる fps で使われてる単語でいいよ。縦反動、横反動、マズルフラッシュみたいな」）:
+//  項目名は FPS で広く使われる言葉。良くなる方を ▲・悪くなる方を ▼。装備の画面（loadout.js）と出撃の画面の LOADOUT（game.js）で同じ
+import { ATTACH, capOf } from '../engine/data/weapons.js';
+
+export function attFx(k, v, wid) {
+  const A = ATTACH[k] && ATTACH[k][v]; if (!A) return '';
+  const t = [], pc = (x) => `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)}%`;
+  const add = (label, x, lowGood) => { if (x == null || Math.abs(x - 1) < 0.005) return; const good = lowGood ? x < 1 : x > 1; t.push(`${good ? '▲' : '▼'}${label} ${pc(x)}`); };
+  if (k === 'mag' && wid) t.push(`装弾数 ${capOf(wid, v)}`);
+  if (A.zooms) t.push(`倍率 ${Math.min(...A.zooms)}〜${Math.max(...A.zooms)}x`);
+  else if (A.zoom && A.zoom > 1.5) t.push(`倍率 ${A.zoom.toFixed(1)}x`);
+  if (A.roll) t.push('傾けて等倍'); else if (A.ret === 'reddot' && A.roll === 0) t.push('上で等倍');
+  add('縦反動', A.rcv, true); add('横反動', A.rch, true); add('初弾反動', A.rcfirst, true);
+  if (A.ads) t.push(`${A.ads < 0 ? '▲' : '▼'}ADS 時間 ${A.ads > 0 ? '+' : '−'}${Math.round(Math.abs(A.ads) * 1000)}ms`);
+  add('ADS 時間', A.adsK, true); add('持ち替え時間', A.drawK, true); add('リロード時間', A.reload, true);
+  add('弾速', A.vel, false); add('威力（遠距離）', A.dmg, false); add('集弾性', A.acc != null ? 1 / A.acc : null, false); add('安定性', A.ctrl, false);
+  add('射撃音', A.noise, true);
+  if (A.flash != null && Math.abs(A.flash - 1) > 0.005) t.push(A.flash === 0 ? '▲マズルフラッシュ なし' : `${A.flash < 1 ? '▲' : '▼'}マズルフラッシュ ${pc(A.flash)}`);
+  add('移動速度', A.move, false); add('腰撃ち精度', A.hip != null ? 1 / A.hip : null, false); add('拡散', A.spread, true);
+  if (A.bipod) t.push('展開時 ▲縦反動 −40%・揺れなし／未展開 ▼反動 +40%');
+  if (A.light) t.push('ライト');
+  return t.join('　');
+}
 
 @@@@ FILE src/ui/book.js text 10701
 // 資料室（手順書と資料）。中身はゲームのデータ（id付き）から作るので、仕様とずれない。
@@ -30458,7 +30574,7 @@ export function iconSvg(S = 512, maskable = false) {
     '</svg>';
 }
 
-@@@@ FILE src/ui/deployscreen.js text 24053
+@@@@ FILE src/ui/deployscreen.js text 23460
 // 大規模戦の出撃の画面
 // 上の帯（マップ・モード・人数・点）、地図（範囲・拠点・本陣・分隊の仲間。出撃の場所を押して選ぶ）、左に分隊の欄、
 // 下に兵科6つ、左下に LOADOUT（銃を選ぶ）、右下に DEPLOY（数秒待つ。先に押すと時間が来たら出る）。
@@ -30542,39 +30658,41 @@ export class DeployScreen {
     const k3 = d.cls + '|' + d.lo + '|' + d.gun + '|' + d.sec + '|' + d.classes.map(c => c.ok ? 1 : 0).join('') + '|' + (d.att || []).map(r => r.sel).join(',') + '|' + (d.att2 || []).map(r => r.sel).join(',') + '|' + d.loTab + '|' + (d.gad ? d.gad.sel : '') + '|' + (d.mel ? d.mel.sel : '') + '|' + d.classes.map(c => c.long).join(',') + '|' + (d.attF || '');
     if (C.card !== k3) {
       C.card = k3;
-      const al0 = this.card.querySelector('.dps-al'), alTop = al0 ? al0.scrollTop : 0;
+      // 送った位置を残す（左の枠の並び・右の一覧。一覧は枠ごと）
+      const sl0 = this.card.querySelector('.dps-sl'), gr0 = this.card.querySelector('.dps-gr');
+      if (sl0) C.slTop = sl0.scrollTop;
+      if (gr0) (C.grTop || (C.grTop = {}))[gr0.dataset.k] = gr0.scrollTop;
       const c = d.classes.find(q => q.id === d.cls) || d.classes[0];
       if (d.lo) {
         this.card.className = 'dps-card dps-lop';
         // 12-03 21:09「武器、カスタム、サブウェポン、道具の順だけど、メイン武器とサブのカスタム画面が分かれてるのは UI として違和感ある」:
-        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の行で銃を選び、その下の行で付属品を付ける
+        //  タブは「メイン」「サブ」「道具」。メイン・サブは 1 つの画面で、いちばん上の枠で銃を選び、その下の枠で付属品を付ける
         const tab = d.loTab === 'sec' || d.loTab === 'gad' ? d.loTab : 'pri';
         const tabs = `<div class="dps-tabs"><div class="dps-tab${tab === 'pri' ? ' on' : ''}" data-btn="dlotab" data-sub="pri" role="button">メイン</div><div class="dps-tab${tab === 'sec' ? ' on' : ''}" data-btn="dlotab" data-sub="sec" role="button">サブ</div>${d.gad || d.mel ? `<div class="dps-tab${tab === 'gad' ? ' on' : ''}" data-btn="dlotab" data-sub="gad" role="button">道具</div>` : ''}</div>`;
-        // 付属品（主の銃 datt・拳銃 datt2）（12-03「説明文が見切れる。全文表示に。選んだ物で枠の大きさが変わって見にくいので統一」）:
-        //  左に行（枠の名前・◀ 名前 ▶。どの行も同じ高さ）、右に選んでいる行の効き目と説明を全部（欄の大きさは決まっている。
-        //  入りきらない小さい画面では欄の中を指で送れる）。行を切り替える・名前をタップするとその行の説明
-        const attRows = (rows, btn) => {
-          rows = rows || []; if (!rows.length) return '';
+        // 12-11 03:25「現状左右に一つずつタップして装備を選択しているが面倒くさい。武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示して
+        //  その中から直感的に選べるように」: 左に枠（武器・照準器・銃口…。今の物の絵と名前）、真ん中にその枠の物を全部（絵と名前。押すとすぐ付く）、
+        //  右に選んでいる物の数値と説明（欄の大きさは決まっている。入りきらない時は欄の中をゆっくり流す）。並びは指で上下に送れる
+        const lists = (rows, btn, extra) => {
+          rows = (rows || []).filter(Boolean); if (!rows.length) return '';
           const fr = rows.find(r => r.k === d.attF) || rows[0];
-          // 行ごとのボタン（銃の行は dgunr・dsecr で、sub は銃の id だけ。付属品の行は 種類:物）
-          const L = rows.map(r => { const i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v, bb = r.btn || btn, pre = r.btn ? '' : r.k + ':';
-            return `<div class="dps-ar${r === fr ? ' on' : ''}${r.btn ? ' gun' : ''}"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${pv}" role="button" aria-label="前">◀</div><div class="dps-an" data-btn="dattf" data-sub="${r.k}" role="button"><b>${esc(cur.name)}</b></div><div class="dps-ab" data-btn="${bb}" data-sub="${pre}${nx}" role="button" aria-label="次">▶</div></div>`; }).join('');
-          const ci = Math.max(0, fr.list.findIndex(o => o.v === fr.sel)), c0 = fr.list[ci];
+          const S = rows.map(r => { const cur = r.list.find(o => o.v === r.sel) || r.list[0];
+            return `<div class="dps-s${r === fr ? ' on' : ''}" data-btn="dattf" data-sub="${r.k}" role="button" aria-label="${esc(r.lb)}: ${esc(cur.name)}"><span>${esc(r.lb)}</span><i class="${cur.wide ? 'w' : ''}">${cur.icon || ''}</i><b>${esc(cur.name)}</b></div>`; }).join('') + (extra || '');
+          const bb = fr.btn || btn, pre = fr.btn ? '' : fr.k + ':', wide = fr.list.some(o => o.wide);
+          const G = fr.list.map(o => `<div class="dps-it${o.v === fr.sel ? ' on' : ''}" data-btn="${bb}" data-sub="${pre}${o.v}" role="button" aria-label="${esc(o.name)}"><i>${o.icon || ''}</i><b>${esc(o.name)}</b></div>`).join('');
+          const c0 = fr.list.find(o => o.v === fr.sel) || fr.list[0];
           const det = `<div class="dps-ad scroller"><div class="dps-adi"><span>${esc(fr.lb)}</span><b>${esc(c0.name)}</b>${c0.en ? `<em>${esc(c0.en)}</em>` : ''}${c0.fx ? `<small>${esc(c0.fx)}</small>` : ''}${c0.desc ? `<p>${esc(c0.desc)}</p>` : (c0.v === 'none' ? '<p>付けない。</p>' : '')}</div></div>`;
-          return `<div class="dps-aw"><div class="dps-al scroller" data-btn="dscroll">${L}</div>${det}</div>`;
+          return `<div class="dps-lw"><div class="dps-sl dps-scroll scroller" data-btn="dscroll">${S}</div><div class="dps-gr dps-scroll scroller${wide ? ' w' : ''}" data-btn="dscroll" data-k="${esc(tab + ':' + fr.k)}">${G}</div>${det}</div>`;
         };
         if (tab === 'gad' && (d.gad || d.mel)) {
-          // 副の道具（C4 など）。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり
-          const r = d.gad || { lb: '', list: [{ v: 'none', name: '' }], sel: 'none', none: true }, i = Math.max(0, r.list.findIndex(o => o.v === r.sel)), n = r.list.length, cur = r.list[i], pv = r.list[(i + n - 1) % n].v, nx = r.list[(i + 1) % n].v;
-          const fixed = (c.long || '').split('・').filter(x => x && !r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0]))).join('・');
+          // 副の道具（C4 など）と近接武器。兵科の道具（弾薬箱・医療キット・双眼鏡・大ハンマー・RPG）は兵科で決まり（左の枠の下に出す）
+          const r = d.gad;
+          const fixed = (c.long || '').split('・').filter(x => x && !(r && r.list.some(o => o.v !== 'none' && x.startsWith(o.name.split(' ')[0])))).join('・');
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(c.en)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            (r.none ? '' : `<div class="dps-ar"><span>${esc(r.lb)}</span><div class="dps-ab" data-btn="dgad" data-sub="${pv}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(cur.name)}</b><small>${esc(cur.fx || '')}</small></div><div class="dps-ab" data-btn="dgad" data-sub="${nx}" role="button" aria-label="次">▶</div></div>`) +
-            (d.mel ? (() => { const m = d.mel, j = Math.max(0, m.list.findIndex(o => o.v === m.sel)), N = m.list.length, mc = m.list[j]; return `<div class="dps-ar"><span>${esc(m.lb)}</span><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + N - 1) % N].v}" role="button" aria-label="前">◀</div><div class="dps-an"><b>${esc(mc.name)}</b><small>${esc(mc.fx || '')}</small></div><div class="dps-ab" data-btn="dmel" data-sub="${m.list[(j + 1) % N].v}" role="button" aria-label="次">▶</div></div>`; })() : '') +
-            (fixed ? `<div class="dps-kv"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
+            lists([d.gad, d.mel], 'dgad', fixed ? `<div class="dps-s fx"><span>兵科の道具</span><b>${esc(fixed)}</b></div>` : '');
         } else {
-          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []).filter(Boolean);
+          const sec = tab === 'sec', rows = [sec ? d.secRow : d.gunRow].concat((sec ? d.att2 : d.att) || []);
           this.card.innerHTML = `<div class="dps-h"><span>LOADOUT</span><b>${esc(sec ? d.secName : d.gunName)}</b><div class="dps-x" data-btn="dlo" role="button" aria-label="閉じる">×</div></div>${tabs}` +
-            attRows(rows, sec ? 'datt2' : 'datt');
+            lists(rows, sec ? 'datt2' : 'datt');
         }
       } else {
         this.card.className = 'dps-card';
@@ -30583,14 +30701,11 @@ export class DeployScreen {
           <div class="dps-kv"><span>主</span><b>${esc(d.gunName)}</b></div><div class="dps-kv"><span>副</span><b>${esc(d.secName)}</b></div>
           <div class="dps-kv"><span>投げ物</span><b>${esc(d.gear)}</b></div>${c.long ? `<div class="dps-kv"><span>道具</span><b>${esc(c.long)}</b></div>` : ''}${c.tools ? `<div class="dps-kv soon"><span>${c.long ? '' : '道具'}</span><b>${esc(c.tools)}（準備中）</b></div>` : ''}`;
       }
-      // 付属品: 行の並びの送った位置を残し、選んでいる行が見えるように送る。説明が欄より長い（小さい画面）時は、
-      //  欄の中をゆっくり上下に流す（欄の大きさは変えない。指で触れている間は止まる）
-      const al = this.card.querySelector('.dps-al');
-      if (al) {
-        al.scrollTop = alTop;
-        const on = al.querySelector('.dps-ar.on');
-        if (on) { const t = on.offsetTop - al.offsetTop; if (t < al.scrollTop) al.scrollTop = t; else if (t + on.offsetHeight > al.scrollTop + al.clientHeight) al.scrollTop = t + on.offsetHeight - al.clientHeight; }
-      }
+      // 並びの送った位置を戻し、選んでいる物が見えるように送る（一覧は枠を替えたら選んでいる物の所から）
+      const into = (box, on) => { if (!box || !on) return; const t = on.offsetTop - box.offsetTop; if (t < box.scrollTop) box.scrollTop = t; else if (t + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = t + on.offsetHeight - box.clientHeight; };
+      const sl = this.card.querySelector('.dps-sl'), gr = this.card.querySelector('.dps-gr');
+      if (sl) { sl.scrollTop = C.slTop || 0; into(sl, sl.querySelector('.dps-s.on')); }
+      if (gr) { const t0 = C.grTop && C.grTop[gr.dataset.k]; gr.scrollTop = t0 || 0; into(gr, gr.querySelector('.dps-it.on')); }
     }
     // 説明の欄に入りきるかは、見えてから測る（隠れている間は高さが 0）
     const adi = d.lo ? this.card.querySelector('.dps-adi') : null;
@@ -30620,7 +30735,7 @@ export class DeployScreen {
         this.stats.innerHTML = st ? st.map(r => { const k = Math.max(0, Math.min(1, r.v / r.max)), kb = Math.max(0, Math.min(1, r.base / r.max)), d2 = r.v - r.base, good = Math.abs(d2) < 1e-6 ? '' : (d2 < 0) === r.lo ? ' up' : ' dn';
           return `<div class="sr${good}"><span>${esc(r.lb)}</span><i><b style="width:${(Math.min(k, kb) * 100).toFixed(1)}%"></b><em style="left:${(Math.min(k, kb) * 100).toFixed(1)}%;width:${(Math.abs(k - kb) * 100).toFixed(1)}%"></em></i><small>${esc(r.t)}</small></div>`; }).join('') : '';
       }
-      if (st) { const r = this.previewRect(), R0 = this.root.getBoundingClientRect(); if (r) { const l = Math.round(r.left - R0.left + 4) + 'px', tp = Math.round(r.top - R0.top + 2) + 'px', w = Math.round(Math.min(240, r.width - 8)) + 'px'; if (this.stats.style.left !== l) this.stats.style.left = l; if (this.stats.style.top !== tp) this.stats.style.top = tp; if (this.stats.style.width !== w) this.stats.style.width = w; } } }
+      if (st) { const r = this.previewRect(), R0 = this.root.getBoundingClientRect(); if (r) { const l = Math.round(r.left - R0.left + 4) + 'px', tp = Math.round(r.top - R0.top + 2) + 'px', w = Math.round(Math.min(252, r.width - 8)) + 'px'; if (this.stats.style.left !== l) this.stats.style.left = l; if (this.stats.style.top !== tp) this.stats.style.top = tp; if (this.stats.style.width !== w) this.stats.style.width = w; } } }
     // 予約をやめられた（選んだ場所が使えなくなった）: 地図の上に「場所を選び直す」・印を点滅
     if (C.pick !== d.pick) { C.pick = d.pick; this.mapw.classList.toggle('pick', !!d.pick); }
     this._map(d);
@@ -30698,7 +30813,7 @@ export class DeployScreen {
   }
 }
 
-@@@@ FILE src/ui/hud.js text 96730
+@@@@ FILE src/ui/hud.js text 98027
 // HUD: ボタン、ミニマップ、方位、目的、出来事、隊員、体力、弾、字幕、照準、命中、被弾の向き、円形メニュー、HUDの編集
 import { BTN, INFO, ICONS, VEH_BTNS, DRIVE_BTNS, DRIVE_HIDE_INFO, VBTN, VEH_PROFILES, SYNC_KEYS, isCommon, isSynced, isVSynced, VALL, infOv, vehOv } from './hudlayout.js';
 import { VEH } from '../war/vehicles.js';
@@ -30713,6 +30828,7 @@ import { MELEE_W, MELEE_SLOT } from '../engine/data/melee.js';
 import { ammoCount } from '../engine/actor.js';
 import { warPlanImage, drawWarMarks, WAR_PX } from './warplan.js';
 import { DeployScreen } from './deployscreen.js';
+import { weaponIcon } from './icons.js';
 import { setTeamCols, TC, tcA } from './teamcol.js';
 
 // 移動スティックの既定の場所（左下から。左利きは左右が入れ替わる）
@@ -30798,6 +30914,8 @@ export class Hud {
     this.breathEl = el('div', 'hud-breath', '<i></i>'); r.appendChild(this.breathEl);
     // バイポッドが立っている印
     this.rfEl = el('div', 'hud-rf'); r.appendChild(this.rfEl);
+    // 修理ツール: 照準の下に、直している車の体力と道具の熱（12-11 03:30）
+    this.repEl = el('div', 'hud-rep', '<b></b><i><em></em></i><small></small>'); r.appendChild(this.repEl);
     // バイポッドを立てている間だけ、残弾の数字の右に小さな印（11-27 20:22「『バイポット』の文字は邪魔。残弾の横に展開時のみ小さいアイコン」）
     this.bipEl = el('i', 'bipi', '<svg viewBox="0 0 24 24"><path d="M2 7.5h20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="12" y="6" width="5" height="4" rx="1" fill="currentColor"/><path d="M14.5 10l-4.5 10M14.5 10l4.5 10M8.5 20h3M18 20h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
     this.info.ammo.querySelector('.row').appendChild(this.bipEl);
@@ -31112,6 +31230,10 @@ export class Hud {
     }
     { const bo = !!(p && p.alive && p.bip && ads > 0.3); if (this.cache.bip !== bo) { this.cache.bip = bo; this.bipEl.classList.toggle('on', bo); } }
     // レンジファインダー: 照準の下に距離
+    { const R = v.rep, k = R ? [R.hp, R.trk ? 1 : 0, Math.round(R.heat * 20), R.over ? 1 : 0, R.work ? 1 : 0].join('|') : '';
+      if (this.cache.rep !== k) { this.cache.rep = k; this.repEl.classList.toggle('on', !!R);
+        if (R) { this.repEl.firstChild.textContent = R.over ? '冷ましている' : R.hp == null ? '車に向けて押す' : `車 ${R.hp}%${R.trk ? '・足回り 修理中' : R.hp >= 100 ? '・直った' : ''}`;
+          this.repEl.querySelector('em').style.width = (R.heat * 100).toFixed(0) + '%'; this.repEl.classList.toggle('hot', R.over || R.heat > 0.75); this.repEl.querySelector('small').textContent = '熱'; } } }
     { const rm = v.rangeM == null ? '' : v.rangeM + ' m'; if (this.cache.rf !== rm) { this.cache.rf = rm; this.rfEl.textContent = rm; this.rfEl.classList.toggle('on', !!rm); } }
     const retOn = !!(optic && ads > 0.85 && !optic.scope);
     { const rc = 'hud-reticle' + (retOn ? ' on ' + optic.kind : ''); if (this.cache.retC !== rc) { this.cache.retC = rc; this.reticle.className = rc; } }
@@ -31223,7 +31345,9 @@ export class Hud {
         for (const [i, id] of [[0, 'wpn1'], [1, 'wpn2']]) {
           const w2 = p.inv.w[i];
           const e = this.btn[id];
-          e.querySelector('.lb').textContent = w2 ? WEAPONS[w2.id].name : 'なし';
+          // 12-11 05:30: 名前ではなく銃の絵（名前は読み上げ用に）
+          e.querySelector('.lb').innerHTML = w2 ? weaponIcon(w2.id) : '';
+          e.setAttribute('aria-label', w2 ? WEAPONS[w2.id].name : 'なし');
           e.classList.toggle('cur', p.ws.slot === i || (p.ws.next === i && p.ws.st === 'holster'));
           e.classList.toggle('dis', !w2);
         }
@@ -31467,7 +31591,8 @@ export class Hud {
         return;
       }
       if (m.k === 'flag') {
-        c.globalAlpha = 0.92;
+        // 照準（画面のまん中）に重なる拠点の印は薄く（12-11: のぞいた照準器の点・窓を隠さない）
+        { const dc = Math.hypot(m.x - this._cx, m.y - this._cy); c.globalAlpha = dc < 56 ? 0.25 + 0.67 * Math.max(0, (dc - 24) / 32) : 0.92; }
         c.beginPath(); c.arc(m.x, m.y, 11, 0, Math.PI * 2); c.fillStyle = 'rgba(8,12,18,0.6)'; c.fill();
         c.lineWidth = 2.5; c.strokeStyle = m.col; c.stroke();
         if (m.prog != null) { c.beginPath(); c.arc(m.x, m.y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.abs(m.prog)); c.strokeStyle = m.pcol || m.col; c.lineWidth = 3.5; c.stroke(); }
@@ -32078,6 +32203,222 @@ export const ICONS = {
   wpn: '',
 };
 
+@@@@ FILE src/ui/icons.js text 16353
+// 装備の一覧の小さな絵（12-11 03:25「武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示してその中から直感的に選べるように」）
+//  どれもこの作品の形（線と面で組んだ横向きの影絵）。色は currentColor（選んだ物は CSS でカーキに）
+//  銃: 横 64 × 縦 24。銃口が右。長さは実物の全長に合わせる（拳銃は大きめに描く）
+//  付属品・道具: 24 × 24
+import { WEAPONS } from '../engine/data/weapons.js';
+
+const f = (n) => Math.round(n * 10) / 10;
+const R = (x, y, w, h) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}z`;
+const P = (...pts) => 'M' + pts.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'z';
+const svg = (vb, body) => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+const fill = (d) => `<path d="${d}" fill="currentColor"/>`;
+const line = (d, w = 1.6) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+// ---- 銃
+// 長い銃の部品の型（model と mdl から）: 銃床・弾倉・前の覆い・ブルパップ
+function longParts(W) {
+  const m = W.model, d = W.mdl || {};
+  const o = { stock: 'crane', mag: 'str', bp: false, hg: 0.3, tube: false, bipod: false, scope: false, wood: false, carry: false, top: false, helix: false, dbl: false, sd: false };
+  if (m === 'ak') { o.mag = d.saiga ? 'box' : d.rpk ? 'curveL' : d.bizon ? 'none' : 'curve'; o.stock = d.fold ? 'fold' : 'wood'; o.helix = !!d.bizon; if (d.bizon) o.stock = 'fold'; }
+  if (m === 'g36') { o.stock = 'fold'; o.carry = true; }
+  if (m === 'scar' || m === 'fal' || m === 'g3') o.stock = m === 'g3' ? 'fixed' : 'crane';
+  if (m === 'aug' || m === 'tavor' || m === 'ksg') o.bp = true;
+  if (m === 'bolt') { o.scope = true; o.stock = 'fixed'; o.mag = 'small'; o.hg = 0.42; }
+  if (m === 'sks' || m === 'mini14') { o.wood = true; o.stock = 'wood'; o.mag = m === 'sks' ? 'none' : 'small'; o.hg = 0.36; }
+  if (m === 'm249') { o.mag = 'boxL'; o.bipod = true; o.stock = 'fixed'; o.carry = true; }
+  if (d.rpk) o.bipod = true;
+  if (W.cat === 'shotgun' || W.cat === 'less') { o.mag = m === 'ak' ? 'box' : 'none'; o.tube = m !== 'ak' && m !== 'pepper'; o.stock = d.spas ? 'fold' : m === 'pepper' ? 'crane' : 'fixed'; if (m === 'pepper') o.mag = 'hopper'; }
+  if (m === 'sawedoff') { o.dbl = true; o.stock = 'stub'; o.mag = 'none'; o.tube = false; o.hg = 0.25; }
+  if (W.cat === 'smg') {
+    o.hg = 0.2;
+    if (m === 'mp5') { o.stock = d.k ? 'none' : 'fold'; o.mag = 'curve'; o.sd = !!d.sd; }
+    if (m === 'ump' || m === 'mpx' || m === 'evo' || m === 'mp9') { o.stock = 'fold'; o.mag = m === 'evo' ? 'curve' : 'str'; }
+    if (m === 'mp7' || m === 'uzi' || m === 'mac10' || m === 'tec9') { o.mag = 'grip'; o.stock = m === 'tec9' || m === 'mac10' ? 'none' : 'fold'; }
+    if (m === 'vector') { o.mag = 'str'; o.stock = 'fold'; o.vec = true; }
+    if (m === 'skorpion') { o.mag = 'curveF'; o.stock = 'fold'; }
+    if (m === 'p90') { o.bp = true; o.top = true; o.mag = 'none'; }
+  }
+  return o;
+}
+function longGun(W) {
+  const o = longParts(W);
+  const Lp = Math.max(30, Math.min(60, (W.len || 0.8) / 1.1 * 60)), x0 = (64 - Lp) / 2, x1 = x0 + Lp;
+  const p = [];
+  const yT = 8, yB = 13; // 機関部の上と下
+  if (o.bp) {
+    // ブルパップ: 銃床から機関部が一体。握りは前、弾倉は握りの後ろ
+    const gx = x0 + Lp * 0.5;
+    p.push(P([x0, yT + 1], [x0 + 2, yT], [gx + Lp * 0.22, yT], [gx + Lp * 0.22, yB], [x0 + 1.5, yB + 3.5], [x0, yB + 3.5]));
+    p.push(P([gx, yB], [gx + 4, yB], [gx + 2.5, yB + 7], [gx - 1, yB + 7]));
+    if (o.top) p.push(R(x0 + Lp * 0.2, yT - 2.5, Lp * 0.5, 2.5)); // 上に寝かせた弾倉
+    else if (W.model === 'ksg') { p.push(R(gx + Lp * 0.22, yT + 3, x1 - gx - Lp * 0.22 - 3, 2.6)); p.push(R(gx + Lp * 0.2, yB - 0.5, x1 - gx - Lp * 0.2 - 6, 2.4)); }
+    else p.push(P([gx - Lp * 0.2, yB], [gx - Lp * 0.2 + 4.2, yB], [gx - Lp * 0.2 + 5, yB + 7.5], [gx - Lp * 0.2 + 0.8, yB + 7.5]));
+    p.push(R(gx + Lp * 0.22, yT + 1.5, x1 - gx - Lp * 0.22, 2)); // 銃身
+    p.push(R(gx - 2, yT - 1.6, Lp * 0.18, 1.6)); // 上の台
+    return p.map(fill).join('');
+  }
+  // 銃床
+  const Ls = o.stock === 'none' ? 0 : o.stock === 'stub' ? Lp * 0.12 : Lp * 0.24, xr = x0 + Ls;
+  if (o.stock === 'crane') p.push(P([x0, yT], [x0 + 2, yT], [xr, yT + 1], [xr, yB - 1], [x0 + 2.5, yB + 1], [x0 + 2.5, yB + 3.5], [x0, yB + 3.5]));
+  else if (o.stock === 'fixed') p.push(P([x0, yT - 0.5], [xr, yT + 0.5], [xr, yB - 0.5], [x0 + 3, yB + 4], [x0, yB + 4]));
+  else if (o.stock === 'wood') p.push(P([x0, yT], [xr, yT + 1], [xr, yB], [x0 + 2, yB + 4.5], [x0, yB + 4.5]));
+  else if (o.stock === 'fold') p.push(line(`M${f(xr)} ${yT + 1}L${f(x0)} ${yT + 1}L${f(x0)} ${yB + 2.5}L${f(xr)} ${yB - 1}`, 1.5));
+  else if (o.stock === 'stub') p.push(P([x0, yT + 1], [xr, yT + 1], [xr, yB], [x0 + 2, yB + 3], [x0, yB + 3]));
+  // 機関部
+  const Lr = Lp * (W.cat === 'smg' ? 0.34 : 0.27), xh = xr + Lr;
+  p.push(R(xr, yT, Lr, yB - yT));
+  // 握り
+  const gx = xr + (o.stock === 'none' ? 4 : 2.5);
+  if (!o.dbl || true) p.push(P([gx, yB], [gx + 4, yB], [gx + 2.2, yB + 7], [gx - 1.4, yB + 7]));
+  // 弾倉
+  const mx = xr + Lr * 0.62;
+  if (o.mag === 'str') p.push(o.vec ? P([mx - 2, yB], [mx + 2, yB], [mx + 0.5, yB + 8], [mx - 3.5, yB + 8]) : P([mx, yB], [mx + 4, yB], [mx + 4.8, yB + 8], [mx + 0.8, yB + 8]));
+  else if (o.mag === 'curve' || o.mag === 'curveL') { const h = o.mag === 'curveL' ? 10 : 8; p.push(fill(`M${f(mx)} ${yB}h4.2c0.6 ${f(h * 0.5)} 1.6 ${f(h * 0.8)} 3.4 ${h}l-3.6 1.6c-2.2 ${f(-h * 0.3)} -3.6 ${f(-h * 0.6)} -4 ${f(-h - 1.6)}z`)); }
+  else if (o.mag === 'curveF') p.push(fill(`M${f(xh - 4)} ${yB}h3.4c0.6 3 2 6 4 8l-3 1.4c-2.4-2.4-3.8-5.4-4.4-9.4z`));
+  else if (o.mag === 'box') p.push(R(mx, yB, 4.5, 5));
+  else if (o.mag === 'small') p.push(R(mx, yB, 4, 3));
+  else if (o.mag === 'boxL') { p.push(R(mx - 2, yB, 7.5, 6.5)); }
+  else if (o.mag === 'hopper') p.push(`<circle cx="${f(xr + Lr * 0.5)}" cy="${yT - 3}" r="3.4" fill="currentColor"/>`);
+  if (o.helix) p.push(R(xh - 2, yB, Lp * 0.26, 3.6));
+  // 前の覆いと銃身
+  const Lh = Lp * o.hg, xb = xh + Lh;
+  if (o.dbl) { p.push(R(xh, yT + 0.6, x1 - xh, 2.2)); p.push(R(xh, yT + 3, x1 - xh, 2.2)); p.push(R(xh, yT + 5.4, Lh, 2)); }
+  else if (o.sd) { p.push(R(xh, yT + 0.5, x1 - xh, 4.2)); }
+  else {
+    p.push(R(xh, yT + 0.5, Math.min(Lh, x1 - xh - 2), o.wood ? 4.5 : 4));
+    p.push(R(Math.min(xb, x1 - 2) - 0.2, yT + 1.6, x1 - Math.min(xb, x1 - 2) + 0.2, 1.8));
+    if (o.tube) p.push(R(xh, yT + 4.8, (x1 - xh) * 0.86, 2.2));
+  }
+  if (o.carry) p.push(R(xr + Lr * 0.2, yT - 2.2, Lr * 0.65, 2.2));
+  else if (o.scope) { p.push(R(xr + Lr * 0.1, yT - 3.6, Lr * 1.1, 2.4)); p.push(R(xr + Lr * 0.02, yT - 4.2, 2.6, 3.6)); p.push(R(xr + Lr * 1.0, yT - 4.4, 3, 4)); }
+  else if (W.cat !== 'shotgun' && W.cat !== 'less' && !o.dbl) p.push(R(xr + 1, yT - 1.4, Lr + Lh * 0.7, 1.4)); // 上のレール
+  if (o.bipod) p.push(line(`M${f(xb - 2)} ${yB - 1}l-2.5 6.5M${f(xb - 2)} ${yB - 1}l2.5 6.5`, 1.3));
+  if (W.model === 'bolt') p.push(`<circle cx="${f(xh - 1)}" cy="${yB + 1.2}" r="1.3" fill="currentColor"/>`);
+  return p.map((s) => s.startsWith('<') ? s : fill(s)).join('');
+}
+function pistol(W) {
+  const m = W.model, d = W.mdl || {}, p = [];
+  if (m === 'python') { // 回転式: 長い銃身・丸い筒・木の握り
+    p.push(R(22, 7, 26, 3.4)); p.push(R(22, 6, 26, 1.4)); p.push(`<circle cx="25" cy="11.2" r="3.6" fill="currentColor"/>`); p.push(R(18, 8, 8, 5.5));
+    p.push(P([18, 12], [24, 12], [21, 21], [15.5, 21])); p.push(line('M24 14.5q2 3 -1 3.5', 1.2));
+    return p.map((s) => s.startsWith('<') ? s : fill(s)).join('');
+  }
+  if (m === 'taser') { p.push(R(18, 6, 26, 6)); p.push(R(42, 5, 4, 8)); p.push(P([20, 12], [27, 12], [25, 21], [18.5, 21])); p.push(line('M27 13.5q2 3 -1 3.5', 1.2)); return p.map((s) => s.startsWith('<') ? s : fill(s)).join(''); }
+  const L = m === 'deagle' ? 32 : m === 'makarov' ? 22 : d.short ? 24 : 27, x0 = 32 - L / 2 - 2, h = m === 'deagle' ? 5 : 4.2;
+  p.push(R(x0, 6, L, h)); // スライド
+  p.push(R(x0 + 2, 6 + h, L - 6, 2.8)); // 枠
+  p.push(P([x0 + 1, 6 + h], [x0 + 8.5, 6 + h], [x0 + 6.5, 21], [x0 - 1.5, 21])); // 握り
+  p.push(line(`M${f(x0 + 9)} ${f(8.8 + h)}q2.5 3.4 -1 3.8`, 1.2));
+  if (d.comp) p.push(R(x0 + L, 6.4, 3.4, h - 0.8));
+  if (W.id === 'g18') p.push(R(x0 + 4, 21, 3, 2.5));
+  return p.map((s) => s.startsWith('<') ? s : fill(s)).join('');
+}
+const _gun = {};
+export function weaponIcon(id) {
+  if (_gun[id]) return _gun[id];
+  const W = WEAPONS[id]; if (!W) return '';
+  const body = W.cat === 'pistol' || W.model === 'taser' ? pistol(W) : longGun(W);
+  return (_gun[id] = svg('0 0 64 24', body));
+}
+
+// ---- 付属品（24×24）
+const none = line('M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M7 17L17 7', 1.6);
+const lbl = (t) => `<text x="23" y="23" text-anchor="end" font-size="7.5" font-weight="800" fill="currentColor" font-family="system-ui,sans-serif">${t}</text>`;
+const scope = (L, big) => fill(R(12 - L / 2, 6, L, 4)) + fill(R(12 - L / 2 - 1, 5 - (big ? 1 : 0), 3, 6 + (big ? 2 : 0))) + fill(R(12 + L / 2 - 3, 4.5 - (big ? 1.5 : 0), 4, 7 + (big ? 3 : 0))) + fill(R(10.5, 3, 3, 3)) + fill(R(8, 10, 2, 3)) + fill(R(14, 10, 2, 3)) + fill(R(5, 13, 14, 1.6));
+const prism = (n) => fill(R(6, 4, 11, 7)) + fill(R(16, 5, 3, 5)) + fill(R(8, 11, 7, 2.5)) + `<path d="M9 6.2l2.5 2.5 2.5-2.5" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.3"/>` + lbl(n + '×');
+const ATT_ICON = {
+  sight: {
+    iron: fill(P([4, 14], [20, 14], [20, 16], [4, 16])) + fill(R(5, 9, 4, 5)) + `<path d="M6.3 9h1.4v2h-1.4z" fill="#000" fill-opacity=".6"/>` + fill(R(17, 8, 1.6, 6)),
+    srs: line('M5 16V8.5Q5 6 8 6h8q3 0 3 2.5V16', 1.8) + fill(R(4, 15, 16, 2.5)) + '<circle cx="12" cy="11" r="1.5" fill="currentColor"/>',
+    reddot: line('M7 6h10v9H7z', 1.8) + fill(R(5, 15, 14, 2.5)) + '<circle cx="12" cy="10.5" r="1.6" fill="currentColor"/>',
+    holo: line('M4.5 6.5h15v8h-15z', 1.8) + fill(R(4, 14.5, 16, 3)) + line('M12 8.2a2.3 2.3 0 1 0 0.01 0', 1.1) + '<circle cx="12" cy="10.5" r=".9" fill="currentColor"/>',
+    prism2: prism(2), prism3: prism(3), prism4: prism(4),
+    mag3: line('M2.5 4h9v7h-9z', 1.5) + fill(R(13, 5, 9, 5)) + fill(R(2, 11, 20, 2.5)) + lbl('3×'),
+    lpvo: scope(18) + lbl('1-4'), lpvo8: scope(19) + lbl('1-8'), scope6: scope(19, true) + lbl('6×'), sniper: scope(20, true) + lbl('8×'),
+    scope15: scope(21, true) + lbl('15'), scope20: scope(21, true) + lbl('20'), scope40: scope(22, true) + lbl('40'),
+    thermal: fill(R(4, 6, 16, 9)) + fill(R(2.5, 8, 2, 5)) + `<path d="M8 13c1-2 0-3 1-5M11.5 13c1-2 0-3 1-5M15 13c1-2 0-3 1-5" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.2"/>` + fill(R(6, 15, 12, 2.5)),
+    side3: fill(P([5, 15], [9, 11], [19, 11], [19, 15])) + `<g transform="rotate(-35 14 9)">${fill(R(8, 7, 12, 4))}</g>`,
+    pdot: fill(P([5, 15], [7, 9], [16, 9], [19, 15])) + line('M8 9.5L9.5 6h6l1 3.5', 1.4) + '<circle cx="12.5" cy="12" r="1.3" fill="#000" fill-opacity=".6"/>',
+    pdotw: fill(P([4, 15], [6, 8], [18, 8], [20, 15])) + line('M6.5 8.5L8 5h9l1.5 3.5', 1.4) + '<circle cx="12.5" cy="11.5" r="1.3" fill="#000" fill-opacity=".6"/>',
+  },
+  muzzle: {
+    none: none,
+    flash: fill(R(2, 10, 9, 4)) + fill(R(11, 9, 3, 6)) + fill(R(14, 9, 8, 1.6)) + fill(R(14, 11.2, 8, 1.6)) + fill(R(14, 13.4, 8, 1.6)),
+    comp: fill(R(2, 10, 8, 4)) + fill(R(10, 8.5, 11, 7)) + '<path d="M13 8.5v3M16 8.5v3M19 8.5v3" stroke="#000" stroke-opacity=".6" stroke-width="1.3"/>',
+    brake: fill(R(2, 10, 7, 4)) + fill(R(9, 7, 13, 10)) + '<path d="M12 7v10M15.5 7v10M19 7v10" stroke="#000" stroke-opacity=".6" stroke-width="1.4"/>',
+    supp: fill(R(2, 10, 6, 4)) + fill(R(8, 7.5, 12, 9)) + fill(R(20, 9, 2, 6)),
+    suppL: fill(R(1, 10, 4, 4)) + fill(R(5, 7.5, 17, 9)) + '<path d="M10 7.5v9" stroke="#000" stroke-opacity=".45" stroke-width="1"/>',
+    long: fill(R(1, 10, 22, 3)) + fill(R(1, 9, 6, 5)) + fill(R(20, 9.5, 3, 4)),
+    psupp: fill(R(2, 10, 5, 4)) + fill(R(7, 8, 14, 8)),
+    choke: fill(R(2, 9.5, 11, 5)) + fill(P([13, 9.5], [22, 10.8], [22, 13.2], [13, 14.5])),
+  },
+  grip: {
+    none: none,
+    vert: fill(R(3, 5, 18, 3)) + fill(R(9, 8, 5, 12)) + fill(R(8.5, 19, 6, 2)),
+    angled: fill(R(3, 5, 18, 3)) + fill(P([6, 8], [19, 8], [17, 13], [9, 11])),
+    stubby: fill(R(3, 5, 18, 3)) + fill(R(9.5, 8, 5, 6)),
+    handstop: fill(R(3, 5, 18, 3)) + fill(P([14, 8], [18, 8], [18, 12], [15, 11])),
+    bipod: fill(R(3, 5, 18, 3)) + fill(R(10, 8, 4, 3)) + line('M11 11L6 21M13 11l5 10', 1.8),
+  },
+  side: {
+    none: none,
+    light: fill(R(3, 9, 9, 6)) + fill(R(12, 8, 3, 8)) + '<path d="M15 8l8-3v14l-8-3z" fill="currentColor" fill-opacity=".35"/>',
+    tacl: fill(R(3, 9, 9, 6)) + fill(R(12, 8, 3, 8)) + '<path d="M15 8l8-3v14l-8-3z" fill="currentColor" fill-opacity=".35"/>' + fill(R(5, 15, 3, 4)),
+    search: fill(R(2, 8, 8, 8)) + fill(R(10, 6, 3, 12)) + '<path d="M13 6l10-4v20l-10-4z" fill="currentColor" fill-opacity=".35"/>',
+    laser: fill(R(3, 9, 10, 6)) + '<path d="M13 12h10" stroke="#ff5a4a" stroke-width="1.6"/>',
+    green: fill(R(3, 9, 10, 6)) + '<path d="M13 12h10" stroke="#5be36a" stroke-width="1.6"/>',
+    combo: fill(R(2, 8, 11, 8)) + '<path d="M13 9l9-3v7l-9-2z" fill="currentColor" fill-opacity=".35"/><path d="M13 14.5h10" stroke="#ff5a4a" stroke-width="1.5"/>',
+    ir: fill(R(3, 9, 10, 6)) + '<path d="M13 12h10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
+    range: fill(R(3, 8, 11, 8)) + '<circle cx="8.5" cy="12" r="2.2" fill="#000" fill-opacity=".55"/>' + line('M15 12h7M19 9.5l3 2.5-3 2.5', 1.3),
+  },
+  mag: {
+    std: fill(P([8, 3], [15, 3], [16.5, 21], [9.5, 21])),
+    ext: fill(P([8, 1], [15, 1], [17.5, 23], [10.5, 23])) + '<path d="M9 16h8" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>',
+    drum: fill(R(9, 2, 6, 6)) + '<circle cx="12" cy="14" r="7.5" fill="currentColor"/><circle cx="12" cy="14" r="2.2" fill="#000" fill-opacity=".5"/>',
+    fast: fill(P([4, 3], [10.5, 3], [11.5, 21], [5, 21])) + fill(P([13, 3], [19.5, 3], [20.5, 21], [14, 21])) + fill(R(4, 11, 17, 3)),
+  },
+  boost: {
+    none: none,
+    b3x: fill(R(4, 4, 16, 6)) + fill(R(17, 3, 4, 8)) + line('M6 10v4h4', 1.4) + lbl('3×'),
+    b6x: fill(R(3, 3.5, 18, 7)) + fill(R(18, 2, 4, 10)) + line('M5 10.5v4h4', 1.4) + lbl('6×'),
+  },
+  cant: {
+    none: none,
+    cIron: fill(R(2, 15, 14, 3)) + `<g transform="rotate(45 16 12)">${fill(R(13, 9, 3, 6))}</g>`,
+    cDot: fill(R(2, 15, 12, 3)) + `<g transform="rotate(45 16 11)">${line('M12 7h8v7h-8z', 1.6)}<circle cx="16" cy="10.5" r="1.2" fill="currentColor"/></g>`,
+    tDot: fill(R(3, 14, 18, 3)) + line('M8 6h8v8H8z', 1.6) + '<circle cx="12" cy="10" r="1.3" fill="currentColor"/>',
+  },
+  stock: {
+    std: fill(P([2, 6], [20, 8], [20, 14], [5, 19], [2, 19])),
+    short: fill(P([7, 6], [20, 8], [20, 14], [9, 19], [7, 19])),
+    heavy: fill(P([1, 4], [21, 7], [21, 15], [4, 21], [1, 21])),
+    fold: line('M21 8H4v10h4l13-6', 2),
+  },
+};
+const FIN = { blk: '#2b2d2c', fde: '#b49a6c', od: '#5d6648', gry: '#7c8084' };
+export function attIcon(k, v) {
+  if (k === 'finish') return svg('0 0 24 24', `<rect x="4" y="4" width="16" height="16" rx="3" fill="${FIN[v] || '#555'}" stroke="currentColor" stroke-width="1.4"/>`);
+  const s = ATT_ICON[k] && ATT_ICON[k][v];
+  return svg('0 0 24 24', s || (v === 'none' ? none : fill(R(6, 6, 12, 12))));
+}
+
+// ---- 道具・近接
+const GAD_ICON = {
+  none: none,
+  c4: fill(R(3, 8, 18, 9)) + '<path d="M8 8v9M16 8v9" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/>' + line('M12 8V4l4-1', 1.3),
+  clay: fill('M3 9q9-5 18 0v7q-9-4-18 0z') + line('M7 15v5M17 15v5', 1.6),
+  apmine: '<ellipse cx="12" cy="14" rx="9" ry="4" fill="currentColor"/>' + fill(R(10, 7, 4, 4)),
+  knife: fill(P([3, 14], [8, 14], [8, 11], [21, 12], [8, 15.5], [8, 16])) + fill(R(2, 13, 6, 4)),
+  machete: fill('M8 11h12q3 0 3 2t-4 3H8z') + fill(R(2, 12, 6, 4)),
+  tomahawk: fill(R(3, 11, 18, 2.6)) + fill('M15 5h4v3q-2 2 0 5v1h-4z'),
+  shovel: fill(R(2, 11, 13, 2.4)) + fill('M15 7h6q2 5 0 10h-6z') + line('M2 9v6', 1.8),
+  axe: fill(R(2, 11, 19, 2.6)) + fill('M13 3q5 0 8 3v12q-3 3-8 3q2-9 0-18z'),
+};
+export function gearIcon(v) { return svg('0 0 24 24', GAD_ICON[v] || fill(R(6, 6, 12, 12))); }
+
 @@@@ FILE src/ui/input.js text 36945
 // 入力: タッチ（スティック・視点・ボタン、2本指以上の同時操作）、長押し、円形メニュー、ジャイロ、キーボードとマウス
 // タップは pointerup で判定し、続く click は捨てる（iPhoneは2本目の指に click が来ない）
@@ -32544,10 +32885,11 @@ export class Input {
   }
 }
 
-@@@@ FILE src/ui/loadout.js text 16457
+@@@@ FILE src/ui/loadout.js text 14854
 // 装備の画面: 左に枠（主武器・照準・…）、右にその枠の候補と説明。作戦は自分とAI隊員4人、対戦は陣営ごと。
 import { onTap } from './input.js';
 import { Scroller, esc } from './widgets.js';
+import { attFx } from './attfx.js';
 import { WEAPONS, ATTACH, CAT_NAME, AMMO, CAL, SLOT_NAME, attachOptions, capOf, attAlias } from '../engine/data/weapons.js';
 import { GEAR, LONG, VEST, PLATE, HELMET, HEADWEAR } from '../engine/data/equipment.js';
 import { OFFICERS, PVP_LOADOUTS, PVP_ALLOWED } from '../engine/data/npc.js';
@@ -32694,23 +33036,10 @@ export class LoadoutEditor {
     this.host.querySelectorAll('[data-v]').forEach(b => onTap(b, () => { this.app.audio.ui('tap'); this.pick(this.slot, b.dataset.v); }));
   }
 }
-// アタッチメントの数値（12-11 03:35「普通にあらゆる fps で使われてる単語でいいよ。縦反動、横反動、マズルフラッシュみたいな」）:
-//  項目名は FPS で広く使われる言葉。良くなる方を ▲・悪くなる方を ▼（倍率の照準器の ADS 時間は増える分だけ ▼）
+// アタッチメントの数値と説明（数値の書き方は attfx.js）
 function attSub(k, v, wid) {
   const A = ATTACH[k] && ATTACH[k][v]; if (!A) return '';
-  const t = [], pc = (x) => `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)}%`;
-  const add = (label, x, lowGood) => { if (x == null || Math.abs(x - 1) < 0.005) return; const good = lowGood ? x < 1 : x > 1; t.push(`${good ? '▲' : '▼'}${label} ${pc(x)}`); };
-  if (k === 'mag' && wid) t.push(`装弾数 ${capOf(wid, v)}`);
-  if (A.zooms) t.push(`倍率 ${Math.min(...A.zooms)}〜${Math.max(...A.zooms)}x`);
-  else if (A.zoom && A.zoom > 1.01) t.push(`倍率 ${A.zoom.toFixed(1)}x`);
-  add('縦反動', A.rcv, true); add('横反動', A.rch, true); add('初弾反動', A.rcfirst, true);
-  if (A.ads) t.push(`${A.ads < 0 ? '▲' : '▼'}ADS 時間 ${A.ads > 0 ? '+' : '−'}${Math.round(Math.abs(A.ads) * 1000)}ms`);
-  add('ADS 時間', A.adsK, true); add('持ち替え時間', A.drawK, true); add('リロード時間', A.reload, true);
-  add('弾速', A.vel, false); add('威力（遠距離）', A.dmg, false); add('集弾性', A.acc != null ? 1 / A.acc : null, false); add('安定性', A.ctrl, false);
-  add('射撃音', A.noise, true);
-  if (A.flash != null && Math.abs(A.flash - 1) > 0.005) t.push(A.flash === 0 ? '▲マズルフラッシュ なし' : `${A.flash < 1 ? '▲' : '▼'}マズルフラッシュ ${pc(A.flash)}`);
-  add('移動速度', A.move, false); add('腰撃ち精度', A.hip != null ? 1 / A.hip : null, false); add('拡散', A.spread, true);
-  const s = t.join('　');
+  const s = attFx(k, v, wid);
   return A.desc ? (s ? s + '\n' + A.desc : A.desc) : s;
 }
 function ammoSub(W, k) { const A = AMMO[W.cal] && AMMO[W.cal][k]; if (!A) return ''; return `胴${Math.round(A.dmg)}${A.pellets ? '×' + A.pellets : ''} · 手足×${A.limb} · 壁の貫通${A.pen} · 防具の貫通${A.apen}`; }
@@ -33541,7 +33870,7 @@ export function sprintZone(dx, dy, spr, armed) {
   return armed ? (dy < -(spr - SPRINT_ZONE.drop) && ang <= SPRINT_ZONE.keep) : (dy < -spr && ang <= SPRINT_ZONE.start);
 }
 
-@@@@ FILE src/ui/style.css text 99346
+@@@@ FILE src/ui/style.css text 102795
 /* STRONGPOINT — 見た目の決まり（色・枠・書体）。12-10 18:48「作風、グラフィックに合わせて…より硬派かつ洗練されたものに。もちろん利便性と視認性は保ちながら」:
    色は戦場の物から: 暗いスレート（つや消しの鋼・野戦の板）・骨の白（文字）・苔の灰（補足）・カーキ（押す所・選んだ物）・オリーブ（線）。
    味方は水色・敵は橙（12-10 20:51）。押す所のカーキは敵の橙と見分けやすい低い彩度。飾りは面取りした角（ロゴの文字と同じ）を大事な所だけに。
@@ -33826,6 +34155,8 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hb.hb-wpn { border-radius: 6px; background: rgba(14,17,15,.55); border-width: 1px; padding: 0 8px; }
 .hb.hb-wpn .lb { position: static; transform: none; font-size: 11.5px; max-width: 100%; }
 .hb.hb-wpn.cur { border-color: var(--accent); background: rgba(var(--accent-rgb), .25); }
+.hb.hb-wpn .lb { display: flex; align-items: center; justify-content: center; height: 100%; color: #d9ddd2; } .hb.hb-wpn .lb svg { width: 100%; max-width: 96px; height: 78%; display: block; }
+.hb.hb-wpn.cur .lb { color: var(--accent); }
 .hb[data-btn="zone"] { border-radius: 8px; flex-direction: row; gap: 6px; padding: 0 10px; background: rgba(14,17,15,.62); border-color: rgba(var(--accent-rgb), .85); }
 .hb[data-btn="zone"] svg { width: auto; height: 60%; flex: none; }
 .hb[data-btn="zone"] .lb { position: static; transform: none; font-size: 12px; max-width: 100%; color: #ffe2a8; }
@@ -33901,6 +34232,10 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 /* レンジファインダーの距離（照準の下） */
 .hud-rf { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; background: rgba(0,0,0,.4); color: #ff6a52; font: 800 12px var(--f-head); letter-spacing: .04em; opacity: 0; pointer-events: none; }
 .hud-rf.on { opacity: 1; }
+.hud-rep { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); display: none; align-items: center; gap: 6px; padding: 3px 8px; background: rgba(0,0,0,.45); border-radius: 3px; pointer-events: none; font: 700 12px var(--f-body); color: var(--text); white-space: nowrap; }
+.hud-rep.on { display: flex; }
+.hud-rep i { width: 46px; height: 4px; background: rgba(255,255,255,.18); overflow: hidden; } .hud-rep em { display: block; height: 100%; width: 0; background: #e9c46a; }
+.hud-rep.hot em { background: #ff6a52; } .hud-rep small { font-size: 11px; color: var(--sub); }
 /**/
 .hud-ammo .row { display: flex; align-items: center; }
 .hud-ammo .bipi { display: none; width: 17px; height: 17px; margin-left: 6px; vertical-align: -1px; color: #e8edf1; opacity: .9; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
@@ -33923,10 +34258,12 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-cross.dot .c { width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; }
 .hud-reticle { position: absolute; left: 50%; top: 50%; display: none; }
 .hud-reticle.on { display: block; }
-.hud-reticle.on.reddot::before { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 4px #ff3a2a; }
-.hud-reticle.on.srs::before, .hud-reticle.on.pdotw::before { content: ''; position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 5px #ff3a2a; }
-.hud-reticle.on.holo::before { content: ''; position: absolute; left: -17px; top: -17px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,70,50,.9); box-shadow: 0 0 3px rgba(255,70,50,.8); }
-.hud-reticle.on.holo::after { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,70,50,.95); }
+/* 等倍の照準器の点（12-11 04:14「ハンドガンのサイトなどでドットが表示されていないものがまだある」: 拳銃用ドットサイト（pdot）の点がなかった。
+   見やすさ: 点は少し大きく、まわりに淡い光。拳銃用は実物と同じく小銃用より大きい点（6 MOA ほど。小銃用は 2 MOA ほど） */
+.hud-reticle.on.reddot::before { content: ''; position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 2px #ff3a2a, 0 0 6px rgba(255,58,42,.55); }
+.hud-reticle.on.srs::before, .hud-reticle.on.pdot::before, .hud-reticle.on.pdotw::before { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 2px #ff3a2a, 0 0 7px rgba(255,58,42,.55); }
+.hud-reticle.on.holo::before { content: ''; position: absolute; left: -17px; top: -17px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,70,50,.92); box-shadow: 0 0 3px rgba(255,70,50,.8); }
+.hud-reticle.on.holo::after { content: ''; position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,70,50,.95); box-shadow: 0 0 4px rgba(255,70,50,.6); }
 .hud-reticle.on.iron::before { content: ''; position: absolute; left: -1px; top: -1px; width: 2px; height: 2px; background: rgba(255,255,255,.5); }
 /* スコープの像: 接眼レンズの丸い視界（半径 --sr）。目と筒の軸のずれ（--scx・--scy）で丸がずれ、縁がぼやけて暗くなる（--se。スコープの影）。
    内側の縁ほど少し暗い（筒の中）。ずれても照準の模様は画面の真ん中（弾が飛ぶ所）のまま。値は game.js _aimFx → hud.js */
@@ -33947,9 +34284,11 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-scope .ret::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 4px #ff2a1a; z-index: 1; }
 /* 倍率の照準器の像（11-12。実在の照準器の模様を元に。SVG）: 大きさは画面の短い辺の0.86（スコープの丸い窓） */
 .hud-scope.magdot .ret, .hud-scope.prism2 .ret, .hud-scope.mag3 .ret, .hud-scope.prism4 .ret, .hud-scope.scope6 .ret, .hud-scope.lpvo .ret, .hud-scope.lpvo8 .ret, .hud-scope.sniper .ret { width: calc(var(--sr) * 2); height: calc(var(--sr) * 2); transform: translate(-50%, -50%); background: center / 100% 100% no-repeat; }
-.hud-scope.prism2 .ret::before, .hud-scope.prism2 .ret::after, .hud-scope.mag3 .ret::before, .hud-scope.mag3 .ret::after, .hud-scope.prism4 .ret::before, .hud-scope.prism4 .ret::after, .hud-scope.scope6 .ret::before, .hud-scope.scope6 .ret::after, .hud-scope.lpvo .ret::before, .hud-scope.lpvo .ret::after, .hud-scope.lpvo8 .ret::before, .hud-scope.lpvo8 .ret::after, .hud-scope.sniper .ret::before, .hud-scope.sniper .ret::after { display: none; }
+.hud-scope.magdot .ret::before, .hud-scope.magdot .ret::after, .hud-scope.prism2 .ret::before, .hud-scope.prism2 .ret::after, .hud-scope.mag3 .ret::before, .hud-scope.mag3 .ret::after, .hud-scope.prism4 .ret::before, .hud-scope.prism4 .ret::after, .hud-scope.scope6 .ret::before, .hud-scope.scope6 .ret::after, .hud-scope.lpvo .ret::before, .hud-scope.lpvo .ret::after, .hud-scope.lpvo8 .ret::before, .hud-scope.lpvo8 .ret::after, .hud-scope.sniper .ret::before, .hud-scope.sniper .ret::after { display: none; }
 .hud-scope.prism2 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23000' stroke-opacity='.9'><path d='M0 100H84M116 100H200M100 116V200M100 0V84' stroke-width='1'/><path d='M0 100H50M150 100H200M100 150V200' stroke-width='3.4'/></g><g fill='none' stroke='%23ff3a2a' stroke-width='1.8' stroke-linecap='round'><path d='M84 100H96M104 100H116M100 84V96M100 104V116'/></g><circle cx='100' cy='100' r='1.1' fill='%23ff3a2a'/></svg>"); }
-.hud-scope.magdot .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><circle cx='100' cy='100' r='4.2' fill='%23ff3a2a'/><circle cx='100' cy='100' r='7' fill='%23ff3a2a' opacity='.25'/></svg>"); }
+/* ブースターをのぞいたドット（12-11 04:15「ドットが大きくて狙いにくい」）: 実物でもドットは倍率の分だけ大きく見える（2 MOA が 3 倍で 6 MOA）が、
+   覆う的の広さは等倍と同じ。前は等倍の点の 3.5 倍の大きさで、等倍より広く的を隠していた。小さく、くっきり（淡い光はうすく） */
+.hud-scope.magdot .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><circle cx='100' cy='100' r='3.4' fill='%23ff3a2a' opacity='.22'/><circle cx='100' cy='100' r='1.9' fill='%23ff3a2a'/></svg>"); }
 .hud-scope.mag3 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><g fill='none' stroke='%23ff3a2a' stroke-width='2.2'><circle cx='100' cy='100' r='24'/><path d='M100 72V78M100 122V128M72 100H78M122 100H128'/></g><circle cx='100' cy='100' r='1.9' fill='%23ff3a2a'/></svg>"); }
 .hud-scope.prism4 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path d='M91.5 108.5L100 100L108.5 108.5' fill='none' stroke='%23ff3a2a' stroke-width='2.6' stroke-linejoin='miter'/><path d='M100 112V178' stroke='%23000' stroke-width='0.9'/><path d='M90.0 118H110.0' stroke='%23000' stroke-width='1.1'/><path d='M92.5 126H107.5' stroke='%23000' stroke-width='1.1'/><path d='M94.5 134H105.5' stroke='%23000' stroke-width='1.1'/><path d='M96.0 142H104.0' stroke='%23000' stroke-width='1.1'/><path d='M97.0 150H103.0' stroke='%23000' stroke-width='1.1'/><path d='M98.0 158H102.0' stroke='%23000' stroke-width='1.1'/></svg>"); }
 .hud-scope.scope6 .ret { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><path d='M106 110.4A12 12 0 1 0 94 110.4' fill='none' stroke='%23ff3a2a' stroke-width='2'/><circle cx='100' cy='100' r='1.6' fill='%23ff3a2a'/><path d='M100 116V178' stroke='%23000' stroke-width='0.9'/><path d='M92.0 122H108.0' stroke='%23000' stroke-width='1.1'/><path d='M94.0 129H106.0' stroke='%23000' stroke-width='1.1'/><path d='M95.5 136H104.5' stroke='%23000' stroke-width='1.1'/><path d='M96.5 143H103.5' stroke='%23000' stroke-width='1.1'/><path d='M97.25 150H102.75' stroke='%23000' stroke-width='1.1'/><path d='M98.0 157H102.0' stroke='%23000' stroke-width='1.1'/><path d='M98.5 164H101.5' stroke='%23000' stroke-width='1.1'/></svg>"); }
@@ -34201,7 +34540,7 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .hud-deploy.lo .dps-pvt { display: block; }
 .dps-stats { position: absolute; display: none; flex-direction: column; gap: 2px; padding: 5px 7px; background: rgba(11,13,12,.55); border-radius: 4px; pointer-events: none; }
 .hud-deploy.lo .dps-stats.on { display: flex; }
-.dps-stats .sr { display: grid; grid-template-columns: 58px 1fr 44px; align-items: center; gap: 6px; font: 600 11px var(--f-body); color: #d9dfe4; }
+.dps-stats .sr { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 6px; font: 600 11px var(--f-body); color: #d9dfe4; }
 .dps-stats .sr i { position: relative; height: 5px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; }
 .dps-stats .sr i b { position: absolute; left: 0; top: 0; bottom: 0; background: #e9e4d8; }
 .dps-stats .sr i em { position: absolute; top: 0; bottom: 0; }
@@ -34298,15 +34637,27 @@ table.board small { color: var(--dim); font-size: max(11px, .72em); margin-left:
 .dps-card.dps-lop { height: calc(var(--sh) - var(--st) - var(--sb) - 116px); display: flex; flex-direction: column; overflow-y: auto; }
 .dps-card.dps-lop > .dps-h, .dps-card.dps-lop > .dps-tabs { flex: none; }
 .dps-card.dps-lop > .dps-g, .dps-card.dps-lop > .dps-sub { flex: none; }
-.dps-aw { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 8px; margin-top: 6px; }
-.dps-al { min-height: 0; overflow: hidden; touch-action: none; padding-right: 2px; }
-.dps-aw .dps-ar { grid-template-columns: 34px minmax(0, 1fr) 34px; grid-template-rows: 15px 36px; row-gap: 2px; column-gap: 4px; margin: 0 0 5px; }
-.dps-aw .dps-ar > span { grid-column: 1 / -1; font-size: 11px; line-height: 15px; white-space: nowrap; }
-.dps-aw .dps-ab { height: 36px; }
-.dps-aw .dps-an { height: 36px; display: flex; align-items: center; justify-content: center; padding: 0 4px; box-sizing: border-box; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-.dps-aw .dps-an b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
-.dps-aw .dps-ar.on > span { color: var(--accent); }
-.dps-aw .dps-ar.on .dps-an { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); }
+/* 12-11 03:25「武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示してその中から直感的に選べるように」:
+   左に枠（今の物の絵と名前）、真ん中にその枠の物を全部（絵と名前のタイル。押すとすぐ付く）、右に選んでいる物の数値と説明。
+   枠の並びと一覧は指で送れる（input.js の .dps-scroll）。名前は「…」で切らずに折り返す */
+.dps-lw { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.42fr) minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+.dps-sl { min-height: 0; overflow: hidden; touch-action: none; display: flex; flex-direction: column; gap: 4px; }
+.dps-s { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 5px; padding: 3px 5px 4px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: var(--text); }
+.dps-s > span { grid-column: 1 / -1; font-size: 11px; line-height: 14px; color: var(--sub); white-space: nowrap; }
+.dps-s > i { display: flex; width: 22px; height: 22px; } .dps-s > i.w { width: 40px; height: 15px; }
+.dps-s > i svg { width: 100%; height: 100%; }
+.dps-s > b { font-size: 11px; line-height: 1.2; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+.dps-s.fx > b { grid-column: 1 / -1; font-weight: 600; color: #cfd3c8; }
+.dps-s.on { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); } .dps-s.on > span, .dps-s.on > i { color: var(--accent); }
+.dps-s.down { background: rgba(var(--accent-rgb), .24); }
+.dps-gr { min-height: 0; overflow: hidden; touch-action: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); grid-auto-rows: min-content; gap: 4px; align-content: start; }
+.dps-gr.w { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.dps-it { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 5px 3px 4px; min-height: 56px; box-sizing: border-box; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #cfd3c8; }
+.dps-it > i { display: flex; width: 26px; height: 26px; flex: none; } .dps-gr.w .dps-it > i { width: 74px; height: 28px; }
+.dps-it > i svg { width: 100%; height: 100%; }
+.dps-it > b { font-size: 11px; line-height: 1.2; font-weight: 700; text-align: center; word-break: keep-all; overflow-wrap: anywhere; color: var(--text); }
+.dps-it.on { border-color: var(--accent); background: rgba(var(--accent-rgb), .14); } .dps-it.on > i { color: var(--accent); }
+.dps-it.down { background: rgba(var(--accent-rgb), .28); }
 .dps-ad { min-height: 0; overflow: hidden; padding: 6px 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); box-sizing: border-box; }
 .dps-adi.roll { animation: dpsRoll 8s ease-in-out 1.5s infinite alternate; }
 .dps-ad:active .dps-adi.roll { animation-play-state: paused; }
@@ -34624,7 +34975,7 @@ export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
 
-@@@@ FILE src/war/ai.js text 93552
+@@@@ FILE src/war/ai.js text 96411
 // 大規模戦のボット
 // 分隊: 目標の拠点へ、2人組ごとに少しずつ違う道で進む（ときどき横へ回り込む道）。仲間と 3m より近づかない。
 // 撃ち合い: 見えた敵へ、近くの遮蔽物の後ろへ移りながら撃つ。遮蔽物の後ろでは「のぞいて撃つ・隠れる」をくり返す
@@ -34645,7 +34996,7 @@ import { buildWarNav, findWarPath, navCellOf, navCenter, NS } from './nav.js';
 import { bldOf, bldNav, navStep, navReady, cellOf, findInPath } from './inav.js';
 import { hrand } from '../engine/rng.js';
 import { smokeBetween, ROCKET } from '../engine/nades.js';
-import { VEH, vehById, seatOf } from './vehicles.js';
+import { VEH, vehById, seatOf, toLocal, vehToWorld } from './vehicles.js';
 
 export const SQUAD = 8; // 分隊の人数
 const SCAN_EVERY = 6;             // 見回す間隔（ステップ）
@@ -34944,7 +35295,8 @@ function think(S, w, a, dt, ctx) {
     if (a.hp < a.maxHp * 0.5 && S.t - (ai.seenT ?? -1e9) > SEC(S, 3) && a.inv.gear.some(g => g.id === 'bandage' && g.n > 0) && a.ws.st === 'ready' && !ai.reviving) { pushAct(inp, { a: 'gear', id: 'bandage' }); inp.stance = 1; return inp; }
     if (lowMag && a.ws.st === 'ready') pushAct(inp, { a: 'reload' });
     if (S.t - (ai.seenT ?? -1e9) > SEC(S, 3) && toAmmo(S, w, a, inp, ctx, sk, dt)) return inp;
-  }
+    if (S.t - (ai.seenT ?? -1e9) > SEC(S, 4) && toRepair(S, w, a, inp, ctx, sk, dt)) return inp;
+  } else if (ai.repV != null) { ai.repV = null; ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); }
 
   // ---- 撃ち合い
   if (tgt) { if (fight(S, w, a, inp, tgt, ctx, sk, dt, rEff, rMax)) return inp; }
@@ -35064,6 +35416,39 @@ function toAmmo(S, w, a, inp, ctx, sk, dt) {
   if (d > 1.2) { moveToPoint(S, w, a, inp, [box.x, box.z, box.y], ctx, sk, dt, { sprint: d > 12, face: true }); return true; }
   // 着いた: 走らずに立って、まわりを見る
   inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.stance = 0;
+  return true;
+}
+
+// ---- 工兵のボット: 近く（35m）の止まっている味方の車が傷んでいる（7 割より下・足回りが壊れた）時、そばへ行って修理ツールで直す（12-11 03:30）
+//  車の横（車体の箱から 0.8m の所）へ歩き、車の胸の高さを向いて引き金を押し続ける。直りきったら（か、敵が見えたら）銃へ戻す
+const _rl = [0, 0, 0], _rw = [0, 0, 0];
+function toRepair(S, w, a, inp, ctx, sk, dt) {
+  const ai = a.ai;
+  if (a.warCls !== 'engineer' || !a.inv.gear.some(g => g.id === 'repair')) return false;
+  const need = (v) => v && !v.dead && v.team === a.team && Math.abs(v.spd) < 0.5 && !v.seats.some(id => id != null && S.byId[id] && S.byId[id].team !== a.team) && (v.hp < v.hp0 * (ai.repV === v.id ? 0.995 : 0.7) || (v.trk != null && v.trk > S.t));
+  let v = ai.repV != null ? vehById(S, ai.repV) : null;
+  if (!need(v)) {
+    v = null;
+    if (S.t % SEC(S, 1) === a.id % SEC(S, 1)) { let bd = 35; for (const q of S.veh || []) { if (!need(q)) continue; const d = Math.hypot(q.x - a.x, q.z - a.z); if (d < bd && Math.abs(q.y - a.y) < 4) { bd = d; v = q; } } }
+    if (!v) { if (ai.repV != null) { ai.repV = null; ai.selT = S.t; pushAct(inp, { a: 'switch', slot: 0 }); } return false; }
+  }
+  ai.repV = v.id;
+  // 車の横の立つ所: 自分のいる側の、車体の箱の外 0.8m
+  const D = VEH[v.type]; toLocal(v, a.x, a.y, a.z, _rl);
+  const hx = D.W / 2 + 0.8, hz = D.L / 2 + 0.8;
+  let lx = Math.max(-hx, Math.min(hx, _rl[0])), lz = Math.max(-hz, Math.min(hz, _rl[2]));
+  if (Math.abs(lx) < hx && Math.abs(lz) < hz) { if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz; }
+  vehToWorld(v, lx, 0, lz, _rw);
+  const d = Math.hypot(_rw[0] - a.x, _rw[2] - a.z);
+  if (d > 0.7) { moveToPoint(S, w, a, inp, [_rw[0], _rw[2], v.y], ctx, sk, dt, { sprint: d > 10, face: true }); return true; }
+  // 着いた: 車の真ん中（胸の高さ）を向いて、修理ツールを持って押し続ける
+  inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.stance = 0;
+  const eye = eyeAI(S, a), want = yawTo(v.x - a.x, v.z - a.z);
+  inp.yaw = turnToward(a.yaw, want, sk.turn * Math.PI / 180 * dt);
+  const pt = Math.atan2(v.y + 0.9 - eye[1], Math.max(0.5, Math.hypot(v.x - a.x, v.z - a.z) - D.W / 2));
+  inp.pitch = a.pitch + Math.max(-0.1, Math.min(0.1, pt - a.pitch));
+  if (a.ws.slot !== 2 || a.ws.gear !== 'repair') { if (!ai.selT || S.t - ai.selT > SEC(S, 1)) { ai.selT = S.t; pushAct(inp, { a: 'gear', id: 'repair' }); } return true; }
+  inp.fire = Math.abs(angDiff(a.yaw, want)) < 0.5;
   return true;
 }
 
@@ -37048,11 +37433,11 @@ export function blastBuilt(S, w, x, y, z, kind, ev) {
   }
 }
 
-@@@@ FILE src/war/classes.js text 5755
+@@@@ FILE src/war/classes.js text 6000
 // 大規模戦の兵科
 // 体力: 突撃・衛生・工兵・分隊長 100、援護 125、偵察 90。
 // 銃は兵科ごとの種類から選ぶ。投げ物と道具は兵科ごと。
-// tools（道具）はまだ使えない（M3 で入れる）。出撃の画面では「準備中」と出す
+// tools（道具）: まだ使えない物があれば出撃の画面で「準備中」と出す（いまはない）
 import { MELEE_W } from '../engine/data/melee.js';
 import { WEAPONS } from '../engine/data/weapons.js';
 import { GEAR } from '../engine/data/equipment.js';
@@ -37085,12 +37470,12 @@ export const CLASSES = {
   },
   engineer: {
     name: '工兵', en: 'ENGINEER', short: 'ENGINEER', hp: 100,
-    desc: '爆発物の担当。RPG-7 で固まった敵や物陰の敵を吹き飛ばす・乗り物も壊せる。小銃・短機関銃・散弾銃・DMR。',
+    desc: '乗り物の担当。RPG-7 と対戦車地雷で敵の車を止め、修理ツールで味方の車を直す。RPG は固まった敵や物陰の敵も吹き飛ばす。小銃・短機関銃・散弾銃・DMR。',
     guns: ['mk18', 'mp7', 'ump45', 'm4super', 'saiga', 'mini14', 'hk417'],
     sec: ['m17', 'g17', 'm92'],
-    gear: [['frag', 1], ['smoke', 2], ['bandage', 6]],
+    gear: [['frag', 1], ['smoke', 2], ['bandage', 6], ['repair', 1]],
     long: 'rpg',
-    tools: ['修理工具'],
+    tools: [],
   },
   support: {
     name: '援護', en: 'SUPPORT', short: 'SUPPORT', hp: 125,
@@ -37120,7 +37505,9 @@ export const classSecs = (cls) => (CLASSES[cls] || CLASSES.assault).sec.filter(i
 // 副の道具（出撃の画面の LOADOUT の「道具」で選ぶ。衛生は医療キットで決まり。
 // 既定は C4
 export const GADGETS = ['c4', 'clay', 'apmine', 'none'];
-export function classGadgets(cls) { return cls === 'medic' ? [] : GADGETS; }
+// 工兵は対戦車地雷も選べる（既定。12-11 03:30）
+export const ENG_GADGETS = ['atmine', 'c4', 'clay', 'apmine', 'none'];
+export function classGadgets(cls) { return cls === 'medic' ? [] : cls === 'engineer' ? ENG_GADGETS : GADGETS; }
 // 兵科と銃から装備を作る（engine の makeInventory に渡す形）。gad: 副の道具
 export function classLoadout(cls, gun, sec, att, gad, mel) {
   const C = CLASSES[cls] || CLASSES.assault;
@@ -37142,7 +37529,7 @@ export function classLoadout(cls, gun, sec, att, gad, mel) {
   return { war: true, primary: prim, secondary: secW, long: C.long || 'none', gear, melee: mel && MELEE_W[mel] ? mel : 'knife', vest: 'light', plate: 'ceramic', helmet: C.noHelmet ? 'none' : 'helmet', head: 'none' };
 }
 
-@@@@ FILE src/war/destruct.js text 26955
+@@@@ FILE src/war/destruct.js text 26994
 // 大規模戦の壁と床を壊す。
 // 爆発の点のまわり（R）にある薄い壁（kind 'wall'・厚み 0.5m まで）と床（kind 'floor'）に、四角い穴を開ける。
 //   壁: 幅 1.5m・高さ 1.6m（爆発の高さが中心）。床: 1.4m 四方。穴は箱を最大4つに分けて作る（元の箱は alive=false で残す）。
@@ -37377,7 +37764,7 @@ export function fellPole(ww, c, dx = 0, dz = 1) {
 //  ぶつけた車で折れる物は、同じくらいの力の爆発でも折れる。届く距離（柱の軸までの近さ）と折れる太さ（木の幹の半径）:
 //   RPG 1.6m・0.18 / C4 1.6m・0.22 / 戦車の榴弾 3m・0.24（125mm は 3.2m・0.26）/ 機関砲の榴弾 0.6m（電柱だけ）/ 車の爆発 2.2m・0.16
 //   電柱（半径 0.15）はどれでも折れる。木は太さ以下だけ。ドラム缶は飛ぶ（ここでは折らない）。向きは爆発から離れる向き
-export const CYL_BREAK = { rpg: [1.6, 0.18], c4: [1.6, 0.22], he105: [3, 0.24], he125: [3.2, 0.26], he25: [0.6, 0], he30: [0.7, 0], veh: [2.2, 0.16], bomb: [9, 0.32], crash: [7, 0.28] };
+export const CYL_BREAK = { atmine: [1.8, 0.2], rpg: [1.6, 0.18], c4: [1.6, 0.22], he105: [3, 0.24], he125: [3.2, 0.26], he25: [0.6, 0], he30: [0.7, 0], veh: [2.2, 0.16], bomb: [9, 0.32], crash: [7, 0.28] };
 export function cylsNear(ww, x, z, R) {
   const out = new Set(); if (!ww.cellCyl) return [];
   const i0 = Math.max(0, Math.floor((x - R) / G)), i1 = Math.min(ww.GW - 1, Math.floor((x + R) / G));
@@ -37436,7 +37823,7 @@ export function carDamage(S, ww, ci, dmg, by, ev, x, y, z) {
   S.blasts.push({ x: c.x, y: c.y + 0.8, z: c.z, r: 3.5, dmg: 45, fall: 1.4, kind: 'carfire', by: by ?? -1, t: 0, shock: 9 });
 }
 // 爆発のそばの車: 種類ごとの強さ（中心の傷・届く距離）を近さで弱める。燃えている車の火は隣の車へ燃え移る（carfire）
-const CAR_BLAST = { rpg: [900, 4], c4: [1200, 4.5], he105: [1100, 6], he125: [1200, 6.5], he25: [180, 2], he30: [220, 2.2], frag: [160, 4], nade: [120, 3], mine: [600, 3], clay: [200, 3.5], veh: [500, 5], carfire: [380, 4], apimp: [300, 1.5], bomb: [2600, 14], crash: [1500, 10] };
+const CAR_BLAST = { atmine: [1500, 4], rpg: [900, 4], c4: [1200, 4.5], he105: [1100, 6], he125: [1200, 6.5], he25: [180, 2], he30: [220, 2.2], frag: [160, 4], nade: [120, 3], mine: [600, 3], clay: [200, 3.5], veh: [500, 5], carfire: [380, 4], apimp: [300, 1.5], bomb: [2600, 14], crash: [1500, 10] };
 export function blastCars(S, ww, x, y, z, kind, by, ev) {
   const B = CAR_BLAST[kind]; if (!B || !ww.cars) return;
   for (const c of ww.cars) {
@@ -40745,7 +41132,7 @@ export function stepRequests(S, w, ev) {
   }
 }
 
-@@@@ FILE src/war/vehicles.js text 91804
+@@@@ FILE src/war/vehicles.js text 94682
 // 乗り物（12-04「各種乗り物、ビークルの実装もね」）。
 //  第 1 段: 武器のない四輪の車。US は LUV・RU はAMV
 //   運転席・助手席・後ろの 2 席は車の中（弾は車体と防弾ガラスで止まる。撃てない）。荷台の 2 席は外にいて、撃てる・撃たれる
@@ -40930,7 +41317,8 @@ export const MOUNTS = {
   kord: { name: '12.7mm', rpm: 650, vel: 860, cal: '50bmg', spread: 0.34, heat: 0.0213, cool: 0.12 },
 };
 // 爆発の、車への強さ（真上・中心での値。距離で弱まる）。LUV は RPG 2 発・C4 2 個
-export const VDMG = { rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360, bomb: 1400, crash: 700 };
+// 対戦車地雷（12-11 03:30）: 車体の下からの爆発。LUV・AMV・バギーは 1 個で壊れ、装甲車は 6 割・戦車は 4 割傷み、足回りが壊れる（ATMINE_TRK）
+export const VDMG = { atmine: 1500, rpg: 620, c4: 760, frag: 110, mine: 70, veh: 320, nade: 60, he25: 70, he30: 85, he105: 320, he125: 360, bomb: 1400, crash: 700 };
 // 機関砲・主砲の弾が当たった時（人へ）: 爆発の半径・中心の強さ・直撃。kinetic: 徹甲（爆発しない。車へ vdmg）
 //  戦車の榴弾（12-04 16:08「戦車の砲弾の攻撃範囲や爆破、爆風をより作り込んで。現状弱いし当たってるのにダメージ判定なしの時がある」）:
 //   実物の 105・125mm の榴弾は破片で 20m 以上まで人を傷つける。遊びやすさのため、倒れる範囲を 5m ほど（立っていて 105mm 5m で 107）・傷つく範囲を
@@ -41358,6 +41746,10 @@ function stepOne(S, w, v, dt, ev) {
   let thr = 0, st = 0;
   // スティックの横: 斜め前（45°）に倒せばハンドルはいっぱい（12-04 03:45「若干小回りきかなすぎる」: 前は斜めに倒すと 7 割しか切れなかった）
   if (inp) { thr = clamp(inp.mz || 0, -1, 1); st = clamp(inp.mx || 0, -1, 1); if (Math.abs(thr) < 0.15) thr = 0; st = Math.abs(st) < 0.1 ? 0 : Math.sign(st) * Math.min(1, (Math.abs(st) - 0.1) / 0.6); }
+  // 足回りが壊れた車（対戦車地雷。v.trk まで）: 履帯は動けない（その場で回ることもできない）・車輪は 3 割の速さまで
+  const brk = v.trk != null && v.trk > S.t;
+  if (brk && D.tracked) { thr = 0; st = 0; }
+  else if (v.trk != null && !brk) { v.trk = null; ev.push({ e: 'vehTrk', v: v.id, k: 'fixed' }); }
   // ハンドル: 2.6/s で寄せる（離すと戻る）
   v.steer += clamp(st - v.steer, -2.6 * dt, 2.6 * dt);
   v.thr = thr;
@@ -41365,7 +41757,7 @@ function stepOne(S, w, v, dt, ev) {
   let acc = 0;
   if (!air) {
     // 傷んだ車（体力 25% より下。推測）: 機関が傷み、最高の速さ 3/4・加速 7 割
-    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1), acx = D.acc * (sick ? 0.7 : 1);
+    const sick = v.hp < v.hp0 * 0.25, vmx = D.vmax * (sick ? 0.75 : 1) * (brk ? 0.3 : 1), acx = D.acc * (sick ? 0.7 : 1) * (brk ? 0.5 : 1);
     if (thr > 0) acc = s < -0.3 ? D.brk * thr : acx * thr * Math.max(0, 1 - (s / vmx) ** 2);
     else if (thr < 0) acc = s > 0.3 ? D.brk * thr : D.acc * 0.7 * thr * Math.max(0, 1 - (s / D.vrev) ** 2);
     else acc = -Math.sign(s) * Math.min(Math.abs(s) / dt, drv ? 1.4 : 6);
@@ -41670,7 +42062,7 @@ export function armorK(v, x, z) {
 }
 export function damageVeh(S, v, d, by, ev, why, hx, hz) {
   if (v.dead || !(d > 0)) return;
-  if (hx != null && why !== 'crash' && why !== 'land') d *= armorK(v, hx, hz);
+  if (hx != null && why !== 'crash' && why !== 'land' && why !== 'atmine') d *= armorK(v, hx, hz); // 地雷は下から（前後の装甲の差はない）
   v.hp -= d;
   if (by >= 0) { v.last = by; v.lastT = S.t; }
   ev.push({ e: 'vehDmg', v: v.id, d: Math.round(d), by, why, hp: Math.max(0, Math.round(v.hp)) });
@@ -41822,6 +42214,7 @@ function vehNormal(v, ax, sg) {
   return p;
 }
 // 爆発が車に届いた（車体の箱からの距離で弱まる）。中の人は車が守る
+export const ATMINE_TRK = 45;
 export function blastVeh(S, b, ev) {
   if (!S.veh) return;
   const base = VDMG[b.kind] ?? b.dmg * 0.3;
@@ -41843,7 +42236,37 @@ export function blastVeh(S, b, ev) {
     if (by && by.team === v.team && S.war && !v.seats.includes(by.id) && b.kind !== 'veh') continue;
     damageVeh(S, v, base * k, b.by ?? -1, ev, b.kind, b.x, b.z);
     blastGlass(S, v, b.x, b.y, b.z, Math.min(R, 3.5), ev);
+    // 対戦車地雷を踏んだ車（真下で爆発）: 足回り（履帯・車輪）が壊れる。履帯は動けず・車輪は 3 割の速さ。修理ツールで直すか、45 秒で応急の修理
+    if (b.kind === 'atmine' && !v.dead && (b.under === v.id || d < 0.6)) { v.trk = S.t + Math.round(ATMINE_TRK / S.dt); ev.push({ e: 'vehTrk', v: v.id, k: 'broke', x: b.x, y: b.y, z: b.z }); }
   }
+}
+// 修理ツール（12-11 03:30）: 目（eye）から見ている向き（dir）へ reach m までの間で、車体の箱に 0.3m まで近づく車。
+//  敵の乗っている車は直せない（空いた車・味方の乗る車）。いちばん手前の物
+export function repairTarget(S, a, eye, dir, reach) {
+  if (!S.veh || a.veh) return null;
+  let best = null, bt = 1e9;
+  for (const v of S.veh) {
+    if (v.dead || Math.abs(v.x - eye[0]) > 9 || Math.abs(v.z - eye[2]) > 9) continue;
+    if (v.seats.some(id => id != null && S.byId[id] && S.byId[id].team !== a.team)) continue;
+    const D = VEH[v.type];
+    for (let t = 0.2; t <= reach + 1e-6 && t < bt; t += 0.1) {
+      toLocal(v, eye[0] + dir[0] * t, eye[1] + dir[1] * t, eye[2] + dir[2] * t, _l0);
+      let near = false;
+      for (const h of D.hull) { const qx = clamp(_l0[0], h[0], h[3]), qy = clamp(_l0[1], h[1], h[4]), qz = clamp(_l0[2], h[2], h[5]); if (Math.hypot(_l0[0] - qx, _l0[1] - qy, _l0[2] - qz) < 0.3) { near = true; break; } }
+      if (near) { bt = t; best = v; break; }
+    }
+  }
+  return best;
+}
+// 直す: 1 秒に最大の体力の rate。壊れた足回り（対戦車地雷）は 3 秒の作業で直る。直した量 100 ごとに点（味方の車）
+export const TRK_FIX = 3;
+export function repairVeh(S, v, a, rate, dt, ev) {
+  const add = Math.min(v.hp0 - v.hp, v.hp0 * rate * dt);
+  if (add > 0) v.hp += add;
+  let fixing = false;
+  if (v.trk != null && v.trk > S.t) { fixing = true; v.trkFix = (v.trkFix || 0) + dt; if (v.trkFix >= TRK_FIX) { v.trk = S.t; v.trkFix = 0; } }
+  if (add > 0 && v.team === a.team) { a._repGot = (a._repGot || 0) + add; if (a._repGot >= 100) { a._repGot -= 100; ev.push({ e: 'repairPts', id: a.id, v: v.id }); } }
+  return add > 0 || fixing;
 }
 // 弾が車に当たった
 export function bulletVeh(S, v, dmg, by, ev, cal, hx, hz) {
@@ -42684,7 +43107,7 @@ export async function runTests(filter) {
   return res;
 }
 
-@@@@ FILE tests/run_all.mjs text 128763
+@@@@ FILE tests/run_all.mjs text 130903
 // テスト一式: node tests/run_all.mjs [--quick] [--no-sizes] → test-results/summary.md
 //  1 ビルド  2 単体  3 マップ（大規模戦: 本陣・拠点・出撃の場所が範囲の中・本陣から拠点まで歩ける）  4 音
 //  5 自動の試合（コンクエスト・ドミネーション・TDM をボットだけで最後まで・同じシードで同じ結果・人数ごとの速さ）
@@ -43486,44 +43909,54 @@ try {
     await tapAt(await center('#hud .dps-c[data-sub="support"]'), 72);
     await page.waitForFunction(() => window.__app.game.dcls === 'support', null, { timeout: 15000 }).catch(() => {});
     await tapAt(await center('#hud .dps-lo'), 73);
-    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-ar.gun'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('#hud .dps-card.dps-lop .dps-s[data-sub="gun"]'), null, { timeout: 15000 }).catch(() => {});
     const guns = await page.evaluate(() => window.__app.game._warDeployData().guns.map(g => g.id));
     await shot('WAR-装備');
     // 11-27 15:08: LOADOUT を開くと、地図の代わりに選んだ兵科・銃の兵士の見本。付属品の欄では銃の大写しと、英語の名前
+    // 12-11 03:25「武器もその他装備、アタッチメント全て名前＋アイコンの一覧で表示してその中から直感的に選べるように」:
+    //  左に枠（今の物の絵と名前）、真ん中にその枠の物の一覧（絵と名前のタイル。押すとすぐ付く）、右に数値と説明
     { await page.waitForTimeout(400);
+      // 一覧の物は見える所まで送ってから押す（並びは指で送れる。押す所が隠れていると別の物に当たる）
+      const tapEl = async (sel, id) => { await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: 'nearest' }); }, sel); const c = await center(sel); if (c) await tapAt(c, id); return !!c; };
       const pv = await page.evaluate(() => { const g = window.__app.game; return { lo: !!document.querySelector('#hud .hud-deploy.lo'), a: !!g._pvA, draws: g.r.stats.draws, cap: (document.querySelector('#hud .dps-pvcap b') || {}).textContent || '' }; });
       await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 98);
       await page.waitForFunction(() => window.__app.game._loTab() === 'pri', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
-      // 1つ目の行を次の物へ（「なし」には英語の名前がない）→ 見たら戻す
+      // 1つ目の付属品の枠を選び、一覧の別の物（「なし」以外。「なし」には英語の名前がない）を押す → 見たら戻す
       // 12-03「説明文が見切れる」「選んだ物で枠の大きさが変わる」: 板と説明の欄は物を替えても同じ大きさ。英語の正式名は右の説明の欄
       const box = () => page.evaluate(() => { const c = document.querySelector('#hud .dps-card'), d = document.querySelector('#hud .dps-ad'); return c && d ? [c.getBoundingClientRect().height, d.getBoundingClientRect().height, d.getBoundingClientRect().width].map(Math.round).join('x') : ''; });
+      const slot1 = await page.evaluate(() => { const e = document.querySelector('#hud .dps-s[data-sub]:not([data-sub="gun"])'); return e ? e.dataset.sub : null; });
+      if (slot1) { await tapEl(`#hud .dps-s[data-sub="${slot1}"]`, 97); await page.waitForFunction((k) => (document.querySelector('#hud .dps-it') || { dataset: {} }).dataset.sub && document.querySelector('#hud .dps-it').dataset.sub.startsWith(k + ':'), slot1, { timeout: 5000 }).catch(() => {}); }
       const b0 = await box();
-      const nx = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="次"]');
-      if (nx) { await tapAt(nx, 97); await page.waitForFunction(() => document.querySelector('#hud .dps-ad em'), null, { timeout: 5000 }).catch(() => {}); }
+      const was = await page.evaluate(() => { const e = document.querySelector('#hud .dps-it.on'); return e ? e.dataset.sub : null; });
+      const tiles = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-it')].map(e => ({ sub: e.dataset.sub, ic: !!e.querySelector('svg'), nm: (e.querySelector('b') || {}).textContent || '' })));
+      const nx = tiles.find(t => t.sub !== was && !/:none$/.test(t.sub));
+      if (nx) { await tapEl(`#hud .dps-it[data-sub="${nx.sub}"]`, 97); await page.waitForFunction((v) => { const e = document.querySelector('#hud .dps-it.on'); return e && e.dataset.sub === v && document.querySelector('#hud .dps-ad em'); }, nx.sub, { timeout: 5000 }).catch(() => {}); }
       const b1 = await box();
-      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent) }; });
-      pv2.box = b0 + '→' + b1;
+      const pv2 = await page.evaluate(() => { const g = window.__app.game; return { tab: g._loTab(), draws: g.r.stats.draws, en: [...document.querySelectorAll('#hud .dps-ad em')].map(e => e.textContent), on: (document.querySelector('#hud .dps-it.on') || { dataset: {} }).dataset.sub }; });
+      pv2.box = b0 + '→' + b1; pv2.tiles = tiles.length; pv2.icons = tiles.every(t => t.ic && t.nm); pv2.pick = nx && nx.sub;
       await shot('WAR-装備-付属品');
-      const pv3 = await center('#hud .dps-ar:not(.gun) .dps-ab[aria-label="前"]'); if (nx && pv3) { await tapAt(pv3, 96); await page.waitForTimeout(200); }
-      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 行目で銃を替え、その下が付属品。サブも同じ
+      if (nx && was) await tapEl(`#hud .dps-it[data-sub="${was}"]`, 96);
+      // 12-03 21:09「メイン武器とサブのカスタム画面が分かれてるのは違和感」: タブは メイン・サブ・道具。メインの 1 つ目の枠で銃を替え、その下が付属品。サブも同じ
       const tabs = await page.evaluate(() => [...document.querySelectorAll('#hud .dps-tab')].map(e => e.textContent).join('/'));
       const g0 = await page.evaluate(() => window.__app.game._warDeployData().gun);
-      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="次"]'), 95);
+      await tapEl('#hud .dps-s[data-sub="gun"]', 95);
+      const gx = guns.find(id => id !== g0);
+      if (gx) await tapEl(`#hud .dps-it[data-sub="${gx}"]`, 95);
       await page.waitForTimeout(300);
-      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent }));
-      await tapAt(await center('#hud .dps-ar.gun .dps-ab[aria-label="前"]'), 94);
+      const g1 = await page.evaluate(() => ({ gun: window.__app.game._warDeployData().gun, rows: [...document.querySelectorAll('#hud .dps-s > span')].map(e => e.textContent).join('/'), det: (document.querySelector('#hud .dps-adi span') || {}).textContent, n: document.querySelectorAll('#hud .dps-gr.w .dps-it svg').length }));
+      await tapEl(`#hud .dps-it[data-sub="${g0}"]`, 94);
       await page.waitForTimeout(300);
       const g2 = await page.evaluate(() => window.__app.game._warDeployData().gun);
       await tapAt(await center('#hud .dps-tab[data-sub="sec"]'), 93);
       await page.waitForTimeout(400);
-      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-ar span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-ar.gun .dps-an b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
+      const s1 = await page.evaluate(() => ({ tab: window.__app.game._loTab(), rows: [...document.querySelectorAll('#hud .dps-s > span')].map(e => e.textContent).join('/'), gun: (document.querySelector('#hud .dps-s[data-sub="gun"] b') || {}).textContent, sec: window.__app.game._warDeployData().secName }));
       await shot('WAR-装備-サブ');
-      rec('大規模戦', 'LOADOUT のタブはメイン・サブ・道具。メインは 1 行目で銃を替え（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun !== g0 && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
-        `${tabs}・${g0}→${g1.gun}→${g2}・行 ${g1.rows}・サブ ${JSON.stringify(s1)}`);
+      rec('大規模戦', 'LOADOUT のタブはメイン・サブ・道具。左の枠の 1 つ目が武器で、一覧（絵と名前）から押して銃を替える（説明の欄に銃の説明）、その下が付属品。サブも同じ画面', tabs === 'メイン/サブ/道具' && g1.gun === gx && g2 === g0 && /^武器\//.test(g1.rows) && g1.det === '武器' && g1.n === guns.length && s1.tab === 'sec' && /^武器\//.test(s1.rows) && s1.gun === s1.sec,
+        `${tabs}・${g0}→${g1.gun}→${g2}・枠 ${g1.rows}・銃の絵 ${g1.n}/${guns.length}・サブ ${JSON.stringify(s1)}`);
       await tapAt(await center('#hud .dps-tab[data-sub="pri"]'), 99);
       await page.waitForTimeout(200);
-      rec('大規模戦', 'LOADOUT: 地図の代わりに兵士の見本・付属品の欄は銃の大写しと英語の名前・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
+      rec('大規模戦', 'LOADOUT: 地図の代わりに兵士の見本・付属品は絵と名前の一覧から押して付ける・英語の名前・物を替えても板と説明の欄の大きさは同じ', pv.lo && pv.a && pv.draws > 0 && !!pv.cap && pv2.tab === 'pri' && pv2.draws > 0 && pv2.en.length > 0 && pv2.icons && pv2.tiles >= 2 && !!nx && pv2.on === nx.sub && !!b0 && b0 === b1, JSON.stringify({ pv, pv2 })); }
     await tapAt(await center('#hud .dps-lo'), 74);
     await tapAt(await center('#hud .dps-p[data-sub="hq"]'), 75);
     await tapAt(await center('#hud .dps-go'), 76);
@@ -46307,6 +46740,122 @@ test('弾薬箱は敵の弾 4 発・爆発で壊れる（味方の弾では壊�
   ok(!S.ammo.includes(b2), '近くの爆発で壊れる');
 });
 
+@@@@ FILE tests/unit/war_atmine_repair.test.mjs text 7294
+// 対戦車地雷と修理ツール（12-11 03:30「対乗り物ようのアイテム（対戦車地雷など）とリペアツールの実装を」）
+import { test, ok, eq } from '../lib/t.mjs';
+import { createGame, step } from '../../src/engine/engine.js';
+import { VEH, VDMG, vehToWorld, ATMINE_TRK } from '../../src/war/vehicles.js';
+import { shootMine } from '../../src/engine/mines.js';
+import { GEAR } from '../../src/engine/data/equipment.js';
+import { classLoadout, classGadgets } from '../../src/war/classes.js';
+import { heightAt } from '../../src/war/world.js';
+
+const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
+function game(o = {}) {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 3, ...o }); step(G, {});
+  G.S.actors.forEach((b, i) => { b.ai = null; if (b.pid == null) b.pid = 100 + i; });
+  return G;
+}
+// 地雷を置く（team の物。作動までの時間なし）
+function mine(G, team, x, z) {
+  const S = G.S, y = heightAt(G.w, x, z), m = { id: (S.mineN = (S.mineN || 0) + 1), kind: 'atmine', team, by: S.actors.find(a => a.team === team).id, x, y, z, yaw: 0, t: S.t, armAt: S.t };
+  (S.mines || (S.mines = [])).push(m); return m;
+}
+const ahead = (v, d) => vehToWorld(v, 0, 0, d);
+const run = (G, n, inp) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(G, inp())); return ev; };
+
+test('対戦車地雷: 工兵の副の道具（既定）。人が踏んでも・弾が当たっても爆発しない', () => {
+  eq(classGadgets('engineer')[0], 'atmine', '工兵の既定');
+  ok(!classGadgets('assault').includes('atmine'), '突撃は選べない');
+  ok(classLoadout('engineer').gear.some(([id, n]) => id === 'atmine' && n === GEAR.atmine.max), '工兵は 2 個持つ');
+  ok(classLoadout('engineer').gear.some(([id]) => id === 'repair'), '工兵は修理ツール');
+  const G = game(), S = G.S, me = S.actors[0];
+  const m = mine(G, 1 - me.team, me.x + 0.3, me.z);
+  run(G, 120, () => ({ [me.id]: idle(me) }));
+  ok(S.mines.includes(m), '人の重さでは作動しない');
+  shootMine(S, m, { owner: me.id, team: me.team });
+  run(G, 5, () => ({ [me.id]: idle(me) }));
+  ok(S.mines.includes(m) && !m.chain, '弾では爆発しない');
+});
+
+test('対戦車地雷: 敵の車が上を通ると爆発。LUV は 1 個で壊れ、味方の車では作動しない', () => {
+  const G = game(), S = G.S, me = S.actors[0];
+  const v = S.veh.find(q => q.team === me.team && q.type === 'humvee');
+  const [fx, , fz] = ahead(v, 4.5);
+  const own = mine(G, me.team, fx, fz);
+  // 運転席へ（ほかの人は離れていて関係ない）
+  me.x = v.x; me.z = v.z; step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.id === v.id, '運転席');
+  run(G, 120, () => ({ [me.id]: idle(me, { mz: 1 }) }));
+  ok(S.mines.includes(own), '味方の地雷は作動しない');
+  S.mines.splice(S.mines.indexOf(own), 1);
+  // 止めて、前に敵の地雷
+  run(G, 120, () => ({ [me.id]: idle(me, { mz: -0.2 }) }));
+  const [gx, , gz] = ahead(v, 4.5); mine(G, 1 - me.team, gx, gz);
+  let boom = null; for (let i = 0; i < 240 && !boom; i++) for (const e of step(G, { [me.id]: idle(me, { mz: 1 }) })) if (e.e === 'mine' && e.k === 'boom') boom = e;
+  ok(boom && boom.kind === 'atmine', '踏んだら爆発');
+  step(G, {});
+  ok(v.dead, `LUV は壊れる（体力 ${VEH.humvee.hp}・地雷 ${VDMG.atmine}）`);
+});
+
+test('対戦車地雷: 戦車は 4 割ほど傷んで足回りが壊れ、動けない。修理ツールで 3 秒で直り、体力も戻る。使い続けると熱くなって止まる', () => {
+  const G = game(), S = G.S, me = S.actors[0];
+  const tk = S.veh.find(q => q.team === me.team && VEH[q.type].tank);
+  ok(tk, '戦車');
+  const hp0 = tk.hp;
+  mine(G, 1 - me.team, tk.x, tk.z);
+  step(G, {}); step(G, {});
+  const lost = (hp0 - tk.hp) / tk.hp0;
+  ok(!tk.dead && lost > 0.35 && lost < 0.5, `4 割ほど ${(lost * 100).toFixed(0)}%`);
+  ok(tk.trk > S.t && tk.trk - S.t <= Math.round(ATMINE_TRK / S.dt), '足回りが壊れた');
+  // 運転しても動かない
+  me.x = tk.x; me.z = tk.z; step(G, { [me.id]: idle(me, { act: [{ a: 'vehIn' }] }) });
+  ok(me.veh && me.veh.id === tk.id, '運転席 ' + JSON.stringify(me.veh));
+  const x0 = tk.x, z0 = tk.z, y0 = tk.yaw;
+  run(G, 120, () => ({ [me.id]: idle(me, { mz: 1, mx: 0.8 }) }));
+  ok(Math.hypot(tk.x - x0, tk.z - z0) < 0.05 && Math.abs(tk.yaw - y0) < 0.01, `動けない（その場でも回れない） ${Math.hypot(tk.x - x0, tk.z - z0).toFixed(2)}m`);
+  step(G, { [me.id]: idle(me, { act: [{ a: 'vehOut' }] }) });
+  // 工兵が横から修理ツールで直す
+  const en = S.actors.find(b => b !== me && b.team === me.team && b.alive);
+  en.inv.gear.push({ id: 'repair', n: 1, n0: 1 });
+  const D = VEH[tk.type], [sx, , sz] = vehToWorld(tk, D.W / 2 + 0.75, 0, 0);
+  Object.assign(en, { x: sx, z: sz, y: heightAt(G.w, sx, sz), vx: 0, vz: 0 }); en.yaw = Math.atan2(tk.x - sx, tk.z - sz);
+  const hold = (fire) => () => ({ [en.id]: idle(en, { yaw: Math.atan2(tk.x - en.x, tk.z - en.z), pitch: -0.3, fire }), [me.id]: idle(me) });
+  step(G, { [en.id]: idle(en, { act: [{ a: 'gear', id: 'repair' }] }) });
+  run(G, 60, hold(false));
+  eq(en.ws.gear, 'repair', '手に持つ');
+  const h1 = tk.hp;
+  let fixed = false;
+  for (let i = 0; i < 60 * 3.6; i++) for (const e of step(G, hold(true)())) if (e.e === 'vehTrk' && e.k === 'fixed' && e.v === tk.id) fixed = true;
+  ok(fixed && !(tk.trk > S.t), '足回りは 3 秒で直る');
+  const per = (tk.hp - h1) / tk.hp0 / 3.6;
+  ok(Math.abs(per - GEAR.repair.rate) < 0.006, `1 秒に ${(per * 100).toFixed(1)}%`);
+  // 8 秒で熱くなって止まる
+  let hot = false; for (let i = 0; i < 60 * 5; i++) for (const e of step(G, hold(true)())) if (e.e === 'repair' && e.k === 'hot' && e.id === en.id) hot = true;
+  const h2 = tk.hp; run(G, 60, hold(true));
+  ok(hot && en.ws.rOver && tk.hp === h2, '熱くなって止まる');
+  // 冷めるとまた使える
+  run(G, Math.round(60 * (GEAR.repair.cool + 0.3)), hold(false));
+  ok(!en.ws.rOver, '冷めた');
+  const h3 = tk.hp; run(G, 60, hold(true));
+  ok(tk.hp > h3, 'また直せる');
+});
+
+test('工兵のボット: 近くの止まっている味方の車が傷んでいると、そばへ行って修理ツールで直す', () => {
+  const G = createGame({ map: 'riverbend', mode: 'war', size: 'medium', seed: 3, bots: true, per: 4 }); step(G, {});
+  const S = G.S;
+  const v = S.veh.find(q => q.team === 0 && q.type === 'humvee');
+  const b = S.actors.find(a => a.ai && a.team === 0 && a.alive);
+  b.warCls = 'engineer'; if (!b.inv.gear.some(g => g.id === 'repair')) b.inv.gear.push({ id: 'repair', n: 1, n0: 1 });
+  // 敵は遠くへ（見えない）
+  for (const a of S.actors) if (a.team !== 0) { a.x += 2000; a.alive = false; }
+  v.hp = v.hp0 * 0.4;
+  const [sx, , sz] = vehToWorld(v, 6, 0, 2);
+  Object.assign(b, { x: sx, z: sz, y: heightAt(G.w, sx, sz), vx: 0, vz: 0 });
+  for (let i = 0; i < 60 * 14; i++) step(G, {});
+  ok(v.hp > v.hp0 * 0.6, `直した ${(v.hp / v.hp0 * 100).toFixed(0)}%・持っている物 ${b.ws.gear}・${Math.hypot(b.x - v.x, b.z - v.z).toFixed(1)}m`);
+});
+
 @@@@ FILE tests/unit/war_attach.test.mjs text 1933
 // 付属品（LOADOUT）: 選んだ照準器・銃口・グリップ・横の物が出撃した銃に付く。付けられない物は外れる
 import { test, ok, eq } from '../lib/t.mjs';
@@ -46622,7 +47171,7 @@ test('包帯: 体力が満タンなら使えない（減っていると使える
   ok(g.n === n0 - 1 && a.act && a.act.k === 'bandage', '減っている: 巻き始める');
 });
 
-@@@@ FILE tests/unit/war_c4.test.mjs text 13067
+@@@@ FILE tests/unit/war_c4.test.mjs text 13265
 // C4（副の道具。既定）: 引き金で投げると物に貼りつく → 構えのボタン（c4det）でまとめて爆発。壁に 2m の穴（コンクリートも 1 回）
 import { test, ok, eq } from '../lib/t.mjs';
 import { createGame, step } from '../../src/engine/engine.js';
@@ -46633,8 +47182,9 @@ import { eyeOf } from '../../src/engine/combat.js';
 
 const idle = (a, o = {}) => Object.assign({ mx: 0, mz: 0, yaw: a.yaw, pitch: a.pitch || 0, stance: 0, lean: 0, sprint: false, fire: false, ads: false, act: null }, o);
 
-test('副の道具: 衛生のほかは C4 ×4（既定）。「なし」も選べる', () => {
-  for (const c of ['leader', 'assault', 'engineer', 'support', 'recon']) { const g = classLoadout(c).gear.find(x => x[0] === 'c4'); ok(g && g[1] === 4, c); }
+test('副の道具: 衛生と工兵のほかは C4 ×4（既定。工兵は対戦車地雷が既定で C4 も選べる）。「なし」も選べる', () => {
+  for (const c of ['leader', 'assault', 'support', 'recon']) { const g = classLoadout(c).gear.find(x => x[0] === 'c4'); ok(g && g[1] === 4, c); }
+  { const g = classLoadout('engineer', null, null, null, 'c4').gear.find(x => x[0] === 'c4'); ok(g && g[1] === 4, '工兵も C4 を選べる'); }
   ok(!classLoadout('medic').gear.some(x => x[0] === 'c4'), '衛生は医療キット');
   ok(!classLoadout('assault', null, null, null, 'none').gear.some(x => x[0] === 'c4'), 'なし');
 });
